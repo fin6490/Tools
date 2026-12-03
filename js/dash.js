@@ -3,26 +3,29 @@
 // locally so the answers are always correct, and everything else is written by
 // the Dojo generator (Claude via the Worker). Run and jump the spikes; at each
 // glowing gate answer a multiple-choice question — a right answer builds your
-// streak and earns powerups, a wrong one (or a spike) costs a heart. Levels get
-// faster and busier the further you go, and there's a global high-score board.
+// streak and earns powerups, a wrong one (or a spike) costs a heart. The further
+// you go the faster, busier AND harder it gets: speed keeps climbing, hazards pack
+// in and cluster, and the maths questions scale up level by level. Global board.
 // Zero deps, canvas 2D.
-import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261203a";
-import { SUPPORT } from "./support.js?v=20261203a";
-import { getState, save } from "./storage.js?v=20261203a";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261203a";
-import { topDashScores, submitDashScore } from "./supa.js?v=20261203a";
-import * as sound from "./sound.js?v=20261203a";
+import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261203b";
+import { SUPPORT } from "./support.js?v=20261203b";
+import { getState, save } from "./storage.js?v=20261203b";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261203b";
+import { topDashScores, submitDashScore } from "./supa.js?v=20261203b";
+import * as sound from "./sound.js?v=20261203b";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
-// Difficulty presets: starting speed, speed ramp, spike gap [base,min], gate gap
-// [base,rand], the speed ceiling, and the level from which double spikes appear.
+// Difficulty presets. The curve no longer plateaus: speed accelerates with every
+// level (lvlGain, plus a growing bonus) toward a high ceiling, spike gaps keep
+// tightening (spikeSlope) and clusters grow (double/triple/quadFrom). Early levels
+// stay fair; the deep end gets genuinely hard.
 const DIFF = {
-  chill:  { label: "Chill",  speed: 200, maxSpeed: 360, spikeGap: [230, 150], gateGap: [700, 260], doubleFrom: 99 },
-  normal: { label: "Normal", speed: 245, maxSpeed: 480, spikeGap: [185, 115], gateGap: [600, 240], doubleFrom: 4 },
-  hard:   { label: "Hard",   speed: 300, maxSpeed: 580, spikeGap: [150, 90],  gateGap: [540, 200], doubleFrom: 2 },
+  chill:  { label: "Chill",  speed: 205, maxSpeed: 560, lvlGain: 20, gateGain: 11, spikeGap: [230, 120], spikeSlope: 11, gateGap: [690, 250], doubleFrom: 6, tripleFrom: 13, quadFrom: 99 },
+  normal: { label: "Normal", speed: 250, maxSpeed: 740, lvlGain: 27, gateGain: 15, spikeGap: [185, 74],  spikeSlope: 15, gateGap: [580, 220], doubleFrom: 3, tripleFrom: 8,  quadFrom: 15 },
+  hard:   { label: "Hard",   speed: 315, maxSpeed: 920, lvlGain: 35, gateGain: 19, spikeGap: [150, 58],  spikeSlope: 19, gateGap: [510, 180], doubleFrom: 2, tripleFrom: 5,  quadFrom: 10 },
 };
-const LEVEL_M = 220;   // metres per level
+const LEVEL_M = 200;   // metres per level
 const MAX_HEARTS = 5;
 
 export function initDash(root) {
@@ -48,11 +51,12 @@ export function initDash(root) {
 
   /* ================= LOCAL MATHS GENERATOR =================
      The AI writer hallucinates on arithmetic, so recognisable maths topics are
-     built here with guaranteed-correct answers and near-miss distractors. */
+     built here with guaranteed-correct answers and near-miss distractors. These
+     are *scalable*: gen(level) hands back a question pitched to the current level,
+     so the maths gets harder the deeper you run (bigger numbers, then two-step). */
   function localMathSet(topic) {
     const t = String(topic || "").toLowerCase();
-    const N = 18;
-    const rnd = (lo, hi) => lo + rint(hi - lo + 1);
+    const rnd = (lo, hi) => lo + rint(Math.max(1, hi - lo + 1));
     const mk = (q, a, distractors) => ({ q, a: String(a), distractors: distractors.map(String) });
     const numDistract = (ans, extra = []) => {
       const cand = [...extra, ans + 1, ans - 1, ans + 2, ans - 2, ans + 10, ans - 10, ans + 5, ans - 5];
@@ -62,30 +66,56 @@ export function initDash(root) {
       return out.slice(0, 3);
     };
     const has = (re) => re.test(t);
-    let name = null, make = null;
+    const L = (lvl) => Math.max(1, lvl | 0);
+    let name = null, gen = null;
 
     const tbl = t.match(/(\d{1,2})\s*(?:times?\s*table|x\b|×)/) || t.match(/times?\s*table[s]?\s*(?:of|for)\s*(\d{1,2})/);
     if (has(/times?\s*table/) || has(/multiplicat/) || has(/\btimes\b/)) {
       const n = tbl ? Math.max(1, Math.min(20, +tbl[1])) : null;
-      if (n) { name = `${n} times table`; make = () => { const a = rnd(1, 12), ans = a * n; return mk(`${a} \\times ${n}`, ans, numDistract(ans, [a * (n + 1), a * (n - 1), (a + 1) * n, a + n])); }; }
-      else { name = "Times tables"; make = () => { const a = rnd(2, 12), b = rnd(2, 12), ans = a * b; return mk(`${a} \\times ${b}`, ans, numDistract(ans, [a * (b + 1), (a + 1) * b, a + b, ans + a])); }; }
+      if (n) {
+        name = `${n} times table`;
+        gen = (lvl) => { const l = L(lvl), hi = Math.min(20, 10 + l * 2), a = rnd(2, hi);
+          if (l >= 7) { const c = rnd(2, 9), ans = a * n + c; return mk(`${a} \\times ${n} + ${c}`, ans, numDistract(ans, [a * n, a * n + c + 1, a * (n + 1) + c, a * n - c])); }
+          const ans = a * n; return mk(`${a} \\times ${n}`, ans, numDistract(ans, [a * (n + 1), (a + 1) * n, a + n])); };
+      } else {
+        name = "Times tables";
+        gen = (lvl) => { const l = L(lvl), hi = Math.min(20, 9 + l * 2), a = rnd(2, hi), b = rnd(2, hi);
+          if (l >= 7) { const c = rnd(2, 12), ans = a * b + c; return mk(`${a} \\times ${b} + ${c}`, ans, numDistract(ans, [a * b, (a + 1) * b + c, a * b + c + 2])); }
+          const ans = a * b; return mk(`${a} \\times ${b}`, ans, numDistract(ans, [a * (b + 1), (a + 1) * b, a + b, ans + a])); };
+      }
     } else if (has(/divi|÷/)) {
-      name = "Division"; make = () => { const b = rnd(2, 12), q = rnd(2, 12), a = b * q; return mk(`${a} \\div ${b}`, q, numDistract(q, [q + 1, q - 1, b, a - b])); };
+      name = "Division";
+      gen = (lvl) => { const l = L(lvl), hi = Math.min(20, 7 + l), b = rnd(2, hi), q = rnd(2, hi), a = b * q;
+        if (l >= 8) { const c = rnd(2, 9), ans = q + c; return mk(`${a} \\div ${b} + ${c}`, ans, numDistract(ans, [q, ans + 1, ans - 2, b + c])); }
+        return mk(`${a} \\div ${b}`, q, numDistract(q, [q + 1, q - 1, b, a - b])); };
     } else if (has(/add|plus|\bsum|bond/)) {
-      name = "Addition"; make = () => { const a = rnd(2, 50), b = rnd(2, 50), ans = a + b; return mk(`${a} + ${b}`, ans, numDistract(ans, [ans + 10, ans - 10, Math.abs(a - b)])); };
+      name = "Addition";
+      gen = (lvl) => { const l = L(lvl), hi = 15 + l * 22, a = rnd(2, hi), b = rnd(2, hi);
+        if (l >= 6) { const c = rnd(2, hi), ans = a + b + c; return mk(`${a} + ${b} + ${c}`, ans, numDistract(ans, [ans + 10, ans - 10, ans + 1])); }
+        const ans = a + b; return mk(`${a} + ${b}`, ans, numDistract(ans, [ans + 10, ans - 10, Math.abs(a - b)])); };
     } else if (has(/subtr|minus|take\s*away|difference/)) {
-      name = "Subtraction"; make = () => { const a = rnd(10, 60), b = rnd(1, a), ans = a - b; return mk(`${a} − ${b}`, ans, numDistract(ans, [a + b, ans + 10, Math.abs(ans - 2)])); };
+      name = "Subtraction";
+      gen = (lvl) => { const l = L(lvl), hi = 12 + l * 20, a = rnd(Math.floor(hi / 2), hi), b = rnd(1, a), ans = a - b;
+        return mk(`${a} − ${b}`, ans, numDistract(ans, [a + b, ans + 10, Math.abs(ans - 2), b])); };
     } else if (has(/square/)) {
-      name = "Square numbers"; make = () => { const n = rnd(2, 15), ans = n * n; return mk(`${n}^2`, ans, numDistract(ans, [n * 2, (n + 1) * (n + 1), (n - 1) * (n - 1)])); };
+      name = "Square numbers";
+      gen = (lvl) => { const l = L(lvl), hi = Math.min(30, 6 + l * 2), n = rnd(2, hi), ans = n * n;
+        return mk(`${n}^2`, ans, numDistract(ans, [n * 2, (n + 1) * (n + 1), (n - 1) * (n - 1), ans + n])); };
     } else if (has(/double|doubling/)) {
-      name = "Doubling"; make = () => { const n = rnd(2, 50), ans = n * 2; return mk(`double ${n}`, ans, numDistract(ans, [n, ans + 2, Math.round(n / 2)])); };
+      name = "Doubling";
+      gen = (lvl) => { const l = L(lvl), hi = 20 + l * 25, n = rnd(2, hi), ans = n * 2;
+        return mk(`double ${n}`, ans, numDistract(ans, [n, ans + 2, Math.round(n / 2)])); };
     } else if (has(/halv|half/)) {
-      name = "Halving"; make = () => { const n = rnd(1, 40) * 2, ans = n / 2; return mk(`half of ${n}`, ans, numDistract(ans, [n, ans + 1, ans - 1])); };
+      name = "Halving";
+      gen = (lvl) => { const l = L(lvl), hi = 15 + l * 18, n = rnd(1, hi) * 2, ans = n / 2;
+        return mk(`half of ${n}`, ans, numDistract(ans, [n, ans + 1, ans - 1, ans + 10])); };
     }
-    if (!make) return null;
-    const qs = [], seenQ = new Set(); let guard = 0;
-    while (qs.length < N && guard++ < N * 14) { const q = make(); if (seenQ.has(q.q)) continue; seenQ.add(q.q); qs.push(q); }
-    return { id: "math-local", name, questions: qs };
+    if (!gen) return null;
+    // A small level-1 sample, just so distractor-fill and any count display have
+    // something; the live questions come from gen(level) during play.
+    const sample = []; const seenQ = new Set(); let guard = 0;
+    while (sample.length < 10 && guard++ < 160) { const q = gen(1); if (seenQ.has(q.q)) continue; seenQ.add(q.q); sample.push(q); }
+    return { id: "math-local", name, scalable: true, gen, questions: sample };
   }
 
   /* ================= LOBBY ================= */
@@ -95,7 +125,7 @@ export function initDash(root) {
     const card = el("div", "dash-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Solo quiz runner"));
     card.appendChild(el("h2", "dojo-title", "Quiz Dash"));
-    card.appendChild(el("p", "dojo-lede", "Pick a topic and we'll generate the questions. Run and jump the hazards — double-jump in the air, land on floating platforms, hop crates and dodge overhead bars. At each gate, answer to keep going. Build a streak for shields and extra hearts; the further you get, the faster and busier it becomes."));
+    card.appendChild(el("p", "dojo-lede", "Pick a topic and we'll generate the questions. Run and jump the hazards — double-jump in the air, land on floating platforms, hop crates and dodge overhead bars. At each gate, answer to keep going. It ramps up fast: speed keeps climbing, hazards pack in and cluster, and on maths topics the questions get harder level by level. How far can you get?"));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const aiOn = !!SUPPORT.dojoGenerateEndpoint;
@@ -108,10 +138,10 @@ export function initDash(root) {
       if (!t) { topic.focus(); return; }
       cfg().topic = t; save();
       const local = localMathSet(t);
-      if (local) { startGame(local.questions, local.name); return; }
+      if (local) { startGame(local); return; }
       if (!aiOn) { note.hidden = false; note.textContent = "AI generation isn't switched on for this site — try a maths topic (e.g. “8 times table”) or pick a saved set below."; return; }
       go.disabled = true; go.textContent = "Writing questions…"; note.hidden = true;
-      try { const set = await generateSet(t, 12); startGame(set.questions, t); }
+      try { const set = await generateSet(t, 12); startGame({ name: t, questions: set.questions }); }
       catch { note.hidden = false; note.textContent = "Couldn't generate that one — try a maths topic, or pick a saved set below."; go.disabled = false; go.textContent = "Generate & play"; }
     };
     go.addEventListener("click", play);
@@ -123,7 +153,7 @@ export function initDash(root) {
     const quick = el("div", "dash-quick");
     quick.appendChild(el("span", "muted dash-quicklbl", "Quick maths:"));
     [["Times tables", "times tables"], ["Addition", "addition"], ["Subtraction", "subtraction"], ["Division", "division"], ["Squares", "square numbers"], ["Doubling", "doubling"]]
-      .forEach(([label, t]) => { const b = el("button", "chip dash-chip", label); b.addEventListener("click", () => { const s = localMathSet(t); if (s) { cfg().topic = t; save(); startGame(s.questions, s.name); } }); quick.appendChild(b); });
+      .forEach(([label, t]) => { const b = el("button", "chip dash-chip", label); b.addEventListener("click", () => { const s = localMathSet(t); if (s) { cfg().topic = t; save(); startGame(s); } }); quick.appendChild(b); });
     card.appendChild(quick);
 
     // Difficulty.
@@ -142,7 +172,7 @@ export function initDash(root) {
       const sel = el("select", "dojo-select dojo-select-sm");
       sets.forEach((s) => { const o = el("option"); o.value = s.id; o.textContent = `${s.name} (${s.questions.length})`; sel.appendChild(o); });
       const b = el("button", "btn ghost", "Play set");
-      b.addEventListener("click", () => { const s = sets.find((x) => x.id === sel.value) || sets[0]; if (s && s.questions.length) startGame(s.questions, s.name); });
+      b.addEventListener("click", () => { const s = sets.find((x) => x.id === sel.value) || sets[0]; if (s && s.questions.length) startGame({ name: s.name, questions: s.questions }); });
       or.append(sel, b);
       card.appendChild(or);
     }
@@ -187,10 +217,12 @@ export function initDash(root) {
     return shuffle(opts).slice(0, 4);
   }
 
-  function startGame(questions, topicName) {
+  function startGame(source) {
     stopLoop(); disarmKeys();
-    const qs = questions.filter((q) => q && q.q && answersOf(q)[0] != null);
-    if (!qs.length) return renderLobby("That set had no usable questions.");
+    const topicName = source.name || "Quiz";
+    const scalable = !!(source.scalable && typeof source.gen === "function");
+    const qs = (source.questions || []).filter((q) => q && q.q && answersOf(q)[0] != null);
+    if (!scalable && !qs.length) return renderLobby("That set had no usable questions.");
     const diff = DIFF[cfg().difficulty] || DIFF.normal;
 
     panel.innerHTML = "";
@@ -239,7 +271,9 @@ export function initDash(root) {
       qi: 0, streak: 0, bestStreak: 0, level: 1, t: 0, invuln: 0, submitted: false,
     };
     const GRAV = 1750, JUMP = -620, MAX_JUMPS = 2, PW = 30, PH = 30;
-    const qIndex = shuffle(qs.map((_, i) => i));
+    const qIndex = qs.length ? shuffle(qs.map((_, i) => i)) : [];
+    // Pull the next question — generated to the current level when scalable.
+    const nextQuestion = () => scalable ? source.gen(state.level) : qs[qIndex[state.qi % qIndex.length]];
 
     function renderHud() {
       const hearts = "♥".repeat(Math.max(0, state.hearts)).split("").map(() => '<span class="dash-heart">♥</span>').join("");
@@ -292,7 +326,7 @@ export function initDash(root) {
 
     function askQuestion() {
       state.paused = true;
-      const q = qs[qIndex[state.qi % qIndex.length]]; state.qi++;
+      const q = nextQuestion(); state.qi++;
       overlay.hidden = false; overlay.innerHTML = "";
       const box = el("div", "dash-qbox");
       box.appendChild(el("p", "dash-qlabel", "Question gate — answer to pass"));
@@ -308,7 +342,7 @@ export function initDash(root) {
           else { state.streak = 0; renderHud(); damage(); }
           setTimeout(() => {
             overlay.hidden = true; overlay.innerHTML = "";
-            if (!state.over) { state.paused = false; state.gate = null; state.speed = Math.min(diff.maxSpeed, state.speed + 14); state.nextGate = state.dist + diff.gateGap[0] + Math.random() * diff.gateGap[1]; }
+            if (!state.over) { state.paused = false; state.gate = null; state.speed = Math.min(diff.maxSpeed, state.speed + diff.gateGain); state.nextGate = state.dist + diff.gateGap[0] + Math.random() * diff.gateGap[1]; }
           }, ok ? 420 : 820);
         });
         opts.appendChild(b);
@@ -330,7 +364,7 @@ export function initDash(root) {
         <div class="dash-submit" id="dashSubmit"></div>
         <div class="dojo-editbtns"></div></div>`;
       const row = overlay.querySelector(".dojo-editbtns");
-      const again = el("button", "btn primary", "Run again"); again.addEventListener("click", () => startGame(questions, topicName));
+      const again = el("button", "btn primary", "Run again"); again.addEventListener("click", () => startGame(source));
       const back = el("button", "btn ghost", "New topic"); back.addEventListener("click", () => renderLobby());
       row.append(again, back);
 
@@ -373,9 +407,15 @@ export function initDash(root) {
       setScore();
       if (state.invuln > 0) state.invuln -= dt;
 
-      // Level up on distance.
+      // Level up on distance — speed accelerates: each level adds lvlGain plus a
+      // growing bonus, so the deep end keeps getting faster rather than plateauing.
       const lvl = 1 + Math.floor(Math.floor(state.dist / 10) / LEVEL_M);
-      if (lvl > state.level) { state.level = lvl; state.speed = Math.min(diff.maxSpeed, state.speed + 12); renderHud(); flash("Level " + lvl + "!", "good"); fx(sound.sunny); }
+      if (lvl > state.level) {
+        state.level = lvl;
+        const gain = diff.lvlGain + Math.floor((lvl - 1) / 3) * 6;
+        state.speed = Math.min(diff.maxSpeed, state.speed + gain);
+        renderHud(); flash("Level " + lvl + "!", "good"); fx(sound.sunny);
+      }
 
       // player physics (gravity + vertical move)
       state.vy += GRAV * dt;
@@ -401,11 +441,13 @@ export function initDash(root) {
       } else if (state.y >= GROUND) { state.y = GROUND; state.vy = 0; state.onGround = true; state.jumps = MAX_JUMPS; }
       else state.onGround = false;
 
-      // spawn the next obstacle (never during a gate)
+      // spawn the next obstacle (never during a gate). Gaps keep tightening with
+      // level, and the random padding shrinks too, so hazards pack in at depth.
       if (state.dist > state.nextObs && !state.gate) {
         spawnObstacle();
-        const gap = Math.max(diff.spikeGap[1], diff.spikeGap[0] - state.level * 8);
-        state.nextObs = state.dist + gap + Math.random() * 120;
+        const gap = Math.max(diff.spikeGap[1], diff.spikeGap[0] - state.level * diff.spikeSlope);
+        const pad = Math.max(24, 120 - state.level * 9);
+        state.nextObs = state.dist + gap + Math.random() * pad;
       }
 
       // gate
@@ -426,23 +468,31 @@ export function initDash(root) {
     }
 
     // Spawn a spike, crate (jump over or land on), floating platform, or an
-    // overhead bar (don't jump into it). Variety unlocks with the level.
+    // overhead bar (don't jump into it). Variety and density scale with the level:
+    // clusters grow (double → triple → quad) and the harder types get commoner.
     function spawnObstacle() {
       const lvl = state.level, r = Math.random(), baseX = W + 24;
       let type = "spike";
-      if (lvl >= 3 && r < 0.14) type = "bar";
-      else if (lvl >= 2 && r < 0.38) type = "platform";
-      else if (lvl >= 2 && r < 0.60) type = "block";
+      const barP = lvl >= 3 ? 0.14 + Math.min(0.14, lvl * 0.012) : 0;
+      const platP = lvl >= 2 ? 0.24 : 0;
+      const blockP = lvl >= 2 ? 0.22 : 0;
+      if (r < barP) type = "bar";
+      else if (r < barP + platP) type = "platform";
+      else if (r < barP + platP + blockP) type = "block";
       if (type === "spike") {
-        const cluster = (lvl >= diff.doubleFrom && Math.random() < 0.33) ? 2 : 1;
-        for (let k = 0; k < cluster; k++) state.obs.push({ type: "spike", x: baseX + k * 30, w: 24 + Math.random() * 12 });
+        let cluster = 1;
+        if (lvl >= diff.doubleFrom && Math.random() < 0.30 + Math.min(0.28, lvl * 0.02)) cluster = 2;
+        if (lvl >= diff.tripleFrom && Math.random() < 0.18 + Math.min(0.24, (lvl - diff.tripleFrom) * 0.02)) cluster = 3;
+        if (lvl >= diff.quadFrom && Math.random() < 0.12 + Math.min(0.18, (lvl - diff.quadFrom) * 0.02)) cluster = 4;
+        const step = Math.max(26, 32 - lvl); // spikes sit closer together deeper in
+        for (let k = 0; k < cluster; k++) state.obs.push({ type: "spike", x: baseX + k * step, w: 24 + Math.random() * 12 });
       } else if (type === "block") {
-        state.obs.push({ type: "block", x: baseX, w: 34 + Math.random() * 16, h: 32 + Math.random() * 28 });
+        state.obs.push({ type: "block", x: baseX, w: 34 + Math.random() * 16, h: 30 + Math.random() * (26 + lvl * 3) });
       } else if (type === "platform") {
-        const high = lvl >= 4 && Math.random() < 0.4;
-        state.obs.push({ type: "platform", x: baseX, w: 96 + Math.random() * 54, y: GROUND - (high ? 138 : 72 + Math.random() * 28) });
+        const high = lvl >= 4 && Math.random() < 0.3 + Math.min(0.3, lvl * 0.02);
+        state.obs.push({ type: "platform", x: baseX, w: Math.max(72, 96 + Math.random() * 54 - lvl * 3), y: GROUND - (high ? 134 + Math.random() * 20 : 72 + Math.random() * 28) });
       } else if (type === "bar") {
-        state.obs.push({ type: "bar", x: baseX, w: 60 + Math.random() * 28, y: GROUND - (58 + Math.random() * 20) - 18, h: 18 });
+        state.obs.push({ type: "bar", x: baseX, w: 58 + Math.random() * (28 + lvl * 2), y: GROUND - (58 + Math.random() * 20) - 18, h: 18 });
       }
     }
     function draw() {

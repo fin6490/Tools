@@ -5,11 +5,11 @@
 // your depth in metres. Rarity is worked out from the maths (how obvious the
 // answer is), so it's deterministic and fair — no player base needed. A Daily
 // dive gives everyone the same 7 prompts to compare. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261203a";
-import { getState, save } from "./storage.js?v=20261203a";
-import * as sound from "./sound.js?v=20261203a";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261203a";
-import { topDiveScores, submitDiveScore } from "./supa.js?v=20261203a";
+import { el, escapeHtml } from "./quizkit.js?v=20261203b";
+import { getState, save } from "./storage.js?v=20261203b";
+import * as sound from "./sound.js?v=20261203b";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261203b";
+import { topDiveScores, submitDiveScore } from "./supa.js?v=20261203b";
 
 const N_PROMPTS = 7, SECS = 25;
 
