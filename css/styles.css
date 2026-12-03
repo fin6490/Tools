@@ -2235,6 +2235,11 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .dd-boardbody { min-height: 44px; }
 .dd-boardempty { padding: 8px 0; }
 
+/* AI "dive briefing" card (daily mode) */
+.dd-briefing { max-width: 460px; margin: 14px auto 0; text-align: left; border-radius: 12px; padding: 12px 16px; border: 1px solid var(--line, #3a2e49); background: linear-gradient(135deg, rgba(79,150,230,.16), rgba(200,111,224,.13)); }
+.dd-brief-ttl { font-weight: 900; margin: 0 0 4px; }
+.dd-brief-body { margin: 0; line-height: 1.45; font-size: .95rem; }
+
 @media (prefers-reduced-motion: reduce) {
   .dd-dive.dd-pulse, .dd-chain { animation: none; }
   .dd-sea1 { animation: none; }

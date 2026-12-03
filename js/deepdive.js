@@ -7,11 +7,11 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261203c";
-import { getState, save } from "./storage.js?v=20261203c";
-import * as sound from "./sound.js?v=20261203c";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261203c";
-import { topDiveScores, submitDiveScore } from "./supa.js?v=20261203c";
+import { el, escapeHtml } from "./quizkit.js?v=20261203d";
+import { getState, save } from "./storage.js?v=20261203d";
+import * as sound from "./sound.js?v=20261203d";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261203d";
+import { topDiveScores, submitDiveScore, diveBriefing } from "./supa.js?v=20261203d";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -275,6 +275,54 @@ const FACTORIES = [
     [4, "femto, exa, atto"],
     [5, "zetta, yotta, zepto, yocto, ronna, quetta"],
   ])),
+  F("know", L("Name a famous maths constant or number", "e.g. pi, zero, e…", [
+    [0, "pi, π, zero, one"],
+    [1, "e, infinity, ∞, ten"],
+    [2, "golden ratio, phi, φ, googol"],
+    [3, "tau, τ, root two, square root of two, √2, imaginary unit, i, euler's number"],
+    [4, "euler-mascheroni, euler mascheroni, gamma constant, silver ratio, aleph, aleph null"],
+    [5, "feigenbaum, feigenbaum constant, apery, apéry, apery's constant, catalan's constant, graham's number, chaitin's constant"],
+  ])),
+  F("know", L("Name a mathematical theorem", "e.g. Pythagoras' theorem…", [
+    [0, "pythagoras, pythagoras theorem, pythagoras' theorem, pythagorean theorem"],
+    [1, "fermat's last theorem, fermats last theorem, binomial theorem"],
+    [2, "remainder theorem, factor theorem, angle sum, circle theorems, triangle inequality"],
+    [3, "four colour theorem, four color theorem, fundamental theorem of arithmetic, fundamental theorem of calculus, intermediate value theorem"],
+    [4, "godel's incompleteness, gödel's incompleteness, incompleteness theorem, central limit theorem, bayes theorem, bayes' theorem, green's theorem"],
+    [5, "bolzano-weierstrass, stokes theorem, stokes' theorem, noether's theorem, fermat's little theorem, chinese remainder theorem, ham sandwich theorem"],
+  ])),
+  F("know", L("Name a Greek letter used in maths", "e.g. pi, theta, sigma…", [
+    [0, "pi, π, theta, θ"],
+    [1, "alpha, α, beta, β, delta, δ, sigma, σ, omega, ω"],
+    [2, "gamma, γ, lambda, λ, mu, μ, phi, φ, tau, τ"],
+    [3, "epsilon, ε, rho, ρ, psi, ψ, chi, χ, eta, η, zeta, ζ"],
+    [4, "xi, ξ, upsilon, υ, nu, ν, iota, ι, kappa, κ"],
+    [5, "digamma, koppa, sampi, stigma, omicron"],
+  ])),
+  F("know", L("Name a famous number sequence", "e.g. Fibonacci, square numbers…", [
+    [0, "fibonacci, even numbers, odd numbers, counting numbers"],
+    [1, "square numbers, prime numbers, multiples, powers of two, powers of 2"],
+    [2, "triangular numbers, cube numbers, arithmetic sequence, geometric sequence"],
+    [3, "lucas, lucas numbers, catalan, catalan numbers, pascal's triangle, factorials"],
+    [4, "padovan, pell, pell numbers, perfect numbers, harmonic sequence"],
+    [5, "recaman, recamán, look and say, sylvester, golomb, kolakoski"],
+  ])),
+  F("know", L("Name a maths paradox or famous puzzle", "e.g. the Monty Hall problem…", [
+    [0, "monty hall, monty hall problem"],
+    [1, "birthday problem, birthday paradox, zeno, zeno's paradox"],
+    [2, "prisoner's dilemma, pigeonhole, pigeonhole principle, tower of hanoi, towers of hanoi"],
+    [3, "russell's paradox, russell paradox, grandfather paradox, simpson's paradox, simpsons paradox"],
+    [4, "banach-tarski, banach tarski, hilbert's hotel, hilbert hotel, st petersburg paradox"],
+    [5, "berry paradox, grelling, richard paradox, two envelopes, newcomb's paradox"],
+  ])),
+  F("know", L("Name a mathematical or measuring instrument", "e.g. ruler, protractor, compass…", [
+    [0, "ruler, calculator, protractor"],
+    [1, "compass, compasses, pair of compasses, set square, abacus"],
+    [2, "slide rule, callipers, caliper, calipers, dividers, tape measure"],
+    [3, "sextant, planimeter, theodolite, nomogram"],
+    [4, "astrolabe, pantograph, spirograph, napier's bones, napiers bones"],
+    [5, "quadrant, armillary sphere, slide chart, opisometer"],
+  ])),
   // ===== Insight-based numbers — the clever answer is NOT the biggest one =====
   F("num", (rng) => { const N = pick(rng, [16, 18, 20, 24, 28, 30, 36, 40, 42, 48, 60]); const facs = factorsOf(N);
     return { text: `Name a factor of ${N}`, example: `divides exactly into ${N} — the factors people forget run deepest`,
@@ -454,10 +502,27 @@ export function initDeepDive(root) {
     card.appendChild(el("p", "dojo-lede", "Seven maths prompts, 25 seconds each — numbers, shapes, famous names, true-or-false facts and drawn diagrams. Every right answer scores, but the rarer and cleverer it is, the deeper you sink. Chain good answers together for a multiplier that takes you past the trench floor. How far down can you get?"));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
+    // AI "dive briefing" — a once-a-day, server-cached preview of today's dive.
+    // Shown only in Daily mode; hides itself quietly if the AI is unavailable.
+    let briefLoaded = false;
+    const brief = el("div", "dd-briefing"); brief.hidden = true;
+    const briefTtl = '<p class="dd-brief-ttl">✨ Today\'s dive briefing</p>';
+    const loadBrief = () => {
+      if (briefLoaded || !SUPABASE_ENABLED) return; briefLoaded = true;
+      brief.innerHTML = `${briefTtl}<p class="dd-brief-body muted">Summoning the Dive-Master…</p>`;
+      const seed = dateSeed();
+      const texts = buildPrompts(mulberry32(seed)).map((p) => p.text);
+      diveBriefing(seed, texts).then((t) => {
+        if (t) brief.innerHTML = `${briefTtl}<p class="dd-brief-body">${escapeHtml(t)}</p>`;
+        else brief.hidden = true;
+      }).catch(() => { brief.hidden = true; });
+    };
+    const syncBrief = () => { if (cfg().daily) { brief.hidden = false; loadBrief(); } else { brief.hidden = true; } };
+
     const modeRow = el("div", "dojo-field dojo-field-inline");
     modeRow.appendChild(el("label", "dojo-lbl", "Mode"));
     const seg = el("div", "seg-toggle");
-    const mk = (on, label, title) => { const b = el("button", "seg" + (cfg().daily === on ? " is-active" : ""), label); b.title = title; b.addEventListener("click", () => { cfg().daily = on; save(); [...seg.children].forEach((c) => c.classList.remove("is-active")); b.classList.add("is-active"); }); return b; };
+    const mk = (on, label, title) => { const b = el("button", "seg" + (cfg().daily === on ? " is-active" : ""), label); b.title = title; b.addEventListener("click", () => { cfg().daily = on; save(); [...seg.children].forEach((c) => c.classList.remove("is-active")); b.classList.add("is-active"); syncBrief(); }); return b; };
     seg.append(mk(true, "Daily dive", "The same 7 prompts for everyone today"), mk(false, "Random dive", "7 fresh prompts every time"));
     modeRow.appendChild(seg);
     card.appendChild(modeRow);
@@ -465,6 +530,8 @@ export function initDeepDive(root) {
     const go = el("button", "btn primary dojo-begin", "▼ Begin descent ▼");
     go.addEventListener("click", () => { game = buildDive(cfg().daily); fx(sound.beep); renderIntro(renderPrompt); });
     card.appendChild(go);
+    card.appendChild(brief);
+    syncBrief();
 
     const stats = cfg();
     card.appendChild(el("p", "dojo-hint", `Best depth: ${stats.best} m · ${stats.dives} dive${stats.dives === 1 ? "" : "s"}${stats.bestChain >= 2 ? ` · best chain ×${chainMult(stats.bestChain).toFixed(1)}` : ""}. Reach for the answer no one else would.`));

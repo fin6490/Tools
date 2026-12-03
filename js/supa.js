@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261203c";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261203d";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -294,4 +294,21 @@ export async function submitDiveScore({ name, depth, mode }) {
   });
   if (!res.ok) { let d = {}; try { d = await res.json(); } catch {} throw new Error(d.message || "Couldn't post your dive."); }
   return true;
+}
+
+// AI "dive briefing" for today's daily dive — one short, fact-filled preview,
+// generated once per day by the dive-report Edge Function and cached server-side
+// so it's shared by everyone. Returns the text, or null (AI off / not ready /
+// offline) so the UI can simply hide the card.
+export async function diveBriefing(seed, prompts) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/dive-report`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "briefing", seed, prompts: (prompts || []).slice(0, 7) }),
+    });
+    if (!res.ok) return null;
+    const d = await res.json();
+    return d && typeof d.text === "string" && d.text ? d.text : null;
+  } catch { return null; }
 }
