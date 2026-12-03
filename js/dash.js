@@ -6,12 +6,12 @@
 // streak and earns powerups, a wrong one (or a spike) costs a heart. Levels get
 // faster and busier the further you go, and there's a global high-score board.
 // Zero deps, canvas 2D.
-import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261126c";
-import { SUPPORT } from "./support.js?v=20261126c";
-import { getState, save } from "./storage.js?v=20261126c";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261126c";
-import { topDashScores, submitDashScore } from "./supa.js?v=20261126c";
-import * as sound from "./sound.js?v=20261126c";
+import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261203a";
+import { SUPPORT } from "./support.js?v=20261203a";
+import { getState, save } from "./storage.js?v=20261203a";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261203a";
+import { topDashScores, submitDashScore } from "./supa.js?v=20261203a";
+import * as sound from "./sound.js?v=20261203a";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 

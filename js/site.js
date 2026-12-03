@@ -1,9 +1,9 @@
 // site.js — lightweight bootstrap for the hub and legal pages (which don't load
 // the full app.js). Wires the theme toggle and mounts the optional Account UI so
 // people can sign in and go premium from the landing page.
-import { getState, save } from "./storage.js?v=20261126c";
-import { initAccount } from "./account.js?v=20261126c";
-import { isSiteOwner } from "./supa.js?v=20261126c";
+import { getState, save } from "./storage.js?v=20261203a";
+import { initAccount } from "./account.js?v=20261203a";
+import { isSiteOwner } from "./supa.js?v=20261203a";
 
 const state = getState();
 const applyTheme = () => { document.documentElement.dataset.theme = state.theme || "dark"; };
@@ -26,7 +26,14 @@ function toast(msg) {
 
 initAccount(document, { toast });
 
-// High Roller is owner-only: the hub card ships hidden and is revealed only when
-// the signed-in user is confirmed (server-side) to be the site owner.
+// High Roller / The Meridian is a Premium feature: the hub card ships hidden and
+// is revealed for premium subscribers (via the published data-plan signal) and for
+// the site owner (confirmed server-side). It stays hidden for the free/guest
+// classroom audience.
 const hrCard = document.getElementById("hrHubCard");
-if (hrCard) isSiteOwner().then((owner) => { if (owner) hrCard.hidden = false; }).catch(() => {});
+if (hrCard) {
+  const reveal = () => { if (document.documentElement.dataset.plan === "premium") hrCard.hidden = false; };
+  reveal();
+  new MutationObserver(reveal).observe(document.documentElement, { attributes: true, attributeFilter: ["data-plan"] });
+  isSiteOwner().then((owner) => { if (owner) hrCard.hidden = false; }).catch(() => {});
+}
