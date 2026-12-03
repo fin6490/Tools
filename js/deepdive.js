@@ -7,11 +7,11 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261203h";
-import { getState, save } from "./storage.js?v=20261203h";
-import * as sound from "./sound.js?v=20261203h";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261203h";
-import { topDiveScores, submitDiveScore, diveBriefing } from "./supa.js?v=20261203h";
+import { el, escapeHtml } from "./quizkit.js?v=20261203i";
+import { getState, save } from "./storage.js?v=20261203i";
+import * as sound from "./sound.js?v=20261203i";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261203i";
+import { topDiveScores, submitDiveScore, diveBriefing } from "./supa.js?v=20261203i";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -585,7 +585,6 @@ export function initDeepDive(root) {
     const bar = el("div", "dd-timer"); const fill = el("div", "dd-timer-fill"); bar.appendChild(fill); wrap.appendChild(bar);
     if (p.svg) { const fig = el("div", "dd-figure"); fig.innerHTML = p.svg; wrap.appendChild(fig); }
     wrap.appendChild(el("div", "dd-prompt", escapeHtml(p.text)));
-    wrap.appendChild(el("p", "dd-example muted", escapeHtml(p.example)));
 
     const form = el("div", "dd-inputrow");
     const input = el("input", "dojo-input dd-input"); input.type = "text"; input.autocomplete = "off"; input.placeholder = "Type your answer…"; input.setAttribute("autocapitalize", "off"); input.spellcheck = false;
