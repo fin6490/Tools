@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261203b";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261203c";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -262,22 +262,28 @@ export async function submitDashScore({ name, score, topic, level }) {
 
 /* ---------- Deep Dive global leaderboard (no sign-in needed) ---------- */
 
-// Deepest dives, deepest first. Returns [] on any error so the UI can shrug.
-export async function topDiveScores(limit = 12) {
+// Deepest dives, deepest first. scope "all" = all-time; "today" = today's daily
+// dives only (UTC), for the daily board. Returns [] on any error so the UI shrugs.
+export async function topDiveScores({ limit = 12, scope = "all" } = {}) {
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/dive_scores?select=name,depth,mode,created_at&order=depth.desc,created_at.desc&limit=${Math.max(1, Math.min(50, limit | 0))}`, {
-      headers: { apikey: SUPABASE_ANON_KEY },
-    });
+    const n = Math.max(1, Math.min(50, limit | 0));
+    let q = `select=name,depth,mode,created_at&order=depth.desc,created_at.desc&limit=${n}`;
+    if (scope === "today") {
+      const d = new Date(); const midnight = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())).toISOString();
+      q += `&mode=eq.daily&created_at=gte.${midnight}`;
+    }
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/dive_scores?${q}`, { headers: { apikey: SUPABASE_ANON_KEY } });
     if (!res.ok) return [];
     return await res.json();
   } catch { return []; }
 }
 
 // Post a dive to the board. Clamps/sanitises so a bad value can't 400 the user.
+// The cap matches the dive_scores RLS check (raised to 15000 for chain bonuses).
 export async function submitDiveScore({ name, depth, mode }) {
   const row = {
     name: String(name || "Anon").trim().slice(0, 24) || "Anon",
-    depth: Math.max(0, Math.min(7000, Math.round(+depth || 0))),
+    depth: Math.max(0, Math.min(15000, Math.round(+depth || 0))),
     mode: mode === "daily" ? "daily" : "random",
     device_id: deviceId(),
   };

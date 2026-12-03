@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261203b",
+  token: "20261203c",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -431,16 +431,16 @@ export const TOOLS = [
     nav: "Deep Dive",
     title: "Deep Dive — Maths Rarity Game (Krillion-Style) | SpinDecks",
     description:
-      "A free Krillion-style maths game. Seven prompts, 25 seconds each — numbers, shapes, famous mathematicians, true-or-false facts and more — where the rarer and cleverer your answer, the deeper you sink. No sign-up, works offline.",
+      "A free Krillion-style maths game. Seven prompts, 25 seconds each — numbers, shapes, famous mathematicians, true-or-false facts and drawn diagrams — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline.",
     h1: "Deep Dive — the maths rarity game",
-    hubDesc: "A Krillion-style maths game: seven open prompts — numbers, shapes, famous names and maths facts — where the rarer and cleverer your answer, the deeper you dive.",
+    hubDesc: "A Krillion-style maths game: seven prompts — numbers, shapes, famous names, facts and diagrams — where the rarer and cleverer your answer, the deeper you dive.",
     intro:
-      "A fast, addictive maths game in the style of Krillion. You get seven prompts — “Name a factor of 24”, “Name a famous mathematician”, “Name a 3D shape”, “Make 24”, “Name a Pythagorean triple”, true-or-false facts and quick recall — with 25 seconds each. Most prompts have lots of correct answers, and that's the twist: the obvious ones (1, a triangle, Pythagoras) barely get you wet, while the rare, clever, less-remembered answers sink you right down to the trench floor. Crucially, deeper almost never just means bigger — a forgotten factor beats the biggest one, an obscure mathematician beats a famous one. Your score is your depth in metres across six rarity tiers, from Plankton to One in a krillion. A Daily dive gives your whole class the same seven prompts to compare; Random gives seven fresh ones every time.",
+      "A fast, addictive maths game in the style of Krillion. You get seven prompts — “Name a factor of 24”, “Name a famous mathematician”, “Name a 3D shape”, “Make 24”, “Name a Pythagorean triple”, true-or-false facts, quick recall and drawn diagrams (read an angle, count a shape's sides, work out a shaded fraction or a coordinate) — with 25 seconds each. Most prompts have lots of correct answers, and that's the twist: the obvious ones (1, a triangle, Pythagoras) barely get you wet, while the rare, clever, less-remembered answers sink you right down to the trench floor. Crucially, deeper almost never just means bigger — a forgotten factor beats the biggest one, an obscure mathematician beats a famous one. Chain good answers together and a multiplier builds that can take you past the trench floor into the Abyss. Your depth is your score, across six rarity tiers from Plankton to One in a krillion. A Daily dive gives your whole class the same seven prompts to compare; Random gives seven fresh ones every time.",
     steps: [
       "Press Begin descent. Pick Daily (same prompts for everyone today) or Random.",
       "Read each prompt and type one answer within 25 seconds. On the open prompts a wrong answer isn't punished — the clock just keeps running, so try another. The maths-fact prompts give you a single guess, then reveal the answer.",
-      "The rarer and less obvious your correct answer, the higher the tier and the deeper you sink (10 m up to 1000 m per prompt).",
-      "After seven prompts, see your total depth, the zone you reached and a breakdown — then try to beat it.",
+      "The rarer and less obvious your correct answer, the higher the tier and the deeper you sink (10 m up to 1000 m per prompt). Score on consecutive prompts to build a chain multiplier for even more depth.",
+      "After seven prompts, watch the lobster sink to your final depth, read a maths fact, see the breakdown, and post to the Today or all-time leaderboard — then try to beat it.",
     ],
     whoFor: [
       ["Teachers", "a brilliant number-fluency starter — it pushes students past the first obvious answer to recall the whole set of factors, multiples or primes."],
@@ -448,11 +448,11 @@ export const TOOLS = [
       ["Anyone", "a moreish daily maths puzzle you can share and compare."],
     ],
     faq: [
-      ["How does scoring work?", "Every correct answer scores, but it's placed in one of six rarity tiers — Plankton (10 m), Too clever (15 m), Schooler (30 m), Rare (60 m), Deep cut (85 m) and One in a krillion (100 m). The more obvious the answer, the shallower the tier; the rarer and cleverer, the deeper. Your score is your total depth in metres, so a perfect run reaches the 7000 m trench floor."],
+      ["How does scoring work?", "Every correct answer scores, but it's placed in one of six rarity tiers — Plankton (10 m), Too clever (15 m), Schooler (30 m), Rare (60 m), Deep cut (85 m) and One in a krillion (100 m). The more obvious the answer, the shallower the tier; the rarer and cleverer, the deeper. On top of that, scoring on consecutive prompts builds a chain multiplier (+10% per link, up to ×2), so stringing rare answers together can take you past the 7000 m trench floor and into the Abyss. Your score is your total depth in metres."],
       ["How is “rarity” decided?", "From the maths and knowledge itself — how obvious an answer is for that prompt, worked out in your browser so it's deterministic and fair, with no account or player base needed. The key design choice is that deeper rarely means bigger: for “a factor of 24”, saying 1 or 24 is shallow but the forgotten 8 dives deepest; for “a famous mathematician”, Pythagoras is Plankton while Emmy Noether is One in a krillion; for a Pythagorean triple, 3-4-5 barely gets you wet and a scaled 6-8-10 is just “too clever”, but a primitive like 9-40-41 plunges you to the trench floor."],
-      ["What kinds of prompt are there?", "A real mix, so it's never just “name the biggest number”: breadth-of-knowledge prompts (name a mathematician, a 2D or 3D shape, a type of number, a unit of length, a maths symbol, a branch of maths), insight prompts (factors, Pythagorean triples, ways to make a target number, numbers that are both square and cube, digit puzzles) and one-shot maths facts (true-or-false statements and quick recall, where you get a single guess and we reveal the fact). Pitched around KS2–GCSE."],
+      ["What kinds of prompt are there?", "A real mix, so it's never just “name the biggest number”: breadth-of-knowledge prompts (name a mathematician, a 2D or 3D shape, a type of number, a unit of length, a maths symbol, a metric prefix, a branch of maths), insight prompts (factors, Pythagorean triples, ways to make a target number, numbers that are both square and cube, triangular numbers, two-digit primes, digit puzzles), one-shot maths facts (true-or-false statements and quick recall) and drawn diagrams — read the type of an angle or triangle, count a polygon's sides, name the shaded fraction of a bar, read a coordinate or find a rectangle's area. Every dive is guaranteed a diagram and a fact. Pitched around KS2–GCSE."],
       ["What's the Daily dive?", "Everyone who plays on the same day gets the same seven prompts, so a class (or you and a friend) can compare depths. Random gives seven fresh prompts every time."],
-      ["Is there a leaderboard?", "Yes — post your dive to a global board with a name of your choice and see the deepest divers, no account needed. Between prompts and on the results screen you'll also get little maths facts and history to read — and our Lobster Pots mascot takes the plunge with you."],
+      ["Is there a leaderboard?", "Yes — two, in fact: a Today board for today's daily dive so your class can compete head-to-head, and an all-time board of the deepest dives ever. Post with a name of your choice, no account needed. Between prompts and on the results screen you'll also get niche maths facts and history to read — and our Lobster Pots mascot takes the plunge with you, sinking to your final depth."],
       ["Is it free and private?", "Completely — no ads, no sign-up, and your best depth stays in your browser. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
     ],
   },

@@ -2192,3 +2192,51 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .dd-submit { margin: 16px 0 0; }
 .dd-submitrow { display: flex; gap: 8px; max-width: 460px; margin: 0 auto 4px; }
 .dd-nameinput { flex: 1; }
+
+/* ----- Deep Dive v2: diagrams, chains, deepening tint, tabbed board ----- */
+/* drawn SVG diagrams in a prompt — strokes use currentColor, so they adapt to theme */
+.dd-figure { display: flex; justify-content: center; margin: 2px auto 10px; }
+.dd-svg { width: 200px; max-width: 72%; height: auto; }
+.dd-figure .dd-svg { filter: drop-shadow(0 2px 6px rgba(0,0,0,.18)); }
+
+/* chain multiplier badge + feedback tag */
+.dd-chain { font-weight: 900; color: #ffb039; margin-right: 2px; display: inline-block; animation: ddChainPop .32s ease; }
+@keyframes ddChainPop { from { transform: scale(1.45); } to { transform: scale(1); } }
+.dd-multtag { color: #ffb039; font-weight: 900; white-space: nowrap; }
+
+/* the whole dive card deepens in colour as you descend (var set per prompt) */
+.dd-dive { position: relative; isolation: isolate; }
+.dd-dive::before { content: ""; position: absolute; left: 50%; top: -10px; transform: translateX(-50%); width: 100vw; max-width: 940px; height: calc(100% + 20px); z-index: -1; pointer-events: none; border-radius: 16px; background: linear-gradient(180deg, transparent 10%, rgba(18,28,70,calc(var(--dd-depth,0) * .5))); }
+.dd-dive.dd-pulse { animation: ddPulse .5s ease; }
+@keyframes ddPulse { 0% { transform: scale(1); } 28% { transform: scale(1.015); } 100% { transform: scale(1); } }
+
+/* richer dive intro: parallax light + more bubbles */
+.dd-sealayer { position: absolute; inset: 0; pointer-events: none; }
+.dd-sea1 { background: repeating-linear-gradient(102deg, transparent, transparent 44px, rgba(255,255,255,.045) 46px, transparent 64px); animation: ddSea 7s linear infinite; }
+.dd-sea2 { background: radial-gradient(70% 45% at 50% -12%, rgba(255,255,255,.22), transparent 70%); }
+@keyframes ddSea { from { transform: translateX(0); } to { transform: translateX(-64px); } }
+.dd-bubbles span:nth-child(8){ left: 40%; width: 9px; height: 9px; animation-delay: .9s; }
+.dd-bubbles span:nth-child(9){ left: 64%; width: 5px; height: 5px; animation-delay: 1.9s; }
+.dd-bubbles span:nth-child(10){ left: 52%; width: 7px; height: 7px; animation-delay: 1.1s; }
+
+/* results depth-map: trailing bubbles beside the sinking lobster */
+.dd-map-bubbles { position: absolute; inset: 0; overflow: hidden; border-radius: 10px; }
+.dd-map-bubbles span { position: absolute; bottom: 0; width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.4); animation: ddBubble 3.2s linear infinite; }
+.dd-map-bubbles span:nth-child(1){ left: 24%; animation-delay: .2s; } .dd-map-bubbles span:nth-child(2){ left: 40%; width: 4px; height: 4px; animation-delay: 1.1s; }
+.dd-map-bubbles span:nth-child(3){ left: 56%; animation-delay: .6s; } .dd-map-bubbles span:nth-child(4){ left: 68%; width: 5px; height: 5px; animation-delay: 1.6s; }
+.dd-map-bubbles span:nth-child(5){ left: 34%; width: 4px; height: 4px; animation-delay: 2.1s; } .dd-map-bubbles span:nth-child(6){ left: 60%; animation-delay: .9s; }
+
+/* tabbed leaderboard (Today / All-time) */
+.dd-boardhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+.dd-board-ttl { margin: 0; }
+.dd-boardtabs { display: inline-flex; gap: 4px; background: var(--card-2, #241a2e); border: 1px solid var(--line, #3a2e49); border-radius: 999px; padding: 3px; }
+.dd-boardtab { border: 0; background: transparent; color: inherit; font-weight: 800; font-size: .78rem; padding: 4px 13px; border-radius: 999px; cursor: pointer; opacity: .65; }
+.dd-boardtab.is-active { background: #4f96e6; color: #fff; opacity: 1; }
+.dd-boardbody { min-height: 44px; }
+.dd-boardempty { padding: 8px 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dd-dive.dd-pulse, .dd-chain { animation: none; }
+  .dd-sea1 { animation: none; }
+  .dd-map-bubbles span { animation: none; display: none; }
+}

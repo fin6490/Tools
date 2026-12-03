@@ -20,11 +20,13 @@ drop policy if exists "read the dive board" on public.dive_scores;
 create policy "read the dive board" on public.dive_scores
   for select using (true);
 
+-- Depth cap raised from 7000 to 15000 (migration dive_scores_cap_15000, applied
+-- via ALTER POLICY) so Deep Dive's chain-multiplier bonuses can post.
 drop policy if exists "post a dive score" on public.dive_scores;
 create policy "post a dive score" on public.dive_scores
   for insert with check (
     char_length(name) between 1 and 24
-    and depth >= 0 and depth <= 7000
+    and depth >= 0 and depth <= 15000
     and mode in ('daily', 'random')
   );
 
