@@ -1,17 +1,21 @@
-// deepdive.js — Deep Dive: a Krillion-style maths game. Each dive is 7 prompts
-// with many valid answers (factors, multiples, primes, ways to make a number…).
-// Any correct answer scores, but the rarer / less obvious it is, the deeper you
-// sink — six tiers from Plankton (10) to One in a krillion (100). Your score is
-// your depth in metres. Rarity is worked out from the maths (how obvious the
-// answer is), so it's deterministic and fair — no player base needed. A Daily
-// dive gives everyone the same 7 prompts to compare. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261203b";
-import { getState, save } from "./storage.js?v=20261203b";
-import * as sound from "./sound.js?v=20261203b";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261203b";
-import { topDiveScores, submitDiveScore } from "./supa.js?v=20261203b";
+// deepdive.js — Deep Dive: a Krillion-style maths game, tuned to be the pinnacle
+// maths version. Each dive is 7 prompts with (mostly) many valid answers; any
+// correct answer scores, but the rarer / cleverer it is, the deeper you sink —
+// six tiers from Plankton (10) to One in a krillion (100). Chain scoring answers
+// together for a multiplier that can take you past the trench floor into the
+// Abyss. Prompts span curated knowledge, insight numbers, one-shot maths facts
+// AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
+// worked out from the maths, so it's deterministic and fair. Daily & all-time
+// global leaderboards. Zero deps, local only.
+import { el, escapeHtml } from "./quizkit.js?v=20261203c";
+import { getState, save } from "./storage.js?v=20261203c";
+import * as sound from "./sound.js?v=20261203c";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261203c";
+import { topDiveScores, submitDiveScore } from "./supa.js?v=20261203c";
 
 const N_PROMPTS = 7, SECS = 25;
+const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
+const DEPTH_CAP = 15000; // leaderboard clamp (matches the dive_scores migration)
 
 // Our Lobster Pots mascot, drawn as an inline SVG so we can animate and tint it.
 const LOBSTER = `<svg viewBox="0 0 72 88" class="dd-lob-svg" aria-hidden="true">
@@ -31,34 +35,41 @@ const LOBSTER = `<svg viewBox="0 0 72 88" class="dd-lob-svg" aria-hidden="true">
   <circle cx="31" cy="25.6" r="1.4" fill="#2b0b09"/><circle cx="41" cy="25.6" r="1.4" fill="#2b0b09"/>
 </svg>`;
 
-// Little maths facts & history, shown while you dive and on the results screen.
+// Maths facts & history — the surprising, the niche and the famous. Shown while
+// you dive and on the results screen.
 const FACTS = [
   "The equals sign (=) was invented in 1557 by Welsh mathematician Robert Recorde — two parallel lines, because “no two things can be more equal”.",
   "Zero was first used as a number in India, around 628 AD, by the mathematician Brahmagupta.",
   "A “googol” is 1 followed by 100 zeros. The search engine Google is named after a misspelling of it.",
-  "Our number symbols (0–9) are called Hindu-Arabic numerals — they reached Europe from India via the Arab world.",
-  "A prime number has exactly two factors: 1 and itself. That's why 1 isn't prime — it only has one factor.",
+  "0! (zero factorial) equals 1 — there's exactly one way to arrange nothing.",
+  "The Möbius strip has only one side and one edge. Trace it with a pen and you'll never lift off.",
+  "There are exactly five Platonic solids — and the Ancient Greeks proved there can never be a sixth.",
+  "A “jiffy” is a real unit of time: in physics it can mean the time light takes to travel one centimetre.",
   "0.999… recurring is exactly equal to 1. Not nearly — exactly.",
-  "The angles inside any triangle always add up to 180°, no matter its shape.",
+  "When Gauss was a boy, he added 1+2+…+100 in seconds by pairing them into fifties: 50 pairs of 101 = 5050.",
   "π (pi) is the ratio of a circle's circumference to its diameter — about 3.14159, and the digits never repeat.",
-  "A “googolplex” is 1 followed by a googol of zeros — more zeros than there are atoms in the universe.",
+  "1729 is the “taxicab number”: the smallest number that's the sum of two cubes in two different ways (1³+12³ and 9³+10³).",
   "The Fibonacci sequence (1, 1, 2, 3, 5, 8, 13…) appears in sunflowers, pinecones and spiral shells.",
-  "Any even number bigger than 2 can (it's believed) be written as the sum of two primes — this is Goldbach's conjecture, still unproven.",
-  "A number is divisible by 3 if its digits add up to a multiple of 3. Try it: 1+2+3 = 6, and 123 ÷ 3 = 41.",
-  "The Ancient Egyptians were using fractions over 3,600 years ago — but only ones like 1/2, 1/3 and 1/4.",
-  "A “perfect number” equals the sum of its factors (not itself). 6 = 1 + 2 + 3. The next one is 28.",
-  "Multiplying any number by 9, the digits of the answer add up to 9 (or a multiple of it). 9×7 = 63, 6+3 = 9.",
+  "Any even number bigger than 2 is believed to be the sum of two primes — Goldbach's conjecture, still unproven after 280 years.",
+  "You only ever need four colours to colour any map so no two neighbours match — proven in 1976, partly by computer.",
+  "The golden ratio, φ ≈ 1.618, turns up in art, architecture and the spiral of a nautilus shell.",
+  "A “perfect number” equals the sum of its factors (not itself). 6 = 1 + 2 + 3. The next is 28.",
+  "The Collatz conjecture: halve a number if it's even or triple-plus-one if it's odd, and repeat — everyone ends at 1, but no one can prove it always does.",
   "In a room of just 23 people, there's a better-than-even chance two share a birthday.",
-  "A “prime” that's one less than a power of two (like 3, 7, 31) is called a Mersenne prime — the biggest known has over 41 million digits.",
-  "The number 1,000,000,000,000 is a trillion in the UK and US today — but it used to mean different things on each side of the Atlantic.",
-  "Negative numbers were once called “absurd” by European mathematicians — they only became accepted a few hundred years ago.",
-  "A “right angle” is 90°. Four of them make 360° — all the way around a point.",
-  "The word “algebra” comes from the Arabic “al-jabr”, meaning “the reunion of broken parts”.",
+  "The biggest known prime (a Mersenne prime) has over 41 million digits — printed out, it would fill thousands of books.",
+  "The word “hundred” once meant 120 in old English counting — the “long hundred”.",
+  "“Googolplex” is 1 followed by a googol of zeros — you could never write it out; there isn't enough room in the universe.",
+  "The % sign grew out of the Italian “per cento” — per hundred.",
   "There are more ways to shuffle a deck of 52 cards than there are atoms on Earth — about 8 × 10^67.",
-  "Squared numbers are the gaps between them: the difference between consecutive squares goes 3, 5, 7, 9… the odd numbers.",
+  "Consecutive square numbers differ by the odd numbers: 1, 4, 9, 16… jump by 3, 5, 7, 9…",
+  "A “myriad” originally meant exactly 10,000 to the Ancient Greeks, before it came to mean “loads”.",
   "Roman numerals have no symbol for zero — which made arithmetic with them famously painful.",
+  "The number 4 is the only number in English spelled with as many letters as its own value.",
+  "Negative numbers were once dismissed as “absurd” and “fictitious” by European mathematicians.",
+  "A circle has an infinite number of lines of symmetry — every line through its centre is one.",
+  "The word “algebra” comes from the Arabic “al-jabr”, meaning “the reunion of broken parts”.",
 ];
-// Six rarity tiers (points; depth = points × 10 m).
+// Six rarity tiers (points; base depth = points × 10 m, before any chain bonus).
 const TIERS = [
   { name: "Plankton", pts: 10, cls: "t0" },
   { name: "Too clever", pts: 15, cls: "t1" },
@@ -67,11 +78,15 @@ const TIERS = [
   { name: "Deep cut", pts: 85, cls: "t4" },
   { name: "One in a krillion", pts: 100, cls: "t5" },
 ];
+// Ocean zones, now reaching past the trench floor into chain territory.
 const ZONES = [
-  { m: 0, name: "Sunlit shallows" }, { m: 200, name: "Twilight zone" }, { m: 1000, name: "Midnight zone" },
-  { m: 3800, name: "The wreck" }, { m: 6000, name: "Hadal zone" }, { m: 7000, name: "Trench floor" },
+  { m: 0, name: "Sunlit shallows" }, { m: 250, name: "Twilight zone" }, { m: 1200, name: "Midnight zone" },
+  { m: 3000, name: "The wreck" }, { m: 5000, name: "Hadal zone" }, { m: 7000, name: "Trench floor" },
+  { m: 8500, name: "The Abyss" },
 ];
 const zoneFor = (m) => ZONES.reduce((z, x) => (m >= x.m ? x : z), ZONES[0]);
+// Chain multiplier: each consecutive scoring answer adds 10%, capped at ×2.
+const chainMult = (chain) => Math.min(2, 1 + 0.1 * Math.max(0, chain - 1));
 
 /* ---------- seeded RNG so a Daily dive is the same for everyone ---------- */
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -82,10 +97,8 @@ const dateSeed = () => { const d = new Date(); return d.getFullYear() * 10000 + 
 
 /* ---------- maths helpers ---------- */
 const rankTier = (frac) => { frac = Math.max(0, Math.min(0.999, frac)); return frac < 0.14 ? 0 : frac < 0.28 ? 1 : frac < 0.5 ? 2 : frac < 0.72 ? 3 : frac < 0.9 ? 4 : 5; };
-const spread = (i, n) => 2 + Math.round((i / Math.max(1, n - 1)) * 3); // inner factors: schooler(2)…one-in-krillion(5)
 const factorsOf = (N) => { const f = []; for (let i = 1; i <= N; i++) if (N % i === 0) f.push(i); return f; };
 const isPrime = (n) => { if (!Number.isInteger(n) || n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
-const primesUnder = (lim) => { const p = []; for (let i = 2; i < lim; i++) if (isPrime(i)) p.push(i); return p; };
 const numOf = (raw) => { const s = String(raw).replace(/[\s,]/g, ""); return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : NaN; };
 function evalExpr(raw) {
   const s = String(raw).replace(/×/g, "*").replace(/÷/g, "/").trim();
@@ -94,8 +107,8 @@ function evalExpr(raw) {
 }
 const opCount = (raw) => (String(raw).match(/[-+*/×÷]/g) || []).length;
 const gcdN = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a || 1; };
-// Normalise a typed answer: lowercase, trimmed, trailing full-stop/comma gone.
 const normA = (s) => String(s).trim().toLowerCase().replace(/[.,]+$/g, "").replace(/\s+/g, " ");
+
 // Curated "name one of these" prompt — rarity is how obscure the answer is, not
 // how big. groups = [[tier, "comma,separated,accepted,answers"], …].
 const L = (text, example, groups, extra = {}) => () => {
@@ -104,7 +117,55 @@ const L = (text, example, groups, extra = {}) => () => {
   return { text, example, score: (raw) => { const v = map.get(normA(raw)); return v == null ? -1 : v; }, ...extra };
 };
 
-// True/false maths facts — [statement, isTrue, the fact to reveal afterwards].
+/* ---------- SVG diagram helpers (theme-aware via currentColor) ---------- */
+const ACC = "#4f96e6"; // accent used for shading / markers in both themes
+function svgWrap(inner, vb = "0 0 220 160") { return `<svg viewBox="${vb}" class="dd-svg" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`; }
+// An angle at a vertex: ray along the +x axis and a second ray `deg` above it.
+function svgAngle(deg) {
+  const vx = 34, vy = 118, len = 150, rad = deg * Math.PI / 180;
+  const x3 = (vx + len * Math.cos(rad)).toFixed(1), y3 = (vy - len * Math.sin(rad)).toFixed(1);
+  const ar = 30, ax = vx + ar, ay = vy, bx = (vx + ar * Math.cos(rad)).toFixed(1), by = (vy - ar * Math.sin(rad)).toFixed(1);
+  const large = deg > 180 ? 1 : 0;
+  const marker = Math.abs(deg - 90) < 0.5
+    ? `<path d="M${vx + 16} ${vy} L${vx + 16} ${vy - 16} L${vx} ${vy - 16}" fill="none" stroke="${ACC}" stroke-width="2.4"/>`
+    : `<path d="M ${ax} ${ay} A ${ar} ${ar} 0 ${large} 0 ${bx} ${by}" fill="none" stroke="${ACC}" stroke-width="2.6"/>`;
+  return svgWrap(`
+    <line x1="${vx}" y1="${vy}" x2="${vx + len}" y2="${vy}" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    <line x1="${vx}" y1="${vy}" x2="${x3}" y2="${y3}" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    ${marker}<circle cx="${vx}" cy="${vy}" r="3.6" fill="currentColor"/>`, "0 0 200 150");
+}
+// A regular polygon with n sides, centred.
+function svgPolygon(n, rot = -90) {
+  const cx = 100, cy = 78, r = 58, pts = [];
+  for (let i = 0; i < n; i++) { const a = (rot + i * 360 / n) * Math.PI / 180; pts.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`); }
+  return svgWrap(`<polygon points="${pts.join(" ")}" fill="${ACC}22" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>`, "0 0 200 156");
+}
+// A bar split into `parts` equal pieces with `shaded` filled.
+function svgFractionBar(parts, shaded) {
+  const x0 = 18, y0 = 54, w = 184, h = 52, pw = w / parts, cells = [];
+  for (let i = 0; i < parts; i++) cells.push(`<rect x="${(x0 + i * pw).toFixed(1)}" y="${y0}" width="${pw.toFixed(1)}" height="${h}" fill="${i < shaded ? ACC : "transparent"}" stroke="currentColor" stroke-width="2"/>`);
+  return svgWrap(cells.join(""), "0 0 220 160");
+}
+// A triangle given three vertices [[x,y],…].
+function svgTriangle(pts) {
+  return svgWrap(`<polygon points="${pts.map((p) => p.join(",")).join(" ")}" fill="${ACC}22" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>`, "0 0 200 150");
+}
+// A labelled rectangle (a wide × b tall, in "units").
+function svgRect(a, b) {
+  const x0 = 28, y0 = 26, w = Math.min(150, 20 + a * 11), h = Math.min(104, 16 + b * 11);
+  return svgWrap(`
+    <rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${ACC}1f" stroke="currentColor" stroke-width="3"/>
+    <text x="${x0 + w / 2}" y="${y0 + h + 20}" text-anchor="middle" fill="currentColor" font-size="17" font-weight="700">${a}</text>
+    <text x="${x0 + w + 16}" y="${y0 + h / 2 + 5}" text-anchor="middle" fill="currentColor" font-size="17" font-weight="700">${b}</text>`, "0 0 210 160");
+}
+// A small coordinate grid (0..g) with one plotted point.
+function svgGridPoint(px, py, g = 6) {
+  const o = 24, step = 168 / g, X = (v) => o + v * step, Y = (v) => o + (g - v) * step, lines = [];
+  for (let i = 0; i <= g; i++) { lines.push(`<line x1="${X(i)}" y1="${Y(0)}" x2="${X(i)}" y2="${Y(g)}" stroke="currentColor" stroke-width="${i === 0 ? 2.4 : 1}" opacity="${i === 0 ? 1 : .3}"/>`); lines.push(`<line x1="${X(0)}" y1="${Y(i)}" x2="${X(g)}" y2="${Y(i)}" stroke="currentColor" stroke-width="${i === 0 ? 2.4 : 1}" opacity="${i === 0 ? 1 : .3}"/>`); }
+  return svgWrap(`${lines.join("")}<circle cx="${X(px)}" cy="${Y(py)}" r="6" fill="${ACC}" stroke="currentColor" stroke-width="2"/>`, "0 0 216 216");
+}
+
+/* ---------- maths facts (one shot) ---------- */
 const TF = [
   ["True or false: zero is an even number.", true, "True — zero is even. It's a multiple of 2 and sits between two odd numbers."],
   ["True or false: every prime number is odd.", false, "False — 2 is prime and even. It's the only even prime."],
@@ -117,9 +178,14 @@ const TF = [
   ["True or false: there is a largest prime number.", false, "False — Euclid proved over 2000 years ago that the primes never run out."],
   ["True or false: all squares are rhombuses.", true, "True — a rhombus has four equal sides, and so does a square."],
   ["True or false: apart from 5 itself, a prime number can end in a 5.", false, "False — anything else ending in 5 divides by 5, so it can't be prime."],
-  ["True or false: a googol (1 followed by 100 zeros) is bigger than the number of atoms in the observable universe.", true, "True — a googol is about 10^100, well past the roughly 10^80 atoms out there."],
+  ["True or false: a googol is bigger than the number of atoms in the observable universe.", true, "True — a googol is about 10^100, well past the roughly 10^80 atoms out there."],
+  ["True or false: there are exactly five Platonic solids.", true, "True — the cube, tetrahedron, octahedron, dodecahedron and icosahedron. There can be no sixth."],
+  ["True or false: a Möbius strip has two sides.", false, "False — it has only one side and one edge. That's what makes it famous."],
+  ["True or false: 0! (zero factorial) equals 1.", true, "True — by convention, and because there's exactly one way to arrange nothing."],
+  ["True or false: every map can be coloured with just four colours so no neighbours match.", true, "True — the four colour theorem, proved in 1976."],
+  ["True or false: a prime number can be negative.", false, "False — primes are defined among the whole numbers greater than 1."],
+  ["True or false: the diagonals of a rhombus cross at right angles.", true, "True — a rhombus's diagonals always meet at 90°."],
 ];
-// Quick recall — [question, [accepted answers], the fact, tier]. One shot.
 const RECALL = [
   ["How many degrees are there in a full turn?", ["360"], "A full turn is 360°.", 2],
   ["How many sides does a hexagon have?", ["6", "six"], "A hexagon has 6 sides.", 1],
@@ -131,126 +197,217 @@ const RECALL = [
   ["How many millimetres are there in one metre?", ["1000"], "1000 mm make a metre.", 2],
   ["What is the name for the longest side of a right-angled triangle?", ["hypotenuse"], "The hypotenuse — always opposite the right angle.", 3],
   ["How many lines of symmetry does a regular pentagon have?", ["5", "five"], "A regular pentagon has 5 lines of symmetry.", 3],
+  ["How many edges does a cube have?", ["12", "twelve"], "A cube has 12 edges.", 3],
+  ["What is 3 cubed (3³)?", ["27"], "3 × 3 × 3 = 27.", 2],
+  ["Angles on a straight line add up to how many degrees?", ["180"], "Angles on a straight line total 180°.", 1],
+  ["How many vertices (corners) does a cube have?", ["8", "eight"], "A cube has 8 vertices.", 2],
+  ["What is the next prime number after 7?", ["11", "eleven"], "11 — 8, 9 and 10 all have other factors.", 2],
+  ["How many degrees in a right angle?", ["90"], "A right angle is 90°.", 1],
 ];
 
-/* ---------- prompt factories: rng -> { text, example, score(raw) -> tierIdx | -1 }
-   The rarer / cleverer the answer, the deeper it sinks — and rarity is almost
-   never just "the biggest number". Most prompts reward breadth of knowledge or a
-   bit of insight; a couple are one-shot maths facts. ---------- */
+/* ---------- prompt factories, tagged by category for a balanced dive ----------
+   cat: "know" (breadth), "num" (insight numbers), "fact" (one-shot facts),
+   "img" (drawn SVG diagrams). make: rng -> { text, example, score, svg?, oneShot?, reveal? } */
+const F = (cat, make) => ({ cat, make });
 const FACTORIES = [
   // ===== Breadth of knowledge — the deepest answer is the most obscure one =====
-  L("Name a famous mathematician", "e.g. Pythagoras, Newton, Ada Lovelace…", [
+  F("know", L("Name a famous mathematician", "e.g. Pythagoras, Newton, Ada Lovelace…", [
     [0, "pythagoras, newton, isaac newton, einstein, albert einstein"],
     [1, "euclid, archimedes, galileo, fibonacci"],
     [2, "pascal, blaise pascal, descartes, rene descartes, ada lovelace, lovelace, alan turing, turing, florence nightingale, nightingale, katherine johnson"],
-    [3, "gauss, carl gauss, euler, leonhard euler, leibniz, fermat, pierre de fermat, napier, john napier, mandelbrot, benoit mandelbrot, babbage, charles babbage"],
-    [4, "hypatia, ramanujan, srinivasa ramanujan, cantor, georg cantor, riemann, bernhard riemann, al-khwarizmi, al khwarizmi, hilbert, david hilbert, bernoulli, laplace, sophie germain, germain"],
-    [5, "emmy noether, noether, godel, gödel, kurt godel, maryam mirzakhani, mirzakhani, galois, evariste galois, andrew wiles, wiles, grothendieck"],
-  ]),
-  L("Name a 2D shape", "e.g. triangle, square, hexagon…", [
+    [3, "gauss, carl gauss, euler, leonhard euler, leibniz, fermat, pierre de fermat, napier, john napier, mandelbrot, benoit mandelbrot, babbage, charles babbage, boole, george boole"],
+    [4, "hypatia, ramanujan, srinivasa ramanujan, cantor, georg cantor, riemann, bernhard riemann, al-khwarizmi, al khwarizmi, hilbert, david hilbert, bernoulli, laplace, sophie germain, germain, poincare, henri poincare"],
+    [5, "emmy noether, noether, godel, gödel, kurt godel, maryam mirzakhani, mirzakhani, galois, evariste galois, andrew wiles, wiles, grothendieck, erdos, paul erdos"],
+  ])),
+  F("know", L("Name a 2D shape", "e.g. triangle, square, hexagon…", [
     [0, "triangle, square, circle"],
     [1, "rectangle, pentagon, hexagon, oval, star"],
     [2, "octagon, rhombus, trapezium, parallelogram, kite, ellipse, semicircle, diamond"],
     [3, "heptagon, nonagon, decagon, quadrilateral, trapezoid, crescent"],
     [4, "hendecagon, dodecagon, undecagon, scalene triangle, isosceles triangle, equilateral triangle"],
-    [5, "icosagon, chiliagon, reuleaux triangle, annulus"],
-  ]),
-  L("Name a 3D shape (a solid)", "e.g. cube, sphere, cylinder…", [
+    [5, "icosagon, chiliagon, reuleaux triangle, annulus, pentadecagon"],
+  ])),
+  F("know", L("Name a 3D shape (a solid)", "e.g. cube, sphere, cylinder…", [
     [0, "cube, sphere, cylinder"],
     [1, "cone, pyramid, cuboid, prism"],
     [2, "triangular prism, square-based pyramid, square based pyramid, hemisphere, tetrahedron"],
     [3, "octahedron, torus, pentagonal prism, hexagonal prism"],
     [4, "dodecahedron, icosahedron, frustum, ellipsoid"],
     [5, "icosidodecahedron, rhombicuboctahedron, stellated dodecahedron"],
-  ]),
-  L("Name a type of number", "e.g. even, odd, prime, square…", [
+  ])),
+  F("know", L("Name a type of number", "e.g. even, odd, prime, square…", [
     [0, "even, odd, prime, whole"],
     [1, "square, negative, decimal, fraction, positive, integer, cube"],
     [2, "multiple, factor, rational, mixed number, improper fraction, natural, real"],
     [3, "irrational, triangular, fibonacci, factorial, surd, recurring, imaginary"],
     [4, "perfect, palindromic, abundant, deficient, complex, transcendental, happy"],
-    [5, "mersenne, mersenne prime, amicable, narcissistic, catalan, pronic"],
-  ]),
-  L("Name a unit of length", "e.g. metre, centimetre, mile…", [
+    [5, "mersenne, mersenne prime, amicable, narcissistic, catalan, pronic, vampire, taxicab"],
+  ])),
+  F("know", L("Name a unit of length", "e.g. metre, centimetre, mile…", [
     [0, "metre, meter, centimetre, centimeter, cm, kilometre, kilometer, km"],
     [1, "millimetre, millimeter, mm, mile, inch, foot, feet"],
     [2, "yard, micrometre, micron, hand"],
     [3, "nanometre, nautical mile, light year, lightyear, chain"],
     [4, "furlong, fathom, cubit, league, rod, pole, perch"],
     [5, "angstrom, parsec, astronomical unit, planck length, picometre, femtometre"],
-  ]),
-  L("Name a maths symbol or operation", "e.g. plus, minus, equals…", [
+  ])),
+  F("know", L("Name a maths symbol or operation", "e.g. plus, minus, equals…", [
     [0, "plus, +, minus, -, times, ×, multiply, divide, ÷, add, subtract"],
     [1, "equals, =, percent, %, percentage, square root, √, root, decimal point, point"],
     [2, "pi, π, infinity, ∞, degree, degrees, °, less than, <, greater than, >, squared, power, index"],
     [3, "sigma, σ, sum, factorial, !, plus minus, ±, plus-minus, theta, θ, delta, δ, not equal, ≠, approximately, ≈"],
     [4, "integral, ∫, therefore, ∴, proportional, ∝, congruent, ≅, intersection, ∩, union, ∪, nabla, ∇"],
     [5, "aleph, ℵ, partial, ∂, contour integral, ∮, for all, ∀, there exists, ∃"],
-  ]),
-  L("Name a branch of maths you could study", "e.g. algebra, geometry, statistics…", [
+  ])),
+  F("know", L("Name a branch of maths you could study", "e.g. algebra, geometry, statistics…", [
     [0, "algebra, geometry, arithmetic, fractions, shape"],
     [1, "trigonometry, statistics, probability, ratio, measures, number, graphs, data"],
     [2, "calculus, sequences, vectors, mensuration, coordinate geometry"],
     [3, "mechanics, matrices, differentiation, integration, logarithms, surds"],
     [4, "topology, number theory, set theory, combinatorics, game theory, graph theory"],
     [5, "group theory, chaos theory, cryptography, non-euclidean geometry, measure theory, abstract algebra"],
-  ]),
+  ])),
+  F("know", L("Name a metric prefix", "e.g. kilo, centi, milli…", [
+    [0, "kilo, centi, milli"],
+    [1, "mega, giga, micro"],
+    [2, "deci, deca, deka, nano, tera"],
+    [3, "pico, peta, hecto"],
+    [4, "femto, exa, atto"],
+    [5, "zetta, yotta, zepto, yocto, ronna, quetta"],
+  ])),
   // ===== Insight-based numbers — the clever answer is NOT the biggest one =====
-  (rng) => { const N = pick(rng, [16, 18, 20, 24, 28, 30, 36, 40, 42, 48, 60]); const facs = factorsOf(N);
+  F("num", (rng) => { const N = pick(rng, [16, 18, 20, 24, 28, 30, 36, 40, 42, 48, 60]); const facs = factorsOf(N);
     return { text: `Name a factor of ${N}`, example: `divides exactly into ${N} — the factors people forget run deepest`,
       score(raw) { const n = numOf(raw); if (!Number.isInteger(n) || n < 1 || N % n !== 0) return -1;
-        if (n === 1 || n === 2) return 0;                 // everyone says these
-        if (n === N || n === N / 2) return 1;             // the whole thing, and half — cheeky
-        if (n === 3 || n === 5 || n === 10) return 2;     // the easy small ones
+        if (n === 1 || n === 2) return 0;
+        if (n === N || n === N / 2) return 1;
+        if (n === 3 || n === 5 || n === 10) return 2;
         const inner = facs.filter((f) => ![1, 2, 3, 5, 10, N, N / 2].includes(f)).sort((a, b) => Math.abs(a - Math.sqrt(N)) - Math.abs(b - Math.sqrt(N)));
         const i = inner.indexOf(n); if (i < 0) return 3;
         return Math.min(5, 3 + Math.round((i / Math.max(1, inner.length - 1)) * 2));
-      } }; },
-  (rng) => { const N = pick(rng, [12, 16, 20, 24, 36, 40, 48, 100]);
+      } }; }),
+  F("num", (rng) => { const N = pick(rng, [12, 16, 20, 24, 36, 40, 48, 100]);
     return { text: `Make ${N} — type a calculation that equals ${N}`, example: "cleverer sums sink deeper: 2 × 3 × 4 beats 50 − 2",
-      score(raw) { const v = evalExpr(raw); if (v === null || Math.abs(v - N) > 1e-9) return -1; const c = opCount(raw); let t = c <= 1 ? 0 : c === 2 ? 2 : c === 3 ? 3 : c === 4 ? 4 : 5; if (/[*/×÷]/.test(String(raw))) t = Math.min(5, t + 1); return t; } }; },
-  () => ({ text: "Name a Pythagorean triple — whole numbers where a² + b² = c²", example: "3, 4, 5 is the famous one; the rarer triples go deeper",
-    score(raw) { const parts = String(raw).split(/[\s,]+/).map(Number).filter((x) => Number.isInteger(x) && x > 0); if (parts.length !== 3) return -1; const s = parts.slice().sort((x, y) => x - y); const [a, b, c] = s; if (a * a + b * b !== c * c) return -1; const g = gcdN(a, gcdN(b, c)); if (a / g === 3 && b / g === 4 && c / g === 5) return g === 1 ? 0 : 1; return Math.min(5, 2 + Math.round(Math.min(1, (c / g - 13) / 30) * 3)); } }),
-  () => { const m = new Map([[4, 0], [16, 1], [36, 2], [64, 4]]);
+      score(raw) { const v = evalExpr(raw); if (v === null || Math.abs(v - N) > 1e-9) return -1; const c = opCount(raw); let t = c <= 1 ? 0 : c === 2 ? 2 : c === 3 ? 3 : c === 4 ? 4 : 5; if (/[*/×÷]/.test(String(raw))) t = Math.min(5, t + 1); return t; } }; }),
+  F("num", () => ({ text: "Name a Pythagorean triple — whole numbers where a² + b² = c²", example: "3, 4, 5 is the famous one; the rarer triples go deeper",
+    score(raw) { const parts = String(raw).split(/[\s,]+/).map(Number).filter((x) => Number.isInteger(x) && x > 0); if (parts.length !== 3) return -1; const s = parts.slice().sort((x, y) => x - y); const [a, b, c] = s; if (a * a + b * b !== c * c) return -1; const g = gcdN(a, gcdN(b, c)); if (a / g === 3 && b / g === 4 && c / g === 5) return g === 1 ? 0 : 1; return Math.min(5, 2 + Math.round(Math.min(1, (c / g - 13) / 30) * 3)); } })),
+  F("num", () => { const m = new Map([[4, 0], [16, 1], [36, 2], [64, 4]]);
     return { text: "Name a number that is both square and even (under 100)", example: "e.g. 4, 16…",
-      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; },
-  () => { const m = new Map([[1, 1], [64, 3], [729, 5]]);
+      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+  F("num", () => { const m = new Map([[1, 1], [64, 3], [729, 5]]);
     return { text: "Name a number that is both a square and a cube (under 1000)", example: "trickier than it looks — e.g. 1, 64…",
-      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; },
-  () => { const m = new Map([[12, 0], [24, 1], [36, 2], [48, 2], [60, 3], [72, 3], [84, 4], [96, 5]]);
+      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+  F("num", () => { const m = new Map([[12, 0], [24, 1], [36, 2], [48, 2], [60, 3], [72, 3], [84, 4], [96, 5]]);
     return { text: "Name a number that is a multiple of both 3 and 4 (under 100)", example: "e.g. 12, 24…",
-      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; },
-  (rng) => { const K = pick(rng, [6, 8, 12, 18]); const vals = []; for (let n = 10; n <= 99; n++) { const t = Math.floor(n / 10), u = n % 10; if (t * u === K) vals.push(n); }
+      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+  F("num", () => { const m = new Map([[4, 0], [9, 1], [25, 2], [49, 3], [121, 4], [169, 5]]);
+    return { text: "Name a number with exactly three factors", example: "they're the squares of primes — e.g. 4, 9…",
+      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+  F("num", () => { const m = new Map([[1, 0], [3, 0], [6, 1], [10, 1], [15, 2], [21, 2], [28, 3], [36, 3], [45, 4], [55, 5], [66, 5]]);
+    return { text: "Name a triangular number", example: "1, 3, 6, 10… (dots that stack into a triangle)",
+      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+  F("num", (rng) => { const K = pick(rng, [6, 8, 12, 18]); const vals = []; for (let n = 10; n <= 99; n++) { const t = Math.floor(n / 10), u = n % 10; if (t * u === K) vals.push(n); }
     const m = new Map(vals.map((v, i) => [v, Math.min(5, 1 + Math.round((i / Math.max(1, vals.length - 1)) * 4))]));
     return { text: `Name a 2-digit number whose digits multiply to ${K}`, example: `e.g. for 6: 16, 23, 32…`,
-      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; },
+      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+  F("num", () => { const m = new Map([[2, 0], [3, 0], [5, 0], [7, 1], [11, 1], [13, 2], [17, 2], [19, 2], [23, 3], [29, 3], [31, 3], [37, 4], [41, 4], [43, 4], [47, 4], [53, 5], [59, 5], [61, 5], [67, 5], [71, 5], [73, 5], [79, 5], [83, 5], [89, 5], [97, 5]]);
+    return { text: "Name a two-digit prime number", example: "11, 13, 17… the awkward ones go deeper",
+      score(raw) { const n = numOf(raw); if (!isPrime(n) || n < 10 || n > 99) return -1; return m.has(n) ? m.get(n) : 5; } }; }),
   // ===== Maths facts — one guess, no second try =====
-  (rng) => { const [q, ans, reveal] = pick(rng, TF);
+  F("fact", (rng) => { const [q, ans, reveal] = pick(rng, TF);
     return { text: q, example: "Type true or false — one shot, so think it through", oneShot: true, reveal,
-      score(raw) { const s = normA(raw); const t = s === "true" || s === "t" || s === "yes"; const f = s === "false" || s === "f" || s === "no"; if (!t && !f) return -2; return ((t && ans) || (f && !ans)) ? 2 : -1; } }; },
-  (rng) => { const [q, ans, reveal, tier] = pick(rng, RECALL);
+      score(raw) { const s = normA(raw); const t = s === "true" || s === "t" || s === "yes"; const f = s === "false" || s === "f" || s === "no"; if (!t && !f) return -2; return ((t && ans) || (f && !ans)) ? 2 : -1; } }; }),
+  F("fact", (rng) => { const [q, ans, reveal, tier] = pick(rng, RECALL);
     return { text: q, example: "One answer — there's no second try", oneShot: true, reveal,
-      score(raw) { const s = normA(raw).replace(/[°\s]/g, ""); return ans.some((a) => normA(a).replace(/[°\s]/g, "") === s) ? tier : -1; } }; },
+      score(raw) { const s = normA(raw).replace(/[°\s]/g, ""); return ans.some((a) => normA(a).replace(/[°\s]/g, "") === s) ? tier : -1; } }; }),
+  // ===== Drawn diagrams (SVG) — read the picture, one guess =====
+  F("img", (rng) => {
+    const kinds = [["acute", rint(rng, 55) + 20, 2], ["a right angle", 90, 2], ["obtuse", rint(rng, 75) + 100, 2], ["reflex", rint(rng, 110) + 200, 3], ["a straight angle", 180, 3]];
+    const [name, deg, tier] = pick(rng, kinds);
+    const accept = name === "a right angle" ? ["right", "right angle", "90"] : name === "a straight angle" ? ["straight", "straight angle", "180"] : [name];
+    return { text: "What type of angle is this?", example: "acute · right · obtuse · reflex · straight", svg: svgAngle(deg), oneShot: true, tier,
+      reveal: /angle/.test(name) ? `It's ${name}.` : `It's ${name} — ${deg}°.`,
+      score(raw) { const s = normA(raw); return accept.some((a) => normA(a) === s) ? tier : -1; } }; }),
+  F("img", (rng) => {
+    const n = pick(rng, [3, 4, 5, 6, 7, 8, 9, 10, 12]);
+    const tier = n <= 4 ? 0 : n <= 6 ? 1 : n <= 8 ? 2 : n <= 10 ? 3 : 4;
+    const names = { 3: "triangle", 4: "square", 5: "pentagon", 6: "hexagon", 7: "heptagon", 8: "octagon", 9: "nonagon", 10: "decagon", 12: "dodecagon" };
+    return { text: "How many sides does this shape have?", example: "count them — a number", svg: svgPolygon(n), oneShot: true, tier,
+      reveal: `${n} sides — it's a ${names[n]}.`,
+      score(raw) { return numOf(raw) === n ? tier : -1; } }; }),
+  F("img", (rng) => {
+    const parts = pick(rng, [2, 3, 4, 5, 6, 8]); const shaded = 1 + rint(rng, parts - 1); const g = gcdN(shaded, parts);
+    const simp = `${shaded / g}/${parts / g}`, raw0 = `${shaded}/${parts}`, dec = +(shaded / parts).toFixed(4);
+    const tier = parts <= 3 ? 1 : parts <= 5 ? 2 : parts <= 6 ? 3 : 4;
+    return { text: "What fraction of this bar is shaded?", example: "type it as a/b (e.g. 3/4)", svg: svgFractionBar(parts, shaded), oneShot: true, tier,
+      reveal: `${raw0}${simp !== raw0 ? ` (which simplifies to ${simp})` : ""}.`,
+      score(r) { const s = normA(r).replace(/\s/g, ""); if (s === raw0 || s === simp) return tier; const mm = s.match(/^(\d+)\/(\d+)$/); if (mm && +mm[2] !== 0 && Math.abs(+mm[1] / +mm[2] - shaded / parts) < 1e-9) return tier; if (numOf(r) === dec) return tier; return -1; } }; }),
+  F("img", (rng) => {
+    const a = 3 + rint(rng, 8), b = 2 + rint(rng, 7), area = a * b, perim = 2 * (a + b); const ask = rint(rng, 2);
+    const tier = (a * b > 40 || ask === 1) ? 3 : 2;
+    return { text: ask ? "What is the perimeter of this rectangle?" : "What is the area of this rectangle?", example: ask ? "add up all four sides" : "length × width", svg: svgRect(a, b), oneShot: true, tier,
+      reveal: ask ? `Perimeter = 2 × (${a} + ${b}) = ${perim}.` : `Area = ${a} × ${b} = ${area}.`,
+      score(r) { return numOf(r) === (ask ? perim : area) ? tier : -1; } }; }),
+  F("img", (rng) => {
+    const x = 1 + rint(rng, 5), y = 1 + rint(rng, 5);
+    const tier = (x + y >= 7) ? 3 : 2;
+    return { text: "What are the coordinates of the point?", example: "write it as (x, y)", svg: svgGridPoint(x, y), oneShot: true, tier,
+      reveal: `The point is at (${x}, ${y}) — ${x} across, ${y} up.`,
+      score(r) { const mm = String(r).match(/-?\d+/g); return mm && mm.length >= 2 && +mm[0] === x && +mm[1] === y ? tier : -1; } }; }),
+  F("img", (rng) => {
+    const kinds = [
+      ["equilateral", [[100, 20], [45, 120], [155, 120]], 1],
+      ["right-angled", [[40, 30], [40, 125], [165, 125]], 2],
+      ["isosceles", [[100, 24], [50, 126], [150, 126]], 2],
+      ["scalene", [[55, 34], [40, 126], [172, 112]], 3],
+    ];
+    const [name, pts, tier] = pick(rng, kinds);
+    const accept = [name, name.replace("-angled", ""), name.replace("-angled", " angled")];
+    const article = name === "equilateral" || name === "isosceles" ? `an ${name}` : name === "right-angled" ? "a right-angled" : `a ${name}`;
+    return { text: "What type of triangle is this?", example: "equilateral · isosceles · scalene · right-angled", svg: svgTriangle(pts), oneShot: true, tier,
+      reveal: `It's ${article} triangle.`,
+      score(raw) { const s = normA(raw); return accept.some((a) => normA(a) === s) || (name === "right-angled" && /right/.test(s)) ? tier : -1; } }; }),
 ];
 
 // Exposed for unit tests (scoring correctness).
-export const DD_TEST = { FACTORIES, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA };
+export const DD_TEST = { FACTORIES, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult };
+
+// Build a balanced set of 7: guarantee ≥1 image and ≥1 fact, cap each at 2.
+function buildPrompts(rng) {
+  const by = (c) => shuffleR(rng, FACTORIES.filter((f) => f.cat === c));
+  const imgs = by("img"), facts = by("fact"), core = shuffleR(rng, FACTORIES.filter((f) => f.cat === "know" || f.cat === "num"));
+  const chosen = [];
+  if (imgs[0]) chosen.push(imgs[0]);
+  if (facts[0]) chosen.push(facts[0]);
+  const extra = shuffleR(rng, [...core, imgs[1], facts[1]].filter(Boolean));
+  for (const f of extra) { if (chosen.length >= N_PROMPTS) break; if (!chosen.includes(f)) chosen.push(f); }
+  return shuffleR(rng, chosen.slice(0, N_PROMPTS)).map((f) => f.make(rng));
+}
 
 export function initDeepDive(root) {
   const panel = root.querySelector(".deepdive-panel");
   if (!panel) return;
-  const cfg = () => { const s = getState(); if (!s.deepdive) s.deepdive = { best: 0, daily: true, name: "" }; if (typeof s.deepdive.best !== "number") s.deepdive.best = 0; if (typeof s.deepdive.daily !== "boolean") s.deepdive.daily = true; if (typeof s.deepdive.name !== "string") s.deepdive.name = ""; return s.deepdive; };
+  const cfg = () => {
+    const s = getState(); if (!s.deepdive) s.deepdive = {};
+    const d = s.deepdive;
+    if (typeof d.best !== "number") d.best = 0;
+    if (typeof d.daily !== "boolean") d.daily = true;
+    if (typeof d.name !== "string") d.name = "";
+    if (typeof d.dives !== "number") d.dives = 0;
+    if (typeof d.bestChain !== "number") d.bestChain = 0;
+    return d;
+  };
   let soundOn = getState().soundOn !== false;
   const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
   const randFact = () => FACTS[Math.floor(Math.random() * FACTS.length)];
 
-  // Global leaderboard (deepest dives). Fails quietly so the game works offline.
-  async function fillBoard(container, highlight) {
-    const rows = await topDiveScores(12);
+  // Global leaderboard — daily (today's dives) or all-time. Fails quietly offline.
+  async function fillBoard(container, scope, highlight) {
+    const rows = await topDiveScores({ limit: 12, scope });
     container.querySelector(".dd-boardload")?.remove();
     const old = container.querySelector(".dd-boardlist"); if (old) old.remove();
     const list = el("ol", "dd-boardlist");
-    if (!rows.length) list.appendChild(el("li", "muted", "No dives yet — be the first!"));
+    if (!rows.length) list.appendChild(el("li", "muted dd-boardempty", scope === "today" ? "No dives yet today — be the first!" : "No dives yet — be the first!"));
     rows.forEach((r) => {
       const li = el("li", "dd-boardrow");
       if (highlight && r.name === highlight.name && r.depth === highlight.depth) li.classList.add("you");
@@ -259,6 +416,24 @@ export function initDeepDive(root) {
     });
     container.appendChild(list);
   }
+  // A leaderboard with Today / All-time tabs.
+  function makeBoard() {
+    const board = el("div", "dd-board");
+    let scope = "today";
+    const head = el("div", "dd-boardhead");
+    head.innerHTML = `<p class="dd-board-ttl">🏆 Deepest dives</p>`;
+    const tabs = el("div", "dd-boardtabs");
+    const mk = (s, label) => { const b = el("button", "dd-boardtab" + (s === scope ? " is-active" : ""), label); b.addEventListener("click", () => { if (scope === s) return; scope = s; [...tabs.children].forEach((c) => c.classList.remove("is-active")); b.classList.add("is-active"); load(); }); return b; };
+    tabs.append(mk("today", "Today"), mk("all", "All-time"));
+    head.appendChild(tabs); board.appendChild(head);
+    const body = el("div", "dd-boardbody"); body.innerHTML = `<p class="muted dd-boardload">Loading…</p>`; board.appendChild(body);
+    let hl = null;
+    const load = () => { body.innerHTML = `<p class="muted dd-boardload">Loading…</p>`; fillBoard(body, scope, hl); };
+    board.refresh = (highlight) => { hl = highlight || hl; load(); };
+    board.setScope = (s) => { scope = s; [...tabs.children].forEach((c, i) => c.classList.toggle("is-active", (i === 0) === (s === "today"))); };
+    load();
+    return board;
+  }
 
   let game = null, timer = null;
   const stopTimer = () => { if (timer) { clearInterval(timer); timer = null; } };
@@ -266,8 +441,7 @@ export function initDeepDive(root) {
   function buildDive(daily) {
     const seed = daily ? dateSeed() : (Math.floor(Math.random() * 2 ** 32) >>> 0) || 1;
     const rng = mulberry32(seed);
-    const prompts = shuffleR(rng, FACTORIES).slice(0, N_PROMPTS).map((f) => f(rng));
-    return { daily, seed, prompts, i: 0, results: [], depth: 0 };
+    return { daily, seed, prompts: buildPrompts(rng), i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
   }
 
   /* ---------- lobby ---------- */
@@ -277,7 +451,7 @@ export function initDeepDive(root) {
     const card = el("div", "dd-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Maths · Krillion-style"));
     card.appendChild(el("h2", "dojo-title", "Deep Dive"));
-    card.appendChild(el("p", "dojo-lede", "Seven maths prompts, 25 seconds each — numbers, shapes, famous names, true-or-false facts and more. Every right answer scores, but the rarer and cleverer it is, the deeper you sink. Your score is your depth. How far down can you get?"));
+    card.appendChild(el("p", "dojo-lede", "Seven maths prompts, 25 seconds each — numbers, shapes, famous names, true-or-false facts and drawn diagrams. Every right answer scores, but the rarer and cleverer it is, the deeper you sink. Chain good answers together for a multiplier that takes you past the trench floor. How far down can you get?"));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const modeRow = el("div", "dojo-field dojo-field-inline");
@@ -292,30 +466,27 @@ export function initDeepDive(root) {
     go.addEventListener("click", () => { game = buildDive(cfg().daily); fx(sound.beep); renderIntro(renderPrompt); });
     card.appendChild(go);
 
-    card.appendChild(el("p", "dojo-hint", `Best depth: ${cfg().best} m. There's always more than one right answer — reach for the one no one else would.`));
+    const stats = cfg();
+    card.appendChild(el("p", "dojo-hint", `Best depth: ${stats.best} m · ${stats.dives} dive${stats.dives === 1 ? "" : "s"}${stats.bestChain >= 2 ? ` · best chain ×${chainMult(stats.bestChain).toFixed(1)}` : ""}. Reach for the answer no one else would.`));
 
     const leg = el("div", "dd-legend");
     leg.appendChild(el("p", "dd-legend-ttl", "The deeper, the rarer"));
     TIERS.forEach((t) => { const r = el("div", "dd-leg " + t.cls); r.innerHTML = `<span class="dd-leg-name">${t.name}</span><span class="dd-leg-pts">${t.pts * 10} m</span>`; leg.appendChild(r); });
     card.appendChild(leg);
 
-    if (SUPABASE_ENABLED) {
-      const board = el("div", "dd-board");
-      board.innerHTML = `<p class="dd-board-ttl">🏆 Deepest dives</p><p class="muted dd-boardload">Loading…</p>`;
-      card.appendChild(board);
-      fillBoard(board);
-    }
+    if (SUPABASE_ENABLED) card.appendChild(makeBoard());
     panel.appendChild(card);
   }
 
-  /* ---------- the dive animation (lobster + a maths fact) ---------- */
+  /* ---------- the dive animation (lobster descending + a maths fact) ---------- */
   function renderIntro(then) {
     stopTimer();
     panel.innerHTML = "";
     const sc = el("div", "dd-intro");
     sc.innerHTML = `
       <div class="dd-intro-sea">
-        <div class="dd-bubbles">${"<span></span>".repeat(7)}</div>
+        <div class="dd-sealayer dd-sea1"></div><div class="dd-sealayer dd-sea2"></div>
+        <div class="dd-bubbles">${"<span></span>".repeat(10)}</div>
         <div class="dd-intro-lob">${LOBSTER}</div>
       </div>
       <p class="dd-intro-ttl">Down we go…</p>
@@ -326,7 +497,7 @@ export function initDeepDive(root) {
     let went = false;
     const go = () => { if (went) return; went = true; clearTimeout(t); then(); };
     skip.addEventListener("click", go);
-    const t = setTimeout(go, 2300);
+    const t = setTimeout(go, 2600);
   }
 
   /* ---------- a prompt ---------- */
@@ -335,14 +506,17 @@ export function initDeepDive(root) {
     const g = game, p = g.prompts[g.i];
     panel.innerHTML = "";
     const wrap = el("div", "dd-dive");
+    wrap.style.setProperty("--dd-depth", Math.min(1, g.depth / MAPMAX).toFixed(3));
     wrap.appendChild(el("div", "dojo-toprow", `
       <span class="dojo-set">${g.daily ? "Daily dive #" + g.seed : "Deep Dive"}</span>
       <span class="dojo-topbtns">
+        ${g.chain >= 2 ? `<span class="dd-chain">🔥 ×${chainMult(g.chain).toFixed(1)}</span>` : ""}
         <span class="dd-depth" id="ddDepth">${g.depth} m</span>
         <button class="btn ghost" id="ddQuit">End</button>
       </span>`));
-    wrap.appendChild(el("p", "dd-count", `Prompt ${g.i + 1} of ${N_PROMPTS}`));
+    wrap.appendChild(el("p", "dd-count", `Prompt ${g.i + 1} of ${N_PROMPTS} · ${zoneFor(g.depth).name}`));
     const bar = el("div", "dd-timer"); const fill = el("div", "dd-timer-fill"); bar.appendChild(fill); wrap.appendChild(bar);
+    if (p.svg) { const fig = el("div", "dd-figure"); fig.innerHTML = p.svg; wrap.appendChild(fig); }
     wrap.appendChild(el("div", "dd-prompt", escapeHtml(p.text)));
     wrap.appendChild(el("p", "dd-example muted", escapeHtml(p.example)));
 
@@ -361,13 +535,21 @@ export function initDeepDive(root) {
     let done = false; // locked once this prompt is scored/passed
     const finish = (res, msg, cls, hold) => {
       if (done) return; done = true; stopTimer();
-      g.results.push(res); if (res.tier >= 0) g.depth += TIERS[res.tier].pts * 10;
+      g.results.push(res); if (res.tier >= 0) g.depth += res.gain || 0;
       fb.className = "dd-feedback " + (cls || ""); fb.innerHTML = msg;
       input.disabled = dive.disabled = pass.disabled = true;
       const d = panel.querySelector("#ddDepth"); if (d) d.textContent = g.depth + " m";
-      const wait = hold != null ? hold : (res.tier >= 0 ? 1250 : 850);
+      if (res.tier >= 3) { wrap.classList.remove("dd-pulse"); void wrap.offsetWidth; wrap.classList.add("dd-pulse"); }
+      const wait = hold != null ? hold : (res.tier >= 0 ? 1300 : 900);
       setTimeout(() => { g.i++; if (g.i >= N_PROMPTS) renderResults(); else renderPrompt(); }, wait);
     };
+    // Apply a scoring answer: grow the chain, work out the multiplied gain.
+    const applyScore = (tier) => {
+      g.chain += 1; if (g.chain > g.bestChain) g.bestChain = g.chain;
+      const mult = chainMult(g.chain);
+      return { gain: Math.round(TIERS[tier].pts * 10 * mult), mult };
+    };
+    const breakChain = () => { g.chain = 0; };
     const submit = () => {
       if (done) return;
       const raw = input.value.trim(); if (!raw) { input.focus(); return; }
@@ -377,22 +559,19 @@ export function initDeepDive(root) {
         input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz); return;
       }
       if (tier < 0) {
-        if (p.oneShot) { // one guess only — a wrong answer is final, but we teach the fact
-          finish({ answer: raw, tier: -1, prompt: p.text, reveal: p.reveal }, p.reveal ? `<b>Not this time.</b> ${escapeHtml(p.reveal)}` : "Not quite · 0 m", "dim", 2100);
-          fx(sound.buzz); return;
-        }
-        // refused, not punished — clock keeps running
+        if (p.oneShot) { breakChain(); finish({ answer: raw, tier: -1, gain: 0, prompt: p.text, reveal: p.reveal }, p.reveal ? `<b>Not this time.</b> ${escapeHtml(p.reveal)}` : "Not quite · 0 m", "dim", 2200); fx(sound.buzz); return; }
         fb.className = "dd-feedback bad"; fb.textContent = "Not a valid answer — the clock's still running, try another.";
         input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz); return;
       }
-      const t = TIERS[tier];
-      const extra = p.oneShot && p.reveal ? ` · <span class="muted">${escapeHtml(p.reveal)}</span>` : "";
-      finish({ answer: raw, tier, prompt: p.text, reveal: p.reveal }, `<b class="dd-${t.cls}">${t.name}</b> · +${t.pts * 10} m${extra}`, t.cls, p.oneShot && p.reveal ? 2100 : undefined);
+      const t = TIERS[tier], { gain, mult } = applyScore(tier);
+      const multTxt = mult > 1 ? ` <span class="dd-multtag">🔥×${mult.toFixed(1)}</span>` : "";
+      const revealTxt = p.oneShot && p.reveal ? ` · <span class="muted">${escapeHtml(p.reveal)}</span>` : "";
+      finish({ answer: raw, tier, gain, mult, prompt: p.text, reveal: p.reveal }, `<b class="dd-${t.cls}">${t.name}</b> · +${gain} m${multTxt}${revealTxt}`, t.cls, p.oneShot && p.reveal ? 2200 : undefined);
       fx(tier >= 3 ? sound.fanfare : sound.beep);
     };
     dive.addEventListener("click", submit);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
-    pass.addEventListener("click", () => finish({ answer: null, tier: -1, prompt: p.text }, "Passed · 0 m", "dim"));
+    pass.addEventListener("click", () => { breakChain(); finish({ answer: null, tier: -1, gain: 0, prompt: p.text }, "Passed · 0 m", "dim"); });
 
     // 25-second clock
     const start = Date.now();
@@ -400,7 +579,7 @@ export function initDeepDive(root) {
       const left = Math.max(0, SECS * 1000 - (Date.now() - start));
       fill.style.width = (left / (SECS * 1000) * 100) + "%";
       fill.classList.toggle("low", left < 6000);
-      if (left <= 0) { fx(sound.buzz); finish({ answer: input.value.trim() || null, tier: -1, prompt: p.text }, "Out of time · 0 m", "dim"); }
+      if (left <= 0) { fx(sound.buzz); breakChain(); finish({ answer: input.value.trim() || null, tier: -1, gain: 0, prompt: p.text }, "Out of time · 0 m", "dim"); }
     }, 100);
   }
 
@@ -408,50 +587,55 @@ export function initDeepDive(root) {
   function renderResults() {
     stopTimer();
     const g = game, m = g.depth, zone = zoneFor(m);
-    const best = cfg().best, isBest = m > best;
-    if (isBest) { cfg().best = m; save(); }
+    const c = cfg(); const best = c.best, isBest = m > best;
+    if (isBest) c.best = m;
+    c.dives += 1; if (g.bestChain > c.bestChain) c.bestChain = g.bestChain;
+    save();
     panel.innerHTML = "";
     const wrap = el("div", "dd-results");
     wrap.appendChild(el("p", "dd-count", g.daily ? "Daily dive #" + g.seed : "Deep Dive"));
-    wrap.appendChild(el("p", "dd-final", `${m} m`));
-    wrap.appendChild(el("p", "dd-zone", `${zone.name}${isBest ? " · new personal best!" : ""}`));
+    const finalEl = el("p", "dd-final", "0 m"); wrap.appendChild(finalEl);
+    wrap.appendChild(el("p", "dd-zone", `${zone.name}${isBest ? " · new personal best!" : ""}${g.bestChain >= 3 ? ` · best chain ×${chainMult(g.bestChain).toFixed(1)}` : ""}`));
 
     // depth map — the lobster sinks to your depth
     const map = el("div", "dd-map");
-    const target = Math.max(2, Math.min(100, m / 7000 * 100));
-    map.innerHTML = `<div class="dd-map-fill"></div><div class="dd-diver">${LOBSTER}</div>`;
-    ZONES.forEach((z) => { const tick = el("div", "dd-map-tick"); tick.style.top = (z.m / 7000 * 100) + "%"; tick.innerHTML = `<span>${z.m} m</span>`; map.appendChild(tick); });
+    const target = Math.max(2, Math.min(100, m / MAPMAX * 100));
+    map.innerHTML = `<div class="dd-map-fill"></div><div class="dd-map-bubbles">${"<span></span>".repeat(6)}</div><div class="dd-diver">${LOBSTER}</div>`;
+    ZONES.forEach((z) => { const tick = el("div", "dd-map-tick"); tick.style.top = (z.m / MAPMAX * 100) + "%"; tick.innerHTML = `<span>${z.m} m</span>`; map.appendChild(tick); });
     const mapWrap = el("div", "dd-mapwrap"); mapWrap.appendChild(map); wrap.appendChild(mapWrap);
     const fill = map.querySelector(".dd-map-fill"), diver = map.querySelector(".dd-diver");
     requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.height = target.toFixed(1) + "%"; diver.style.top = `calc(${target.toFixed(1)}% - 16px)`; }));
+    // count the big number up
+    { const dur = 900, t0 = performance.now(); const tick = (now) => { const k = Math.min(1, (now - t0) / dur); finalEl.textContent = Math.round(m * (1 - (1 - k) * (1 - k))) + " m"; if (k < 1) requestAnimationFrame(tick); else finalEl.textContent = m + " m"; }; requestAnimationFrame(tick); }
 
     wrap.appendChild(el("p", "dd-fact", `<b>Did you know?</b> ${escapeHtml(randFact())}`));
 
     const list = el("div", "dd-breakdown");
     g.results.forEach((r, i) => {
       const t = r.tier >= 0 ? TIERS[r.tier] : null;
+      const gain = r.gain || 0;
       const row = el("div", "dd-brow");
       row.innerHTML = `<span class="dd-bnum">${i + 1}</span><span class="dd-bq">${escapeHtml(g.prompts[i].text)}</span>`
         + `<span class="dd-ba">${r.answer ? escapeHtml(r.answer) : "<i>—</i>"}</span>`
-        + `<span class="dd-bt ${t ? "dd-" + t.cls : "dim"}">${t ? t.name + " · +" + t.pts * 10 + " m" : "0 m"}</span>`;
+        + `<span class="dd-bt ${t ? "dd-" + t.cls : "dim"}">${t ? t.name + " · +" + gain + " m" + (r.mult > 1 ? ` ×${r.mult.toFixed(1)}` : "") : "0 m"}</span>`;
       list.appendChild(row);
     });
     wrap.appendChild(list);
 
-    // global leaderboard — post your dive and see the deepest
+    // global leaderboard — post your dive and see the deepest (daily + all-time)
     if (SUPABASE_ENABLED && m > 0) {
       const sub = el("div", "dd-submit");
-      const nameIn = el("input", "dojo-input dd-nameinput"); nameIn.placeholder = "Your name"; nameIn.maxLength = 24; nameIn.value = cfg().name || "";
+      const nameIn = el("input", "dojo-input dd-nameinput"); nameIn.placeholder = "Your name"; nameIn.maxLength = 24; nameIn.value = c.name || "";
       const send = el("button", "btn", "Add to leaderboard");
-      const board = el("div", "dd-board");
+      const board = makeBoard();
       const doSubmit = async () => {
         const nm = nameIn.value.trim(); if (!nm) { nameIn.focus(); return; }
-        cfg().name = nm; save(); send.disabled = true; nameIn.disabled = true; send.textContent = "Posting…";
+        c.name = nm; save(); send.disabled = true; nameIn.disabled = true; send.textContent = "Posting…";
         try {
           await submitDiveScore({ name: nm, depth: m, mode: g.daily ? "daily" : "random" });
           send.textContent = "Posted ✓";
-          board.innerHTML = `<p class="dd-board-ttl">🏆 Deepest dives</p>`;
-          fillBoard(board, { name: nm, depth: m });
+          board.setScope(g.daily ? "today" : "all");
+          board.refresh({ name: nm, depth: m });
         } catch (e) { send.disabled = false; nameIn.disabled = false; send.textContent = "Add to leaderboard"; }
       };
       send.addEventListener("click", doSubmit);
@@ -463,7 +647,7 @@ export function initDeepDive(root) {
 
     const row = el("div", "dojo-editbtns");
     const again = el("button", "btn primary", g.daily ? "Random dive" : "Dive again");
-    again.addEventListener("click", () => { game = buildDive(g.daily ? false : false); fx(sound.beep); renderPrompt(); });
+    again.addEventListener("click", () => { game = buildDive(false); fx(sound.beep); renderIntro(renderPrompt); });
     const back = el("button", "btn ghost", "Back");
     back.addEventListener("click", () => renderLobby());
     row.append(again, back);
