@@ -3,10 +3,10 @@
 // (local-only, offline, no tracking). Signed in, you can unlock premium with a
 // code and back your whole SpinDecks library up to your account and restore it
 // on any device.
-import { el } from "./quizkit.js?v=20261203d";
-import { exportAll, importAll } from "./storage.js?v=20261203d";
-import * as supa from "./supa.js?v=20261203d";
-import { PAYMENTS_ENABLED, PRICE_LABELS, GOOGLE_ENABLED } from "./supa-config.js?v=20261203d";
+import { el } from "./quizkit.js?v=20261203e";
+import { exportAll, importAll } from "./storage.js?v=20261203e";
+import * as supa from "./supa.js?v=20261203e";
+import { PAYMENTS_ENABLED, PRICE_LABELS, GOOGLE_ENABLED } from "./supa-config.js?v=20261203e";
 
 const AUTOSYNC_KEY = "spindeck.supa.autosync";
 const BRAND_KEY = "spindeck.brand";
@@ -87,9 +87,9 @@ export async function initAccount(doc, opts = {}) {
   const actions = doc.querySelector(".topbar-actions");
   let btn = doc.querySelector("#accountBtn");
   if (!btn && actions) {
-    btn = el("button", "icon-btn", "");
-    btn.id = "accountBtn"; btn.title = "Account"; btn.setAttribute("aria-label", "Account");
-    btn.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6"/></svg>`;
+    btn = el("button", "acct-cta", "");
+    btn.id = "accountBtn"; btn.title = "Account & Premium"; btn.setAttribute("aria-label", "Account and Premium");
+    btn.innerHTML = `<span class="acct-ico" aria-hidden="true">✦</span><span class="acct-label">Premium</span>`;
     actions.insertBefore(btn, actions.firstChild);
   }
   if (btn) btn.addEventListener("click", openModal);
@@ -153,8 +153,12 @@ async function maybeResumeUpgrade() {
 function updateBtn() {
   const btn = document.querySelector("#accountBtn");
   if (!btn) return;
-  btn.classList.toggle("is-premium", isPremium());
+  const premium = isPremium();
+  btn.classList.toggle("is-premium", premium);
   btn.classList.toggle("is-in", !!user);
+  const label = btn.querySelector(".acct-label");
+  if (label) label.textContent = premium ? "Premium" : user ? "Go Premium" : "Premium";
+  btn.title = premium ? "Your Premium account" : user ? "Account — upgrade to Premium" : "Sign in & go Premium";
 }
 
 /* ---------- cloud sync ---------- */

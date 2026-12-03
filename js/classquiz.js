@@ -3,10 +3,10 @@
 // straight through or in rounds — and each round can be a different type
 // (mark as you go, a written round, or a double-points finale). Reuses the
 // Dojo's question sets. Zero deps.
-import { mathHtml, escapeHtml, shuffle, allSets, el, makeGenerateRow, fitBlock } from "./quizkit.js?v=20261203d";
-import { parseEntries } from "./wheel.js?v=20261203d";
-import { getState, save } from "./storage.js?v=20261203d";
-import * as sound from "./sound.js?v=20261203d";
+import { mathHtml, escapeHtml, shuffle, allSets, el, makeGenerateRow, fitBlock } from "./quizkit.js?v=20261203e";
+import { parseEntries } from "./wheel.js?v=20261203e";
+import { getState, save } from "./storage.js?v=20261203e";
+import * as sound from "./sound.js?v=20261203e";
 
 // The round types the teacher can pick before each round.
 const ROUND_TYPES = {
