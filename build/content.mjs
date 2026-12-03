@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261203f",
+  token: "20261203g",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -827,7 +827,7 @@ export const TOOLS = [
       ["How do the streaks and powerups work?", "Each correct answer builds your streak. Every third correct answer in a row earns a shield that absorbs the next hit; every fifth gives you an extra heart (up to five). A longer streak also scores more distance, so accuracy pays off."],
       ["What obstacles are there?", "Spikes to jump, solid crates you can leap over or land on top of, floating platforms you can jump up onto (they refresh your double-jump so you can chain hops), and overhead bars you mustn't jump into. Press jump a second time in the air to double-jump, which helps you reach high platforms and control your landings."],
       ["What are the levels and difficulty?", "Pick Chill, Normal or Hard to set the starting pace. From there the challenge keeps climbing rather than levelling off: every level accelerates you (by a growing amount), the hazard gaps keep tightening, and the clusters grow — double, then triple, then quadruple spikes — alongside crates, platforms and overhead bars. On maths topics the questions scale up too: the numbers get bigger and, deeper in, turn into two-step sums. The deep end is genuinely hard, so there's always a further best to chase."],
-      ["Is there a leaderboard?", "Yes — post your run to a global high-score board with a name of your choice, and see the top distances. No account needed. The top scores also show on the start screen."],
+      ["Is there a leaderboard?", "Yes — a separate global high-score board for each difficulty (Chill, Normal and Hard), shown as tabs, so you only compete with runs on the same setting. Post with a name of your choice, no account needed. The boards also show on the start screen, and your own personal best at each level you've reached is tracked on your device per difficulty."],
       ["What happens if I get one wrong?", "A wrong answer resets your streak and costs a heart — unless you're holding a shield, which takes the hit instead. Spikes work the same way. Lose all your hearts and the run ends."],
       ["Is it free?", "Yes — free and ad-free, no sign-up. It runs in your browser."],
     ],

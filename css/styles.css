@@ -1928,16 +1928,32 @@ a.tab { display: block; }
 .dash-board { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
 .dash-boardttl { font-weight: 800; margin: 0 0 6px; }
 .dash-boardlist { list-style: none; margin: 0; padding: 0; counter-reset: dashrank; display: flex; flex-direction: column; gap: 2px; }
-.dash-boardrow { counter-increment: dashrank; display: grid; grid-template-columns: 26px 1fr auto auto; gap: 8px; align-items: baseline; padding: 3px 6px; border-radius: 8px; font-size: 14px; }
+.dash-boardrow { counter-increment: dashrank; display: grid; grid-template-columns: 26px 1fr auto auto auto; gap: 8px; align-items: baseline; padding: 3px 6px; border-radius: 8px; font-size: 14px; }
 .dash-boardrow:nth-child(-n+3) { font-weight: 700; }
 .dash-boardrow.you { background: color-mix(in srgb, var(--gold, #ffcf4d) 18%, transparent); }
 .dash-brank::before { content: counter(dashrank); color: var(--muted); font-family: var(--mono); }
-.dash-btopic { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 30vw; }
+.dash-btopic { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 24vw; }
+.dash-blvl { font-size: 11px; font-family: var(--mono); white-space: nowrap; }
 .dash-bscore { font-family: var(--mono); font-weight: 800; color: var(--gold, #ffcf4d); }
 .dash-submit { margin: 10px 0 2px; }
 .dash-submitrow { display: flex; gap: 8px; justify-content: center; }
 .dash-nameinput { max-width: 180px; }
 .dash-gameover .dash-board { text-align: left; }
+/* difficulty-tabbed high-score board */
+.dash-boardhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.dash-boardttl { margin: 0; }
+.dash-boardtabs { display: inline-flex; gap: 4px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.dash-boardtab { border: 0; background: transparent; color: inherit; font-weight: 700; font-size: 12px; padding: 4px 11px; border-radius: 999px; cursor: pointer; opacity: .65; font-family: var(--mono); }
+.dash-boardtab.is-active { background: var(--gold, #ffcf4d); color: #2b0b09; opacity: 1; }
+.dash-boardbody { min-height: 40px; }
+/* personal best-by-level ladder */
+.dash-levelbests { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.dash-lbttl { font-weight: 800; margin: 0 0 6px; }
+.dash-lbgrid { display: flex; flex-wrap: wrap; gap: 6px; }
+.dash-lbcell { display: flex; flex-direction: column; align-items: center; gap: 1px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; min-width: 56px; }
+.dash-lblvl { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+.dash-lbscore { font-family: var(--mono); font-weight: 800; color: var(--gold, #ffcf4d); font-size: 13px; }
+.dash-lbempty { margin: 0; font-size: 13px; }
 
 /* ===================== AXIOM (equation board game) =====================
    Tile-laying "maths Scrabble". Tiles and cards use a light, high-contrast

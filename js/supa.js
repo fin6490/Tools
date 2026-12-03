@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261203f";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261203g";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -231,24 +231,28 @@ function deviceId() {
   } catch { return ""; }
 }
 
-// Top runs, highest first. Returns [] on any error so the UI can shrug it off.
-export async function topDashScores(limit = 12) {
+// Top runs, highest first. Pass a difficulty ("chill"/"normal"/"hard") to get that
+// board only. Returns [] on any error so the UI can shrug it off.
+const DASH_DIFFS = ["chill", "normal", "hard"];
+export async function topDashScores({ limit = 12, difficulty } = {}) {
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/dash_scores?select=name,score,topic,level,created_at&order=score.desc,created_at.desc&limit=${Math.max(1, Math.min(50, limit | 0))}`, {
-      headers: { apikey: SUPABASE_ANON_KEY },
-    });
+    const n = Math.max(1, Math.min(50, limit | 0));
+    let q = `select=name,score,topic,level,difficulty,created_at&order=score.desc,created_at.desc&limit=${n}`;
+    if (DASH_DIFFS.includes(difficulty)) q += `&difficulty=eq.${difficulty}`;
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/dash_scores?${q}`, { headers: { apikey: SUPABASE_ANON_KEY } });
     if (!res.ok) return [];
     return await res.json();
   } catch { return []; }
 }
 
 // Post a run to the board. Clamps/sanitises so a bad value can't 400 the user.
-export async function submitDashScore({ name, score, topic, level }) {
+export async function submitDashScore({ name, score, topic, level, difficulty }) {
   const row = {
     name: String(name || "Anon").trim().slice(0, 24) || "Anon",
     topic: String(topic || "").trim().slice(0, 60),
     score: Math.max(0, Math.min(100000, Math.round(+score || 0))),
     level: Math.max(1, Math.min(999, Math.round(+level || 1))),
+    difficulty: DASH_DIFFS.includes(difficulty) ? difficulty : "normal",
     device_id: deviceId(),
   };
   const res = await fetch(`${SUPABASE_URL}/rest/v1/dash_scores`, {

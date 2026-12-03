@@ -12,6 +12,9 @@ create table if not exists public.dash_scores (
   topic      text not null default '',
   score      integer not null,
   level      smallint not null default 1,
+  -- Difficulty the run was played on, so the board can be split Chill/Normal/Hard
+  -- (migration: alter table ... add column difficulty; alter policy, both via MCP).
+  difficulty text not null default 'normal',
   device_id  text not null default '',
   created_at timestamptz not null default now()
 );
@@ -29,9 +32,13 @@ create policy "post a dash score" on public.dash_scores
     and char_length(coalesce(topic, '')) <= 60
     and score >= 0 and score <= 100000
     and level >= 1 and level <= 999
+    and difficulty in ('chill', 'normal', 'hard')
   );
 
 grant select, insert on public.dash_scores to anon, authenticated;
 
 create index if not exists dash_scores_score_idx
   on public.dash_scores (score desc, created_at desc);
+-- Per-difficulty ordering for the tabbed board.
+create index if not exists dash_scores_diff_idx
+  on public.dash_scores (difficulty, score desc, created_at desc);

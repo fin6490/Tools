@@ -7,12 +7,12 @@
 // you go the faster, busier AND harder it gets: speed keeps climbing, hazards pack
 // in and cluster, and the maths questions scale up level by level. Global board.
 // Zero deps, canvas 2D.
-import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261203f";
-import { SUPPORT } from "./support.js?v=20261203f";
-import { getState, save } from "./storage.js?v=20261203f";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261203f";
-import { topDashScores, submitDashScore } from "./supa.js?v=20261203f";
-import * as sound from "./sound.js?v=20261203f";
+import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261203g";
+import { SUPPORT } from "./support.js?v=20261203g";
+import { getState, save } from "./storage.js?v=20261203g";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261203g";
+import { topDashScores, submitDashScore } from "./supa.js?v=20261203g";
+import * as sound from "./sound.js?v=20261203g";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
@@ -39,6 +39,10 @@ export function initDash(root) {
     if (typeof d.best !== "number") d.best = 0;
     if (!DIFF[d.difficulty]) d.difficulty = "normal";
     if (typeof d.name !== "string") d.name = "";
+    // Personal best score at each in-game level, bucketed by difficulty and by the
+    // level a run peaked at: { chill:{3:620,...}, normal:{...}, hard:{...} }.
+    if (!d.levelBests || typeof d.levelBests !== "object") d.levelBests = {};
+    Object.keys(DIFF).forEach((k) => { if (!d.levelBests[k] || typeof d.levelBests[k] !== "object") d.levelBests[k] = {}; });
     return d;
   };
   let soundOn = getState().soundOn !== false;
@@ -160,7 +164,7 @@ export function initDash(root) {
     const diffRow = el("div", "dash-diffrow");
     diffRow.appendChild(el("span", "muted", "Difficulty:"));
     const seg = el("div", "seg-toggle dash-diff");
-    Object.keys(DIFF).forEach((k) => { const b = el("button", "seg" + (cfg().difficulty === k ? " is-active" : ""), DIFF[k].label); b.addEventListener("click", () => { cfg().difficulty = k; save(); [...seg.children].forEach((c) => c.classList.remove("is-active")); b.classList.add("is-active"); }); seg.appendChild(b); });
+    Object.keys(DIFF).forEach((k) => { const b = el("button", "seg" + (cfg().difficulty === k ? " is-active" : ""), DIFF[k].label); b.addEventListener("click", () => { cfg().difficulty = k; save(); [...seg.children].forEach((c) => c.classList.remove("is-active")); b.classList.add("is-active"); syncDiff(); }); seg.appendChild(b); });
     diffRow.appendChild(seg);
     card.appendChild(diffRow);
 
@@ -179,28 +183,61 @@ export function initDash(root) {
 
     card.appendChild(el("p", "dojo-hint", `Controls: Space, tap or click to jump — again in mid-air to double-jump. Best run: ${cfg().best || 0} m.`));
 
-    // Global leaderboard.
-    if (SUPABASE_ENABLED) {
-      const board = el("div", "dash-board");
-      board.innerHTML = `<p class="dash-boardttl">🏆 Global high scores</p><p class="muted dash-boardload">Loading…</p>`;
-      card.appendChild(board);
-      fillBoard(board);
+    // Personal best at each level you've reached, for the chosen difficulty.
+    const bests = el("div", "dash-levelbests");
+    card.appendChild(bests);
+
+    // Global leaderboard — a separate board per difficulty (Chill / Normal / Hard).
+    let board = null;
+    if (SUPABASE_ENABLED) { board = makeBoard(cfg().difficulty); card.appendChild(board); }
+
+    // Keep the ladder and the board in step with the chosen difficulty.
+    function renderBests() {
+      const diff = cfg().difficulty, lb = cfg().levelBests[diff] || {};
+      const levels = Object.keys(lb).map(Number).filter((n) => lb[n] > 0).sort((a, b) => a - b);
+      bests.innerHTML = `<p class="dash-lbttl">Your best by level · <b>${DIFF[diff].label}</b></p>`;
+      if (!levels.length) { bests.appendChild(el("p", "muted dash-lbempty", "No runs yet on this difficulty — your best at each level will show here.")); return; }
+      const grid = el("div", "dash-lbgrid");
+      levels.forEach((n) => { const cell = el("div", "dash-lbcell"); cell.innerHTML = `<span class="dash-lblvl">Lv ${n}</span><span class="dash-lbscore">${lb[n]} m</span>`; grid.appendChild(cell); });
+      bests.appendChild(grid);
     }
+    function syncDiff() { renderBests(); if (board) board.setDifficulty(cfg().difficulty); }
+    renderBests();
+
     panel.appendChild(card);
   }
 
-  // Render the top runs into a container (used in the lobby and on game over).
-  async function fillBoard(container, highlight) {
-    const rows = await topDashScores(12);
+  // A difficulty-tabbed high-score board (Chill / Normal / Hard).
+  function makeBoard(initialDiff) {
+    const wrap = el("div", "dash-board");
+    let diff = DIFF[initialDiff] ? initialDiff : "normal";
+    const head = el("div", "dash-boardhead");
+    head.innerHTML = `<p class="dash-boardttl">🏆 High scores</p>`;
+    const tabs = el("div", "dash-boardtabs");
+    const mk = (k) => { const b = el("button", "dash-boardtab" + (k === diff ? " is-active" : ""), DIFF[k].label); b.addEventListener("click", () => { if (diff === k) return; diff = k; [...tabs.children].forEach((c) => c.classList.remove("is-active")); b.classList.add("is-active"); load(); }); return b; };
+    Object.keys(DIFF).forEach((k) => tabs.appendChild(mk(k)));
+    head.appendChild(tabs); wrap.appendChild(head);
+    const body = el("div", "dash-boardbody"); body.innerHTML = `<p class="muted dash-boardload">Loading…</p>`; wrap.appendChild(body);
+    let hl = null;
+    const load = () => { body.innerHTML = `<p class="muted dash-boardload">Loading…</p>`; fillBoard(body, diff, hl); };
+    wrap.refresh = (highlight) => { hl = highlight || hl; load(); };
+    wrap.setDifficulty = (k) => { if (!DIFF[k] || k === diff) return; diff = k; [...tabs.children].forEach((c, i) => c.classList.toggle("is-active", Object.keys(DIFF)[i] === k)); load(); };
+    load();
+    return wrap;
+  }
+
+  // Render the top runs for one difficulty into a container (lobby + game over).
+  async function fillBoard(container, difficulty, highlight) {
+    const rows = await topDashScores({ limit: 12, difficulty });
     container.querySelector(".dash-boardload")?.remove();
     const old = container.querySelector(".dash-boardlist"); if (old) old.remove();
     const list = el("ol", "dash-boardlist");
-    if (!rows.length) { list.appendChild(el("li", "muted", "No scores yet — be the first!")); }
+    if (!rows.length) { list.appendChild(el("li", "muted dash-boardempty", "No scores yet — be the first!")); }
     rows.forEach((r) => {
       const li = el("li", "dash-boardrow");
       const hit = highlight && r.name === highlight.name && r.score === highlight.score;
       if (hit) li.classList.add("you");
-      li.innerHTML = `<span class="dash-brank"></span><span class="dash-bname">${escapeHtml(r.name)}</span><span class="dash-btopic muted">${escapeHtml(r.topic || "")}</span><span class="dash-bscore">${r.score} m</span>`;
+      li.innerHTML = `<span class="dash-brank"></span><span class="dash-bname">${escapeHtml(r.name)}</span><span class="dash-btopic muted">${escapeHtml(r.topic || "")}</span><span class="dash-blvl muted">Lv ${r.level || 1}</span><span class="dash-bscore">${r.score} m</span>`;
       list.appendChild(li);
     });
     container.appendChild(list);
@@ -355,12 +392,17 @@ export function initDash(root) {
       state.over = true; stopLoop(); disarmKeys(); window.removeEventListener("resize", onResize);
       const m = Math.floor(state.dist / 10);
       const isBest = m > (cfg().best || 0);
-      if (isBest) { cfg().best = m; save(); }
+      if (isBest) cfg().best = m;
+      // Personal best for this difficulty, bucketed by the level the run reached.
+      const diffKey = cfg().difficulty, lb = cfg().levelBests[diffKey];
+      const lvlBest = m > (lb[state.level] || 0);
+      if (lvlBest) lb[state.level] = m;
+      save();
       overlay.hidden = false;
       overlay.innerHTML = `<div class="dash-qbox dash-gameover">
         <p class="dash-qlabel">Run over${isBest ? " · new best!" : ""}</p>
         <p class="dash-finalscore">${m} m</p>
-        <p class="muted">Best ${cfg().best} m · Level ${state.level} · Longest streak ${state.bestStreak}</p>
+        <p class="muted">Best ${cfg().best} m · ${DIFF[diffKey].label} · Level ${state.level}${lvlBest ? " · new Lv " + state.level + " best!" : ""} · Longest streak ${state.bestStreak}</p>
         <div class="dash-submit" id="dashSubmit"></div>
         <div class="dojo-editbtns"></div></div>`;
       const row = overlay.querySelector(".dojo-editbtns");
@@ -373,17 +415,17 @@ export function initDash(root) {
         const sub = overlay.querySelector("#dashSubmit");
         const nameIn = el("input", "dojo-input dash-nameinput"); nameIn.placeholder = "Your name"; nameIn.maxLength = 24; nameIn.value = cfg().name || "";
         const send = el("button", "btn", "Add to leaderboard");
-        const board = el("div", "dash-board");
+        const board = makeBoard(diffKey);
         const doSubmit = async () => {
           const nm = nameIn.value.trim(); if (!nm) { nameIn.focus(); return; }
           cfg().name = nm; save();
           send.disabled = true; nameIn.disabled = true; send.textContent = "Posting…";
           try {
-            await submitDashScore({ name: nm, score: m, topic: topicName, level: state.level });
+            await submitDashScore({ name: nm, score: m, topic: topicName, level: state.level, difficulty: diffKey });
             if (!state.submitted) state.submitted = true;
             send.textContent = "Posted ✓";
-            board.innerHTML = `<p class="dash-boardttl">🏆 Global high scores</p>`;
-            fillBoard(board, { name: nm, score: m });
+            board.setDifficulty(diffKey);
+            board.refresh({ name: nm, score: m });
           } catch (e) { send.disabled = false; nameIn.disabled = false; send.textContent = "Add to leaderboard"; flash("Couldn't post — try again", "warn"); }
         };
         send.addEventListener("click", doSubmit);
