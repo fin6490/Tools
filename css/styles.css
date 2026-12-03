@@ -119,6 +119,10 @@ body:has(#app[data-greenscreen="true"]) { background: #00ff00 !important; }
 }
 .tab:hover { color: var(--ink); background: var(--panel-2); }
 .tab.is-active { color: var(--accent-ink); background: var(--accent); box-shadow: 0 3px 0 var(--accent-press); }
+/* Standalone-page nav links. High Roller is premium-gated: shown only once the
+   published plan is premium (mirrors the hub card), hidden for everyone else. */
+:root:not([data-plan="premium"]) .navitem-premium { display: none; }
+.nav-prem { display: inline-block; margin-left: 6px; font-size: 9px; font-weight: 800; letter-spacing: .4px; color: var(--gold, #ffcf4d); border: 1px solid var(--gold, #ffcf4d); border-radius: 999px; padding: 1px 6px; vertical-align: middle; }
 
 .topbar-actions { display: flex; align-items: center; gap: 8px; }
 /* Top-bar tip CTA — gold "coin" pill with a hard pressable shadow. */

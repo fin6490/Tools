@@ -72,8 +72,8 @@ ${ld}`;
 const TAB_GROUPS = [
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
-  { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "pairs", "bingo", "class-quiz", "grid-claim"] },
-  { label: "Games", slugs: ["countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "lobster-pots", "great-elf-game", "quiz-dash", "axiom"] },
+  { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "pairs", "bingo", "class-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
+  { label: "Games", slugs: ["countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/high-roller/", nav: "High Roller", premium: true }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
 
@@ -88,6 +88,12 @@ function tabGroups(active, interactive) {
   const groups = TAB_GROUPS.map((g) => {
     let groupActive = false;
     const items = g.slugs.map((slug) => {
+      // A standalone page (not an SPA view): plain link, optionally premium-gated.
+      if (typeof slug === "object") {
+        const cls = "tab navlink" + (slug.premium ? " navitem-premium" : "");
+        const badge = slug.premium ? ` <span class="nav-prem">Premium</span>` : "";
+        return `          <a class="${cls}" href="${slug.href}">${esc(slug.nav)}${badge}</a>`;
+      }
       const t = TOOL_BY_SLUG[slug];
       if (!t) return "";
       const on = interactive && t.view === active;
