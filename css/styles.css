@@ -524,6 +524,14 @@ h2 { font-family: var(--mono); text-transform: uppercase; letter-spacing: 2px; f
 #app[data-present="true"] .big-clock { font-size: clamp(90px, 26vh, 300px); }
 
 /* ===== Responsive ===== */
+/* In the 3-column layout, a long results (or names) list must not stretch the row
+   and push the centred wheel below the fold — cap those side columns to the
+   viewport so their inner lists scroll instead. The wheel stays centred and
+   on-screen however many results pile up. */
+@media (min-width: 1241px) {
+  .view-wheel .history, .view-wheel .editor { max-height: calc(100vh - 112px); }
+  .view-wheel .history .history-list { flex: 1; min-height: 0; }
+}
 /* Mid widths: the three fixed-ish columns (names + wheel + results) no longer fit
    without the results panel clipping off-screen, so drop to two columns and move
    the results panel to its own full-width row below — the wheel stays beside the
@@ -1864,8 +1872,8 @@ a.tab { display: block; }
 .account-auto { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
 .account-cloudinfo { font-size: 12px; margin: 0; }
 .account-foot { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
-/* Premium perk: no donation nudges once you've paid. */
-:root[data-plan="premium"] .tip-top,
+/* Premium perk: no donation nudge inside the account modal once you've paid. The
+   top-bar "Buy me a coffee" button stays visible for everyone, including premium. */
 :root[data-plan="premium"] #tipBlock { display: none !important; }
 .account-thanks { margin: 0 0 2px; font-size: 13px; color: var(--ink); }
 .account-thanks b { color: var(--gold, #ffcf4d); }

@@ -7,11 +7,11 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261203g";
-import { getState, save } from "./storage.js?v=20261203g";
-import * as sound from "./sound.js?v=20261203g";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261203g";
-import { topDiveScores, submitDiveScore, diveBriefing } from "./supa.js?v=20261203g";
+import { el, escapeHtml } from "./quizkit.js?v=20261203h";
+import { getState, save } from "./storage.js?v=20261203h";
+import * as sound from "./sound.js?v=20261203h";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261203h";
+import { topDiveScores, submitDiveScore, diveBriefing } from "./supa.js?v=20261203h";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
