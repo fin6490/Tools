@@ -520,6 +520,14 @@ h2 { font-family: var(--mono); text-transform: uppercase; letter-spacing: 2px; f
 #app[data-present="true"] .big-clock { font-size: clamp(90px, 26vh, 300px); }
 
 /* ===== Responsive ===== */
+/* Mid widths: the three fixed-ish columns (names + wheel + results) no longer fit
+   without the results panel clipping off-screen, so drop to two columns and move
+   the results panel to its own full-width row below — the wheel stays beside the
+   names, never pushed under them. */
+@media (min-width: 1041px) and (max-width: 1240px) {
+  .view-wheel { grid-template-columns: minmax(260px, 320px) 1fr; }
+  .view-wheel .history { grid-column: 1 / -1; }
+}
 @media (max-width: 1040px) {
   .view-wheel { grid-template-columns: 1fr; }
   .editor, .history { max-width: 640px; margin: 0 auto; width: 100%; }
@@ -538,9 +546,9 @@ h2 { font-family: var(--mono); text-transform: uppercase; letter-spacing: 2px; f
   .topbar { flex-wrap: wrap; row-gap: 10px; padding: 10px 12px; gap: 10px; }
   .brand-tag { display: none; }
   .topbar-actions { margin-left: auto; }
-  /* Collapse the tip CTA to just the emoji so it doesn't crowd the bar. */
-  .tip-top-label { display: none; }
-  .tip-top { padding: 0 11px; }
+  /* Collapse the tip + Premium CTAs to just their icon so they don't crowd the bar. */
+  .tip-top-label, .acct-cta .acct-label { display: none; }
+  .tip-top, .acct-cta { padding: 0 11px; }
   .tabs { order: 3; flex-basis: 100%; margin: 0; flex-wrap: wrap; justify-content: center; gap: 10px; }
   /* Give each group its own centred row so the labels stay readable. */
   .tab-group { flex-basis: 100%; justify-content: center; gap: 4px; }
@@ -1824,9 +1832,21 @@ a.tab { display: block; }
 .lobster-projscore { font-family: var(--mono); font-weight: 800; color: var(--ink); }
 
 /* ---------- Accounts / premium (optional, additive) ---------- */
-#accountBtn.is-premium { color: var(--gold, #ffcf4d); }
-#accountBtn.is-in::after { content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #2bbf75; }
-#accountBtn { position: relative; }
+/* The account entry is a clearly-labelled "Premium" pill in the top bar (outlined
+   gold for a CTA; solid gold once you're Premium) so upgrading is easy to find. */
+.acct-cta {
+  position: relative; display: inline-flex; align-items: center; gap: 7px;
+  height: 40px; padding: 0 13px; border-radius: 10px; cursor: pointer;
+  background: var(--panel); color: var(--gold, #ffcf4d); border: 2px solid var(--gold, #ffcf4d);
+  font-family: var(--mono); font-weight: 700; font-size: 13px; letter-spacing: .5px;
+  white-space: nowrap; box-shadow: 0 3px 0 #b8871f;
+  transition: transform .08s, box-shadow .08s, filter .12s;
+}
+.acct-cta:hover { filter: brightness(1.08); }
+.acct-cta:active { transform: translateY(3px); box-shadow: 0 0 0 #b8871f; }
+.acct-cta .acct-ico { font-size: 14px; line-height: 1; }
+.acct-cta.is-premium { background: var(--gold, #ffcf4d); color: #2b0b09; }
+.acct-cta.is-in::after { content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #2bbf75; border: 1px solid var(--panel); }
 .account-card { max-width: 460px; }
 .account-body { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
 .account-form { display: flex; gap: 8px; flex-wrap: wrap; }
