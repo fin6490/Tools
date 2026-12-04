@@ -7,32 +7,53 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261204a";
-import { getState, save } from "./storage.js?v=20261204a";
-import * as sound from "./sound.js?v=20261204a";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204a";
-import { topDiveScores, submitDiveScore, diveBriefing } from "./supa.js?v=20261204a";
+import { el, escapeHtml } from "./quizkit.js?v=20261204b";
+import { getState, save } from "./storage.js?v=20261204b";
+import * as sound from "./sound.js?v=20261204b";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204b";
+import { topDiveScores, submitDiveScore, diveBriefing } from "./supa.js?v=20261204b";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
 const DEPTH_CAP = 15000; // leaderboard clamp (matches the dive_scores migration)
 
-// Our Lobster Pots mascot, drawn as an inline SVG so we can animate and tint it.
-const LOBSTER = `<svg viewBox="0 0 72 88" class="dd-lob-svg" aria-hidden="true">
-  <path d="M30 22 C22 10 16 6 11 3" fill="none" stroke="#b5392c" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M42 22 C50 10 56 6 61 3" fill="none" stroke="#b5392c" stroke-width="2.6" stroke-linecap="round"/>
-  <g fill="#e2574c" stroke="#9e2b22" stroke-width="2" stroke-linejoin="round">
-    <path d="M26 33 C15 30 5 34 5 42 C5 50 13 52 20 49 L24 41 Z"/>
-    <path d="M46 33 C57 30 67 34 67 42 C67 50 59 52 52 49 L48 41 Z"/>
+// Our Lobster Pots mascot — a friendly, front-facing lobster in a little top hat,
+// matching the Lobster Pots game art. Inline SVG so we can animate and tint it,
+// and transparent so it composites onto the ocean.
+const LOBSTER = `<svg viewBox="0 0 100 116" class="dd-lob-svg" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <path d="M44 32 C34 18 29 12 22 7" fill="none" stroke="#c0392b" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M56 32 C66 18 71 12 78 7" fill="none" stroke="#c0392b" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M30 60 C22 56 17 50 16 44" fill="none" stroke="#c0392b" stroke-width="4" stroke-linecap="round"/>
+  <path d="M70 60 C78 56 83 50 84 44" fill="none" stroke="#c0392b" stroke-width="4" stroke-linecap="round"/>
+  <g stroke="#c0392b" stroke-width="2.4" stroke-linejoin="round">
+    <ellipse cx="14" cy="40" rx="12" ry="14.5" fill="#e86a60" transform="rotate(-14 14 40)"/>
+    <ellipse cx="86" cy="40" rx="12" ry="14.5" fill="#e86a60" transform="rotate(14 86 40)"/>
   </g>
-  <path d="M5 42 l-3 -4 M5 42 l-4 4" fill="none" stroke="#9e2b22" stroke-width="2" stroke-linecap="round"/>
-  <path d="M67 42 l3 -4 M67 42 l4 4" fill="none" stroke="#9e2b22" stroke-width="2" stroke-linecap="round"/>
-  <path d="M36 15 C44 15 49 21 49 29 C49 37 46 41 45 49 C44 57 47 63 43 71 C41 78 31 78 29 71 C25 63 28 57 27 49 C26 41 23 37 23 29 C23 21 28 15 36 15 Z" fill="#e2574c" stroke="#9e2b22" stroke-width="2"/>
-  <path d="M29 41 H43 M28 49 H44 M29 57 H43 M30 65 H42" fill="none" stroke="#9e2b22" stroke-width="1.5" stroke-linecap="round" opacity=".45"/>
-  <path d="M29 71 C27 79 25 82 23 85 M43 71 C45 79 47 82 49 85 M36 73 V86" fill="none" stroke="#c0392b" stroke-width="2.2" stroke-linecap="round"/>
-  <g stroke="#9e2b22" stroke-width="1.6" stroke-linecap="round"><path d="M27 44 l-6 3M27 52 l-6 4M45 44 l6 3M45 52 l6 4"/></g>
-  <circle cx="31" cy="25" r="3.3" fill="#fff" stroke="#9e2b22" stroke-width="1"/><circle cx="41" cy="25" r="3.3" fill="#fff" stroke="#9e2b22" stroke-width="1"/>
-  <circle cx="31" cy="25.6" r="1.4" fill="#2b0b09"/><circle cx="41" cy="25.6" r="1.4" fill="#2b0b09"/>
+  <g fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round" opacity=".85">
+    <path d="M8 47 C12 44 17 45 19 49"/><path d="M92 47 C88 44 83 45 81 49"/>
+  </g>
+  <ellipse cx="10" cy="34" rx="3.6" ry="5.5" fill="#fff" opacity=".3" transform="rotate(-14 10 34)"/>
+  <ellipse cx="90" cy="34" rx="3.6" ry="5.5" fill="#fff" opacity=".3" transform="rotate(14 90 34)"/>
+  <g stroke="#c0392b" stroke-width="2" stroke-linecap="round"><path d="M28 70 l-7 4 M30 78 l-7 3 M72 70 l7 4 M70 78 l7 3"/></g>
+  <g stroke="#a52f22" stroke-width="1.4">
+    <ellipse cx="50" cy="97" rx="12" ry="6.5" fill="#c0392b"/>
+    <ellipse cx="50" cy="104" rx="9" ry="5.5" fill="#b5352a"/>
+  </g>
+  <path d="M43 108 C38 115 45 117 50 111 C55 117 62 115 57 108 Z" fill="#e2574c" stroke="#c0392b" stroke-width="1.6"/>
+  <path d="M50 30 C65 30 75 43 75 61 C75 81 64 93 50 93 C36 93 25 81 25 61 C25 43 35 30 50 30 Z" fill="#e2574c" stroke="#c0392b" stroke-width="2.6"/>
+  <g fill="none" stroke="#c0392b" stroke-width="1.5" opacity=".38" stroke-linecap="round">
+    <path d="M37 70 Q50 76 63 70"/><path d="M39 78 Q50 83 61 78"/><path d="M42 85 Q50 89 58 85"/>
+  </g>
+  <ellipse cx="50" cy="31" rx="21" ry="5.5" fill="#1b2233"/>
+  <path d="M40 14 h20 a3 3 0 0 1 3 3 v14 h-26 v-14 a3 3 0 0 1 3 -3 Z" fill="#1b2233"/>
+  <rect x="47" y="26" width="6" height="5.5" rx="1" fill="#ffcf4d" stroke="#d9a62a" stroke-width=".6"/>
+  <circle cx="42" cy="52" r="7.5" fill="#fff" stroke="#c0392b" stroke-width="1"/>
+  <circle cx="58" cy="52" r="7.5" fill="#fff" stroke="#c0392b" stroke-width="1"/>
+  <circle cx="43.5" cy="53" r="3.4" fill="#2a2330"/><circle cx="56.5" cy="53" r="3.4" fill="#2a2330"/>
+  <circle cx="44.6" cy="51.8" r="1.1" fill="#fff"/><circle cx="57.6" cy="51.8" r="1.1" fill="#fff"/>
+  <ellipse cx="34" cy="63" rx="4.6" ry="3.2" fill="#ff8f80" opacity=".55"/>
+  <ellipse cx="66" cy="63" rx="4.6" ry="3.2" fill="#ff8f80" opacity=".55"/>
+  <path d="M44 63 Q50 70 56 63" fill="none" stroke="#7a1f16" stroke-width="2.2" stroke-linecap="round"/>
 </svg>`;
 
 // Maths facts & history — the surprising, the niche and the famous. Shown while

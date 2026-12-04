@@ -1962,6 +1962,17 @@ a.tab { display: block; }
 .dash-lblvl { font-size: 11px; color: var(--muted); font-family: var(--mono); }
 .dash-lbscore { font-family: var(--mono); font-weight: 800; color: var(--gold, #ffcf4d); font-size: 13px; }
 .dash-lbempty { margin: 0; font-size: 13px; }
+/* "More games to play" cards on the run-over screen */
+.dash-more { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; text-align: center; }
+.dash-more-ttl { font-weight: 800; margin: 0 0 8px; opacity: .85; }
+.dash-more-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 460px) { .dash-more-grid { grid-template-columns: 1fr; } }
+.dash-more-card { display: flex; align-items: center; gap: 10px; text-align: left; text-decoration: none; color: inherit; background: var(--panel-2); border: 1px solid var(--line); border-radius: 11px; padding: 9px 11px; transition: border-color .12s, transform .08s; }
+.dash-more-card:hover { border-color: var(--gold, #ffcf4d); transform: translateY(-1px); }
+.dash-more-ico { font-size: 1.4rem; line-height: 1; flex: 0 0 auto; }
+.dash-more-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.dash-more-name { font-weight: 800; font-size: 14px; }
+.dash-more-desc { font-size: 11px; opacity: .7; line-height: 1.3; }
 
 /* ===================== AXIOM (equation board game) =====================
    Tile-laying "maths Scrabble". Tiles and cards use a light, high-contrast
