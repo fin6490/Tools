@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261204b";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261204c";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -315,4 +315,38 @@ export async function diveBriefing(seed, prompts) {
     const d = await res.json();
     return d && typeof d.text === "string" && d.text ? d.text : null;
   } catch { return null; }
+}
+
+/* ---------- Deep Dive stats (streaks + achievements), synced to any account ----------
+   Open to any signed-in user (free or premium): it's the reason to make a free
+   account, and a gateway to premium. Each user only sees their own row (RLS). */
+
+export async function getDiveStats() {
+  if (!isSignedIn()) return null;
+  try {
+    const res = await apiFetch("/rest/v1/dive_stats?select=best,streak,last_daily,dives,best_chain,achievements&limit=1");
+    if (!res.ok) return null;
+    const rows = await res.json();
+    return rows[0] || null;
+  } catch { return null; }
+}
+
+export async function putDiveStats(s) {
+  const uid = session && session.user && session.user.id;
+  if (!uid) return false;
+  try {
+    const res = await apiFetch("/rest/v1/dive_stats", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: {
+        user_id: uid,
+        best: Math.max(0, s.best | 0), streak: Math.max(0, s.streak | 0),
+        last_daily: Math.max(0, s.lastDaily | 0), dives: Math.max(0, s.dives | 0),
+        best_chain: Math.max(0, s.bestChain | 0),
+        achievements: Array.isArray(s.achievements) ? s.achievements.slice(0, 100) : [],
+        updated_at: new Date().toISOString(),
+      },
+    });
+    return res.ok;
+  } catch { return false; }
 }

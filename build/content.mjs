@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261204b",
+  token: "20261204c",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -453,7 +453,8 @@ export const TOOLS = [
       ["What kinds of prompt are there?", "A real mix, so it's never just “name the biggest number”: maths general-knowledge prompts where niche answers score far higher (name a mathematician, a famous constant, a theorem, a Greek letter, a number sequence, a paradox, a measuring instrument, a 2D or 3D shape, a type of number, a unit of length, a maths symbol, a metric prefix, a branch of maths), insight prompts (factors, Pythagorean triples, ways to make a target number, numbers that are both square and cube, triangular numbers, two-digit primes, digit puzzles), one-shot maths facts (true-or-false statements and quick recall) and drawn diagrams — read the type of an angle or triangle, count a polygon's sides, name the shaded fraction of a bar, read a coordinate or find a rectangle's area. Every dive is guaranteed a diagram and a fact. Pitched around KS2–GCSE."],
       ["What's the Daily dive?", "Everyone who plays on the same day gets the same seven prompts, so a class (or you and a friend) can compare depths. Random gives seven fresh prompts every time. The Daily dive also gets an AI-written “dive briefing” — a short, fact-filled preview of the day's prompts, generated once a day and shared by everyone."],
       ["Is there a leaderboard?", "Yes — two, in fact: a Today board for today's daily dive so your class can compete head-to-head, and an all-time board of the deepest dives ever. Post with a name of your choice, no account needed. Between prompts and on the results screen you'll also get niche maths facts and history to read — and our Lobster Pots mascot takes the plunge with you, sinking to your final depth."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and your best depth stays in your browser. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
+      ["Are there streaks and achievements?", "Yes. Play the daily dive on consecutive days to build a streak, and collect badges for milestones — reaching each ocean zone, landing a top-tier answer, a five-long chain, a clean sweep of all seven prompts, and more. Your best depth, streak and badges are saved on your device, and you can share a dive as a Wordle-style result (your depth plus a coloured square for each prompt). Make a free account to keep your streak and badges safe across devices."],
+      ["Is it free and private?", "Completely — no ads, and you can play with no sign-up; your progress stays in your browser. A free account is optional, just to sync your streak and badges across devices. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
     ],
   },
   {
