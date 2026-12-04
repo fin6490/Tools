@@ -7,11 +7,11 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261204b";
-import { getState, save } from "./storage.js?v=20261204b";
-import * as sound from "./sound.js?v=20261204b";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204b";
-import { topDiveScores, submitDiveScore, diveBriefing } from "./supa.js?v=20261204b";
+import { el, escapeHtml } from "./quizkit.js?v=20261204c";
+import { getState, save } from "./storage.js?v=20261204c";
+import * as sound from "./sound.js?v=20261204c";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204c";
+import { topDiveScores, submitDiveScore, diveBriefing, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261204c";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -464,11 +464,59 @@ export function initDeepDive(root) {
     if (typeof d.name !== "string") d.name = "";
     if (typeof d.dives !== "number") d.dives = 0;
     if (typeof d.bestChain !== "number") d.bestChain = 0;
+    if (typeof d.streak !== "number") d.streak = 0;
+    if (typeof d.lastDaily !== "number") d.lastDaily = 0;
+    if (!Array.isArray(d.achievements)) d.achievements = [];
     return d;
   };
   let soundOn = getState().soundOn !== false;
   const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
   const randFact = () => FACTS[Math.floor(Math.random() * FACTS.length)];
+
+  // Yesterday's date seed, for daily-streak continuation.
+  const yesterdaySeed = () => { const d = new Date(); d.setDate(d.getDate() - 1); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+
+  // Unlockable badges. test(ctx) runs on the results screen; ctx = this dive's
+  // depth/tiers/chain plus the running totals (dives, streak, best).
+  const ACH = [
+    { id: "first", icon: "🤿", label: "Maiden dive", desc: "Complete your first dive", test: (c) => c.dives >= 1 },
+    { id: "twilight", icon: "🌊", label: "Twilight", desc: "Reach 250 m", test: (c) => c.depth >= 250 },
+    { id: "midnight", icon: "🌑", label: "Midnight zone", desc: "Reach 1,200 m", test: (c) => c.depth >= 1200 },
+    { id: "wreck", icon: "🚢", label: "The wreck", desc: "Reach 3,000 m", test: (c) => c.depth >= 3000 },
+    { id: "hadal", icon: "🦑", label: "Hadal zone", desc: "Reach 5,000 m", test: (c) => c.depth >= 5000 },
+    { id: "trench", icon: "⚓", label: "Trench floor", desc: "Reach 7,000 m", test: (c) => c.depth >= 7000 },
+    { id: "abyss", icon: "🐙", label: "Into the Abyss", desc: "Reach 8,500 m", test: (c) => c.depth >= 8500 },
+    { id: "krillion", icon: "✨", label: "One in a krillion", desc: "Land a top-tier answer", test: (c) => c.tiers.includes(5) },
+    { id: "chain", icon: "🔥", label: "Chain reaction", desc: "Chain 5 answers in a row", test: (c) => c.diveChain >= 5 },
+    { id: "sweep", icon: "🧹", label: "Clean sweep", desc: "Score on all seven prompts", test: (c) => c.allScored },
+    { id: "streak3", icon: "📆", label: "Three-day streak", desc: "Play the daily dive 3 days running", test: (c) => c.streak >= 3 },
+    { id: "streak7", icon: "🗓️", label: "Weekly diver", desc: "Keep a 7-day daily streak", test: (c) => c.streak >= 7 },
+    { id: "regular", icon: "🦞", label: "Regular", desc: "Complete 10 dives", test: (c) => c.dives >= 10 },
+  ];
+  const achById = (id) => ACH.find((a) => a.id === id);
+
+  // Pull cloud stats (if signed in) and merge with local — highest wins, badges
+  // union, streak follows the most recent daily. Then write the merged set back.
+  async function syncStats() {
+    if (!isSignedIn()) return;
+    try {
+      const cloud = await getDiveStats();
+      const d = cfg();
+      if (cloud) {
+        d.best = Math.max(d.best, cloud.best | 0);
+        d.dives = Math.max(d.dives, cloud.dives | 0);
+        d.bestChain = Math.max(d.bestChain, cloud.best_chain | 0);
+        if ((cloud.last_daily | 0) > (d.lastDaily | 0)) { d.streak = cloud.streak | 0; d.lastDaily = cloud.last_daily | 0; }
+        else if ((cloud.last_daily | 0) === (d.lastDaily | 0)) { d.streak = Math.max(d.streak, cloud.streak | 0); }
+        const union = new Set([...(d.achievements || []), ...(Array.isArray(cloud.achievements) ? cloud.achievements : [])]);
+        d.achievements = [...union];
+        save();
+      }
+      putDiveStats(cfg());
+      if (!game) renderLobby();
+    } catch { /* offline — stay local */ }
+  }
+  const pushStats = () => { if (isSignedIn()) try { putDiveStats(cfg()); } catch {} };
 
   // Global leaderboard — daily (today's dives) or all-time. Fails quietly offline.
   async function fillBoard(container, scope, highlight) {
@@ -518,8 +566,12 @@ export function initDeepDive(root) {
     stopTimer(); game = null;
     panel.innerHTML = "";
     const card = el("div", "dd-lobby");
-    card.appendChild(el("p", "dojo-eyebrow", "Maths · Krillion-style"));
-    card.appendChild(el("h2", "dojo-title", "Deep Dive"));
+    const hero = el("div", "dd-hero");
+    hero.innerHTML = `
+      <div class="dd-hero-sea"><div class="dd-hero-bubbles">${"<span></span>".repeat(6)}</div><div class="dd-hero-lob">${LOBSTER}</div></div>
+      <p class="dojo-eyebrow">Maths · Krillion-style</p>
+      <h2 class="dojo-title dd-hero-ttl">Deep Dive</h2>`;
+    card.appendChild(hero);
     card.appendChild(el("p", "dojo-lede", "Seven maths prompts, 25 seconds each — numbers, shapes, famous names, true-or-false facts and drawn diagrams. Every right answer scores, but the rarer and cleverer it is, the deeper you sink. Chain good answers together for a multiplier that takes you past the trench floor. How far down can you get?"));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
@@ -554,8 +606,30 @@ export function initDeepDive(root) {
     card.appendChild(brief);
     syncBrief();
 
+    // Stat tiles: best depth, daily streak, dives.
     const stats = cfg();
-    card.appendChild(el("p", "dojo-hint", `Best depth: ${stats.best} m · ${stats.dives} dive${stats.dives === 1 ? "" : "s"}${stats.bestChain >= 2 ? ` · best chain ×${chainMult(stats.bestChain).toFixed(1)}` : ""}. Reach for the answer no one else would.`));
+    const statRow = el("div", "dd-stats");
+    const tile = (val, lbl) => `<div class="dd-stat"><span class="dd-stat-val">${val}</span><span class="dd-stat-lbl">${lbl}</span></div>`;
+    statRow.innerHTML = tile(stats.best + " m", "Best depth") + tile((stats.streak || 0) + (stats.streak ? " 🔥" : ""), "Day streak") + tile(stats.dives, "Dives");
+    card.appendChild(statRow);
+
+    // Achievements: a strip of badges, unlocked in colour, locked greyed out.
+    const unlocked = stats.achievements || [];
+    const ach = el("div", "dd-ach");
+    ach.appendChild(el("p", "dd-ach-ttl", `Badges · ${unlocked.length}/${ACH.length}`));
+    const achRow = el("div", "dd-ach-row");
+    ACH.forEach((a) => { const on = unlocked.includes(a.id); const b = el("div", "dd-badge" + (on ? "" : " locked")); b.title = `${a.label} — ${a.desc}`; b.innerHTML = `<span class="dd-badge-ico">${on ? a.icon : "🔒"}</span><span class="dd-badge-name">${escapeHtml(on ? a.label : "Locked")}</span>`; achRow.appendChild(b); });
+    ach.appendChild(achRow);
+    card.appendChild(ach);
+
+    // Gateway: signed-out players can make a free account to keep streaks & badges
+    // safe across devices — the on-ramp to premium.
+    if (!isSignedIn()) {
+      const gw = el("button", "dd-gateway");
+      gw.innerHTML = `<span>🔓 Sign in free to save your streak &amp; badges across devices</span><span class="dd-gateway-arrow">→</span>`;
+      gw.addEventListener("click", () => document.querySelector("#accountBtn")?.click());
+      card.appendChild(gw);
+    }
 
     const leg = el("div", "dd-legend");
     leg.appendChild(el("p", "dd-legend-ttl", "The deeper, the rarer"));
@@ -677,12 +751,33 @@ export function initDeepDive(root) {
     const c = cfg(); const best = c.best, isBest = m > best;
     if (isBest) c.best = m;
     c.dives += 1; if (g.bestChain > c.bestChain) c.bestChain = g.bestChain;
+    // Daily streak: continues if you last played the daily yesterday, else resets.
+    if (g.daily) {
+      const today = dateSeed();
+      if (c.lastDaily === today) { /* already dived today — keep the streak */ }
+      else if (c.lastDaily === yesterdaySeed()) { c.streak = (c.streak || 0) + 1; c.lastDaily = today; }
+      else { c.streak = 1; c.lastDaily = today; }
+    }
+    // Evaluate achievements against this dive + the running totals.
+    const actx = { depth: m, tiers: g.results.map((r) => r.tier), diveChain: g.bestChain, allScored: g.results.length === N_PROMPTS && g.results.every((r) => r.tier >= 0), dives: c.dives, streak: c.streak, best: c.best };
+    const newBadges = [];
+    ACH.forEach((a) => { if (!c.achievements.includes(a.id) && a.test(actx)) { c.achievements.push(a.id); newBadges.push(a); } });
     save();
+    pushStats();
     panel.innerHTML = "";
     const wrap = el("div", "dd-results");
     wrap.appendChild(el("p", "dd-count", g.daily ? "Daily dive #" + g.seed : "Deep Dive"));
     const finalEl = el("p", "dd-final", "0 m"); wrap.appendChild(finalEl);
     wrap.appendChild(el("p", "dd-zone", `${zone.name}${isBest ? " · new personal best!" : ""}${g.bestChain >= 3 ? ` · best chain ×${chainMult(g.bestChain).toFixed(1)}` : ""}`));
+    if (g.daily && c.streak >= 1) wrap.appendChild(el("p", "dd-streakline", `🔥 ${c.streak}-day daily streak`));
+    // Celebrate any badges unlocked by this dive.
+    if (newBadges.length) {
+      const nb = el("div", "dd-unlocked");
+      nb.appendChild(el("p", "dd-unlocked-ttl", newBadges.length === 1 ? "Badge unlocked!" : `${newBadges.length} badges unlocked!`));
+      const r = el("div", "dd-unlocked-row");
+      newBadges.forEach((a) => { const b = el("div", "dd-badge is-new"); b.title = a.desc; b.innerHTML = `<span class="dd-badge-ico">${a.icon}</span><span class="dd-badge-name">${escapeHtml(a.label)}</span>`; r.appendChild(b); });
+      nb.appendChild(r); wrap.appendChild(nb);
+    }
 
     // depth map — the lobster sinks to your depth
     const map = el("div", "dd-map");
@@ -735,9 +830,17 @@ export function initDeepDive(root) {
     const row = el("div", "dojo-editbtns");
     const again = el("button", "btn primary", g.daily ? "Random dive" : "Dive again");
     again.addEventListener("click", () => { game = buildDive(false); fx(sound.beep); renderIntro(renderPrompt); });
+    // Share a Wordle-style result: depth + a tier-coloured square per prompt.
+    const share = el("button", "btn ghost", "Share");
+    const sq = (t) => (t < 0 ? "⬜" : ["🟩", "🟦", "🟦", "🟪", "🟪", "🟨"][t]);
+    const shareText = `${g.daily ? "Deep Dive #" + g.seed : "Deep Dive"} — ${m} m\n${g.results.map((r) => sq(r.tier)).join("")}\nHow deep can you go? spindecks.app/deep-dive`;
+    share.addEventListener("click", async () => {
+      try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
+      try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share"), 1600); } catch { share.textContent = "Copy failed"; }
+    });
     const back = el("button", "btn ghost", "Back");
     back.addEventListener("click", () => renderLobby());
-    row.append(again, back);
+    row.append(again, share, back);
     wrap.appendChild(row);
 
     // Discovery: a few more games to try after a dive.
@@ -762,4 +865,5 @@ export function initDeepDive(root) {
   }
 
   renderLobby();
+  syncStats();
 }
