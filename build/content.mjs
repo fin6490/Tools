@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261204c",
+  token: "20261204d",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -455,6 +455,37 @@ export const TOOLS = [
       ["Is there a leaderboard?", "Yes — two, in fact: a Today board for today's daily dive so your class can compete head-to-head, and an all-time board of the deepest dives ever. Post with a name of your choice, no account needed. Between prompts and on the results screen you'll also get niche maths facts and history to read — and our Lobster Pots mascot takes the plunge with you, sinking to your final depth."],
       ["Are there streaks and achievements?", "Yes. Play the daily dive on consecutive days to build a streak, and collect badges for milestones — reaching each ocean zone, landing a top-tier answer, a five-long chain, a clean sweep of all seven prompts, and more. Your best depth, streak and badges are saved on your device, and you can share a dive as a Wordle-style result (your depth plus a coloured square for each prompt). Make a free account to keep your streak and badges safe across devices."],
       ["Is it free and private?", "Completely — no ads, and you can play with no sign-up; your progress stays in your browser. A free account is optional, just to sync your streak and badges across devices. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
+    ],
+  },
+  {
+    slug: "codebreaker",
+    view: "codebreaker",
+    nav: "Codebreaker",
+    title: "Maths Codebreaker — Free Worksheet Generator | SpinDecks",
+    description:
+      "Make a maths codebreaker worksheet in seconds. Students solve questions, use the code to turn answers into letters, and crack a hidden message — your own text or a maths joke. Printable to A4 or playable online, with a one-click answer key. Free, no sign-up.",
+    h1: "Maths Codebreaker — worksheet generator",
+    hubDesc: "Generate a maths codebreaker: solve the questions, crack the code, reveal a message or joke. Print to A4 or play online, with an instant answer key.",
+    intro:
+      "A classic codebreaker, generated for you. Choose what the hidden message should say — type your own (a well-done note, a keyword, a starter instruction) or pick from a bank of maths jokes — then pick the question type (times tables, addition, subtraction, multiplication, division or square numbers) and a difficulty. SpinDecks assigns every letter a code number, writes a maths question for each letter of the message, and lays it all out as a worksheet: a code key, the questions with answer and letter boxes, and the blanks that spell the message. Print it to A4 for the class, or switch to the online version where pupils type the answers and the message cracks itself. The questions are generated locally so the answers are always correct, and the teacher answer key is one click away.",
+    steps: [
+      "Type the message to hide, or pick a maths joke from the list.",
+      "Choose the question type and difficulty, then press “Make codebreaker”.",
+      "Print to A4 for a worksheet, or switch to “Play online” to let pupils type the answers.",
+      "Hit “Show answers” any time for the teacher answer key — the message and every question's answer.",
+    ],
+    whoFor: [
+      ["Teachers", "an instant starter, plenary or cover lesson — a self-marking puzzle that hides a message, joke or your own note, pitched at the right level."],
+      ["Tutors", "targeted arithmetic practice wrapped in a puzzle, printable or on screen."],
+      ["Anyone", "a fun way to practise maths — crack the code to get the joke."],
+    ],
+    faq: [
+      ["How does a codebreaker work?", "Each letter of the hidden message is given a code number. Students work out the answer to each maths question, use the code key to turn that number into a letter, and read the letters to reveal the message. Because the answers are the code, they have to do the maths to crack it."],
+      ["Can I choose the message?", "Yes — type anything you like (a well-done message, a keyword, a starter instruction), or pick from the built-in bank of maths jokes, where the hidden message is the punchline and the joke's question is printed as the clue."],
+      ["What question types are there?", "Times tables, addition, subtraction, multiplication, division and square numbers, each with an Easy / Medium / Hard setting. Questions are generated in your browser with guaranteed-correct answers, and you can hit “New questions” for a fresh set."],
+      ["Can I print it to A4?", "Yes — “Print A4” gives a clean worksheet (title, name and date line, the code key, the questions and the answer blanks). There's also a “Play online” mode where pupils type the answers and the message reveals itself as they go."],
+      ["Is there an answer key?", "Yes — “Show answers” reveals the full message and every question's answer for the teacher, and it's included when you print with it showing."],
+      ["Is it free?", "Completely — free, ad-free, no sign-up, and it works in your browser."],
     ],
   },
   {
