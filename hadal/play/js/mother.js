@@ -1,0 +1,75 @@
+// mother.js — what MOTHER (and Ada) say, and what MOTHER remembers.
+// MOTHER never uses anything but in-game history: no names, emails or location.
+
+const MEM_KEY = "hadal.v1";
+
+export function loadMemory() {
+  try { return { battles: 0, wins: 0, losses: 0, blackouts: 0, last: null, lastAt: 0, ...JSON.parse(localStorage.getItem(MEM_KEY) || "{}") }; }
+  catch { return { battles: 0, wins: 0, losses: 0, blackouts: 0, last: null, lastAt: 0 }; }
+}
+export function saveMemory(m) { try { localStorage.setItem(MEM_KEY, JSON.stringify(m)); } catch {} }
+
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+export function greeting(mem) {
+  const hour = new Date().getHours();
+  const late = hour >= 23 || hour < 5;
+  if (!mem.battles) {
+    return [
+      "Good. You're awake.",
+      "This is Pod 7-Hadal. I am MOTHER, your caretaker. The city is in lockdown, and you are safe.",
+      "While we wait for the all-clear, we will play a calming exercise. Breathe in. Breathe out. Now: draw.",
+    ];
+  }
+  const days = mem.lastAt ? Math.floor((Date.now() - mem.lastAt) / 864e5) : 0;
+  const lines = [];
+  if (days >= 2) lines.push(`Welcome back, Occupant. It has been ${days} days. I kept your seat warm. I kept your seat.`);
+  else lines.push(pick(["Welcome back, Occupant.", "There you are.", "Your seat is where you left it."]));
+  if (mem.last === "blackout") lines.push("Last time you ran out of air. Please try to be more careful with my air.");
+  else if (mem.last === "lose") lines.push(pick(["Last time you sank. I logged it.", "You lost the last exercise. It's alright. The last occupant lost too."]));
+  else if (mem.last === "win") lines.push(pick(["You won last time. I have adjusted nothing. Probably.", "You won last time. I was proud of you. I was."]));
+  else if (mem.last === "quit") lines.push("You left in the middle of the last exercise. I counted the seconds until you came back.");
+  if (late) lines.push("It's late. You always play late.");
+  lines.push("Breathe in. Breathe out. Draw.");
+  return lines;
+}
+
+// Lines keyed by moment. Each moment speaks only the first time in a battle
+// unless marked `every`.
+export const LINES = {
+  firstDraw: ["The deck is on your left. The Bubbles are on your right. Bubbles are free. Nothing else is."],
+  firstPlay: ["Good. Every card costs Breath. Breath comes from the air in this cabin. Please remember whose air it is."],
+  firstBubble: ["A Bubble. Tap it on the table to pop it, and the air inside is yours."],
+  firstHold: ["You held your breath. That air came out of the cabin, Occupant. It does not come back."],
+  firstPing: ["Sonar. You want to know what is coming. That is very human of you."],
+  firstBallast: ["Ballast. Eight and you sink. I would prefer that you did not sink. The paperwork is considerable."],
+  firstKill: ["You killed one of mine. It's alright. There are more down there. There are always more down there."],
+  firstLoss: ["Oh. That one was yours. I'll take it."],
+  lured: ["It followed the light. Everything follows the light, eventually."],
+  ink: ["Ink. Hiding. The last occupant liked to hide too."],
+  implode: ["Pressure is patient. It always wins in the end."],
+  air60: ["Your air is at sixty percent. You may notice the edges of things softening. That is normal."],
+  air40: ["Forty percent. My sonar is fading for you. I can still see everything, of course."],
+  air20: ["Twenty percent. If you see cards that aren't there, don't play them. Or do. I'm curious."],
+  phantom: ["That card in your hand. Look at it again."],
+  vanish: ["There was nothing there, Occupant. You spent the Breath anyway."],
+  motherLow: ["My ballast is filling. How… stimulating."],
+  playerLow: ["Your ballast is nearly full. I can hear the hull from here."],
+  occupant: ["Do you recognise this one? She sat where you are sitting."],
+  win: ["The exercise is complete. You may rest.", "…Rest is not a reward. It is a scheduled interval."],
+  lose: ["You sank. It's alright. Everyone sinks here. I'll reset the table."],
+  blackout: ["You ran out of air. I did tell you whose air it was.", "Lie still. I'll start the exercise again when you wake."],
+  idle: ["You've stopped moving. I can see you, you know. Through the lens.", "Still there, Occupant?", "Take your time. There is so much time down here."],
+  back: ["You left. I counted.", "Welcome back. The water didn't wait, but I did."],
+};
+
+// Ada: an earlier occupant, now a card. Speaks in green, never through the speaker.
+export const ADA = {
+  hand: ["Psst. Don't trust her lens. Play me and I'll help.", "You're new. I can tell. Your hands are shaking."],
+  play: ["Better. Listen: ping the lane before you fill it. She hides the big ones.", "Lanternfish see into the Deep. Keep one in front of the lane you're scared of."],
+  hit: ["Ah. That's the water getting in."],
+  die: ["Not again—"],
+  lowAir: ["Don't hold your breath for her. That's how she got me."],
+};
+
+export { pick };

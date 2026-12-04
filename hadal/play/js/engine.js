@@ -1,0 +1,329 @@
+// engine.js — HADAL battle rules. Pure logic, no DOM: every action mutates the
+// state and returns a list of events (with a board snapshot after each one) that
+// the UI plays back in order.
+//
+// The rules in one breath: each turn you get Breath (1, rising to 6) to spend on
+// cards. Holding your breath buys 1 more Breath for 10% of the cabin's air.
+// Creatures attack the slot straight across; an empty slot lets the damage into
+// the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
+// wait in the Deep row behind hers and are only visible by sonar.
+import { CARDS, STARTER_DECK, PHANTOM_NAMES } from "./cards.js";
+
+export const LANES = 4;
+export const BALLAST_MAX = 8;
+export const BREATH_MAX = 6;
+export const HOLD_COST = 10; // % of cabin air per extra Breath
+export const PING_COST = 1;
+
+// ---------- seeded RNG ----------
+export function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffle(arr, r) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ---------- MOTHER's script for the first exercise ----------
+// Each entry: cards she sends into the Deep at the end of that MOTHER turn,
+// as [cardId, preferredLane]. After the script she improvises.
+const SETUP = { front: [["rustcrab", 1], ["ballastweight", 2]], deep: [["barracuda", 0], ["moonjelly", 3]] };
+const SCRIPT = [
+  [["grenadier", 2]],
+  [["moonjelly", 0], ["barracuda", 3]],
+  [["grenadier", 1], ["dragonfish", 2]],
+  [["barracuda", 0], ["moonjelly", 3]],
+  [["dragonfish", 2], ["grenadier", 1]],
+  [["grenadier", 3], ["barracuda", 0]],
+  [["occupant", 1], ["moonjelly", 2]],
+  [["barracuda", 2], ["dragonfish", 0]],
+];
+const IMPROV = ["rustcrab", "barracuda", "moonjelly", "grenadier", "dragonfish", "grenadier", "barracuda"];
+
+// ---------- state ----------
+let uidCounter = 1;
+export function makeCard(id, extra = {}) {
+  const c = CARDS[id];
+  if (!c) throw new Error("Unknown card " + id);
+  return { uid: uidCounter++, id, name: c.name, cost: c.cost, power: c.power, hp: c.hp, maxHp: c.hp, zone: c.zone, sigils: [...c.sigils], talks: !!c.talks, ...extra };
+}
+
+export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK } = {}) {
+  const r = rng(seed);
+  const s = {
+    seed, r,
+    turn: 1,
+    phase: "draw", // draw → main → (resolve) → draw … → over
+    result: null, // "win" | "lose" | null
+    cause: null,
+    breath: 0,
+    carry: 0,
+    air: 100,
+    deck: shuffle(deck.map((id) => makeCard(id)), r),
+    bubbles: 10,
+    hand: [],
+    board: { player: Array(LANES).fill(null), mother: Array(LANES).fill(null), deep: Array(LANES).fill(null) },
+    ballast: { player: 0, mother: 0 },
+    pinged: Array(LANES).fill(false),
+    ink: { player: Array(LANES).fill(false), mother: Array(LANES).fill(false) },
+    motherTurn: 0,
+    stats: { held: 0, pings: 0, pops: 0, kills: 0, lost: 0, played: 0 },
+  };
+  // Opening hand: Ada (she insists), two from the deck, one Bubble.
+  s.hand.push(makeCard("ada"));
+  s.hand.push(s.deck.pop(), s.deck.pop());
+  s.hand.push(makeCard("bubble"));
+  s.bubbles -= 1;
+  for (const [id, lane] of SETUP.front) s.board.mother[lane] = makeCard(id, { side: "mother" });
+  for (const [id, lane] of SETUP.deep) s.board.deep[lane] = makeCard(id, { side: "mother" });
+  startTurn(s, []);
+  return s;
+}
+
+function snap(s) {
+  const c = (x) => (x ? { ...x, sigils: [...x.sigils] } : null);
+  return {
+    board: { player: s.board.player.map(c), mother: s.board.mother.map(c), deep: s.board.deep.map(c) },
+    ballast: { ...s.ballast },
+  };
+}
+function emit(s, events, ev) { events.push({ ...ev, snap: snap(s) }); }
+
+function startTurn(s, events) {
+  s.breath = Math.min(s.turn, BREATH_MAX) + s.carry;
+  if (s.carry) emit(s, events, { type: "carry", amount: s.carry });
+  s.carry = 0;
+  s.pinged = Array(LANES).fill(false);
+  s.phase = s.deck.length || s.bubbles ? "draw" : "main";
+}
+
+// ---------- helpers ----------
+const other = (side) => (side === "player" ? "mother" : "player");
+const has = (card, sig) => !!card && card.sigils.includes(sig);
+
+export function powerOf(s, side, card) {
+  if (!card) return 0;
+  const row = s.board[side];
+  const abyssal = row.filter((c) => c && c.zone === "Abyssal").length;
+  return card.power + (card.zone === "Abyssal" && abyssal >= 3 ? 1 : 0);
+}
+
+// What the player can see in the Deep row.
+// "card" = fully revealed, "blip" = something is there, "static" = can't tell.
+export function deepView(s, lane) {
+  const c = s.board.deep[lane];
+  const lit = s.pinged[lane] || has(s.board.player[lane], "biolum");
+  if (lit) return c ? "card" : "empty";
+  if (s.air <= 40) return "static";
+  return c ? "blip" : "empty";
+}
+
+function checkEnd(s, events) {
+  if (s.result) return true;
+  let res = null, cause = null;
+  if (s.ballast.mother >= BALLAST_MAX) { res = "win"; cause = "sunk"; }
+  else if (s.ballast.player >= BALLAST_MAX) { res = "lose"; cause = "sunk"; }
+  else if (s.air <= 0) { res = "lose"; cause = "blackout"; }
+  if (res) {
+    s.result = res; s.cause = cause; s.phase = "over";
+    emit(s, events, { type: "over", result: res, cause });
+    return true;
+  }
+  return false;
+}
+
+// ---------- damage and death ----------
+function damage(s, events, side, lane, amount, source) {
+  const card = s.board[side][lane];
+  if (!card) return 0;
+  let dmg = amount;
+  if (has(card, "pressurised")) dmg = Math.max(0, dmg - 1);
+  card.hp -= dmg;
+  emit(s, events, { type: "hit", side, lane, amount: dmg, blocked: amount - dmg, source });
+  if (dmg > 0 && has(card, "ink")) {
+    for (const l of [lane - 1, lane + 1]) if (l >= 0 && l < LANES) s.ink[side][l] = true;
+    emit(s, events, { type: "ink", side, lane });
+  }
+  if (card.hp <= 0) kill(s, events, side, lane);
+  return dmg;
+}
+
+function kill(s, events, side, lane) {
+  const card = s.board[side][lane];
+  if (!card) return;
+  s.board[side][lane] = null;
+  if (side === "mother") s.stats.kills++; else s.stats.lost++;
+  emit(s, events, { type: "die", side, lane, card });
+  // Scavengers anywhere on the table feed.
+  for (const sd of ["player", "mother"]) {
+    s.board[sd].forEach((c, l) => {
+      if (c && has(c, "scavenger") && (c.fed || 0) < 3) { c.fed = (c.fed || 0) + 1; c.power++; c.hp++; c.maxHp++; emit(s, events, { type: "grow", side: sd, lane: l }); }
+    });
+  }
+  if (has(card, "swarm")) {
+    const spawn = (l) => {
+      const kid = makeCard(card.id, { side: card.side });
+      kid.sigils = kid.sigils.filter((x) => x !== "swarm");
+      kid.power = 1; kid.hp = 1; kid.maxHp = 1;
+      s.board[side][l] = kid;
+      emit(s, events, { type: "spawn", side, lane: l, card: kid });
+    };
+    spawn(lane);
+    const free = [lane - 1, lane + 1].filter((l) => l >= 0 && l < LANES && !s.board[side][l]);
+    if (free.length) spawn(free[Math.floor(s.r() * free.length)]);
+  }
+  if (has(card, "implode")) {
+    emit(s, events, { type: "implode", side, lane });
+    const targets = [[side, lane - 1], [side, lane + 1], [other(side), lane]];
+    for (const [sd, l] of targets) if (l >= 0 && l < LANES && s.board[sd][l]) damage(s, events, sd, l, 2, "implode");
+  }
+}
+
+// One creature's attack. Lure on the defending side can pull it sideways.
+function attack(s, events, side, lane) {
+  const atk = s.board[side][lane];
+  if (!atk) return;
+  const pow = powerOf(s, side, atk);
+  if (pow <= 0) return;
+  const def = other(side);
+  let target = lane;
+  for (const l of [lane - 1, lane + 1]) {
+    if (l >= 0 && l < LANES && has(s.board[def][l], "lure") && !has(s.board[def][lane], "lure")) { target = l; break; }
+  }
+  if (target !== lane) emit(s, events, { type: "lured", side, from: lane, to: target });
+  emit(s, events, { type: "attack", side, lane, target });
+  if (s.ink[def][target]) {
+    s.ink[def][target] = false;
+    emit(s, events, { type: "miss", side: def, lane: target });
+    return;
+  }
+  if (s.board[def][target]) {
+    const dealt = damage(s, events, def, target, pow, "attack");
+    if (dealt > 0 && side === "player" && has(atk, "siphon")) { s.carry++; emit(s, events, { type: "siphon", lane }); }
+  } else {
+    s.ballast[def] = Math.min(BALLAST_MAX, s.ballast[def] + pow);
+    emit(s, events, { type: "ballast", side: def, amount: pow, lane: target });
+    if (side === "player" && has(atk, "siphon")) { s.carry++; emit(s, events, { type: "siphon", lane }); }
+  }
+}
+
+// ---------- player actions ----------
+export function draw(s, source) {
+  const events = [];
+  if (s.phase !== "draw") return events;
+  let card = null;
+  if (source === "bubble" && s.bubbles > 0) { s.bubbles--; card = makeCard("bubble"); }
+  else if (source === "deck" && s.deck.length) card = s.deck.pop();
+  else return events;
+  // Hypoxia: at 20% air, the hand starts to lie.
+  if (s.air <= 20 && s.r() < 0.5) {
+    const name = PHANTOM_NAMES[Math.floor(s.r() * PHANTOM_NAMES.length)];
+    s.hand.push({ ...makeCard("krill"), name, phantom: true, sigils: [], power: 9, hp: 9, maxHp: 9, cost: 1, zone: "Air" });
+    emit(s, events, { type: "phantom" });
+  }
+  s.hand.push(card);
+  s.phase = "main";
+  emit(s, events, { type: "draw", source, card });
+  return events;
+}
+
+export function canPlay(s, handIdx, lane) {
+  const c = s.hand[handIdx];
+  return s.phase === "main" && !!c && lane >= 0 && lane < LANES && !s.board.player[lane] && c.cost <= s.breath;
+}
+
+export function play(s, handIdx, lane) {
+  const events = [];
+  if (!canPlay(s, handIdx, lane)) return events;
+  const [card] = s.hand.splice(handIdx, 1);
+  s.breath -= card.cost;
+  if (card.phantom) { emit(s, events, { type: "vanish", card, lane }); return events; }
+  card.side = "player";
+  s.board.player[lane] = card;
+  s.stats.played++;
+  emit(s, events, { type: "play", card, lane });
+  return events;
+}
+
+export function holdBreath(s) {
+  const events = [];
+  if (s.phase !== "main" || s.air <= 0) return events;
+  s.air = Math.max(0, s.air - HOLD_COST);
+  s.breath++;
+  s.stats.held++;
+  emit(s, events, { type: "hold", air: s.air });
+  checkEnd(s, events);
+  return events;
+}
+
+export function ping(s, lane) {
+  const events = [];
+  if (s.phase !== "main" || s.breath < PING_COST || s.pinged[lane]) return events;
+  s.breath -= PING_COST;
+  s.pinged[lane] = true;
+  s.stats.pings++;
+  emit(s, events, { type: "ping", lane, card: s.board.deep[lane] });
+  return events;
+}
+
+export function pop(s, lane) {
+  const events = [];
+  const c = s.board.player[lane];
+  if (s.phase !== "main" || !c || c.id !== "bubble") return events;
+  s.board.player[lane] = null;
+  s.breath++;
+  s.stats.pops++;
+  emit(s, events, { type: "pop", lane });
+  return events;
+}
+
+// End the player's turn: your creatures attack, then MOTHER takes hers.
+export function endTurn(s) {
+  const events = [];
+  if (s.phase !== "main" && s.phase !== "draw") return events;
+  s.phase = "resolve";
+  emit(s, events, { type: "phase", who: "player" });
+  for (let l = 0; l < LANES; l++) { attack(s, events, "player", l); if (checkEnd(s, events)) return events; }
+
+  // MOTHER's turn.
+  emit(s, events, { type: "phase", who: "mother" });
+  for (let l = 0; l < LANES; l++) {
+    if (s.board.deep[l] && !s.board.mother[l]) {
+      s.board.mother[l] = s.board.deep[l]; s.board.deep[l] = null;
+      emit(s, events, { type: "surface", lane: l, card: s.board.mother[l] });
+    }
+  }
+  for (let l = 0; l < LANES; l++) { attack(s, events, "mother", l); if (checkEnd(s, events)) return events; }
+  queueMother(s, events);
+  s.motherTurn++;
+  s.turn++;
+  startTurn(s, events);
+  emit(s, events, { type: "phase", who: "you" });
+  return events;
+}
+
+function queueMother(s, events) {
+  let wave = SCRIPT[s.motherTurn];
+  if (!wave) {
+    const n = s.r() < 0.4 + Math.min(0.4, s.motherTurn * 0.04) ? 2 : 1;
+    wave = Array.from({ length: n }, () => [IMPROV[Math.floor(s.r() * IMPROV.length)], Math.floor(s.r() * LANES)]);
+  }
+  for (const [id, pref] of wave) {
+    const order = [pref, ...shuffle([0, 1, 2, 3].filter((l) => l !== pref), s.r)];
+    const lane = order.find((l) => !s.board.deep[l]);
+    if (lane === undefined) continue;
+    s.board.deep[lane] = makeCard(id, { side: "mother" });
+    emit(s, events, { type: "queue", lane });
+  }
+}

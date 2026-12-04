@@ -2458,3 +2458,4 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
   .cb-noprint { display: none !important; }
   @page { size: A4; margin: 12mm; }
 }
+.hd-feature { border-color: #2f8d9a; background: linear-gradient(135deg, var(--panel), rgba(217, 164, 65, .10) 60%, rgba(47, 141, 154, .16)); }
