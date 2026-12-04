@@ -7,11 +7,11 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261204d";
-import { getState, save } from "./storage.js?v=20261204d";
-import * as sound from "./sound.js?v=20261204d";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204d";
-import { topDiveScores, submitDiveScore, diveBriefing, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261204d";
+import { el, escapeHtml } from "./quizkit.js?v=20261204e";
+import { getState, save } from "./storage.js?v=20261204e";
+import * as sound from "./sound.js?v=20261204e";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204e";
+import { topDiveScores, submitDiveScore, diveBriefing, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261204e";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -107,7 +107,7 @@ const ZONES = [
 ];
 const zoneFor = (m) => ZONES.reduce((z, x) => (m >= x.m ? x : z), ZONES[0]);
 // Chain multiplier: each consecutive scoring answer adds 10%, capped at ×2.
-const chainMult = (chain) => Math.min(2, 1 + 0.1 * Math.max(0, chain - 1));
+const chainMult = (chain) => Math.min(2.2, 1 + 0.12 * Math.max(0, chain - 1));
 
 /* ---------- seeded RNG so a Daily dive is the same for everyone ---------- */
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -130,12 +130,52 @@ const opCount = (raw) => (String(raw).match(/[-+*/×÷]/g) || []).length;
 const gcdN = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a || 1; };
 const normA = (s) => String(s).trim().toLowerCase().replace(/[.,]+$/g, "").replace(/\s+/g, " ");
 
+// Bounded Levenshtein edit distance — bails out as soon as it exceeds `max`.
+function editDistance(a, b, max) {
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > max) return max + 1;
+  let prev = Array.from({ length: lb + 1 }, (_, i) => i);
+  for (let i = 1; i <= la; i++) {
+    const cur = [i]; let best = i;
+    for (let j = 1; j <= lb; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (cur[j] < best) best = cur[j];
+    }
+    if (best > max) return max + 1;
+    prev = cur;
+  }
+  return prev[lb];
+}
+// Is a typed word a close-enough spelling of a target word? Thresholds scale with
+// length; only for real words (≥4 chars) so single letters / symbols stay exact.
+function closeWord(input, target) {
+  if (input === target) return true;
+  if (target.length < 4 || input.length < 3) return false;
+  const budget = target.length <= 6 ? 1 : 2;
+  return editDistance(input, target, budget) <= budget;
+}
+
 // Curated "name one of these" prompt — rarity is how obscure the answer is, not
-// how big. groups = [[tier, "comma,separated,accepted,answers"], …].
+// how big. groups = [[tier, "comma,separated,accepted,answers"], …]. Accepts an
+// exact match, or the nearest accepted answer within a spelling-tolerance budget
+// (so "pythagorus" or "isosolese" still score).
 const L = (text, example, groups, extra = {}) => () => {
   const map = new Map();
   groups.forEach(([tier, words]) => words.split(",").forEach((w) => { const k = normA(w); if (k) map.set(k, tier); }));
-  return { text, example, score: (raw) => { const v = map.get(normA(raw)); return v == null ? -1 : v; }, ...extra };
+  const score = (raw) => {
+    const s = normA(raw); if (!s) return -1;
+    if (map.has(s)) return map.get(s);
+    let bestTier = -1, bestDist = Infinity;
+    for (const [k, t] of map) {
+      if (k.length < 4) continue;
+      const budget = k.length <= 6 ? 1 : 2;
+      const d = editDistance(s, k, budget);
+      if (d <= budget && d < bestDist) { bestDist = d; bestTier = t; }
+    }
+    return bestTier;
+  };
+  return { text, example, score, ...extra };
 };
 
 /* ---------- SVG diagram helpers (theme-aware via currentColor) ---------- */
@@ -388,7 +428,7 @@ const FACTORIES = [
       score(raw) { const s = normA(raw); const t = s === "true" || s === "t" || s === "yes"; const f = s === "false" || s === "f" || s === "no"; if (!t && !f) return -2; return ((t && ans) || (f && !ans)) ? 2 : -1; } }; }),
   F("fact", (rng) => { const [q, ans, reveal, tier] = pick(rng, RECALL);
     return { text: q, example: "One answer — there's no second try", oneShot: true, reveal,
-      score(raw) { const s = normA(raw).replace(/[°\s]/g, ""); return ans.some((a) => normA(a).replace(/[°\s]/g, "") === s) ? tier : -1; } }; }),
+      score(raw) { const s = normA(raw).replace(/[°\s]/g, ""); if (!s) return -1; return ans.some((a) => { const k = normA(a).replace(/[°\s]/g, ""); return k === s || (/^[a-z][a-z'-]*$/.test(k) && closeWord(s, k)); }) ? tier : -1; } }; }),
   // ===== Drawn diagrams (SVG) — read the picture, one guess =====
   F("img", (rng) => {
     const kinds = [["acute", rint(rng, 55) + 20, 2], ["a right angle", 90, 2], ["obtuse", rint(rng, 75) + 100, 2], ["reflex", rint(rng, 110) + 200, 3], ["a straight angle", 180, 3]];
@@ -396,7 +436,7 @@ const FACTORIES = [
     const accept = name === "a right angle" ? ["right", "right angle", "90"] : name === "a straight angle" ? ["straight", "straight angle", "180"] : [name];
     return { text: "What type of angle is this?", example: "acute · right · obtuse · reflex · straight", svg: svgAngle(deg), oneShot: true, tier,
       reveal: /angle/.test(name) ? `It's ${name}.` : `It's ${name} — ${deg}°.`,
-      score(raw) { const s = normA(raw); return accept.some((a) => normA(a) === s) ? tier : -1; } }; }),
+      score(raw) { const s = normA(raw); return accept.some((a) => { const k = normA(a); return k === s || (/^[a-z]/.test(k) && closeWord(s, k)); }) ? tier : -1; } }; }),
   F("img", (rng) => {
     const n = pick(rng, [3, 4, 5, 6, 7, 8, 9, 10, 12]);
     const tier = n <= 4 ? 0 : n <= 6 ? 1 : n <= 8 ? 2 : n <= 10 ? 3 : 4;
@@ -435,7 +475,7 @@ const FACTORIES = [
     const article = name === "equilateral" || name === "isosceles" ? `an ${name}` : name === "right-angled" ? "a right-angled" : `a ${name}`;
     return { text: "What type of triangle is this?", example: "equilateral · isosceles · scalene · right-angled", svg: svgTriangle(pts), oneShot: true, tier,
       reveal: `It's ${article} triangle.`,
-      score(raw) { const s = normA(raw); return accept.some((a) => normA(a) === s) || (name === "right-angled" && /right/.test(s)) ? tier : -1; } }; }),
+      score(raw) { const s = normA(raw); return accept.some((a) => { const k = normA(a); return k === s || closeWord(s, k); }) || (name === "right-angled" && /right/.test(s)) ? tier : -1; } }; }),
 ];
 
 // Exposed for unit tests (scoring correctness).

@@ -4,9 +4,9 @@
 // to A4, or played online (type the answers and the message cracks itself). The
 // teacher gets a one-click answer key. Questions are generated locally so the
 // answers are always correct. Zero deps.
-import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261204d";
-import { getState, save } from "./storage.js?v=20261204d";
-import * as sound from "./sound.js?v=20261204d";
+import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261204e";
+import { getState, save } from "./storage.js?v=20261204e";
+import * as sound from "./sound.js?v=20261204e";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % Math.max(1, n); };
 const rnd = (lo, hi) => lo + rint(hi - lo + 1);
