@@ -7,11 +7,11 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261204f";
-import { getState, save } from "./storage.js?v=20261204f";
-import * as sound from "./sound.js?v=20261204f";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204f";
-import { topDiveScores, submitDiveScore, diveBriefing, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261204f";
+import { el, escapeHtml } from "./quizkit.js?v=20261204g";
+import { getState, save } from "./storage.js?v=20261204g";
+import * as sound from "./sound.js?v=20261204g";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204g";
+import { topDiveScores, submitDiveScore, diveBriefing, divePack, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261204g";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -160,10 +160,12 @@ function closeWord(input, target) {
 // how big. groups = [[tier, "comma,separated,accepted,answers"], …]. Accepts an
 // exact match, or the nearest accepted answer within a spelling-tolerance budget
 // (so "pythagorus" or "isosolese" still score).
-const L = (text, example, groups, extra = {}) => () => {
+// Build a rarity scorer from tiered answer banks. groups = [[tier, "a,b,c"], …].
+// Accepts an exact match, or the nearest accepted answer within a spelling budget.
+function tierScorer(groups) {
   const map = new Map();
-  groups.forEach(([tier, words]) => words.split(",").forEach((w) => { const k = normA(w); if (k) map.set(k, tier); }));
-  const score = (raw) => {
+  groups.forEach(([tier, words]) => String(words).split(",").forEach((w) => { const k = normA(w); if (k) map.set(k, tier); }));
+  return (raw) => {
     const s = normA(raw); if (!s) return -1;
     if (map.has(s)) return map.get(s);
     let bestTier = -1, bestDist = Infinity;
@@ -175,8 +177,15 @@ const L = (text, example, groups, extra = {}) => () => {
     }
     return bestTier;
   };
-  return { text, example, score, ...extra };
-};
+}
+const L = (text, example, groups, extra = {}) => () => ({ text, example, score: tierScorer(groups), ...extra });
+
+// Turn an AI theme-pack prompt ({ text, example, tiers:[csv×6], reveal? }) into the
+// same prompt shape the dive engine plays, scored locally by the shared tier scorer.
+function aiPrompt(p) {
+  const groups = (p.tiers || []).slice(0, 6).map((csv, i) => [i, csv]);
+  return { text: String(p.text || "Name one"), example: p.example || "name one — rarer answers score more", score: tierScorer(groups), reveal: p.reveal || "" };
+}
 
 /* ---------- SVG diagram helpers (theme-aware via currentColor) ---------- */
 const ACC = "#4f96e6"; // accent used for shading / markers in both themes
@@ -502,6 +511,7 @@ export function initDeepDive(root) {
     if (typeof d.best !== "number") d.best = 0;
     if (typeof d.daily !== "boolean") d.daily = true;
     if (typeof d.name !== "string") d.name = "";
+    if (typeof d.theme !== "string") d.theme = "";
     if (typeof d.dives !== "number") d.dives = 0;
     if (typeof d.bestChain !== "number") d.bestChain = 0;
     if (typeof d.streak !== "number") d.streak = 0;
@@ -601,6 +611,15 @@ export function initDeepDive(root) {
     return { daily, seed, prompts: buildPrompts(rng), i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
   }
 
+  // An AI theme dive: prompts come from the dive-pack Edge Function, scored locally.
+  // These are practice dives — off the shared leaderboard — since each theme's
+  // answer banks differ, so they're not comparable between players.
+  function buildAiDive(packPrompts, theme) {
+    const rng = mulberry32((Math.floor(Math.random() * 2 ** 32) >>> 0) || 1);
+    const prompts = shuffleR(rng, packPrompts.map(aiPrompt)).slice(0, N_PROMPTS);
+    return { daily: false, ai: true, theme, pack: packPrompts, seed: 0, prompts, i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
+  }
+
   /* ---------- lobby ---------- */
   function renderLobby(flash) {
     stopTimer(); game = null;
@@ -645,6 +664,35 @@ export function initDeepDive(root) {
     card.appendChild(go);
     card.appendChild(brief);
     syncBrief();
+
+    // AI theme dive — type any theme and the Dive-Master writes a fresh pack of
+    // rarity prompts for it. Scored locally, so it's a practice dive (off the
+    // shared board). Hidden entirely when the AI backend isn't available.
+    if (SUPABASE_ENABLED) {
+      const ai = el("div", "dd-aidive");
+      ai.appendChild(el("p", "dd-aidive-ttl", "✨ AI theme dive"));
+      ai.appendChild(el("p", "dd-aidive-sub muted", "Type any theme — the Dive-Master writes you a one-off dive on it. Practice mode, just for fun."));
+      const row = el("div", "dd-aidive-row");
+      const inp = el("input", "dojo-input"); inp.maxLength = 60; inp.placeholder = "e.g. space · prime numbers · Greek myths · the periodic table"; inp.value = cfg().theme || "";
+      inp.addEventListener("input", () => { cfg().theme = inp.value; save(); });
+      const dive = el("button", "btn dd-aidive-go", "Dive this theme");
+      const note = el("p", "muted dd-aidive-note"); note.hidden = true;
+      const startAi = () => {
+        const theme = (inp.value || "").trim();
+        if (!theme) { note.hidden = false; note.textContent = "Type a theme first."; inp.focus(); return; }
+        note.hidden = false; note.textContent = "Summoning a dive on “" + theme + "”…"; dive.disabled = true;
+        divePack(theme).then((pack) => {
+          dive.disabled = false;
+          if (!pack) { note.textContent = "Couldn't write a dive for that theme — try another, like “prime numbers” or “space”."; return; }
+          note.hidden = true; game = buildAiDive(pack, theme); fx(sound.beep); renderIntro(renderPrompt);
+        }).catch(() => { dive.disabled = false; note.textContent = "The Dive-Master is offline — try again, or play the daily dive."; });
+      };
+      dive.addEventListener("click", startAi);
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") startAi(); });
+      row.append(inp, dive);
+      ai.append(row, note);
+      card.appendChild(ai);
+    }
 
     // Stat tiles: best depth, daily streak, dives.
     const stats = cfg();
@@ -788,7 +836,7 @@ export function initDeepDive(root) {
   function renderResults() {
     stopTimer();
     const g = game, m = g.depth, zone = zoneFor(m);
-    const c = cfg(); const best = c.best, isBest = m > best;
+    const c = cfg(); const best = c.best, isBest = !g.ai && m > best;
     if (isBest) c.best = m;
     c.dives += 1; if (g.bestChain > c.bestChain) c.bestChain = g.bestChain;
     // Daily streak: continues if you last played the daily yesterday, else resets.
@@ -806,7 +854,7 @@ export function initDeepDive(root) {
     pushStats();
     panel.innerHTML = "";
     const wrap = el("div", "dd-results");
-    wrap.appendChild(el("p", "dd-count", g.daily ? "Daily dive #" + g.seed : "Deep Dive"));
+    wrap.appendChild(el("p", "dd-count", g.ai ? "✨ AI theme dive · " + (g.theme || "custom") : g.daily ? "Daily dive #" + g.seed : "Deep Dive"));
     const finalEl = el("p", "dd-final", "0 m"); wrap.appendChild(finalEl);
     wrap.appendChild(el("p", "dd-zone", `${zone.name}${isBest ? " · new personal best!" : ""}${g.bestChain >= 3 ? ` · best chain ×${chainMult(g.bestChain).toFixed(1)}` : ""}`));
     if (g.daily && c.streak >= 1) wrap.appendChild(el("p", "dd-streakline", `🔥 ${c.streak}-day daily streak`));
@@ -844,8 +892,12 @@ export function initDeepDive(root) {
     });
     wrap.appendChild(list);
 
+    // AI theme dives are practice: no shared board (answer banks differ per theme).
+    if (g.ai) {
+      wrap.appendChild(el("p", "dd-practice muted", "Practice dive — AI theme dives aren't on the shared leaderboard. Play the Daily or Random dive to post a score."));
+    }
     // global leaderboard — post your dive and see the deepest (daily + all-time)
-    if (SUPABASE_ENABLED && m > 0) {
+    if (SUPABASE_ENABLED && m > 0 && !g.ai) {
       const sub = el("div", "dd-submit");
       const nameIn = el("input", "dojo-input dd-nameinput"); nameIn.placeholder = "Your name"; nameIn.maxLength = 24; nameIn.value = c.name || "";
       const send = el("button", "btn", "Add to leaderboard");
@@ -868,12 +920,13 @@ export function initDeepDive(root) {
     }
 
     const row = el("div", "dojo-editbtns");
-    const again = el("button", "btn primary", g.daily ? "Random dive" : "Dive again");
-    again.addEventListener("click", () => { game = buildDive(false); fx(sound.beep); renderIntro(renderPrompt); });
+    const again = el("button", "btn primary", g.ai ? "Dive this theme again" : g.daily ? "Random dive" : "Dive again");
+    again.addEventListener("click", () => { game = g.ai && g.pack ? buildAiDive(g.pack, g.theme) : buildDive(false); fx(sound.beep); renderIntro(renderPrompt); });
     // Share a Wordle-style result: depth + a tier-coloured square per prompt.
     const share = el("button", "btn ghost", "Share");
     const sq = (t) => (t < 0 ? "⬜" : ["🟩", "🟦", "🟦", "🟪", "🟪", "🟨"][t]);
-    const shareText = `${g.daily ? "Deep Dive #" + g.seed : "Deep Dive"} — ${m} m\n${g.results.map((r) => sq(r.tier)).join("")}\nHow deep can you go? spindecks.app/deep-dive`;
+    const shareLabel = g.ai ? `Deep Dive · ${g.theme}` : g.daily ? "Deep Dive #" + g.seed : "Deep Dive";
+    const shareText = `${shareLabel} — ${m} m\n${g.results.map((r) => sq(r.tier)).join("")}\nHow deep can you go? spindecks.app/deep-dive`;
     share.addEventListener("click", async () => {
       try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
       try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share"), 1600); } catch { share.textContent = "Copy failed"; }
