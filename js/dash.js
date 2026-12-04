@@ -7,25 +7,31 @@
 // you go the faster, busier AND harder it gets: speed keeps climbing, hazards pack
 // in and cluster, and the maths questions scale up level by level. Global board.
 // Zero deps, canvas 2D.
-import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261204g";
-import { SUPPORT } from "./support.js?v=20261204g";
-import { getState, save } from "./storage.js?v=20261204g";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204g";
-import { topDashScores, submitDashScore } from "./supa.js?v=20261204g";
-import * as sound from "./sound.js?v=20261204g";
+import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261204h";
+import { SUPPORT } from "./support.js?v=20261204h";
+import { getState, save } from "./storage.js?v=20261204h";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204h";
+import { topDashScores, submitDashScore } from "./supa.js?v=20261204h";
+import * as sound from "./sound.js?v=20261204h";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
-// Difficulty presets. The curve no longer plateaus: speed accelerates with every
-// level (lvlGain, plus a growing bonus) toward a high ceiling, spike gaps keep
-// tightening (spikeSlope) and clusters grow (double/triple/quadFrom). Early levels
-// stay fair; the deep end gets genuinely hard.
+// Difficulty presets. Obstacle spacing and the run between gates scale with the
+// player's SPEED (in units of a single jump's horizontal reach), so a faster level
+// is a LONGER run with more obstacles you must land between — never a wall you clear
+// in one jump. obTight = base group spacing (× reach, floored so you always land);
+// gateReach = how many jump-reaches of running (and obstacles) between questions.
+// Speed still accelerates each level and clusters still grow (double/triple/quad).
 const DIFF = {
-  chill:  { label: "Chill",  speed: 205, maxSpeed: 560, lvlGain: 20, gateGain: 11, spikeGap: [230, 120], spikeSlope: 11, gateGap: [690, 250], doubleFrom: 6, tripleFrom: 13, quadFrom: 99 },
-  normal: { label: "Normal", speed: 250, maxSpeed: 740, lvlGain: 27, gateGain: 15, spikeGap: [185, 74],  spikeSlope: 15, gateGap: [580, 220], doubleFrom: 3, tripleFrom: 8,  quadFrom: 15 },
-  hard:   { label: "Hard",   speed: 315, maxSpeed: 920, lvlGain: 35, gateGain: 19, spikeGap: [150, 58],  spikeSlope: 19, gateGap: [510, 180], doubleFrom: 2, tripleFrom: 5,  quadFrom: 10 },
+  chill:  { label: "Chill",  speed: 205, maxSpeed: 560, lvlGain: 20, gateGain: 11, obTight: 1.34, gateReach: 5.5, doubleFrom: 6, tripleFrom: 13, quadFrom: 99 },
+  normal: { label: "Normal", speed: 250, maxSpeed: 740, lvlGain: 27, gateGain: 15, obTight: 1.18, gateReach: 6.5, doubleFrom: 3, tripleFrom: 8,  quadFrom: 15 },
+  hard:   { label: "Hard",   speed: 315, maxSpeed: 920, lvlGain: 35, gateGain: 19, obTight: 1.06, gateReach: 7.5, doubleFrom: 2, tripleFrom: 5,  quadFrom: 10 },
 };
-const LEVEL_M = 200;   // metres per level
+// Single-jump horizontal reach ≈ speed × (2·|JUMP|/GRAV). Used to size spacing so
+// obstacles always sit at least one landing apart.
+const REACH_K = 0.72;
+const reachAt = (speed) => speed * REACH_K;
+const LEVEL_M = 240;   // metres per level (a touch longer, so the ramp is less abrupt)
 const MAX_HEARTS = 5;
 
 export function initDash(root) {
@@ -129,7 +135,7 @@ export function initDash(root) {
     const card = el("div", "dash-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Solo quiz runner"));
     card.appendChild(el("h2", "dojo-title", "Quiz Dash"));
-    card.appendChild(el("p", "dojo-lede", "Pick a topic and we'll generate the questions. Run and jump the hazards — double-jump in the air, land on floating platforms, hop crates and dodge overhead bars. At each gate, answer to keep going. It ramps up fast: speed keeps climbing, hazards pack in and cluster, and on maths topics the questions get harder level by level. How far can you get?"));
+    card.appendChild(el("p", "dojo-lede", "Pick a topic and we'll generate the questions. Run and jump the hazards — double-jump in the air, land on floating platforms, hop crates and dodge overhead bars. At each gate, answer to keep going. It ramps up fast: speed keeps climbing and the course stretches out so every obstacle needs its own well-timed jump, clusters and overhead bars get nastier, and on maths topics the questions get harder level by level. How far can you get?"));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const aiOn = !!SUPPORT.dojoGenerateEndpoint;
@@ -145,7 +151,7 @@ export function initDash(root) {
       if (local) { startGame(local); return; }
       if (!aiOn) { note.hidden = false; note.textContent = "AI generation isn't switched on for this site — try a maths topic (e.g. “8 times table”) or pick a saved set below."; return; }
       go.disabled = true; go.textContent = "Writing questions…"; note.hidden = true;
-      try { const set = await generateSet(t, 12); startGame({ name: t, questions: set.questions }); }
+      try { const set = await generateSet(t, 16); startGame({ name: t, questions: set.questions }); }
       catch { note.hidden = false; note.textContent = "Couldn't generate that one — try a maths topic, or pick a saved set below."; go.disabled = false; go.textContent = "Generate & play"; }
     };
     go.addEventListener("click", play);
@@ -304,13 +310,26 @@ export function initDash(root) {
     const state = {
       x: 120, y: GROUND, vy: 0, onGround: true, jumps: 2,
       speed: diff.speed, dist: 0, hearts: 3, shield: false, over: false, paused: false,
-      obs: [], gate: null, nextObs: 360, nextGate: 680,
+      obs: [], gate: null, nextObs: Math.round(reachAt(diff.speed) * 1.4 + 140), nextGate: Math.round(reachAt(diff.speed) * diff.gateReach),
       qi: 0, streak: 0, bestStreak: 0, level: 1, t: 0, invuln: 0, submitted: false,
     };
     const GRAV = 1750, JUMP = -620, MAX_JUMPS = 2, PW = 30, PH = 30;
-    const qIndex = qs.length ? shuffle(qs.map((_, i) => i)) : [];
-    // Pull the next question — generated to the current level when scalable.
-    const nextQuestion = () => scalable ? source.gen(state.level) : qs[qIndex[state.qi % qIndex.length]];
+    let qIndex = qs.length ? shuffle(qs.map((_, i) => i)) : [];
+    // Pull the next question. Scalable topics generate to the current level; we keep
+    // a short memory of recent prompts and reroll to avoid near-back-to-back repeats.
+    // Fixed sets cycle through a shuffled order and reshuffle each time they wrap, so
+    // the sequence isn't identical every lap.
+    const recentQ = [];
+    const remember = (q) => { recentQ.push(q); if (recentQ.length > 12) recentQ.shift(); return q; };
+    const nextQuestion = () => {
+      if (scalable) {
+        let q = source.gen(state.level);
+        for (let g = 0; g < 30 && recentQ.includes(q.q); g++) q = source.gen(state.level);
+        return remember(q);
+      }
+      if (qIndex.length && state.qi > 0 && state.qi % qIndex.length === 0) qIndex = shuffle(qs.map((_, i) => i));
+      return qs[qIndex[state.qi % qIndex.length]];
+    };
 
     function renderHud() {
       const hearts = "♥".repeat(Math.max(0, state.hearts)).split("").map(() => '<span class="dash-heart">♥</span>').join("");
@@ -379,7 +398,7 @@ export function initDash(root) {
           else { state.streak = 0; renderHud(); damage(); }
           setTimeout(() => {
             overlay.hidden = true; overlay.innerHTML = "";
-            if (!state.over) { state.paused = false; state.gate = null; state.speed = Math.min(diff.maxSpeed, state.speed + diff.gateGain); state.nextGate = state.dist + diff.gateGap[0] + Math.random() * diff.gateGap[1]; }
+            if (!state.over) { state.paused = false; state.gate = null; state.speed = Math.min(diff.maxSpeed, state.speed + diff.gateGain); const reach = reachAt(state.speed); state.nextGate = state.dist + reach * diff.gateReach + Math.random() * reach * 1.5; }
           }, ok ? 420 : 820);
         });
         opts.appendChild(b);
@@ -501,13 +520,16 @@ export function initDash(root) {
       } else if (state.y >= GROUND) { state.y = GROUND; state.vy = 0; state.onGround = true; state.jumps = MAX_JUMPS; }
       else state.onGround = false;
 
-      // spawn the next obstacle (never during a gate). Gaps keep tightening with
-      // level, and the random padding shrinks too, so hazards pack in at depth.
+      // Spawn the next obstacle (never during a gate). Spacing scales with the
+      // current speed so each obstacle/cluster sits at least one jump-landing apart:
+      // you must land and jump again for every one, and faster never means a wall you
+      // clear in a single leap. It tightens a little with level (quicker rhythm) but
+      // never below one reach, so it always stays fair.
       if (state.dist > state.nextObs && !state.gate) {
         spawnObstacle();
-        const gap = Math.max(diff.spikeGap[1], diff.spikeGap[0] - state.level * diff.spikeSlope);
-        const pad = Math.max(24, 120 - state.level * 9);
-        state.nextObs = state.dist + gap + Math.random() * pad;
+        const reach = reachAt(state.speed);
+        const tight = Math.max(1.0, diff.obTight - state.level * 0.012);
+        state.nextObs = state.dist + reach * (tight + Math.random() * 0.4);
       }
 
       // gate
