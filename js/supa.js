@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261204f";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261204g";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -342,6 +342,34 @@ export async function codebreakerQuestions(topic, difficulty, count) {
       if (q && q.length <= 120 && Number.isInteger(a) && a >= 0 && a <= 999) out.push({ q, a });
     }
     return out.length >= 12 ? out : null;
+  } catch { return null; }
+}
+
+// AI theme pack for Deep Dive: give a theme, get back "name one of these" prompts,
+// each with six rarity tiers of accepted answers (common → obscure). Generated once
+// per theme and cached server-side. Returns an array of { text, example, tiers[6],
+// reveal? }, or null (AI off / offline / refused) so the lobby can hide the option.
+export async function divePack(theme) {
+  const t = String(theme || "").trim();
+  if (!t) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/dive-pack`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ theme: t.slice(0, 60) }),
+    });
+    if (!res.ok) return null;
+    const d = await res.json();
+    if (!d || !Array.isArray(d.prompts)) return null;
+    const out = [];
+    for (const p of d.prompts) {
+      if (!p) continue;
+      const text = String(p.text == null ? "" : p.text).trim();
+      const tiers = Array.isArray(p.tiers) ? p.tiers.slice(0, 6).map((x) => String(x == null ? "" : x)) : null;
+      if (!text || text.length > 110 || !tiers || tiers.length < 6) continue;
+      out.push({ text, example: String(p.example || "name one — rarer answers score more").slice(0, 90), tiers, reveal: p.reveal ? String(p.reveal).slice(0, 160) : "" });
+    }
+    return out.length >= 5 ? out : null;
   } catch { return null; }
 }
 
