@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261204e";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261204f";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -314,6 +314,34 @@ export async function diveBriefing(seed, prompts) {
     if (!res.ok) return null;
     const d = await res.json();
     return d && typeof d.text === "string" && d.text ? d.text : null;
+  } catch { return null; }
+}
+
+// AI question sets for the Maths Codebreaker: give a topic + difficulty, get back
+// short questions whose answers are whole numbers (so each distinct answer can map
+// to a letter). Generated once per topic and cached server-side. Returns an array
+// of { q, a } (a is a non-negative integer), or null (AI off / offline / refused)
+// so the UI can fall back to the built-in maths topics.
+export async function codebreakerQuestions(topic, difficulty, count) {
+  const t = String(topic || "").trim();
+  if (!t) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/codebreaker-gen`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ topic: t.slice(0, 80), difficulty: difficulty || "medium", count: count || 24 }),
+    });
+    if (!res.ok) return null;
+    const d = await res.json();
+    if (!d || !Array.isArray(d.questions)) return null;
+    const out = [];
+    for (const it of d.questions) {
+      if (!it) continue;
+      const q = String(it.q == null ? "" : it.q).trim();
+      const a = Number(it.a);
+      if (q && q.length <= 120 && Number.isInteger(a) && a >= 0 && a <= 999) out.push({ q, a });
+    }
+    return out.length >= 12 ? out : null;
   } catch { return null; }
 }
 
