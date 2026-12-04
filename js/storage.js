@@ -46,7 +46,7 @@ const DEFAULTS = () => ({
   elf: { days: 24, elves: 12, printCount: 8, physicalDice: false, jackpot: 1000, schedule: null, schedVer: 2, ledger: [], demo: null },
   dash: { topic: "", best: 0 },
   deepdive: { best: 0, daily: true, name: "" },
-  codebreaker: { message: "", setup: "", title: "Maths Codebreaker", topic: "times", diff: "medium" },
+  codebreaker: { message: "", title: "Maths Codebreaker", source: "topic", topic: "times", aiTopic: "", diff: "medium" },
   axiom: { players: 2, names: [], target: 30, ineqScore: 3, game: null },
   scoring: {
     mode: "free", // free | target | golf | rounds | darts | cricket

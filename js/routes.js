@@ -77,8 +77,8 @@ export const ROUTES = {
   },
   "codebreaker": {
     "slug": "codebreaker",
-    "title": "Maths Codebreaker — Free Worksheet Generator | SpinDecks",
-    "description": "Make a maths codebreaker worksheet in seconds. Students solve questions, use the code to turn answers into letters, and crack a hidden message — your own text or a maths joke. Printable to A4 or playable online, with a one-click answer key. Free, no sign-up."
+    "title": "Maths Codebreaker — Free Worksheet & Quiz Generator | SpinDecks",
+    "description": "Make a codebreaker worksheet or an online quiz in seconds. Students solve questions and decode each answer into a letter to crack a hidden message — the message is never shown up front, so they can't guess the joke. Any topic (AI-written) or built-in maths, printable to A4 or playable online. Free, no sign-up."
   },
   "pairs": {
     "slug": "pairs",

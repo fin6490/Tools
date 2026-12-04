@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261204e",
+  token: "20261204f",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -461,31 +461,31 @@ export const TOOLS = [
     slug: "codebreaker",
     view: "codebreaker",
     nav: "Codebreaker",
-    title: "Maths Codebreaker — Free Worksheet Generator | SpinDecks",
+    title: "Maths Codebreaker — Free Worksheet & Quiz Generator | SpinDecks",
     description:
-      "Make a maths codebreaker worksheet in seconds. Students solve questions, use the code to turn answers into letters, and crack a hidden message — your own text or a maths joke. Printable to A4 or playable online, with a one-click answer key. Free, no sign-up.",
-    h1: "Maths Codebreaker — worksheet generator",
-    hubDesc: "Generate a maths codebreaker: solve the questions, crack the code, reveal a message or joke. Print to A4 or play online, with an instant answer key.",
+      "Make a codebreaker worksheet or an online quiz in seconds. Students solve questions and decode each answer into a letter to crack a hidden message — the message is never shown up front, so they can't guess the joke. Any topic (AI-written) or built-in maths, printable to A4 or playable online. Free, no sign-up.",
+    h1: "Maths Codebreaker — worksheet & quiz generator",
+    hubDesc: "Crack a hidden message by solving questions and decoding the answers. The message stays hidden until it's solved — no guessing. Built-in maths or any AI topic; print to A4 or play online.",
     intro:
-      "A classic codebreaker, generated for you. Choose what the hidden message should say — type your own (a well-done note, a keyword, a starter instruction) or pick from a bank of maths jokes — then pick the question type (times tables, addition, subtraction, multiplication, division or square numbers) and a difficulty. SpinDecks assigns every letter a code number, writes a maths question for each letter of the message, and lays it all out as a worksheet: a code key, the questions with answer and letter boxes, and the blanks that spell the message. Print it to A4 for the class, or switch to the online version where pupils type the answers and the message cracks itself. The questions are generated locally so the answers are always correct, and the teacher answer key is one click away.",
+      "A codebreaker built so students actually do the maths. Choose what the code should spell — type your own message, or pick a maths joke that's hidden whole (setup and punchline both go into the code, so knowing the gag doesn't help). Then choose the questions: built-in maths (times tables, addition, subtraction, multiplication, division or square numbers) generated locally with guaranteed-correct answers, or an AI-written set on ANY topic you type — the solar system, Roman numerals, World Cup facts — where the AI only uses whole-number answers. Every distinct letter gets a code number, each letter of the message gets its own question, and the clues are shuffled: pupils solve each one, decode its letter, and drop it into its numbered box to unjumble the message. There's no clue and no message on show, so there's nothing to guess. Print it to A4 for the class with a one-click teacher answer key, or switch to Play online — a quiz where the message assembles itself as each clue is cracked, and the player never sees it beforehand. Share a play link and pupils get the puzzle with the answer still hidden.",
     steps: [
-      "Type the message to hide, or pick a maths joke from the list.",
-      "Choose the question type and difficulty, then press “Make codebreaker”.",
-      "Print to A4 for a worksheet, or switch to “Play online” to let pupils type the answers.",
-      "Hit “Show answers” any time for the teacher answer key — the message and every question's answer.",
+      "Type the message to hide, or pick a maths joke (it's hidden whole, setup and punchline).",
+      "Pick the questions: built-in maths, or type any topic and let AI write them. Set a difficulty.",
+      "Press “Teacher worksheet” to print to A4, or “Play online” for a self-marking quiz.",
+      "Pupils solve the shuffled clues, decode each letter, and reassemble the hidden message.",
     ],
     whoFor: [
-      ["Teachers", "an instant starter, plenary or cover lesson — a self-marking puzzle that hides a message, joke or your own note, pitched at the right level."],
-      ["Tutors", "targeted arithmetic practice wrapped in a puzzle, printable or on screen."],
-      ["Anyone", "a fun way to practise maths — crack the code to get the joke."],
+      ["Teachers", "a starter, plenary or cover lesson that forces the working — no clue to guess from, a built-in answer key, and any topic you like."],
+      ["Tutors", "targeted practice wrapped in a puzzle, on any subject, printable or on screen."],
+      ["Anyone", "a proper code to crack — do the maths, unjumble the clues, reveal the message."],
     ],
     faq: [
-      ["How does a codebreaker work?", "Each letter of the hidden message is given a code number. Students work out the answer to each maths question, use the code key to turn that number into a letter, and read the letters to reveal the message. Because the answers are the code, they have to do the maths to crack it."],
-      ["Can I choose the message?", "Yes — type anything you like (a well-done message, a keyword, a starter instruction), or pick from the built-in bank of maths jokes, where the hidden message is the punchline and the joke's question is printed as the clue."],
-      ["What question types are there?", "Times tables, addition, subtraction, multiplication, division and square numbers, each with an Easy / Medium / Hard setting. Questions are generated in your browser with guaranteed-correct answers, and you can hit “New questions” for a fresh set."],
-      ["Can I print it to A4?", "Yes — “Print A4” gives a clean worksheet (title, name and date line, the code key, the questions and the answer blanks). There's also a “Play online” mode where pupils type the answers and the message reveals itself as they go."],
-      ["Is there an answer key?", "Yes — “Show answers” reveals the full message and every question's answer for the teacher, and it's included when you print with it showing."],
-      ["Is it free?", "Completely — free, ad-free, no sign-up, and it works in your browser."],
+      ["How does it stop pupils guessing the joke?", "The message is never shown and there's no clue printed. For jokes, the whole thing — setup and punchline — is hidden in the code, and the clues are shuffled, so the only way to read it is to solve every question, decode each letter, and put the letters back in order."],
+      ["How does a codebreaker work?", "Each distinct letter is given a code number. Students work out each maths answer, use the code key to turn the number into a letter, then write each letter in its numbered box to reassemble the message. Because the answers are the code, they have to do the maths."],
+      ["Can the questions be about any topic?", "Yes — switch to “AI topic” and type anything (the solar system, Roman numerals, a sports quiz). The AI writes short questions with whole-number answers, which is what the code needs. Built-in maths topics work offline with guaranteed-correct answers."],
+      ["What's the difference between worksheet and play online?", "The worksheet is a printable A4 sheet with blank boxes and a teacher answer key. Play online is a quiz: pupils type answers, each correct one drops its letter into place, and the message assembles itself — without ever being shown first. You can share a play link so pupils get it with the answer hidden."],
+      ["Is there an answer key?", "Yes — on the worksheet, “Show answers” reveals the full message and every question's answer for the teacher, and it's included if you print with it showing."],
+      ["Is it free?", "Completely — free, ad-free, no sign-up, and the maths topics work in your browser offline (AI topics need a connection)."],
     ],
   },
   {
