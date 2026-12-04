@@ -7,11 +7,11 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261203i";
-import { getState, save } from "./storage.js?v=20261203i";
-import * as sound from "./sound.js?v=20261203i";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261203i";
-import { topDiveScores, submitDiveScore, diveBriefing } from "./supa.js?v=20261203i";
+import { el, escapeHtml } from "./quizkit.js?v=20261204a";
+import { getState, save } from "./storage.js?v=20261204a";
+import * as sound from "./sound.js?v=20261204a";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204a";
+import { topDiveScores, submitDiveScore, diveBriefing } from "./supa.js?v=20261204a";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -718,6 +718,24 @@ export function initDeepDive(root) {
     back.addEventListener("click", () => renderLobby());
     row.append(again, back);
     wrap.appendChild(row);
+
+    // Discovery: a few more games to try after a dive.
+    const more = el("div", "dd-more");
+    more.appendChild(el("p", "dd-more-ttl", "More games to play"));
+    const grid = el("div", "dd-more-grid");
+    [
+      ["🏃", "Quiz Dash", "Run, jump and answer — beat your distance.", "/quiz-dash/"],
+      ["🦞", "Lobster Pots", "Our mascot's own fishing game.", "/lobster-pots/play/"],
+      ["🔤", "Lexicon", "A new word puzzle every day.", "/lexicon/"],
+      ["🔢", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
+    ].forEach(([ico, name, desc, href]) => {
+      const a = el("a", "dd-more-card"); a.href = href;
+      a.innerHTML = `<span class="dd-more-ico" aria-hidden="true">${ico}</span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      grid.appendChild(a);
+    });
+    more.appendChild(grid);
+    wrap.appendChild(more);
+
     panel.appendChild(wrap);
     fx(sound.fanfare);
   }
