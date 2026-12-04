@@ -75,6 +75,11 @@ export const ROUTES = {
     "title": "Deep Dive — Maths Rarity Game (Krillion-Style) | SpinDecks",
     "description": "A free Krillion-style maths game. Seven prompts, 25 seconds each — numbers, shapes, famous mathematicians, true-or-false facts and drawn diagrams — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline."
   },
+  "codebreaker": {
+    "slug": "codebreaker",
+    "title": "Maths Codebreaker — Free Worksheet Generator | SpinDecks",
+    "description": "Make a maths codebreaker worksheet in seconds. Students solve questions, use the code to turn answers into letters, and crack a hidden message — your own text or a maths joke. Printable to A4 or playable online, with a one-click answer key. Free, no sign-up."
+  },
   "pairs": {
     "slug": "pairs",
     "title": "Pairs — Free Classroom Matching & Memory Game | SpinDecks",
