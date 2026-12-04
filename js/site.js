@@ -1,9 +1,9 @@
 // site.js — lightweight bootstrap for the hub and legal pages (which don't load
 // the full app.js). Wires the theme toggle and mounts the optional Account UI so
 // people can sign in and go premium from the landing page.
-import { getState, save } from "./storage.js?v=20261204h";
-import { initAccount } from "./account.js?v=20261204h";
-import { isSiteOwner } from "./supa.js?v=20261204h";
+import { getState, save } from "./storage.js?v=20261204i";
+import { initAccount } from "./account.js?v=20261204i";
+import { isSiteOwner } from "./supa.js?v=20261204i";
 
 const state = getState();
 const applyTheme = () => { document.documentElement.dataset.theme = state.theme || "dark"; };
@@ -26,14 +26,15 @@ function toast(msg) {
 
 initAccount(document, { toast });
 
-// High Roller / The Meridian is a Premium feature: the hub card ships hidden and
-// is revealed for premium subscribers (via the published data-plan signal) and for
-// the site owner (confirmed server-side). It stays hidden for the free/guest
-// classroom audience.
-const hrCard = document.getElementById("hrHubCard");
-if (hrCard) {
-  const reveal = () => { if (document.documentElement.dataset.plan === "premium") hrCard.hidden = false; };
+// Premium games (High Roller / The Meridian, HADAL) are Premium features: their
+// hub cards ship hidden and are revealed for premium subscribers (via the
+// published data-plan signal) and for the site owner (confirmed server-side).
+// They stay hidden for the free/guest classroom audience.
+const premiumCards = [...document.querySelectorAll("[data-premium-card]")];
+if (premiumCards.length) {
+  const show = () => premiumCards.forEach((c) => { c.hidden = false; });
+  const reveal = () => { if (document.documentElement.dataset.plan === "premium") show(); };
   reveal();
   new MutationObserver(reveal).observe(document.documentElement, { attributes: true, attributeFilter: ["data-plan"] });
-  isSiteOwner().then((owner) => { if (owner) hrCard.hidden = false; }).catch(() => {});
+  isSiteOwner().then((owner) => { if (owner) show(); }).catch(() => {});
 }

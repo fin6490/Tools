@@ -73,7 +73,7 @@ const TAB_GROUPS = [
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "codebreaker", "pairs", "bingo", "class-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
-  { label: "Games", slugs: ["countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/high-roller/", nav: "High Roller", premium: true }] },
+  { label: "Games", slugs: ["countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/high-roller/", nav: "High Roller", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
 
@@ -852,10 +852,15 @@ ${simpleHeader()}
     <span class="hub-card-title">SpinDecks Live — whole-class quiz</span>
     <span class="hub-card-desc">Host a quiz on the board; your class joins from their own phones or laptops with a PIN and races to answer. Works with every question pack — GCSE maths and any topic.</span>
   </a>
-  <a id="hrHubCard" class="hub-card hr-feature" href="/high-roller/" hidden>
+  <a id="hrHubCard" class="hub-card hr-feature" href="/high-roller/" data-premium-card hidden>
     <span class="hr-badge">Premium</span>
     <span class="hub-card-title">High Roller — a casino story game</span>
     <span class="hub-card-desc">Walk a neon town, play nine table games, slots, darts and poker, and solve the mystery of Sal's last hand. Every character talks back with AI.</span>
+  </a>
+  <a id="hadalHubCard" class="hub-card hr-feature hd-feature" href="/hadal/" data-premium-card hidden>
+    <span class="hr-badge">Premium · early access</span>
+    <span class="hub-card-title">HADAL — a horror card game under the sea</span>
+    <span class="hub-card-desc">Nine hundred metres down, in a sealed pod, the caretaker AI wants to play cards. Every card costs oxygen.</span>
   </a>
   <a class="hub-card hr-feature lp-feature" href="/lobster-pots/play/">
     <span class="hr-badge lp-badge">Free game</span>
@@ -910,6 +915,44 @@ ${shots.map(([k, cap]) => `    <figure><img src="/high-roller/shots/${k}.png" al
 ${footer()}
 ${SITE_JS}
 <script type="module" src="/high-roller/gate.js?v=${T}"></script>
+${SW_REG}
+</body>
+</html>`;
+}
+
+// HADAL: a premium-only horror card game. Same pattern as High Roller: a public
+// page whose button (hadal/gate.js) opens the account modal or, for premium
+// accounts, the game at /hadal/play/.
+const HADAL = {
+  title: "HADAL — Horror Card Game Under the Sea | SpinDecks Premium",
+  description: "A horror roguelike card game set in a sealed pod on the sea floor. Every card costs oxygen, and the caretaker AI across the table wants you to keep playing. Included with SpinDecks Premium.",
+};
+function hadalPage() {
+  const h = head({ title: HADAL.title, description: HADAL.description, canonicalPath: "/hadal/" });
+  return `<!doctype html>
+<html lang="en">
+<head>
+${h}
+</head>
+<body class="page-static">
+${simpleHeader()}
+<main class="static-main hr-main">
+  <span class="hr-badge">SpinDecks Premium · early access</span>
+  <h1>HADAL</h1>
+  <p class="lede">Forty years ago the sky turned, and everyone went down. You wake in Pod 7-Hadal, nine hundred metres below the surface. The caretaker, MOTHER, says the city is in lockdown and that a card game will keep you calm. Every card you play costs the cabin's air.</p>
+  <div class="hr-cta"><div id="hdCta"></div><p id="hdNote" class="muted"></p></div>
+  <h2>What's inside</h2>
+  <ul class="hr-list">
+    <li><strong>A card game with no spare air</strong>: spend Breath to play creatures from the deep, or hold your breath for more and watch the cabin go dark around you.</li>
+    <li><strong>MOTHER</strong>, a caretaker AI who is unfailingly polite, remembers how you lost, and talks to you out loud.</li>
+    <li><strong>Sonar and the Deep</strong>: MOTHER's next creatures rise from below, and you only see them if you ping.</li>
+    <li><strong>Creeping dread</strong>: procedural sound, a porthole you shouldn't look through, and a cabin that is hiding things.</li>
+  </ul>
+  <p class="muted small">Early access: the first battle is playable now. The roguelike run, the cabin's puzzles and the rest of Act 1 are on the way. Headphones recommended.</p>
+</main>
+${footer()}
+${SITE_JS}
+<script type="module" src="/hadal/gate.js?v=${T}"></script>
 ${SW_REG}
 </body>
 </html>`;
@@ -998,14 +1041,14 @@ ${SW_REG}
 /* ---------- sitemap / robots ---------- */
 
 function sitemap() {
-  const urls = ["/", "/high-roller/", ...TOOLS.flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), "/about/", "/privacy/", "/terms/"];
+  const urls = ["/", "/high-roller/", "/hadal/", ...TOOLS.flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), "/about/", "/privacy/", "/terms/"];
   const body = urls
     .map((u) => `  <url>\n    <loc>${SITE.origin}${u}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>${u === "/" ? "1.0" : "0.8"}</priority>\n  </url>`)
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>`;
 }
 
-const ROBOTS = `User-agent: *\nAllow: /\nDisallow: /high-roller/play/\n\nSitemap: ${SITE.origin}/sitemap.xml`;
+const ROBOTS = `User-agent: *\nAllow: /\nDisallow: /high-roller/play/\nDisallow: /hadal/play/\n\nSitemap: ${SITE.origin}/sitemap.xml`;
 
 /* ---------- run ---------- */
 
@@ -1018,6 +1061,7 @@ function routesJs() {
 
 write("index.html", hubPage());
 write("high-roller/index.html", highRollerPage());
+write("hadal/index.html", hadalPage());
 write("js/routes.js", routesJs());
 for (const t of TOOLS) write(`${t.slug}/index.html`, toolPage(t));
 write("privacy/index.html", staticPage(PAGES.privacy, PRIVACY_BODY));
