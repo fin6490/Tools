@@ -1,10 +1,11 @@
 // codebreaker-gen — AI question sets for the Maths Codebreaker on spindecks.app.
-// Given a topic + difficulty, returns a set of short quiz questions whose answers
-// are whole numbers, so the generator can map each distinct answer to a letter.
-// Generated once per (difficulty, normalized-topic) and cached in cb_sets, so a
-// popular topic costs about one model call no matter how many classes use it.
-// Anonymous (verify_jwt off): topic length + difficulty are bounded, each call is
-// cheap (haiku, low effort), and repeats are served from cache.
+// Given a topic + difficulty, returns short quiz questions whose answers are whole
+// numbers, so the generator can map each distinct answer to a letter. Works for ANY
+// topic, numeric or not: the model is taught to reframe a topic into whole-number
+// questions (counts, years, quantities, "how many letters in X", …) and we retry
+// once with a firmer nudge if the first pass is thin. Generated once per
+// (difficulty, normalized-topic) and cached in cb_sets, so a popular topic costs
+// about one model call no matter how many classes use it. Anonymous (verify_jwt off).
 //
 // POST { topic, difficulty, count } -> { questions: [{ q: string, a: number }] }
 import Anthropic from "npm:@anthropic-ai/sdk@0.132.0";
@@ -19,21 +20,13 @@ const cors = () => ({
 const json = (body: unknown, status: number) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(), "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
-const DIFFS: Record<string, string> = {
-  easy: "ages 9-11: simple, friendly questions; answers mostly 1-30",
-  medium: "ages 11-14: moderate questions; answers mostly 1-99",
-  hard: "ages 14-16: challenging questions; answers may be 1-200",
-};
+const DIFFS: Record<string, string> = { easy: "ages 9-11", medium: "ages 11-14", hard: "ages 14-16" };
 
-function clean(raw: unknown): { q: string; a: number }[] {
-  let arr: unknown = raw;
-  if (typeof raw === "string") {
-    const m = raw.match(/\[[\s\S]*\]/); if (!m) return [];
-    try { arr = JSON.parse(m[0]); } catch { return []; }
-  }
+function clean(raw: string): { q: string; a: number }[] {
+  const m = raw.match(/\[[\s\S]*\]/); if (!m) return [];
+  let arr: unknown; try { arr = JSON.parse(m[0]); } catch { return []; }
   if (!Array.isArray(arr)) return [];
-  const out: { q: string; a: number }[] = [];
-  const seenQ = new Set<string>();
+  const out: { q: string; a: number }[] = []; const seen = new Set<string>();
   for (const it of arr) {
     if (!it || typeof it !== "object") continue;
     const o = it as Record<string, unknown>;
@@ -41,11 +34,21 @@ function clean(raw: unknown): { q: string; a: number }[] {
     const a = Number(o.a ?? o.answer);
     if (!q || q.length > 120) continue;
     if (!Number.isInteger(a) || a < 0 || a > 999) continue;
-    const qk = q.toLowerCase();
-    if (seenQ.has(qk)) continue; seenQ.add(qk);
+    const qk = q.toLowerCase(); if (seen.has(qk)) continue; seen.add(qk);
     out.push({ q, a });
   }
   return out;
+}
+const distinct = (qs: { a: number }[]) => new Set(qs.map((x) => x.a)).size;
+
+const SYSTEM = "You turn ANY topic into short quiz questions that EACH have a single, correct, non-negative WHOLE-NUMBER answer, for a classroom codebreaker puzzle. The topic may not be mathematical: reframe it into number-answer questions using techniques that always work: counts; the NUMBER OF LETTERS in a key word (How many letters are in RAINBOW? -> 7) - use this a lot; years and dates; quantities, sizes, positions or rankings; simple maths about the topic. Rules: every answer is a whole number; keep each question under 14 words; be factually correct and classroom-appropriate; make answers as VARIED as you can. Respond with ONLY a JSON array like [{\"q\":\"...\",\"a\":12}], no prose, no markdown, no code fences.";
+
+async function gen(client: Anthropic, topic: string, diff: string, count: number, firm: boolean): Promise<{ qs: { q: string; a: number }[]; raw: string }> {
+  const user = `Topic: ${topic}\nAge: ${DIFFS[diff]}\nGive ${count} questions as a JSON array. Every answer must be a whole number; use many DIFFERENT values.${firm ? " You MUST return at least " + count + " items; lean on 'how many letters in WORD' questions to reach the count." : ""}`;
+  const msg = await client.messages.create({ model: MODEL, max_tokens: 2200, system: SYSTEM, messages: [{ role: "user", content: user }], output_config: { effort: "low" } });
+  if (msg.stop_reason === "refusal") return { qs: [], raw: "[refusal]" };
+  const raw = (msg.content || []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("");
+  return { qs: clean(raw), raw };
 }
 
 Deno.serve(async (req) => {
@@ -55,41 +58,27 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const topicRaw = String(body.topic ?? "").trim();
     const difficulty = String(body.difficulty ?? "medium").toLowerCase();
-    const count = Math.max(12, Math.min(28, Number(body.count) || 24));
+    const debug = !!body.debug;
+    const count = Math.max(16, Math.min(28, Number(body.count) || 24));
     if (!topicRaw || topicRaw.length > 80 || !DIFFS[difficulty]) return json({ questions: null }, 200);
 
     const normTopic = topicRaw.toLowerCase().replace(/\s+/g, " ").slice(0, 80);
     const key = `${difficulty}:${normTopic}`;
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-
     const { data: cached } = await admin.from("cb_sets").select("questions").eq("key", key).maybeSingle();
-    if (cached?.questions && Array.isArray(cached.questions) && cached.questions.length >= 12) {
-      return json({ questions: cached.questions, cached: true }, 200);
-    }
+    if (cached?.questions && Array.isArray(cached.questions) && cached.questions.length >= 12) return json({ questions: cached.questions, cached: true }, 200);
 
     const apiKey = (Deno.env.get("ANTHROPIC_API_KEY") || "").trim();
-    if (!apiKey) return json({ questions: null }, 200);
-
-    const system = "You write short quiz questions for a classroom codebreaker puzzle. EVERY question must have a single, specific, correct WHOLE-NUMBER answer (a count, a total, a year, a quantity, or a maths result). Avoid questions whose answer is a word, a decimal, a fraction, or negative. Keep each question under 12 words, factually correct, and classroom-appropriate. Make the answers as varied and distinct from each other as you can. Respond with ONLY a JSON array of objects like [{\"q\":\"...\",\"a\":12}], no prose, no markdown.";
-    const user = `Topic: ${normTopic}\nDifficulty: ${DIFFS[difficulty]}\nGive ${count} questions as a JSON array. Answers must be whole numbers and as many different values as possible.`;
-
-    let questions: { q: string; a: number }[] = [];
+    if (!apiKey) return json({ questions: null, why: "no-key" }, 200);
+    const client = new Anthropic({ apiKey });
+    const good = (qs: { a: number }[]) => qs.length >= 12 && distinct(qs) >= 8;
+    let r = { qs: [] as { q: string; a: number }[], raw: "" };
     try {
-      const client = new Anthropic({ apiKey });
-      const msg = await client.messages.create({
-        model: MODEL, max_tokens: 1400, system,
-        messages: [{ role: "user", content: user }],
-        output_config: { effort: "low" },
-      });
-      if (msg.stop_reason !== "refusal") {
-        const text = (msg.content || []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("");
-        questions = clean(text);
-      }
-    } catch { questions = []; }
-
-    if (questions.length < 12) return json({ questions: null }, 200);
-    questions = questions.slice(0, count);
-
+      r = await gen(client, normTopic, difficulty, count, false);
+      if (!good(r.qs)) { const r2 = await gen(client, normTopic, difficulty, count, true); if (distinct(r2.qs) > distinct(r.qs)) r = r2; }
+    } catch (e) { return json({ questions: null, why: "ai-error", error: String((e as Error)?.message || e) }, 200); }
+    if (!good(r.qs)) return json({ questions: null, why: "too-few", ...(debug ? { parsed: r.qs.length, distinct: distinct(r.qs), raw: r.raw.slice(0, 600) } : {}) }, 200);
+    const questions = r.qs.slice(0, count);
     try { await admin.from("cb_sets").upsert({ key, topic: normTopic, difficulty, questions }, { onConflict: "key", ignoreDuplicates: true }); } catch { /* ignore */ }
     return json({ questions }, 200);
   } catch (e) {
