@@ -7,12 +7,12 @@
 // you go the faster, busier AND harder it gets: speed keeps climbing, hazards pack
 // in and cluster, and the maths questions scale up level by level. Global board.
 // Zero deps, canvas 2D.
-import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261204a";
-import { SUPPORT } from "./support.js?v=20261204a";
-import { getState, save } from "./storage.js?v=20261204a";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204a";
-import { topDashScores, submitDashScore } from "./supa.js?v=20261204a";
-import * as sound from "./sound.js?v=20261204a";
+import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261204b";
+import { SUPPORT } from "./support.js?v=20261204b";
+import { getState, save } from "./storage.js?v=20261204b";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204b";
+import { topDashScores, submitDashScore } from "./supa.js?v=20261204b";
+import * as sound from "./sound.js?v=20261204b";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
@@ -433,6 +433,24 @@ export function initDash(root) {
         const r = el("div", "dash-submitrow"); r.append(nameIn, send);
         sub.append(r, board);
       }
+
+      // Discovery: a few more games to try after a run.
+      const gameover = overlay.querySelector(".dash-gameover");
+      const more = el("div", "dash-more");
+      more.appendChild(el("p", "dash-more-ttl", "More games to play"));
+      const mgrid = el("div", "dash-more-grid");
+      [
+        ["🌊", "Deep Dive", "A maths rarity game — how deep can you get?", "/deep-dive/"],
+        ["🦞", "Lobster Pots", "Our mascot's own fishing game.", "/lobster-pots/play/"],
+        ["🔤", "Lexicon", "A new word puzzle every day.", "/lexicon/"],
+        ["🔢", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
+      ].forEach(([ico, name, desc, href]) => {
+        const a = el("a", "dash-more-card"); a.href = href;
+        a.innerHTML = `<span class="dash-more-ico" aria-hidden="true">${ico}</span><span class="dash-more-body"><span class="dash-more-name">${escapeHtml(name)}</span><span class="dash-more-desc">${escapeHtml(desc)}</span></span>`;
+        mgrid.appendChild(a);
+      });
+      more.appendChild(mgrid);
+      gameover.appendChild(more);
     }
 
     let last = performance.now();
