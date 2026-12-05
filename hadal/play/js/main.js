@@ -1,12 +1,12 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m2a";
-import { CARDS, SIGILS } from "./cards.js?v=m2a";
-import { LINES, ADA, SPOT_TEXT, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m2a";
-import * as A from "./audio.js?v=m2a";
-import { checkAccess } from "./access.js?v=m2a";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, tween } from "./world.js?v=m2a";
-import * as TB from "./table.js?v=m2a";
+import * as E from "./engine.js?v=m2c";
+import { CARDS, SIGILS } from "./cards.js?v=m2c";
+import { LINES, ADA, SPOT_TEXT, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m2c";
+import * as A from "./audio.js?v=m2c";
+import { checkAccess } from "./access.js?v=m2c";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, tween, headingNow } from "./world.js?v=m2c";
+import * as TB from "./table.js?v=m2c";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -83,7 +83,7 @@ const viewFor = (board) => (l) => {
 /* ---------- syncing the table to the state ---------- */
 function hintNow() {
   if (!S || S.result) return "";
-  if (mode === "standing") return "Tap something to look closer. ◀ ▶ to turn. Tap the table or Sit to go back.";
+  if (mode === "standing") return "Drag to look around. Tap something to go and look closer. Tap the table to sit.";
   if (mode === "spot") return "";
   if (busy) return S.phase === "resolve" ? "…" : "";
   if (S.phase === "draw") return "Draw: tap your deck, or the Bubble jar.";
@@ -120,6 +120,8 @@ function refresh({ cards = true } = {}) {
 }
 
 function setNav() {
+  body.dataset.mode = mode;
+  W.lookMode = mode === "standing" ? "free" : mode === "seated" ? "seated" : "spot";
   ui.stand.hidden = mode !== "seated";
   ui.sit.hidden = mode !== "standing";
   ui.left.hidden = ui.right.hidden = mode !== "standing";
@@ -220,6 +222,7 @@ async function endTurn() {
 async function standUp() {
   if (busy || mode !== "seated" || !S || S.result) return;
   mode = "standing"; sel = null; pingMode = false; facing = 0;
+  ui.detail.innerHTML = "";
   refresh({ cards: false });
   A.sfx.creak(); A.sfx.step();
   speak(pick(LINES.stand));
@@ -228,7 +231,7 @@ async function standUp() {
 }
 async function sitDown() {
   if (busy) return;
-  mode = "seated";
+  mode = "seated"; setNav();
   A.sfx.step();
   busy = true;
   const p = seatedPose();
@@ -239,15 +242,27 @@ async function sitDown() {
 }
 async function turn(dir) {
   if (busy || mode !== "standing") return;
-  facing = (facing + dir + FACINGS.length) % FACINGS.length;
+  facing = (nearestFacing() + dir + FACINGS.length) % FACINGS.length;
   busy = true; await moveCamera(SPOTS.stand.pos, FACINGS[facing].at, 600); busy = false;
   ui.hint.textContent = hintNow();
+}
+// the facing closest to where the camera is pointing now
+function nearestFacing() {
+  const h = headingNow(), [x0, , z0] = SPOTS.stand.pos;
+  let best = 0, bd = 9;
+  FACINGS.forEach((f, i) => {
+    const fh = Math.atan2(f.at[0] - x0, -(f.at[2] - z0));
+    let d = Math.abs(h - fh) % (Math.PI * 2); if (d > Math.PI) d = Math.PI * 2 - d;
+    if (d < bd) { bd = d; best = i; }
+  });
+  return best;
 }
 async function goSpot(spot) {
   if (busy) return;
   const s = SPOTS[spot];
   if (!s) return;
   mode = "spot";
+  facing = Math.max(0, FACINGS.findIndex((f) => f.name === spot));
   setNav();
   A.sfx.step();
   busy = true; await moveCamera(s.pos, s.at, 1000); busy = false;
@@ -258,7 +273,7 @@ async function goSpot(spot) {
 }
 async function backFromSpot() {
   if (busy || mode !== "spot") return;
-  mode = "standing";
+  mode = "standing"; setNav();
   A.sfx.step();
   busy = true; await moveCamera(SPOTS.stand.pos, FACINGS[facing].at, 800); busy = false;
   ui.detail.innerHTML = "";
@@ -286,7 +301,7 @@ window.addEventListener("keydown", (e) => {
   } else if (mode === "standing") {
     if (k === "arrowleft" || k === "a") turn(-1);
     else if (k === "arrowright") turn(1);
-    else if (k === "arrowup" || k === "enter") { const f = FACINGS[facing].name; f === "table" ? sitDown() : goSpot(f); }
+    else if (k === "arrowup" || k === "enter") { facing = nearestFacing(); const f = FACINGS[facing].name; f === "table" ? sitDown() : goSpot(f); }
     else if (k === "escape" || k === "arrowdown") sitDown();
   } else if (mode === "spot") {
     if (k === "escape" || k === "arrowdown" || k === "backspace") backFromSpot();

@@ -2,7 +2,7 @@
 // room, lights, camera spots, tweens and picking. The card table lives in
 // table.js and is added into this scene.
 /* global THREE */
-import { TEX, toTex, portholeView } from "./tex.js?v=m2a";
+import { TEX, toTex, portholeView } from "./tex.js?v=m2c";
 
 export const W = {};
 const tweens = new Set();
@@ -81,7 +81,7 @@ function resize() {
 // ---------- the room ----------
 // Floor at y=0. The table sits at the origin; you sit on its +z side;
 // MOTHER's wall is behind the table at -z.
-const ROOM = { x: 2.3, z0: -1.25, z1: 2.6, y: 2.45 };
+const ROOM = { x: 3.2, z0: -2.6, z1: 4.0, y: 2.8 };
 
 function mat(opts) { return new THREE.MeshLambertMaterial(opts); }
 
@@ -104,40 +104,61 @@ function buildRoom() {
 
   // ribs: the pod's curved frames
   const ribMat = mat({ color: 0x24302d });
-  for (let z = ROOM.z0 + 0.6; z < ROOM.z1; z += 1.1) {
+  for (const z of [-1.95, 0.35, 3.1]) {
     for (const x of [-ROOM.x + 0.06, ROOM.x - 0.06]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.12, ROOM.y, 0.12), ribMat); r.position.set(x, ROOM.y / 2, z); scene.add(r); }
     const top = new THREE.Mesh(new THREE.BoxGeometry(ROOM.x * 2, 0.12, 0.12), ribMat); top.position.set(0, ROOM.y - 0.06, z); scene.add(top);
   }
   // pipes along the ceiling
   const pipeMat = mat({ color: 0x3a4a44 });
-  for (const [x, y] of [[-1.5, 2.25], [-1.25, 2.3], [1.4, 2.28]]) {
+  for (const [x, y] of [[-2.2, 2.6], [-1.95, 2.65], [2.1, 2.62]]) {
     const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, depth, 6), pipeMat); p.rotation.x = Math.PI / 2; p.position.set(x, y, cz); scene.add(p);
   }
 
   // lights: a single amber lamp over the table, cold spill from the porthole
   scene.add(new THREE.AmbientLight(0x1d3a3a, 0.55));
-  const lamp = new THREE.PointLight(0xffb45a, 1.6, 5.5, 1.6);
-  lamp.position.set(0, 1.75, 0.05); scene.add(lamp);
+  const lamp = new THREE.PointLight(0xffb45a, 1.9, 6.5, 1.4);
+  lamp.position.set(0, 2.0, 0.05); scene.add(lamp);
   const shade = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.16, 8, 1, true), mat({ color: 0x2a2a22, side: THREE.DoubleSide }));
-  shade.position.set(0, 1.85, 0.05); scene.add(shade);
+  shade.position.set(0, 2.1, 0.05); scene.add(shade);
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd28a }));
-  bulb.position.set(0, 1.78, 0.05); scene.add(bulb);
-  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.55), mat({ color: 0x111111 }));
-  cord.position.set(0, 2.17, 0.05); scene.add(cord);
+  bulb.position.set(0, 2.03, 0.05); scene.add(bulb);
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.6), mat({ color: 0x111111 }));
+  cord.position.set(0, 2.48, 0.05); scene.add(cord);
   const blue = new THREE.PointLight(0x2f8d9a, 0.7, 4, 2);
-  blue.position.set(ROOM.x - 0.4, 1.5, 1.0); scene.add(blue);
+  blue.position.set(ROOM.x - 0.5, 1.5, PORT_Z); scene.add(blue);
   W.lamp = lamp; W.bulb = bulb;
 
   // porthole on the right wall
   W.port = portholeView();
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.07, 6, 16), mat({ color: 0x4a4f44 }));
-  ring.position.set(ROOM.x - 0.02, 1.45, 1.0); ring.rotation.y = -Math.PI / 2; scene.add(ring);
+  ring.position.set(ROOM.x - 0.02, 1.45, PORT_Z); ring.rotation.y = -Math.PI / 2; scene.add(ring);
   const glass = new THREE.Mesh(new THREE.CircleGeometry(0.33, 16), new THREE.MeshBasicMaterial({ map: W.port.tex, fog: false }));
-  glass.position.set(ROOM.x - 0.03, 1.45, 1.0); glass.rotation.y = -Math.PI / 2; scene.add(glass);
+  glass.position.set(ROOM.x - 0.03, 1.45, PORT_Z); glass.rotation.y = -Math.PI / 2; scene.add(glass);
   glass.userData = { kind: "spot", spot: "porthole", label: "Porthole" };
   W.pickables.push(glass);
   W.porthole = glass;
+
+  // MOTHER's console: a cabinet from floor to ceiling behind the table. Her
+  // lens and arm (table.js) are mounted on its face.
+  const con = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, ROOM.y, 0.4), mat({ color: 0x232b28 }));
+  body.position.y = ROOM.y / 2; con.add(body);
+  const face = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.9, 0.02), mat({ color: 0x2c3632 }));
+  face.position.set(0, 1.35, 0.21); con.add(face);
+  for (let i = 0; i < 7; i++) { // vents and tiny status lights
+    const v = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.025, 0.02), mat({ color: 0x151a18 }));
+    v.position.set(0, 0.25 + i * 0.06, 0.21); con.add(v);
+  }
+  W.consoleLeds = [];
+  for (let i = 0; i < 6; i++) {
+    const led = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, 0.02), new THREE.MeshBasicMaterial({ color: i % 3 ? 0x2f6d3a : 0x8c2b25 }));
+    led.position.set(-0.5 + i * 0.05, 2.15, 0.22); con.add(led); W.consoleLeds.push(led);
+  }
+  con.position.set(0, 0, -1.47); scene.add(con);
+  // a dim red light behind the console, so the back of the room is never quite dark
+  const back = new THREE.PointLight(0x8c2b25, 0.35, 3.5, 2); back.position.set(0, 2.2, ROOM.z0 + 0.5); scene.add(back);
 }
+const PORT_Z = 1.55;
 
 // ---------- props for the other spots (puzzles arrive in part 2) ----------
 export function addProp(mesh, spot, label) {
@@ -148,8 +169,7 @@ export function addProp(mesh, spot, label) {
 }
 
 export function buildProps() {
-  const g = new THREE.Group();
-  // bunk on the left wall
+  // bunk on the left wall, behind you
   const bunk = new THREE.Group();
   const frame = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.35, 1.9), mat({ color: 0x3b3a30 }));
   frame.position.y = 0.35;
@@ -157,11 +177,26 @@ export function buildProps() {
   mattress.position.y = 0.58;
   const blanket = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.06, 0.9), mat({ color: 0x2c4a48 }));
   blanket.position.set(0, 0.66, 0.4);
-  bunk.add(frame, mattress, blanket);
-  bunk.position.set(-ROOM.x + 0.45, 0, 1.4);
+  const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.3), mat({ color: 0x7a7462 }));
+  pillow.position.set(0, 0.69, -0.7);
+  bunk.add(frame, mattress, blanket, pillow);
+  bunk.position.set(-ROOM.x + 0.45, 0, 1.75);
   addProp(bunk, "bunk", "Bunk");
 
-  // valve wall: four wheels on a manifold, back-right
+  // locker on the left wall, ahead: tall, shut, a dial lock
+  const locker = new THREE.Group();
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.9, 0.5), mat({ color: 0x3d4a47 }));
+  box.position.y = 0.95;
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, 0.02), mat({ color: 0x46524e }));
+  door.position.set(0, 0.97, 0.26);
+  const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 10), mat({ color: 0x9a9480 }));
+  dial.rotation.x = Math.PI / 2; dial.position.set(0.17, 1.05, 0.28);
+  locker.add(box, door, dial);
+  for (let i = 0; i < 4; i++) { const slot = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.02, 0.01), mat({ color: 0x1a201e })); slot.position.set(0, 1.7 - i * 0.05, 0.275); locker.add(slot); }
+  locker.position.set(-ROOM.x + 0.3, 0, -0.9); locker.rotation.y = Math.PI / 2;
+  addProp(locker, "locker", "Locker");
+
+  // valve wall: four wheels on a manifold, right wall ahead
   const valves = new THREE.Group();
   const plate = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 0.06), mat({ color: 0x3b4741 }));
   valves.add(plate);
@@ -176,52 +211,87 @@ export function buildProps() {
   }
   const gauge = new THREE.Mesh(new THREE.CircleGeometry(0.09, 12), mat({ color: 0xd8d0b8 }));
   gauge.position.set(0, 0.26, 0.04); valves.add(gauge);
-  valves.position.set(ROOM.x - 0.04, 1.25, -0.35); valves.rotation.y = -Math.PI / 2;
+  const pipeIn = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.3, 6), mat({ color: 0x3a4a44 }));
+  pipeIn.position.set(-0.45, 1.0, -0.02); valves.add(pipeIn);
+  valves.position.set(ROOM.x - 0.04, 1.25, -0.85); valves.rotation.y = -Math.PI / 2;
   addProp(valves, "valves", "Valve wall");
 
-  // galley behind you: a shelf of tins and a fold-down counter
+  // the hatch behind you: the way out, sealed, a red standby light
+  const hatch = new THREE.Group();
+  const hframe = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.08, 6, 18), mat({ color: 0x4a4f44 }));
+  hframe.position.y = 1.05;
+  const hdoor = new THREE.Mesh(new THREE.CircleGeometry(0.5, 18), mat({ color: 0x34403c }));
+  hdoor.position.set(0, 1.05, -0.01);
+  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 5, 12), mat({ color: 0x7a6a4a }));
+  wheel.position.set(0, 1.05, 0.04);
+  const spokes = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.025, 0.025), mat({ color: 0x7a6a4a }));
+  spokes.position.copy(wheel.position);
+  const spokes2 = spokes.clone(); spokes2.rotation.z = Math.PI / 2;
+  const redLed = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), new THREE.MeshBasicMaterial({ color: 0xc0392b }));
+  redLed.position.set(0.68, 1.6, 0.02);
+  hatch.add(hframe, hdoor, wheel, spokes, spokes2, redLed);
+  const glow = new THREE.PointLight(0xc0392b, 0.4, 1.6, 2); glow.position.set(0.68, 1.6, 0.25); hatch.add(glow);
+  hatch.position.set(-1.1, 0, ROOM.z1 - 0.02); hatch.rotation.y = Math.PI;
+  addProp(hatch, "hatch", "Hatch");
+  W.hatchLed = redLed;
+
+  // galley behind you, to the right of the hatch: a shelf of tins and a counter
   const galley = new THREE.Group();
   const counter = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 0.5), mat({ color: 0x4a3a28 }));
   counter.position.set(0, 0.9, 0);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.86, 0.46), mat({ color: 0x33302a }));
+  cab.position.set(0, 0.43, 0.02);
   const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.04, 0.25), mat({ color: 0x4a3a28 }));
   shelf.position.set(0, 1.55, -0.12);
-  galley.add(counter, shelf);
+  galley.add(counter, cab, shelf);
   const tinCols = [0x8a6a3a, 0x6a7a5a, 0x9a4a3a, 0x5a6a7a, 0x8a8a6a];
   for (let i = 0; i < 9; i++) {
     const tin = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 8), mat({ color: tinCols[i % 5] }));
     tin.position.set(-0.6 + i * 0.15, 1.63, -0.12); galley.add(tin);
   }
-  galley.position.set(0.3, 0, ROOM.z1 - 0.3); galley.rotation.y = Math.PI;
+  galley.position.set(1.3, 0, ROOM.z1 - 0.3); galley.rotation.y = Math.PI;
   addProp(galley, "galley", "Galley");
-  return g;
 }
 
 // ---------- camera spots ----------
 // "table" is seated; "stand" is the middle of the room; the rest are close-ups.
 export const SPOTS = {
-  table: { pos: [0, 1.36, 1.06], at: [0, 0.78, -0.44] },
-  stand: { pos: [0, 1.62, 1.35], at: [0, 1.2, -1.2] },
-  bunk: { pos: [-1.0, 1.35, 1.5], at: [-2.2, 0.6, 1.4] },
-  valves: { pos: [1.15, 1.35, -0.3], at: [2.3, 1.25, -0.35] },
-  porthole: { pos: [1.2, 1.5, 1.0], at: [2.3, 1.45, 1.0] },
-  galley: { pos: [0.3, 1.5, 1.4], at: [0.3, 1.2, 2.6] },
+  table: { pos: [0, 1.48, 1.0], at: [0, 0.76, -0.5] },
+  stand: { pos: [0, 1.62, 1.7], at: [0, 1.1, -1.2] },
+  bunk: { pos: [-1.7, 1.4, 1.8], at: [-3.0, 0.6, 1.75] },
+  locker: { pos: [-1.6, 1.35, -0.9], at: [-3.0, 1.1, -0.9] },
+  valves: { pos: [2.0, 1.35, -0.85], at: [3.2, 1.25, -0.85] },
+  porthole: { pos: [2.1, 1.5, PORT_Z], at: [3.2, 1.45, PORT_Z] },
+  galley: { pos: [1.3, 1.55, 2.7], at: [1.3, 1.2, 4.0] },
+  hatch: { pos: [-1.1, 1.3, 2.6], at: [-1.1, 1.05, 4.0] },
 };
-// Standing in the middle, the four directions you can face.
+// Standing in the middle, the directions you can face, clockwise.
 export const FACINGS = [
   { name: "table", at: [0, 1.0, -1.2] },
-  { name: "valves", at: [2.3, 1.2, -0.35] },
-  { name: "porthole", at: [2.3, 1.4, 1.0] },
-  { name: "galley", at: [0.3, 1.2, 2.6] },
-  { name: "bunk", at: [-2.2, 0.8, 1.4] },
+  { name: "valves", at: [3.2, 1.2, -0.85] },
+  { name: "porthole", at: [3.2, 1.4, PORT_Z] },
+  { name: "galley", at: [1.3, 1.2, 4.0] },
+  { name: "hatch", at: [-1.1, 1.1, 4.0] },
+  { name: "bunk", at: [-3.0, 0.8, 1.75] },
+  { name: "locker", at: [-3.0, 1.1, -0.9] },
 ];
 
 const camPos = new THREE.Vector3(...SPOTS.table.pos);
 const camAt = new THREE.Vector3(...SPOTS.table.at);
 
-// Fit the table to narrow (portrait) screens by pulling back.
+// Fit the table to narrow (portrait) screens: widen the lens, then pull back a little.
+const BASE_FOV = 55;
+export function fitLens() {
+  const a = W.aspect || 1.5;
+  const fov = a < 1.3 ? Math.min(80, (2 * Math.atan(Math.tan((BASE_FOV * Math.PI) / 360) * 1.3 / a) * 180) / Math.PI) : BASE_FOV;
+  if (Math.abs(W.camera.fov - fov) > 0.01) { W.camera.fov = fov; W.camera.updateProjectionMatrix(); }
+  // horizontal half-width we have, against what the table needs
+  const htan = Math.tan((fov * Math.PI) / 360) * a, need = Math.tan((BASE_FOV * Math.PI) / 360) * 1.3;
+  return Math.min(1.35, Math.max(1, need / htan));
+}
 function seatedFit() {
   const s = SPOTS.table;
-  const fit = W.aspect < 1.25 ? Math.min(2.4, 1.25 / W.aspect) : 1;
+  const fit = fitLens();
   return {
     pos: [s.pos[0], s.at[1] + (s.pos[1] - s.at[1]) * fit, s.at[2] + (s.pos[2] - s.at[2]) * fit],
     at: s.at,
@@ -231,7 +301,7 @@ function seatedFit() {
 export function seatedPose() { return seatedFit(); }
 
 export function moveCamera(pos, at, ms = 900) {
-  const p0 = camPos.clone(), a0 = camAt.clone();
+  const p0 = camPos.clone(), a0 = camPos.clone().add(lookDir());
   const p1 = new THREE.Vector3(...pos), a1 = new THREE.Vector3(...at);
   W.look.yaw = 0; W.look.pitch = 0;
   return tween(ms, (k) => {
@@ -242,15 +312,21 @@ export function moveCamera(pos, at, ms = 900) {
 }
 export function snapCamera(pos, at) { camPos.set(...pos); camAt.set(...at); }
 
+// where the camera is really looking: the target, turned by the free look
+function lookDir() {
+  const dir = camAt.clone().sub(camPos);
+  dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), W.look.yaw);
+  const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+  dir.applyAxisAngle(right, W.look.pitch);
+  return dir;
+}
+// Which way you're facing, in radians around the room (0 = towards the table).
+export function headingNow() { const d = lookDir(); return Math.atan2(d.x, -d.z); }
+
 function applyCamera(now) {
   const c = W.camera;
   c.position.copy(camPos);
-  const dir = camAt.clone().sub(camPos);
-  // small free look around the current target
-  const yaw = W.look.yaw, pitch = W.look.pitch;
-  dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-  const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
-  dir.applyAxisAngle(right, pitch);
+  const dir = lookDir();
   // breathing sway, and shake on impacts
   const sway = Math.sin(now * 0.0011) * 0.004;
   c.position.y += sway;
@@ -280,9 +356,11 @@ function bindPointer() {
       const dx = e.clientX - down.x, dy = e.clientY - down.y;
       if (Math.abs(dx) + Math.abs(dy) > 8) down.moved = true;
       if (down.moved && W.canLook?.()) {
-        const lim = W.spot === "table" ? 0.45 : 0.6;
-        W.look.yaw = Math.max(-lim, Math.min(lim, down.yaw - dx * 0.004));
-        W.look.pitch = Math.max(-0.3, Math.min(0.3, down.pitch - dy * 0.003));
+        const free = W.lookMode === "free";
+        const lim = W.lookMode === "seated" ? 0.6 : 0.9;
+        const yaw = down.yaw - dx * 0.005;
+        W.look.yaw = free ? yaw : Math.max(-lim, Math.min(lim, yaw));
+        W.look.pitch = Math.max(-0.45, Math.min(0.45, down.pitch - dy * 0.004));
       }
       return;
     }
@@ -293,11 +371,14 @@ function bindPointer() {
   cv.addEventListener("pointerup", (e) => {
     if (!down) return;
     const moved = down.moved; down = null;
-    if (moved) { if (W.spot === "table") tween(500, (k) => { W.look.yaw *= 1 - k; W.look.pitch *= 1 - k; }); return; }
+    if (moved) { W.onLooked?.(); return; }
     const o = pickAt(e.clientX, e.clientY);
     W.onPick?.(o ? o.userData : null, o);
   });
   cv.addEventListener("pointercancel", () => { down = null; });
 }
 
-export { ROOM, toTex };
+// Ease the free look back to straight ahead (used when you ask for it).
+export function recentre(ms = 500) { const y0 = W.look.yaw, p0 = W.look.pitch; return tween(ms, (k) => { W.look.yaw = y0 * (1 - k); W.look.pitch = p0 * (1 - k); }); }
+
+export { ROOM, PORT_Z, toTex };
