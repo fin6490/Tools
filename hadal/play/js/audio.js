@@ -87,6 +87,11 @@ function noise(dur, { freq = 400, q = 1, vol = 0.4, type = "lowpass", delay = 0 
 
 export const sfx = {
   slam() { noise(0.18, { freq: 260, vol: 0.9 }); tone(70, 0.22, { vol: 0.35, slide: -30 }); },
+  click() { tone(1800, 0.04, { type: "square", vol: 0.05 }); noise(0.04, { freq: 2500, q: 2, type: "bandpass", vol: 0.15 }); },
+  unlock() { tone(900, 0.06, { type: "square", vol: 0.06 }); tone(600, 0.08, { type: "square", vol: 0.06, delay: 0.08 }); noise(0.5, { freq: 400, vol: 0.4, delay: 0.25 }); tone(120, 1.2, { type: "sawtooth", vol: 0.04, slide: -50, delay: 0.3 }); },
+  hiss() { noise(1.6, { freq: 4000, q: 0.4, type: "highpass", vol: 0.2 }); },
+  pump() { for (let i = 0; i < 6; i++) { tone(55, 0.35, { type: "square", vol: 0.08, delay: i * 0.45 }); noise(0.2, { freq: 200, vol: 0.3, delay: i * 0.45 + 0.1 }); } },
+  take() { tone(660, 0.3, { vol: 0.1 }); tone(990, 0.5, { vol: 0.08, delay: 0.15 }); },
   slide() { noise(0.25, { freq: 1800, q: 0.7, type: "bandpass", vol: 0.25 }); },
   lever() { tone(140, 0.12, { type: "square", vol: 0.1 }); noise(0.3, { freq: 300, vol: 0.6, delay: 0.05 }); },
   valve() { noise(0.6, { freq: 3000, q: 0.5, type: "highpass", vol: 0.12 }); tone(90, 0.3, { type: "square", vol: 0.04 }); },

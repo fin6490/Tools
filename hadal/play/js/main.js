@@ -1,15 +1,16 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m3e";
-import { CARDS, SIGILS } from "./cards.js?v=m3e";
-import { drawIcon } from "./font.js?v=m3e";
-import { LINES, ADA, SPOT_TEXT, RUN_LINES, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m3e";
-import * as R from "./run.js?v=m3e";
-import * as CH from "./chart.js?v=m3e";
-import * as A from "./audio.js?v=m3e";
-import { checkAccess } from "./access.js?v=m3e";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, tween, headingNow } from "./world.js?v=m3e";
-import * as TB from "./table.js?v=m3e";
+import * as E from "./engine.js?v=m4a";
+import { CARDS, SIGILS } from "./cards.js?v=m4a";
+import { drawIcon } from "./font.js?v=m4a";
+import { LINES, ADA, SPOT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m4a";
+import * as PZ from "./puzzles.js?v=m4a";
+import * as R from "./run.js?v=m4a";
+import * as CH from "./chart.js?v=m4a";
+import * as A from "./audio.js?v=m4a";
+import { checkAccess } from "./access.js?v=m4a";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m4a";
+import * as TB from "./table.js?v=m4a";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -33,6 +34,7 @@ let run = null;          // the run in progress (run.js)
 let curNode = null;
 let battleDone = null;   // resolves when the current exercise is over
 let facing = 0;
+let curSpot = null;
 const mem = loadMemory();
 
 /* ---------- MOTHER's voice ---------- */
@@ -240,11 +242,16 @@ async function act(events) { if (events.length) await playback(events); else ref
 async function onPick(d) {
   if (TB.inspecting()) { if (d?.kind === "inspect") { A.sfx.slide(); TB.flipInspect(); } else putDown(); return; }
   if (mode === "standing") {
-    if (d?.kind === "spot") return goSpot(d.spot);
+    if (d?.kind === "spot" || d?.kind === "puzzle") return goSpot(d.spot);
     if (d && ["slot", "card", "deck", "bubble", "hold", "end", "sonar", "ballast", "air", "mother", "node", "spread", "tanks"].includes(d.kind)) return sitDown();
     return;
   }
-  if (mode === "spot" || mode !== "seated") return;
+  if (mode === "spot") {
+    if (d?.kind === "puzzle" && d.spot === curSpot) return PZ.pickPuzzle(d);
+    if ((d?.kind === "puzzle" || d?.kind === "spot") && d.spot !== curSpot) return goSpot(d.spot);
+    return;
+  }
+  if (mode !== "seated") return;
   if (scene !== "battle") return onTablePick(d);
   if (!S || busy || S.result) return;
   if (!d) { if (sel !== null || pingMode) { sel = null; pingMode = false; refresh({ cards: false }); } return; }
@@ -324,6 +331,49 @@ async function endTurn() {
   await act(E.endTurn(S));
 }
 
+/* ---------- the cabin's secrets (puzzles.js) ---------- */
+// A new run starts with the starter deck, and the Bilge Pump once you've found it.
+function freshRun() {
+  const r = R.newRun();
+  if (mem.puzzle?.pump) r.deck.push(R.spec(r, "bilgepump"));
+  return r;
+}
+function puzzleEvent(k) {
+  if (PUZZLE_LINES[k]) speak(PUZZLE_LINES[k]);
+  if (ADA_PUZZLE[k]) setTimeout(() => ada(ADA_PUZZLE[k]), 2500);
+  if (k === "pump") {
+    if (run && !run.done) { run.deck.push(R.spec(run, "bilgepump")); R.saveRun(run); setNav(); }
+    ui.detail.innerHTML = "<b>Bilge Pump</b> added to your deck. At the start of your turn it gives you +1 Breath. It will be in every deck you start from now on.";
+  }
+}
+let logAt = 0;
+function showLogPage() {
+  const pg = PZ.LOG_PAGES[logAt];
+  $("#logDay").textContent = pg.day;
+  $("#logText").textContent = pg.text;
+  $("#logPage").textContent = `${logAt + 1} / ${PZ.LOG_PAGES.length}`;
+  $("#logPrev").disabled = logAt === 0;
+  $("#logNext").disabled = logAt === PZ.LOG_PAGES.length - 1;
+}
+function openLog(first) {
+  logAt = 0; showLogPage();
+  $("#logbook").hidden = false;
+  A.sfx.slide();
+  if (first) puzzleEvent("log");
+}
+$("#logPrev").addEventListener("click", () => { if (logAt > 0) { logAt--; showLogPage(); A.sfx.slide(); } });
+$("#logNext").addEventListener("click", () => { if (logAt < PZ.LOG_PAGES.length - 1) { logAt++; showLogPage(); A.sfx.slide(); } });
+$("#logClose").addEventListener("click", () => { $("#logbook").hidden = true; A.sfx.slide(); });
+// Away from the table in the middle of an exercise, the cabin's air runs down.
+let awayTicks = 0;
+setInterval(() => {
+  if (scene !== "battle" || !S || S.result || mode === "seated" || mode === "intro") { awayTicks = 0; return; }
+  if (++awayTicks % 4 !== 0 || S.air <= 30) return;
+  S.air = Math.max(30, S.air - 1);
+  ui.air.textContent = S.air + "%";
+  if (!said.has("away")) { said.add("away"); speak(PUZZLE_LINES.away); }
+}, 1000);
+
 /* ---------- getting up ---------- */
 async function standUp() {
   if (busy || mode !== "seated" || scene === "event" || (scene === "battle" && (!S || S.result))) return;
@@ -366,9 +416,9 @@ function nearestFacing() {
 }
 async function goSpot(spot) {
   if (busy) return;
-  const s = SPOTS[spot];
+  const s = spotPose(spot);
   if (!s) return;
-  mode = "spot";
+  mode = "spot"; curSpot = spot;
   facing = Math.max(0, FACINGS.findIndex((f) => f.name === spot));
   setNav();
   A.sfx.step();
@@ -380,7 +430,7 @@ async function goSpot(spot) {
 }
 async function backFromSpot() {
   if (busy || mode !== "spot") return;
-  mode = "standing"; setNav();
+  mode = "standing"; curSpot = null; setNav();
   A.sfx.step();
   busy = true; await moveCamera(SPOTS.stand.pos, FACINGS[facing].at, 800); busy = false;
   ui.detail.innerHTML = "";
@@ -562,7 +612,7 @@ function endScreen(won) {
   $("#endScreen").hidden = false;
   $("#againBtn").focus();
 }
-$("#againBtn").addEventListener("click", () => { $("#endScreen").hidden = true; beginRun(R.newRun()); });
+$("#againBtn").addEventListener("click", () => { $("#endScreen").hidden = true; beginRun(freshRun()); });
 
 /* ---------- the run ---------- */
 const TOPY = 0.74;
@@ -894,6 +944,13 @@ window.__hadal = { run: () => run, scene: () => scene, pick: (d) => onPick(d), b
 /* ---------- boot ---------- */
 initWorld($("#stage"));
 buildProps();
+PZ.initPuzzles(mem, {
+  save: () => saveMemory(mem),
+  detail: (t) => { ui.detail.innerHTML = t; },
+  sfx: (k) => A.sfx[k]?.(),
+  event: puzzleEvent,
+  openLog,
+});
 TB.buildTable();
 CH.buildChart();
 TB.T.onSlam = () => A.sfx.slam();
@@ -932,7 +989,7 @@ W.lampDim = 0.35;
     mode = "seated";
     const saved = R.loadRun();
     speak(greeting(mem), { urgent: true });
-    beginRun(saved || R.newRun(), !!saved);
+    beginRun(saved || freshRun(), !!saved);
     porthole();
   }, { once: true });
 })();

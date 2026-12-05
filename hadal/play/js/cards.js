@@ -9,6 +9,7 @@ export const SIGILS = {
   siphon: { name: "Siphon", glyph: "≋", text: "When it deals damage, you start your next turn with +1 Breath." },
   swarm: { name: "Swarm", glyph: "⁂", text: "When it dies, it splits into two 1/1s." },
   implode: { name: "Implode", glyph: "✸", text: "When it dies, deals 2 damage to the cards beside it and opposite it." },
+  pump: { name: "Bilge Pump", glyph: "⛭", text: "At the start of your turn, gives you +1 Breath." },
   scavenger: { name: "Scavenger", glyph: "☠", text: "Gains +1/+1 whenever another creature dies (up to +3)." },
 };
 
@@ -48,6 +49,7 @@ export const CARDS = {
   chimaera: { name: "Chimaera", cost: 3, power: 2, hp: 4, zone: "Midnight", sigils: ["siphon"], flavour: "The ghost shark. It was old before the sharks were." },
   oarfish: { name: "Oarfish", cost: 4, power: 3, hp: 5, zone: "Twilight", sigils: ["lure"], flavour: "Sailors said it rose before earthquakes. It rose before the city sank." },
   giantsquid: { name: "Giant Squid", cost: 6, power: 5, hp: 6, zone: "Abyssal", sigils: ["ink"], flavour: "An eye the size of the porthole." },
+  bilgepump: { name: "Bilge Pump", cost: 1, power: 0, hp: 3, zone: "Machine", sigils: ["pump"], flavour: "Ada's. It still runs, if you know the order." },
   ada: { name: "Ada, Drowned", cost: 2, power: 2, hp: 2, zone: "Drowned", sigils: [], talks: true, flavour: "She was here before you. She is still here." },
 
   // ---- MOTHER's creatures ----

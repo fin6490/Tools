@@ -65,6 +65,15 @@ body[data-scene="battle"] .run-gauge { display: none; }
 @keyframes pulse { 50% { opacity: .75; } }
 
 .overlay { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 50% 40%, rgba(5, 20, 24, .78), rgba(1, 4, 5, .96)); }
+.logbook { z-index: 32; }
+.book { width: min(460px, 92vw); background: #d9ceb0; color: #2a2218; border-radius: 4px; padding: 22px 24px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.6), inset 0 0 40px rgba(120,90,40,.25); border-left: 10px solid #5a2a22; text-align: left; }
+.book-kicker { margin: 0 0 6px; font: 700 11px/1 system-ui, sans-serif; letter-spacing: .14em; color: #7a5a3a; }
+.book h3 { margin: 0 0 10px; font: 700 22px/1.2 Georgia, "Times New Roman", serif; color: #3a2218; }
+.book #logText { margin: 0 0 16px; min-height: 9em; font: 17px/1.6 Georgia, "Times New Roman", serif; color: #2a2218; }
+.book-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font: 13px system-ui, sans-serif; color: #6a5a48; }
+.book .btn { color: #2a2218; border-color: #8a7a5a; background: rgba(255,255,255,.25); }
+.book .btn.primary { width: 100%; background: #5a2a22; color: #f0e6cc; border-color: #5a2a22; }
+.book .btn:disabled { opacity: .35; }
 .overlay .panel { max-width: 460px; text-align: center; }
 .overlay h1 { font-size: clamp(42px, 11vw, 72px); letter-spacing: .35em; padding-left: .35em; margin: 6px 0 14px; color: var(--amber); text-shadow: 0 0 24px rgba(217, 164, 65, .35); }
 .overlay h2 { font-size: 30px; letter-spacing: .15em; color: var(--amber); margin: 6px 0 12px; }

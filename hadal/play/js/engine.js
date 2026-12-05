@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES } from "./cards.js?v=m3e";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES } from "./cards.js?v=m4a";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -121,7 +121,9 @@ function snap(s) {
 function emit(s, events, ev) { events.push({ ...ev, snap: snap(s) }); }
 
 function startTurn(s, events) {
-  s.breath = Math.min(s.turn, BREATH_MAX) + s.carry;
+  // a running bilge pump on your side gives a Breath each turn
+  const pumps = s.board.player.filter((c) => c && c.sigils && c.sigils.includes("pump")).length;
+  s.breath = Math.min(s.turn, BREATH_MAX) + s.carry + pumps;
   if (s.carry) emit(s, events, { type: "carry", amount: s.carry });
   s.carry = 0;
   s.pinged = Array(LANES).fill(false);
