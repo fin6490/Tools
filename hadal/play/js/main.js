@@ -1,21 +1,21 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m4b";
-import { CARDS, SIGILS } from "./cards.js?v=m4b";
-import { drawIcon } from "./font.js?v=m4b";
-import { LINES, ADA, SPOT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m4b";
-import * as PZ from "./puzzles.js?v=m4b";
-import * as R from "./run.js?v=m4b";
-import * as CH from "./chart.js?v=m4b";
-import * as A from "./audio.js?v=m4b";
-import { checkAccess } from "./access.js?v=m4b";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m4b";
-import * as TB from "./table.js?v=m4b";
+import * as E from "./engine.js?v=m5a";
+import { CARDS, SIGILS } from "./cards.js?v=m5a";
+import { drawIcon } from "./font.js?v=m5a";
+import { LINES, ADA, SPOT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m5a";
+import * as PZ from "./puzzles.js?v=m5a";
+import * as R from "./run.js?v=m5a";
+import * as CH from "./chart.js?v=m5a";
+import * as A from "./audio.js?v=m5a";
+import { checkAccess } from "./access.js?v=m5a";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m5a";
+import * as TB from "./table.js?v=m5a";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
 const ui = {
-  cardInfo: $("#cardInfo"), motherText: $("#motherText"), adaText: $("#adaText"), hint: $("#hint"), detail: $("#detail"),
+  torch: $("#torchBtn"), wrench: $("#wrenchBtn"), cardInfo: $("#cardInfo"), motherText: $("#motherText"), adaText: $("#adaText"), hint: $("#hint"), detail: $("#detail"),
   breath: $("#breath"), air: $("#airPct"), deck: $("#deckN"), bubbles: $("#bubbleN"),
   stand: $("#standBtn"), sit: $("#sitBtn"), left: $("#leftBtn"), right: $("#rightBtn"), back: $("#backBtn"),
   hud: $("#hud"), nav: $("#nav"), flip: $("#flipBtn"), put: $("#putBtn"),
@@ -195,6 +195,12 @@ function refresh({ cards = true } = {}) {
   TB.setBallast("mother", S.ballast.mother);
   TB.setBallast("player", S.ballast.player);
   renderScore(S.ballast);
+  for (const t of ["torch", "wrench"]) {
+    const b = ui[t];
+    b.hidden = !S.tools[t] || mode !== "seated" || TB.inspecting();
+    b.disabled = !E.canUse(S, t) || busy;
+    b.classList.toggle("used", !!S.used[t]);
+  }
   const targets = sel !== null && mode === "seated" ? [0, 1, 2, 3].filter((l) => E.canPlay(S, sel, l)) : [];
   const pingable = pingMode ? [0, 1, 2, 3].filter((l) => !S.pinged[l]) : [];
   TB.highlight({ targets, pingable, active: { end: S.phase === "main" && !busy && mode === "seated", draw: S.phase === "draw" && !busy } });
@@ -344,6 +350,8 @@ function renderScore(b, hit) {
   const lead = $("#lead");
   lead.className = "lead" + (her < you ? " ahead" : her > you ? " behind" : "");
   lead.textContent = her < you ? "You're ahead" : her > you ? "She's ahead" : "Level";
+  const w = S?.watch || 0;
+  $("#watch").innerHTML = w ? "Watching " + "●".repeat(w) + "○".repeat(3 - w) : "";
   if (hit) { const el = $(hit === "player" ? ".score .you" : ".score .her"); el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); }
 }
 
@@ -351,12 +359,18 @@ function renderScore(b, hit) {
 // A new run starts with the starter deck, and the Bilge Pump once you've found it.
 function freshRun() {
   const r = R.newRun();
-  if (mem.puzzle?.pump) r.deck.push(R.spec(r, "bilgepump"));
+  if (PZ.hasPump()) r.deck.push(R.spec(r, "bilgepump"));
+  r.lives += PZ.extraTanks();
   return r;
 }
 function puzzleEvent(k) {
   if (PUZZLE_LINES[k]) speak(PUZZLE_LINES[k]);
   if (ADA_PUZZLE[k]) setTimeout(() => ada(ADA_PUZZLE[k]), 2500);
+  if (k === "torch") ui.detail.innerHTML = "You take the <b>torch</b>. It still works. At the table, once in each exercise, it lights the whole Deep for a turn. It might help you see other things in here, too.";
+  if (k === "wrench") ui.detail.innerHTML = "You take the <b>wrench</b>. Heavy. At the table, once in each exercise, it cracks MOTHER's strongest creature for 2. Some things in here are seized solid without it.";
+  if (k === "console" && run && !run.done) { run.lives++; R.saveRun(run); TB.setLives?.(Math.max(0, run.lives)); setNav(); }
+  if (k === "console") ui.detail.innerHTML = "MOTHER is <b>blind</b>. She can't watch you any more, and every run from now on starts with one more spare air tank.";
+  if (["torch", "wrench", "pump"].includes(k) && PZ.watchLevel() > 0) setTimeout(() => speak(PUZZLE_LINES.watch[Math.min(PZ.watchLevel(), 3) - 1]), 4200);
   if (k === "pump") {
     if (run && !run.done) { run.deck.push(R.spec(run, "bilgepump")); R.saveRun(run); setNav(); }
     ui.detail.innerHTML = "<b>Bilge Pump</b> added to your deck. At the start of your turn it gives you +1 Breath. It will be in every deck you start from now on.";
@@ -439,14 +453,14 @@ async function goSpot(spot) {
   setNav();
   A.sfx.step();
   busy = true; await moveCamera(s.pos, s.at, 1000); busy = false;
-  ui.detail.innerHTML = SPOT_TEXT[spot] || "";
+  ui.detail.innerHTML = PZ.atSpot(spot) || SPOT_TEXT[spot] || "";
   ui.hint.textContent = "";
   if (spot === "porthole") W.port.pass();
   if (LINES[spot] && !said.has("spot:" + spot)) { said.add("spot:" + spot); speak(pick(LINES[spot])); }
 }
 async function backFromSpot() {
   if (busy || mode !== "spot") return;
-  mode = "standing"; curSpot = null; setNav();
+  mode = "standing"; curSpot = null; PZ.atSpot(null); setNav();
   A.sfx.step();
   busy = true; await moveCamera(SPOTS.stand.pos, FACINGS[facing].at, 800); busy = false;
   ui.detail.innerHTML = "";
@@ -454,6 +468,8 @@ async function backFromSpot() {
 }
 
 ui.stand.addEventListener("click", standUp);
+ui.torch.addEventListener("click", () => { if (S && !busy && E.canUse(S, "torch")) act(E.useTorch(S)); });
+ui.wrench.addEventListener("click", () => { if (S && !busy && E.canUse(S, "wrench")) act(E.useWrench(S)); });
 ui.sit.addEventListener("click", sitDown);
 ui.left.addEventListener("click", () => turn(-1));
 ui.right.addEventListener("click", () => turn(1));
@@ -520,6 +536,15 @@ async function playback(events) {
         if (ev.air <= 60) once("air60");
         if (ev.air <= 40) { once("air40"); ada(ADA.lowAir); }
         if (ev.air <= 20) once("air20");
+        break;
+      case "torch":
+        A.sfx.ping(); W.shake = 0.004;
+        await TB.syncBoard(ev.snap.board, view);
+        speak(pick(PUZZLE_LINES.usedTorch));
+        break;
+      case "wrench":
+        A.sfx.slam(); W.shake = 0.02;
+        speak(pick(PUZZLE_LINES.usedWrench));
         break;
       case "ping":
         A.sfx.ping(); once("firstPing");
@@ -592,7 +617,7 @@ async function playback(events) {
 /* ---------- battle flow ---------- */
 function startBattle(enc, lines) {
   TB.resetCards();
-  S = E.newBattle({ deck: run.deck, enc, seed: (Math.random() * 2147483646 | 0) + 1 });
+  S = E.newBattle({ deck: run.deck, enc, seed: (Math.random() * 2147483646 | 0) + 1, tools: PZ.tools(), watch: PZ.watchLevel() });
   sel = null; pingMode = false; hoverIdx = null;
   body.classList.remove("air-60", "air-40", "air-20");
   TB.setBallast("mother", 0); TB.setBallast("player", 0);
@@ -1006,6 +1031,7 @@ W.lampDim = 0.35;
     mode = "seated";
     const saved = R.loadRun();
     speak(greeting(mem), { urgent: true });
+    if (PZ.tidied()) speak(PUZZLE_LINES.tidied);
     beginRun(saved || freshRun(), !!saved);
     porthole();
   }, { once: true });

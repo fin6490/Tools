@@ -104,17 +104,32 @@ export const RUN_LINES = {
 
 // The cabin's secrets (puzzles.js).
 export const PUZZLE_LINES = {
-  locker: ["That was private, Occupant. Those are her things.", "You've opened it. I suppose you'll want to read her book now."],
+  tidied: ["I tidied the cabin while you slept, Occupant. Her things are back where they belong. I changed the lock."],
+  torch: ["A torch. What would you want to see in here that I can't show you?"],
+  locker: ["That was private, Occupant. Those are her things.", "You've opened it. I suppose you'll read her book now."],
   log: ["Ada kept a diary. I never read it. I didn't need to."],
+  wrench: ["Put that down. Tools are not for occupants."],
   valveWrong: ["Those valves are not for occupants.", "Please stop that. You're letting the cold in."],
   valves: ["Who showed you that?", "Never mind. Keep it running, Occupant. For now."],
   pump: ["It's only a pump. It won't save you. But you may keep it."],
+  panel: ["That panel is mine. Close it. Close it now."],
+  console: ["Occupant? Occupant, where have you gone? I can't see the table.", "That's all right. I can still hear you breathing."],
+  watch: [
+    "I'll be watching a little more closely now. For your safety.",
+    "You keep taking things. I keep watching. I'll put a little more in each exercise.",
+    "I see everything you do now, Occupant. Everything.",
+  ],
+  usedTorch: ["Turn that off. It's rude to look in the Deep.", "There. Now you've seen them. Do you feel better?"],
+  usedWrench: ["That's vandalism, Occupant.", "I'll have to log that."],
   away: ["Every minute away from the table costs us air, Occupant.", "The exercise is waiting. So is the air."],
 };
 export const ADA_PUZZLE = {
-  log: ["You found my book. Count what I counted. Then the valves."],
+  torch: ["Good. You'll need a light for my marks."],
+  log: ["You found my book. Read all of it. I wrote it for you."],
+  wrench: ["The wrench was mine. The valves first. Then her console."],
   valves: ["You heard it. That's the pump. That's air."],
   pump: ["Keep it in your deck. It's the only thing in here that's ours."],
+  console: ["She's blind. I never got that far. Thank you."],
 };
 
 // What you see when you get up and look. Narration, not MOTHER.

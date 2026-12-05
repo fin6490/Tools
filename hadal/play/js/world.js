@@ -2,7 +2,7 @@
 // room, lights, camera spots, tweens and picking. The card table lives in
 // table.js and is added into this scene.
 /* global THREE */
-import { TEX, toTex, portholeView } from "./tex.js?v=m4b";
+import { TEX, toTex, portholeView } from "./tex.js?v=m5a";
 
 export const W = {};
 const tweens = new Set();
@@ -281,7 +281,8 @@ export const SPOTS = {
   locker: { pos: [-1.95, 1.3, -0.9], at: [-3.0, 1.12, -0.9] },
   valves: { pos: [1.9, 1.38, -0.85], at: [3.2, 1.08, -0.85] },
   porthole: { pos: [2.1, 1.5, PORT_Z], at: [3.2, 1.45, PORT_Z] },
-  galley: { pos: [1.3, 1.55, 2.7], at: [1.3, 1.2, 4.0] },
+  galley: { pos: [1.3, 1.5, 2.75], at: [1.3, 0.95, 4.0] },
+  console: { pos: [-1.15, 1.25, -0.5], at: [-0.5, 1.0, -1.26] },
   hatch: { pos: [-1.1, 1.3, 2.6], at: [-1.1, 1.05, 4.0] },
 };
 // Standing in the middle, the directions you can face, clockwise.
@@ -330,6 +331,8 @@ const PORTRAIT_SPOTS = {
   bunk: { pos: [-1.25, 1.4, 1.75], at: [-3.0, 0.95, 1.75] },
   locker: { pos: [-1.55, 1.32, -0.9], at: [-3.0, 1.12, -0.9] },
   valves: { pos: [1.3, 1.42, -0.85], at: [3.2, 1.08, -0.85] },
+  galley: { pos: [1.3, 1.5, 2.3], at: [1.3, 0.95, 4.0] },
+  console: { pos: [-0.95, 1.3, -0.4], at: [-0.5, 1.0, -1.26] },
 };
 export function spotPose(spot) { return ((W.aspect || 1.5) < 1 && PORTRAIT_SPOTS[spot]) || SPOTS[spot]; }
 

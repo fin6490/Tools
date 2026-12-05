@@ -43,6 +43,10 @@ body:not([data-scene="battle"]) .score { display: none; }
 .score .you.danger .pips i.on { background: #e06a5a; border-color: #e06a5a; }
 .score .left { font-size: 11px; color: var(--ink); white-space: nowrap; }
 .score .left b { font-size: 14px; }
+.score .watch { font-size: 10px; color: #e06a5a; letter-spacing: .06em; }
+.score .watch:empty { display: none; }
+.btn.tool { border-color: #6a5a32; }
+.btn.tool.used { text-decoration: line-through; opacity: .4; }
 .score .lead { font-size: 11px; color: var(--muted); min-width: 64px; text-align: center; line-height: 1.25; }
 .score .lead.ahead { color: #9fd6a0; } .score .lead.behind { color: #e06a5a; }
 .score .side.hit { animation: hit .6s ease-out; }
