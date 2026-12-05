@@ -75,7 +75,23 @@ function tone(freq, dur, { type = "sine", vol = 0.3, slide = 0, delay = 0 } = {}
   o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
 }
 
+// A short burst of filtered noise: thuds, slides, hisses, footsteps.
+function noise(dur, { freq = 400, q = 1, vol = 0.4, type = "lowpass", delay = 0 } = {}) {
+  if (!ctx) return;
+  const t = ctx.currentTime + delay;
+  const src = ctx.createBufferSource(); src.buffer = noiseBuffer(Math.max(0.2, dur));
+  const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f).connect(g).connect(master); src.start(t); src.stop(t + dur + 0.05);
+}
+
 export const sfx = {
+  slam() { noise(0.18, { freq: 260, vol: 0.9 }); tone(70, 0.22, { vol: 0.35, slide: -30 }); },
+  slide() { noise(0.25, { freq: 1800, q: 0.7, type: "bandpass", vol: 0.25 }); },
+  lever() { tone(140, 0.12, { type: "square", vol: 0.1 }); noise(0.3, { freq: 300, vol: 0.6, delay: 0.05 }); },
+  valve() { noise(0.6, { freq: 3000, q: 0.5, type: "highpass", vol: 0.12 }); tone(90, 0.3, { type: "square", vol: 0.04 }); },
+  step() { noise(0.09, { freq: 500, vol: 0.35 }); noise(0.09, { freq: 500, vol: 0.3, delay: 0.32 }); noise(0.09, { freq: 500, vol: 0.25, delay: 0.64 }); },
+  creak() { tone(180, 0.5, { type: "sawtooth", vol: 0.03, slide: -80 }); },
   ping() { tone(1320, 1.6, { vol: 0.22 }); tone(1320, 1.2, { vol: 0.07, delay: 0.45 }); tone(1320, 0.9, { vol: 0.03, delay: 0.9 }); },
   echo() { tone(700, 0.8, { vol: 0.08, type: "triangle", delay: 0.3 }); },
   play() { tone(180, 0.18, { type: "triangle", vol: 0.25, slide: -60 }); },

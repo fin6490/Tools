@@ -61,6 +61,21 @@ export const LINES = {
   blackout: ["You ran out of air. I did tell you whose air it was.", "Lie still. I'll start the exercise again when you wake."],
   idle: ["You've stopped moving. I can see you, you know. Through the lens.", "Still there, Occupant?", "Take your time. There is so much time down here."],
   back: ["You left. I counted.", "Welcome back. The water didn't wait, but I did."],
+  touchLens: ["Yes, Occupant? I'm right here. I'm always right here."],
+  stand: ["Where are you going, Occupant? The exercise isn't finished.", "Sit down. Please.", "You're wandering again."],
+  sit: ["Good. Your seat was getting cold.", "There. Isn't that better?"],
+  porthole: ["Please don't touch the porthole. There is nothing out there.", "There is nothing out there looking in."],
+  bunk: ["You don't need to look at the bunk. You know what's under it."],
+  valves: ["Those valves are not for occupants."],
+  galley: ["You've eaten. You ate yesterday. I logged it."],
+};
+
+// What you see when you get up and look. Narration, not MOTHER.
+export const SPOT_TEXT = {
+  bunk: "Your bunk. The frame is scratched with tally marks, hundreds of them, in groups of five. Someone was counting something.",
+  valves: "Four valve wheels: red, brass, blue, green. A pressure gauge above them, its needle stuck at zero.",
+  porthole: "Black water. Marine snow falls past the glass. Every so often, something large moves just out of the light.",
+  galley: "Ration tins on a shelf. The labels have been peeled off and stuck back on, in the wrong order.",
 };
 
 // Ada: an earlier occupant, now a card. Speaks in green, never through the speaker.
