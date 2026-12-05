@@ -46,6 +46,10 @@ body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-in
 .detail.show { opacity: 1; }
 .detail b { color: #fff; }
 .hint { margin: 0; font-size: 11px; color: var(--muted); text-shadow: 0 1px 2px #000; min-height: 1.2em; }
+.choices { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; pointer-events: auto; margin-bottom: 4px; max-width: min(640px, 92vw); }
+.choices:empty { display: none; }
+body:not([data-scene="battle"]) .battle-only { display: none; }
+body[data-scene="battle"] .run-gauge { display: none; }
 .nav { position: fixed; left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 6px; pointer-events: auto; }
 .btn { background: rgba(14, 34, 38, .85); color: var(--ink); border: 1px solid #2c4d52; border-radius: 8px; padding: 9px 14px; cursor: pointer; font-size: 13px; min-height: 44px; min-width: 44px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .btn:hover:not(:disabled) { border-color: #4fb7c3; }
@@ -73,7 +77,8 @@ body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-in
   .hud { top: auto; left: auto; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); transform: none; flex-direction: column; padding: 6px 10px; gap: 4px; }
   .hud .gauge.small { display: none; }
   .bottom { padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 56px); }
-  body[data-mode="seated"] .hint { display: none; }
+  body[data-mode="seated"][data-scene="battle"] .hint { display: none; }
+  .choices .btn { font-size: 12px; padding: 6px 10px; }
   .detail { top: 17%; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: 92vw; }
 }
 @media (max-height: 520px) {

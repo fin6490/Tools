@@ -1,12 +1,14 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m3a";
-import { CARDS, SIGILS } from "./cards.js?v=m3a";
-import { LINES, ADA, SPOT_TEXT, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m3a";
-import * as A from "./audio.js?v=m3a";
-import { checkAccess } from "./access.js?v=m3a";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, tween, headingNow } from "./world.js?v=m3a";
-import * as TB from "./table.js?v=m3a";
+import * as E from "./engine.js?v=m3b";
+import { CARDS, SIGILS } from "./cards.js?v=m3b";
+import { LINES, ADA, SPOT_TEXT, RUN_LINES, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m3b";
+import * as R from "./run.js?v=m3b";
+import * as CH from "./chart.js?v=m3b";
+import * as A from "./audio.js?v=m3b";
+import { checkAccess } from "./access.js?v=m3b";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, tween, headingNow } from "./world.js?v=m3b";
+import * as TB from "./table.js?v=m3b";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -15,6 +17,7 @@ const ui = {
   breath: $("#breath"), air: $("#airPct"), deck: $("#deckN"), bubbles: $("#bubbleN"),
   stand: $("#standBtn"), sit: $("#sitBtn"), left: $("#leftBtn"), right: $("#rightBtn"), back: $("#backBtn"),
   hud: $("#hud"), nav: $("#nav"), flip: $("#flipBtn"), put: $("#putBtn"),
+  choices: $("#choices"), depth: $("#depthN"), tanks: $("#tankN"), deckSize: $("#deckSizeN"),
 };
 
 let S = null;
@@ -24,6 +27,10 @@ let pingMode = false;
 let busy = false;
 let said = new Set();
 let mode = "intro";      // intro | seated | standing | spot
+let scene = "map";       // what's on the table: map | event | battle
+let run = null;          // the run in progress (run.js)
+let curNode = null;
+let battleDone = null;   // resolves when the current exercise is over
 let facing = 0;
 const mem = loadMemory();
 
@@ -66,6 +73,31 @@ function findCard(uid) {
   const i = S.hand.findIndex((c) => c.uid === uid);
   return i >= 0 ? { card: S.hand[i], side: "hand", lane: i } : null;
 }
+/* ---------- waiting for the player to choose something on the table ---------- */
+// A stack of waiters: the newest one gets the picks. Each can accept cards
+// (spread on the table), chart nodes, and the buttons it lists.
+const waiters = [];
+function waitFor({ card = null, node = false, buttons = [], hint = "" } = {}) {
+  return new Promise((resolve) => {
+    const w = { card, node, buttons, hint, resolve: (v) => { const i = waiters.indexOf(w); if (i >= 0) waiters.splice(i, 1); renderChoices(); resolve(v); } };
+    waiters.push(w);
+    renderChoices();
+  });
+}
+const topWaiter = () => waiters[waiters.length - 1];
+function renderChoices() {
+  const w = topWaiter();
+  ui.choices.innerHTML = "";
+  if (w && !TB.inspecting() && mode === "seated") for (const b of w.buttons) {
+    const el = document.createElement("button");
+    el.type = "button"; el.className = "btn" + (b.primary ? " primary" : "");
+    el.textContent = b.label;
+    el.addEventListener("click", () => { A.sfx.slide(); w.resolve({ type: "button", id: b.id }); });
+    ui.choices.appendChild(el);
+  }
+  if (scene !== "battle") ui.hint.textContent = w && mode === "seated" ? w.hint : hintNow();
+}
+
 /* ---------- picking a card up to look at it ---------- */
 async function inspectCard(card, side) {
   if (!card) return;
@@ -76,14 +108,17 @@ async function inspectCard(card, side) {
   await TB.inspect(card, { foe: side === "mother" || side === "deep" });
   ui.hint.textContent = "Tap the card to turn it over. Tap anywhere else to put it down.";
   if (!said.has("inspect")) { said.add("inspect"); if (!CARDS[card.id]?.talks) speak("Every card has a registry entry on the back. I filed them myself."); }
-  refresh({ cards: false });
+  ui.hint.textContent = "Tap the card to turn it over. Tap anywhere else to put it down.";
+  if (S) refresh({ cards: false });
+  renderChoices();
 }
 async function putDown() {
   if (!TB.inspecting()) return;
   A.sfx.slide();
   await TB.closeInspect();
   setNav();
-  refresh({ cards: false });
+  if (S && scene === "battle") refresh({ cards: false });
+  renderChoices();
 }
 function inspectable(f) {
   if (!f) return null;
@@ -100,6 +135,8 @@ const viewFor = (board) => (l) => {
 
 /* ---------- syncing the table to the state ---------- */
 function hintNow() {
+  if (mode === "standing") return "Drag to look around. Tap something to go and look closer. Tap the table to sit.";
+  if (scene !== "battle") return topWaiter()?.hint || "";
   if (!S || S.result) return "";
   if (mode === "standing") return "Drag to look around. Tap something to go and look closer. Tap the table to sit.";
   if (mode === "spot") return "";
@@ -137,12 +174,23 @@ function refresh({ cards = true } = {}) {
   setNav();
 }
 
+// Battles are seen from the chair; the chart and stations from leaning over the table.
+function tableView() {
+  const want = scene === "battle" ? "table" : "chart";
+  if (W.tableView === want) return;
+  W.tableView = want;
+  if (mode === "seated") { const p = seatedPose(); moveCamera(p.pos, p.at, 700); }
+}
 function setNav(insp = TB.inspecting()) {
+  tableView();
   body.dataset.mode = mode;
+  body.dataset.scene = scene;
+  if (run) { ui.depth.textContent = `${900 + run.row * 40}m`; ui.tanks.textContent = Math.max(0, run.lives); ui.deckSize.textContent = run.deck.length; }
+  ui.choices.hidden = insp || mode !== "seated";
   ui.flip.hidden = ui.put.hidden = !insp;
   if (insp) { ui.stand.hidden = ui.sit.hidden = ui.left.hidden = ui.right.hidden = ui.back.hidden = true; return; }
   W.lookMode = mode === "standing" ? "free" : mode === "seated" ? "seated" : "spot";
-  ui.stand.hidden = mode !== "seated";
+  ui.stand.hidden = mode !== "seated" || scene === "event";
   ui.sit.hidden = mode !== "standing";
   ui.left.hidden = ui.right.hidden = mode !== "standing";
   ui.back.hidden = mode !== "spot";
@@ -154,13 +202,14 @@ async function act(events) { if (events.length) await playback(events); else ref
 
 async function onPick(d) {
   if (TB.inspecting()) { if (d?.kind === "inspect") { A.sfx.slide(); TB.flipInspect(); } else putDown(); return; }
-  if (!S || busy || S.result) return;
   if (mode === "standing") {
     if (d?.kind === "spot") return goSpot(d.spot);
-    if (d && ["slot", "card", "deck", "bubble", "hold", "end", "sonar", "ballast", "air", "mother"].includes(d.kind)) return sitDown();
+    if (d && ["slot", "card", "deck", "bubble", "hold", "end", "sonar", "ballast", "air", "mother", "node", "spread", "tanks"].includes(d.kind)) return sitDown();
     return;
   }
-  if (mode === "spot") return;
+  if (mode === "spot" || mode !== "seated") return;
+  if (scene !== "battle") return onTablePick(d);
+  if (!S || busy || S.result) return;
   if (!d) { if (sel !== null || pingMode) { sel = null; pingMode = false; refresh({ cards: false }); } return; }
   switch (d.kind) {
     case "card": {
@@ -183,6 +232,7 @@ async function onPick(d) {
       if (S.phase !== "main" || S.breath < E.PING_COST) { ui.detail.innerHTML = "Sonar costs 1 Breath."; return; }
       pingMode = !pingMode; sel = null; refresh({ cards: false }); return;
     case "ballast": ui.detail.innerHTML = d.label + ` (${S.ballast[d.side]}/8)`; return;
+    case "tanks": ui.detail.innerHTML = `Spare air tanks: ${Math.max(0, run.lives)} left. Lose an exercise and one is spent.`; return;
     case "air": ui.detail.innerHTML = `Cabin air: ${S.air}%. Holding your breath spends it. It does not come back.`; return;
     case "mother": ui.detail.innerHTML = "<b>MOTHER</b>, the pod's caretaker. She runs the exercise. She is always watching."; once("touchLens"); return;
     case "spot": ui.detail.innerHTML = `${d.label}. Stand up to take a closer look.`; return;
@@ -190,7 +240,8 @@ async function onPick(d) {
 }
 
 function onHover(d) {
-  if (!S || mode !== "seated" || TB.inspecting()) return;
+  if (mode === "seated" && scene !== "battle" && d?.kind === "node") { ui.detail.innerHTML = `<b>${R.NODES[d.node.type].name}</b>. ${R.NODES[d.node.type].blurb}`; return; }
+  if (!S || mode !== "seated" || TB.inspecting() || scene !== "battle") return;
   let idx = null;
   if (d?.kind === "card") {
     const f = findCard(d.uid);
@@ -238,8 +289,9 @@ async function endTurn() {
 
 /* ---------- getting up ---------- */
 async function standUp() {
-  if (busy || mode !== "seated" || !S || S.result) return;
+  if (busy || mode !== "seated" || scene === "event" || (scene === "battle" && (!S || S.result))) return;
   mode = "standing"; sel = null; pingMode = false; facing = 0;
+  renderChoices();
   ui.detail.innerHTML = "";
   refresh({ cards: false });
   A.sfx.creak(); A.sfx.step();
@@ -256,7 +308,7 @@ async function sitDown() {
   await moveCamera(p.pos, p.at, 900);
   busy = false;
   speak(pick(LINES.sit));
-  refresh();
+  if (scene === "battle") refresh(); else { setNav(); renderChoices(); }
 }
 async function turn(dir) {
   if (busy || mode !== "standing") return;
@@ -310,6 +362,12 @@ window.addEventListener("keydown", (e) => {
   if (!S || mode === "intro" || e.target.closest("button, a") && (e.key === " " || e.key === "Enter")) return;
   const k = e.key.toLowerCase();
   if (TB.inspecting()) { if (k === " " || k === "f" || k === "enter") { e.preventDefault(); TB.flipInspect(); } else if (k === "escape" || k === "i" || k === "arrowdown") putDown(); return; }
+  if (mode === "seated" && scene !== "battle") {
+    if (k === "escape") standUp();
+    else if (k === "d") onTablePick({ kind: "deck" });
+    else if (k === "enter") { const b = ui.choices.querySelector(".btn.primary"); if (b) b.click(); }
+    return;
+  }
   if (k === "i" && mode === "seated" && !busy) { const c = sel !== null ? S.hand[sel] : hoverIdx !== null ? S.hand[hoverIdx] : null; if (c) inspectCard(c, "hand"); return; }
   if (mode === "seated") {
     if (k === "d") onPick({ kind: "deck" });
@@ -398,6 +456,21 @@ async function playback(events) {
         await wait(380);
         break;
       case "surface": A.sfx.echo(); await TB.syncBoard(ev.snap.board, view); break;
+      case "dredge":
+        if (ev.from < 0) { speak(pick(RUN_LINES.dredgeMiss)); W.shake = 0.03; await wait(500); break; }
+        A.sfx.creak();
+        await TB.armTo(ev.from, 1.25, 520);
+        W.shake = 0.03; A.sfx.slam();
+        await TB.syncBoard(ev.snap.board, view, { ms: 700 });
+        speak(pick(RUN_LINES.dredge));
+        break;
+      case "stage":
+        A.sfx.lose(); W.shake = 0.05; W.lampDim = 0.4;
+        speak(RUN_LINES.stage2, { urgent: true });
+        TB.setBallast("mother", 0);
+        await TB.syncBoard(ev.snap.board, view, { ms: 500 });
+        await wait(900); W.lampDim = 1;
+        break;
       case "queue":
         await TB.armTo(ev.lane, 1, 360);
         A.sfx.slam();
@@ -413,17 +486,17 @@ async function playback(events) {
 }
 
 /* ---------- battle flow ---------- */
-function newGame(first) {
+function startBattle(enc, lines) {
   TB.resetCards();
-  S = E.newBattle();
-  said = new Set();
+  S = E.newBattle({ deck: run.deck, enc, seed: (Math.random() * 2147483646 | 0) + 1 });
   sel = null; pingMode = false; hoverIdx = null;
   body.classList.remove("air-60", "air-40", "air-20");
-  $("#endScreen").hidden = true;
-  mode = "seated";
-  const p = seatedPose(); snapCamera(p.pos, p.at);
+  TB.setBallast("mother", 0); TB.setBallast("player", 0);
+  scene = "battle";
+  CH.hideChart(); TB.setBattleVisible(true);
   refresh();
-  speak(first ? greeting(mem) : ["The table is reset. Breathe in. Breathe out. Draw."], { urgent: true });
+  if (lines) speak(lines, { urgent: true });
+  return new Promise((res) => { battleDone = res; });
 }
 
 function finish() {
@@ -437,20 +510,314 @@ function finish() {
   if (r === "win") A.sfx.win(); else A.sfx.lose();
   speak(LINES[blackout ? "blackout" : r], { urgent: true });
   if (r !== "win") { W.lampDim = 0.2; W.shake = 0.03; }
-  setTimeout(() => {
-    $("#endKicker").textContent = `Exercise ${mem.battles} · turn ${S.turn}`;
-    $("#endTitle").textContent = r === "win" ? "MOTHER SINKS" : blackout ? "BLACKOUT" : "YOU SINK";
-    $("#endText").textContent = r === "win"
-      ? "Her ballast is full. The lens dims, just for a moment. Somewhere below the floor, something turns over in its sleep."
-      : blackout
-        ? "The air runs out. The last thing you see is the amber lens, very close, watching."
-        : "Water fills your ballast. The pod tilts. MOTHER is already shuffling.";
-    $("#endStats").textContent = `Air left ${S.air}% · creatures lost ${S.stats.lost} · MOTHER's lost ${S.stats.kills} · record ${mem.wins}–${mem.losses}`;
-    $("#endScreen").hidden = false;
-    $("#againBtn").focus();
-  }, 2800);
+  setTimeout(() => { W.lampDim = 1; const done = battleDone; battleDone = null; done?.(r); }, 2600);
 }
-$("#againBtn").addEventListener("click", () => newGame(false));
+
+function endScreen(won) {
+  const deck = run.deck.length;
+  $("#endKicker").textContent = won ? "The Shelf · Act 1 so far" : `${900 + run.row * 40}m · ${run.won} exercise${run.won === 1 ? "" : "s"} won`;
+  $("#endTitle").textContent = won ? "THE DREDGER SINKS" : "THE TANKS ARE EMPTY";
+  $("#endText").textContent = won
+    ? "The cable goes slack and the claw sinks past the porthole into the dark below the Shelf. MOTHER is quiet for a long time. Then she starts drawing a new chart."
+    : "The last spare tank hisses out. The pod is very quiet. MOTHER gathers the cards, and the bathysphere goes back to the top of the chart.";
+  $("#endStats").textContent = `Deck of ${deck} · exercises won ${run.won} · runs ${mem.runs || 0}, beaten ${mem.runWins || 0}`;
+  $("#againBtn").textContent = "New run";
+  $("#endScreen").hidden = false;
+  $("#againBtn").focus();
+}
+$("#againBtn").addEventListener("click", () => { $("#endScreen").hidden = true; beginRun(R.newRun()); });
+
+/* ---------- the run ---------- */
+const TOPY = 0.74;
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+function showMap() {
+  scene = "map";
+  TB.resetCards(); TB.setBattleVisible(false);
+  TB.setLives(Math.max(0, run.lives));
+  TB.setCounts(run.deck.length, 10);
+  CH.showChart(run, R.nextNodes(run));
+  setNav();
+}
+
+async function beginRun(r, resumed = false) {
+  run = r;
+  said = new Set();
+  mem.runs = (mem.runs || 0) + (resumed ? 0 : 1); saveMemory(mem);
+  R.saveRun(run);
+  showMap();
+  if (resumed) speak(RUN_LINES.mapResume);
+  else if (mem.runs > 1) speak(pick(RUN_LINES.map));
+  mapLoop();
+}
+
+async function mapLoop() {
+  if (run.pending) { const n = R.nodeAt(run, run.row, run.lane); await runNode(n); if (run.done) return; }
+  for (;;) {
+    showMap();
+    if (!said.has("map")) { said.add("map"); if (run.row === 0) speak(RUN_LINES.mapFirst); }
+    let chosen = null;
+    for (;;) {
+      const hint = chosen ? `Tap it again, or press Go, to head for the ${R.NODES[chosen.type].name.toLowerCase()}.` : "Choose where to go next on the chart. Tap your deck to look through it. Hold a card to read it.";
+      const res = await waitFor({ node: true, buttons: chosen ? [{ id: "go", label: `Go: ${R.NODES[chosen.type].name}`, primary: true }] : [], hint });
+      if (res.type === "node") {
+        if (chosen && res.node.lane === chosen.lane) break;
+        chosen = res.node; A.sfx.slide();
+        ui.detail.innerHTML = `<b>${R.NODES[chosen.type].name}</b>. ${R.NODES[chosen.type].blurb}`;
+        continue;
+      }
+      if (res.id === "go") break;
+    }
+    ui.detail.innerHTML = "";
+    const from = run.lane;
+    const node = R.moveTo(run, chosen.lane);
+    run.pending = true; R.saveRun(run);
+    A.sfx.step();
+    setNav();
+    await CH.advance(run, from, null);
+    await runNode(node);
+    if (run.done) return;
+  }
+}
+
+async function runNode(node) {
+  curNode = node;
+  switch (node.type) {
+    case "battle": case "boss": await runBattle(node); break;
+    case "trawl": await stationTrawl(node); break;
+    case "pressure": await stationPressure(node); break;
+    case "graft": await stationGraft(node); break;
+    case "brood": await stationBrood(node); break;
+    case "chute": await stationChute(node); break;
+  }
+  if (run.done) return;
+  run.pending = false;
+  R.saveRun(run);
+}
+
+async function runBattle(node) {
+  const enc = R.encounterFor(run, node);
+  let lines = node.type === "boss" ? RUN_LINES.boss : run.won === 0 && !mem.battles ? ["Breathe in. Breathe out. Now: draw."] : [pick(RUN_LINES.battle)];
+  for (;;) {
+    const r = await startBattle(enc, lines);
+    if (r === "win") {
+      run.won++;
+      if (node.type === "boss") return finishRun(true);
+      return;
+    }
+    run.lives--;
+    TB.setLives(Math.max(0, run.lives));
+    setNav();
+    if (run.lives < 0) return finishRun(false);
+    R.saveRun(run);
+    lines = run.lives === 0 ? [...RUN_LINES.lifeLost, ...RUN_LINES.lastLife] : RUN_LINES.lifeLost;
+    await wait(600);
+  }
+}
+
+function finishRun(won) {
+  run.done = won ? "won" : "lost";
+  if (won) mem.runWins = (mem.runWins || 0) + 1;
+  saveMemory(mem);
+  R.clearRun();
+  speak(won ? RUN_LINES.runWin : RUN_LINES.runLose, { urgent: true });
+  setTimeout(() => endScreen(won), 3500);
+}
+
+// --- stations ---
+function enterStation(lines) {
+  scene = "event";
+  CH.hideChart(); TB.resetCards(); TB.setBattleVisible(false);
+  setNav();
+  speak(lines, { urgent: true });
+}
+const deckCards = () => run.deck.map(R.asCard);
+async function leaveStation(line) {
+  CH.clearMarks();
+  await CH.clearSpread();
+  if (line) speak(pick(line));
+  scene = "map";
+  setNav();
+}
+
+async function stationTrawl(node) {
+  enterStation(pick(RUN_LINES.trawl));
+  const offer = R.trawlOffer(run, node).map((id, i) => R.asCard({ uid: -(i + 1), id, power: CARDS[id].power, hp: CARDS[id].hp, sigils: [...CARDS[id].sigils] }));
+  await CH.spreadCards(offer, offer.map((c, i) => ({ x: (i - 1) * 0.26, z: 0.04, scale: 1 })), { from: V3(0, TOPY + 0.4, -0.7), stagger: 140 });
+  let chosen = null;
+  for (;;) {
+    const name = chosen && offer.find((c) => c.uid === chosen).name;
+    const res = await waitFor({ card: (uid) => uid < 0, buttons: chosen ? [{ id: "take", label: `Keep the ${name}`, primary: true }] : [], hint: chosen ? "Tap it again to keep it, or choose another. Hold a card to read it." : "Choose one creature to keep. Hold a card to read it." });
+    if (res.type === "card") {
+      if (chosen === res.uid) break;
+      if (chosen) CH.lift(chosen, false);
+      chosen = res.uid; CH.lift(chosen, true); A.sfx.slide();
+      continue;
+    }
+    if (res.id === "take") break;
+  }
+  const id = offer.find((c) => c.uid === chosen).id;
+  R.takeCard(run, id);
+  A.sfx.slam();
+  await CH.stow(chosen);
+  await CH.clearSpread(V3(0, TOPY + 0.3, -0.9));
+  speak(pick(RUN_LINES.took));
+  scene = "map";
+}
+
+async function pickFromDeck({ hint, ok = () => true, buttons = [] }) {
+  const res = await waitFor({ card: (uid) => uid > 0 && !!CH.spreadRec(uid) && !!R.findSpec(run, uid) && ok(R.findSpec(run, uid)), buttons, hint });
+  return res;
+}
+
+async function stationPressure(node) {
+  const stat = R.pressureStat(node);
+  const gain = stat === "power" ? "+1 attack" : "+2 health";
+  enterStation([...RUN_LINES.pressure, stat === "power" ? "This chamber sharpens teeth. Each push adds 1 attack." : "This chamber hardens shells. Each push adds 2 health."]);
+  const cham = CH.mark("PRESSURE", 0, -0.36);
+  const cards = deckCards();
+  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.14, zBottom: 0.32 }));
+  const res = await pickFromDeck({ hint: `Choose a creature to put in the chamber (${gain} per push).`, buttons: [{ id: "leave", label: "Leave it" }] });
+  if (res.type === "button") return leaveStation(RUN_LINES.left);
+  const uid = res.uid;
+  A.sfx.slide();
+  for (const c of cards) if (c.uid !== uid) CH.stow(c.uid);
+  await CH.moveTo(uid, cham.x, cham.z, 1);
+  CH.clearMarks();
+  await CH.moveTo(uid, 0, -0.06, 1.5);
+  let pushes = 0;
+  for (;;) {
+    const risk = Math.round(R.CRUSH[Math.min(pushes, R.CRUSH.length - 1)] * 100);
+    const r2 = await waitFor({ buttons: [{ id: "push", label: `Push (${gain}${risk ? `, ${risk}% it's crushed` : ", safe"})`, primary: true }, { id: "out", label: "Take it out" }], hint: pushes ? "Push again, or take it out while you can." : "Push the lever on the chamber. The first push is safe." });
+    if (r2.id === "out") break;
+    A.sfx.valve(); W.shake = 0.01;
+    await CH.shake(uid, 0.01, 650);
+    const out = R.pressurise(run, uid, stat, pushes, Math.random());
+    if (out.crushed) { A.sfx.die(); W.shake = 0.03; await CH.destroy(uid, "crush"); speak(pick(RUN_LINES.crushed)); await wait(900); return leaveStation(); }
+    pushes++;
+    CH.repaint(uid, R.asCard(out.spec)); A.sfx.win();
+    await CH.glow(uid);
+    speak(pick(RUN_LINES.pushed));
+  }
+  await leaveStation();
+}
+
+async function stationGraft() {
+  enterStation(RUN_LINES.graft);
+  const give = CH.mark("GIVES", -0.2, -0.36), take = CH.mark("TAKES", 0.2, -0.36);
+  const cards = deckCards();
+  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.14, zBottom: 0.32 }));
+  for (;;) {
+    CH.dim((c) => !R.canDonate(R.findSpec(run, c.uid)));
+    const a = await pickFromDeck({ hint: "Choose a creature to give up. Its sigils go to another. Hold a card to read it.", ok: R.canDonate, buttons: [{ id: "leave", label: "Leave it" }] });
+    if (a.type === "button") return leaveStation(RUN_LINES.left);
+    const donor = R.findSpec(run, a.uid);
+    const back = CH.spreadRec(a.uid).home.clone();
+    A.sfx.slide(); await CH.moveTo(a.uid, give.x, give.z, 1);
+    CH.dim((c) => c.uid !== donor.uid && !R.canHost(donor, R.findSpec(run, c.uid)));
+    const b = await pickFromDeck({ hint: "Choose the creature that takes its sigils.", ok: (h) => R.canHost(donor, h), buttons: [{ id: "back", label: "Choose another" }, { id: "leave", label: "Leave it" }] });
+    if (b.type === "button") {
+      await CH.moveTo(a.uid, back.x, back.z, CH.spreadRec(cards.find((c) => c.uid !== a.uid)?.uid)?.scale || 0.5);
+      if (b.id === "leave") return leaveStation(RUN_LINES.left);
+      continue;
+    }
+    A.sfx.slide(); await CH.moveTo(b.uid, take.x, take.z, 1);
+    CH.dim(() => false);
+    for (const c of cards) if (c.uid !== a.uid && c.uid !== b.uid && CH.spreadRec(c.uid)) CH.stow(c.uid);
+    await Promise.all([CH.moveTo(a.uid, -0.18, -0.08, 1.25), CH.moveTo(b.uid, 0.18, -0.08, 1.25)]);
+    const c = await waitFor({ buttons: [{ id: "graft", label: "Graft", primary: true }, { id: "leave", label: "Leave it" }], hint: "Graft them? The one on the left is gone for good." });
+    if (c.id === "leave") return leaveStation(RUN_LINES.left);
+    const host = R.graft(run, a.uid, b.uid);
+    A.sfx.bubble(); W.shake = 0.01;
+    await CH.destroy(a.uid, "burn");
+    CH.repaint(b.uid, R.asCard(host)); A.sfx.win();
+    await CH.glow(b.uid, [0.8, 1.6, 1.4]);
+    speak(pick(RUN_LINES.grafted));
+    await wait(700);
+    return leaveStation();
+  }
+}
+
+async function stationBrood() {
+  const pairs = R.broodPairs(run);
+  if (!pairs.length) { enterStation([...RUN_LINES.brood, ...RUN_LINES.broodEmpty]); await waitFor({ buttons: [{ id: "ok", label: "Back to the chart", primary: true }], hint: "You have no two creatures of the same kind." }); return leaveStation(); }
+  enterStation(RUN_LINES.brood);
+  const tank = CH.mark("BROOD", 0, -0.36);
+  const cards = pairs.flat().map(R.asCard);
+  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.14, zBottom: 0.32 }));
+  const res = await pickFromDeck({ hint: "Choose a creature. It and its twin become one.", buttons: [{ id: "leave", label: "Leave it" }] });
+  if (res.type === "button") return leaveStation(RUN_LINES.left);
+  const a = R.findSpec(run, res.uid);
+  const twin = run.deck.find((s) => s.id === a.id && s.uid !== a.uid);
+  if (!twin) return leaveStation();
+  A.sfx.slide();
+  for (const c of cards) if (c.uid !== a.uid && c.uid !== twin.uid) CH.stow(c.uid);
+  await Promise.all([CH.moveTo(a.uid, tank.x, tank.z, 1), CH.moveTo(twin.uid, tank.x + 0.02, tank.z + 0.01, 1)]);
+  CH.clearMarks();
+  await Promise.all([CH.moveTo(a.uid, -0.13, -0.06, 1.3), CH.moveTo(twin.uid, 0.13, -0.06, 1.3)]);
+  const ok = await waitFor({ buttons: [{ id: "fuse", label: "Put them in the tank", primary: true }, { id: "leave", label: "Leave it" }], hint: "Both go in. One comes out, with both their strength." });
+  if (ok.id === "leave") return leaveStation(RUN_LINES.left);
+  A.sfx.bubble();
+  await CH.moveTo(twin.uid, -0.11, -0.05, 1.3);
+  await CH.shake(twin.uid, 0.008, 400);
+  await CH.destroy(twin.uid, "burn");
+  const fused = R.fuse(run, a.uid);
+  CH.repaint(a.uid, R.asCard(fused)); A.sfx.win();
+  await CH.moveTo(a.uid, 0, -0.06, 1.5);
+  await CH.glow(a.uid, [1.6, 0.9, 1.4]);
+  speak(pick(RUN_LINES.fused));
+  await wait(700);
+  return leaveStation();
+}
+
+async function stationChute() {
+  if (run.deck.length <= R.MIN_DECK) { enterStation([...RUN_LINES.chute, ...RUN_LINES.chuteMin]); await waitFor({ buttons: [{ id: "ok", label: "Back to the chart", primary: true }], hint: "" }); return leaveStation(); }
+  enterStation(RUN_LINES.chute);
+  const cards = deckCards();
+  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.4, zBottom: 0.32 }));
+  let chosen = null;
+  for (;;) {
+    const res = await pickFromDeck({ hint: chosen ? "Tap it again to throw it away, or choose another." : "Choose a creature to throw away, or keep everything.", buttons: chosen ? [{ id: "toss", label: "Throw it away", primary: true }, { id: "leave", label: "Keep everything" }] : [{ id: "leave", label: "Keep everything" }] });
+    if (res.type === "button" && res.id === "leave") return leaveStation(RUN_LINES.left);
+    if (res.type === "card" && res.uid !== chosen) { if (chosen) CH.lift(chosen, false); chosen = res.uid; CH.lift(chosen, true); A.sfx.slide(); continue; }
+    break;
+  }
+  R.removeCard(run, chosen);
+  A.sfx.creak();
+  await CH.destroy(chosen, "drop");
+  speak(pick(RUN_LINES.tossed));
+  await wait(500);
+  return leaveStation();
+}
+
+// Looking through your deck from the chart.
+async function viewDeck() {
+  if (scene !== "map" || CH.spreadOpen()) return;
+  CH.hideChart();
+  speak(pick(RUN_LINES.deck));
+  const cards = deckCards();
+  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.52, zBottom: 0.32, maxScale: 0.8 }));
+  await waitFor({ card: () => false, buttons: [{ id: "done", label: "Put the deck away", primary: true }], hint: `Your deck: ${cards.length} creatures. Hold one to read it. Ada and the Bubbles join you in every exercise.` });
+  await CH.clearSpread();
+  showMap();
+  renderChoices();
+}
+
+// Picks while the chart or a station is on the table.
+function onTablePick(d) {
+  const w = topWaiter();
+  if (!d) return;
+  if (d.kind === "node" && w?.node) return w.resolve({ type: "node", node: d.node });
+  if (d.kind === "spread") {
+    if (w?.card && w.card(d.uid)) return w.resolve({ type: "card", uid: d.uid });
+    const rec = CH.spreadRec(d.uid); if (rec) return inspectCard(rec.card, "hand");
+    return;
+  }
+  if (d.kind === "deck" && scene === "map" && w?.node) return viewDeck();
+  if (d.kind === "mother") { once("touchLens"); return; }
+  if (d.kind === "tanks") { ui.detail.innerHTML = `Spare air tanks: ${Math.max(0, run.lives)} left. Lose an exercise and one is spent.`; return; }
+  if (d.label) ui.detail.innerHTML = d.label;
+}
 
 $("#voiceBtn").setAttribute("aria-pressed", String(A.isVoiceOn()));
 $("#muteBtn").setAttribute("aria-pressed", String(!A.isMuted()));
@@ -485,23 +852,29 @@ new MutationObserver(() => {
   if (has) detailTimer = setTimeout(() => ui.detail.classList.remove("show"), mode === "spot" ? 20000 : 6000);
 }).observe(ui.detail, { childList: true, characterData: true, subtree: true });
 
+// A small hook for automated playtests.
+window.__hadal = { run: () => run, scene: () => scene, pick: (d) => onPick(d), busy: () => busy, waiting: () => !!topWaiter(), S: () => S };
+
 /* ---------- boot ---------- */
 initWorld($("#stage"));
 buildProps();
 TB.buildTable();
+CH.buildChart();
 TB.T.onSlam = () => A.sfx.slam();
 W.onPick = onPick;
 W.onHover = onHover;
 W.canLook = () => mode !== "intro" && !busy && !TB.inspecting();
 W.onLongPress = (d) => {
-  if (!S || mode !== "seated" || busy || TB.inspecting() || d?.kind !== "card") return false;
+  if (mode !== "seated" || TB.inspecting()) return false;
+  if (d?.kind === "spread") { const rec = CH.spreadRec(d.uid); if (rec) { inspectCard(rec.card, "hand"); return true; } return false; }
+  if (!S || busy || d?.kind !== "card") return false;
   const f = inspectable(findCard(d.uid));
   if (!f) return false;
   inspectCard(f.card, f.side);
   return true;
 };
 W.onResize = () => { TB.refitInspect(); if (mode === "seated") { const p = seatedPose(); snapCamera(p.pos, p.at); } if (S) TB.layoutHand(S.hand, { sel, hover: hoverIdx, poor: (c) => S.phase === "main" && c.cost > S.breath, show: mode === "seated" }); };
-W.frame = (dt, now) => TB.frame(dt, now, { talking, watching: W.watching, airLow: S && S.air <= 40 });
+W.frame = (dt, now) => { TB.frame(dt, now, { talking, watching: W.watching, airLow: S && S.air <= 40 }); CH.frame(now); };
 // the intro shot: the dark table from the doorway
 snapCamera([0.3, 1.7, 2.3], [0, 0.9, -0.6]);
 W.lampDim = 0.35;
@@ -520,7 +893,10 @@ W.lampDim = 0.35;
     A.sfx.step();
     const p = seatedPose();
     await moveCamera(p.pos, p.at, 2200);
-    newGame(true);
+    mode = "seated";
+    const saved = R.loadRun();
+    speak(greeting(mem), { urgent: true });
+    beginRun(saved || R.newRun(), !!saved);
     porthole();
   }, { once: true });
 })();

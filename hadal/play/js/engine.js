@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES } from "./cards.js?v=m3a";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES } from "./cards.js?v=m3b";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -38,6 +38,7 @@ function shuffle(arr, r) {
 // ---------- MOTHER's script for the first exercise ----------
 // Each entry: cards she sends into the Deep at the end of that MOTHER turn,
 // as [cardId, preferredLane]. After the script she improvises.
+// Other encounters (run.js) pass their own { setup, script, improv, rate }.
 const SETUP = { front: [["rustcrab", 1], ["ballastweight", 2]], deep: [["barracuda", 0], ["moonjelly", 3]] };
 const SCRIPT = [
   [["grenadier", 2]],
@@ -56,10 +57,23 @@ let uidCounter = 1;
 export function makeCard(id, extra = {}) {
   const c = CARDS[id];
   if (!c) throw new Error("Unknown card " + id);
-  return { uid: uidCounter++, id, name: c.name, cost: c.cost, power: c.power, hp: c.hp, maxHp: c.hp, zone: c.zone, sigils: [...c.sigils], talks: !!c.talks, ...extra };
+  return { uid: uidCounter++, id, name: c.name, short: c.short, cost: c.cost, power: c.power, hp: c.hp, maxHp: c.hp, zone: c.zone, sigils: [...c.sigils], talks: !!c.talks, ...extra };
+}
+// A run deck holds specs: an id plus anything changed on the way (stats,
+// grafted sigils, a new name). Strings are plain cards.
+export function fromSpec(spec) {
+  if (typeof spec === "string") return makeCard(spec);
+  const { uid, ...rest } = spec;
+  const c = makeCard(spec.id, rest);
+  c.sigils = [...(spec.sigils || CARDS[spec.id].sigils)];
+  c.maxHp = c.hp;
+  c.runUid = uid;
+  return c;
 }
 
-export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK } = {}) {
+export const FIRST_EXERCISE = { setup: SETUP, script: SCRIPT, improv: IMPROV };
+
+export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK, enc = FIRST_EXERCISE } = {}) {
   const r = rng(seed);
   const s = {
     seed, r,
@@ -70,7 +84,9 @@ export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK 
     breath: 0,
     carry: 0,
     air: 100,
-    deck: shuffle(deck.map((id) => makeCard(id)), r),
+    deck: shuffle(deck.map(fromSpec), r),
+    enc,
+    stage: 1,
     bubbles: 10,
     hand: [],
     board: { player: Array(LANES).fill(null), mother: Array(LANES).fill(null), deep: Array(LANES).fill(null) },
@@ -85,10 +101,14 @@ export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK 
   s.hand.push(s.deck.pop(), s.deck.pop());
   s.hand.push(makeCard("bubble"));
   s.bubbles -= 1;
-  for (const [id, lane] of SETUP.front) s.board.mother[lane] = makeCard(id, { side: "mother" });
-  for (const [id, lane] of SETUP.deep) s.board.deep[lane] = makeCard(id, { side: "mother" });
+  setupMother(s, enc.setup);
   startTurn(s, []);
   return s;
+}
+
+function setupMother(s, setup) {
+  for (const [id, lane] of setup.front || []) s.board.mother[lane] = makeCard(id, { side: "mother" });
+  for (const [id, lane] of setup.deep || []) s.board.deep[lane] = makeCard(id, { side: "mother" });
 }
 
 function snap(s) {
@@ -132,6 +152,16 @@ export function deepView(s, lane) {
 function checkEnd(s, events) {
   if (s.result) return true;
   let res = null, cause = null;
+  if (s.ballast.mother >= BALLAST_MAX && s.enc.stage2 && s.stage === 1) {
+    // The boss surfaces again: her rows are cleared and refilled, her ballast pumped out.
+    s.stage = 2; s.motherTurn = 0;
+    s.board.mother = Array(LANES).fill(null); s.board.deep = Array(LANES).fill(null);
+    s.ballast.mother = 0;
+    s.ink.mother = Array(LANES).fill(false);
+    setupMother(s, s.enc.stage2.setup);
+    emit(s, events, { type: "stage", stage: 2 });
+    return false;
+  }
   if (s.ballast.mother >= BALLAST_MAX) { res = "win"; cause = "sunk"; }
   else if (s.ballast.player >= BALLAST_MAX) { res = "lose"; cause = "sunk"; }
   else if (s.air <= 0) { res = "lose"; cause = "blackout"; }
@@ -313,11 +343,32 @@ export function endTurn(s) {
   return events;
 }
 
+function encNow(s) { return s.stage === 2 && s.enc.stage2 ? s.enc.stage2 : s.enc; }
+
+// The Dredger's scoop: every few turns it drags your strongest creature
+// across the table and it fights for MOTHER.
+function dredge(s, events) {
+  let best = -1;
+  s.board.player.forEach((c, l) => { if (c && c.id !== "bubble" && (best < 0 || powerOf(s, "player", c) + c.hp > powerOf(s, "player", s.board.player[best]) + s.board.player[best].hp)) best = l; });
+  if (best < 0) { emit(s, events, { type: "dredge", from: -1 }); return; }
+  const card = s.board.player[best];
+  const to = [best, ...[0, 1, 2, 3].filter((l) => l !== best)].find((l) => !s.board.mother[l]);
+  s.board.player[best] = null;
+  if (to === undefined) { s.stats.lost++; emit(s, events, { type: "dredge", from: best, to: -1, card }); return; }
+  card.side = "mother"; card.dredged = true;
+  s.board.mother[to] = card;
+  emit(s, events, { type: "dredge", from: best, to, card });
+}
+
 function queueMother(s, events) {
-  let wave = SCRIPT[s.motherTurn];
+  const enc = encNow(s);
+  if (enc.dredgeEvery && s.motherTurn % enc.dredgeEvery === enc.dredgeEvery - 1) dredge(s, events);
+  let wave = (enc.script || SCRIPT)[s.motherTurn];
   if (!wave) {
-    const n = s.r() < 0.4 + Math.min(0.4, s.motherTurn * 0.04) ? 2 : 1;
-    wave = Array.from({ length: n }, () => [IMPROV[Math.floor(s.r() * IMPROV.length)], Math.floor(s.r() * LANES)]);
+    const pool = enc.improv || IMPROV;
+    const base = enc.rate ?? 0.4;
+    const n = s.r() < base + Math.min(0.4, s.motherTurn * 0.04) ? 2 : 1;
+    wave = Array.from({ length: n }, () => [pool[Math.floor(s.r() * pool.length)], Math.floor(s.r() * LANES)]);
   }
   for (const [id, pref] of wave) {
     const order = [pref, ...shuffle([0, 1, 2, 3].filter((l) => l !== pref), s.r)];

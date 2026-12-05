@@ -3,8 +3,8 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m3a";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m3a";
+import { W, tween, lerp, ease } from "./world.js?v=m3b";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m3b";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -32,6 +32,7 @@ export function buildTable() {
 
   // slots
   T.slots = { player: [], mother: [], deep: [] };
+  T.battleBits = [];
   const slotTex = TEX.slot();
   for (const row of ["player", "mother", "deep"]) {
     for (let l = 0; l < 4; l++) {
@@ -39,15 +40,15 @@ export function buildTable() {
       m.rotation.x = -Math.PI / 2; m.position.set(LANE_X[l], TOP + 0.002, ROW_Z[row]);
       scene.add(m);
       pick(m, { kind: "slot", side: row, lane: l });
-      T.slots[row].push(m);
+      T.slots[row].push(m); T.battleBits.push(m);
     }
   }
 
   // row markers carved into the wood
-  const mark = (text, z, color) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.06), new THREE.MeshBasicMaterial({ map: TEX.label(text, 128, 24, color), transparent: true, opacity: 0.55 })); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 2; m.position.set(-0.54, TOP + 0.002, z); scene.add(m); };
+  const mark = (text, z, color) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.06), new THREE.MeshBasicMaterial({ map: TEX.label(text, 128, 24, color), transparent: true, opacity: 0.55 })); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 2; m.position.set(-0.54, TOP + 0.002, z); scene.add(m); T.battleBits.push(m); };
   mark("DEEP", ROW_Z.deep, "#67c7c7"); mark("MOTHER", ROW_Z.mother, "#d9a441"); mark("YOU", ROW_Z.player, "#d8e4dc");
 
-  buildDeck(); buildJar(); buildValve(); buildLever(); buildSonar(); buildBallast(); buildDial(); buildMother();
+  buildDeck(); buildJar(); buildValve(); buildLever(); buildSonar(); buildBallast(); buildDial(); buildMother(); buildTanks();
   T.hand = new THREE.Group();
   W.camera.add(T.hand);
 }
@@ -67,6 +68,39 @@ function buildDeck() {
   W.scene.add(g);
   T.deck = g;
 }
+
+// Spare air tanks: one is spent each time you lose an exercise.
+function buildTanks() {
+  T.tanks = [];
+  for (let i = 0; i < 2; i++) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.16, 10), mat({ color: 0x3a7a6a }));
+    body.position.y = 0.08;
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat({ color: 0x3a7a6a }));
+    cap.position.y = 0.16;
+    const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.03, 6), mat({ color: 0x9a9a8a }));
+    valve.position.y = 0.19;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 10), mat({ color: 0xd9a441 }));
+    band.position.y = 0.11;
+    g.add(body, cap, valve, band);
+    g.position.set(0.86 + i * 0.075, TOP, 0.3 - i * 0.03);
+    const data = { kind: "tanks", label: "Spare air tanks. Lose an exercise and one is spent." };
+    for (const m of [body, cap, valve, band]) pick(m, data);
+    W.scene.add(g);
+    T.tanks.push({ g, body, cap, band, spent: false });
+  }
+}
+export function setLives(n) {
+  T.tanks.forEach((t, i) => {
+    const spent = i >= n;
+    if (spent === t.spent) return;
+    t.spent = spent;
+    const g = t.g, r0 = g.rotation.z;
+    tween(500, (k) => { g.rotation.z = lerp(r0, spent ? 1.45 : 0, k); g.position.y = TOP + (spent ? Math.sin(k * Math.PI) * 0.03 : 0); }, ease.out);
+    for (const m of [t.body, t.cap]) m.material.color.setHex(spent ? 0x3a4440 : 0x3a7a6a);
+  });
+}
+export function setBattleVisible(v) { for (const m of T.battleBits) m.visible = v; }
 
 function buildJar() {
   const g = new THREE.Group();
