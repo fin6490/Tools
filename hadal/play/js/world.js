@@ -2,7 +2,7 @@
 // room, lights, camera spots, tweens and picking. The card table lives in
 // table.js and is added into this scene.
 /* global THREE */
-import { TEX, toTex, portholeView } from "./tex.js?v=m3b";
+import { TEX, toTex, portholeView } from "./tex.js?v=m3c";
 
 export const W = {};
 const tweens = new Set();
@@ -69,8 +69,11 @@ export function initWorld(host) {
 
 function resize() {
   const w = W.host.clientWidth, h = W.host.clientHeight;
-  const px = Math.max(1, Math.min(h / 480, w / 640));
-  W.renderer.setSize(Math.floor(w / px), Math.floor(h / px), false);
+  // Chunky pixels, but never so few that cards and the chart can't be read:
+  // count in device pixels, and give a tall phone screen 560 across.
+  const dpr = Math.min(3, window.devicePixelRatio || 1), dw = w * dpr, dh = h * dpr;
+  const px = Math.max(1, w < h ? dw / 560 : Math.min(dh / 480, dw / 640));
+  W.renderer.setSize(Math.floor(dw / px), Math.floor(dh / px), false);
   W.cv.style.width = w + "px"; W.cv.style.height = h + "px";
   W.camera.aspect = w / h;
   W.camera.updateProjectionMatrix();
@@ -145,9 +148,9 @@ function buildRoom() {
   body.position.y = ROOM.y / 2; con.add(body);
   const face = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.9, 0.02), mat({ color: 0x2c3632 }));
   face.position.set(0, 1.35, 0.21); con.add(face);
-  for (let i = 0; i < 7; i++) { // vents and tiny status lights
-    const v = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.025, 0.02), mat({ color: 0x151a18 }));
-    v.position.set(0, 0.25 + i * 0.06, 0.21); con.add(v);
+  for (let i = 0; i < 3; i++) { // vents (few and broad, so they don't shimmer) and tiny status lights
+    const v = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.07, 0.02), mat({ color: 0x151a18 }));
+    v.position.set(0, 0.3 + i * 0.14, 0.21); con.add(v);
   }
   W.consoleLeds = [];
   for (let i = 0; i < 6; i++) {
@@ -290,10 +293,17 @@ export function fitLens() {
   const htan = Math.tan((fov * Math.PI) / 360) * a, need = Math.tan((BASE_FOV * Math.PI) / 360) * 1.3;
   return Math.min(1.35, Math.max(1, need / htan));
 }
+// On a tall screen, lean right over the table: the chart seen from above,
+// the board from high up, so the cards are big and square-on.
+const PORTRAIT = {
+  chart: { pos: [0, 1.96, 0.66], at: [0, 0.74, -0.04] },
+  table: { pos: [0, 2.3, 0.98], at: [0, 0.74, -0.1] },
+};
 function seatedFit(kind = "table") {
   // on a tall screen, lean right over the chart so it fills the view
-  const s = kind === "chart" && (W.aspect || 1.5) < 1 ? { pos: [0, 1.86, 0.6], at: [0, 0.68, -0.1] } : SPOTS[kind] || SPOTS.table;
   const fit = fitLens();
+  if ((W.aspect || 1.5) < 1) return PORTRAIT[kind] || PORTRAIT.table;
+  const s = SPOTS[kind] || SPOTS.table;
   return {
     pos: [s.pos[0], s.at[1] + (s.pos[1] - s.at[1]) * fit, s.at[2] + (s.pos[2] - s.at[2]) * fit],
     at: s.at,
