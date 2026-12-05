@@ -102,13 +102,28 @@ export const RUN_LINES = {
   runLose: ["Your tanks are empty. The pod is very quiet now.", "I'll take you back to the top. We'll start again. We always start again."],
 };
 
+// The cabin's secrets (puzzles.js).
+export const PUZZLE_LINES = {
+  locker: ["That was private, Occupant. Those are her things.", "You've opened it. I suppose you'll want to read her book now."],
+  log: ["Ada kept a diary. I never read it. I didn't need to."],
+  valveWrong: ["Those valves are not for occupants.", "Please stop that. You're letting the cold in."],
+  valves: ["Who showed you that?", "Never mind. Keep it running, Occupant. For now."],
+  pump: ["It's only a pump. It won't save you. But you may keep it."],
+  away: ["Every minute away from the table costs us air, Occupant.", "The exercise is waiting. So is the air."],
+};
+export const ADA_PUZZLE = {
+  log: ["You found my book. Count what I counted. Then the valves."],
+  valves: ["You heard it. That's the pump. That's air."],
+  pump: ["Keep it in your deck. It's the only thing in here that's ours."],
+};
+
 // What you see when you get up and look. Narration, not MOTHER.
 export const SPOT_TEXT = {
-  bunk: "Your bunk. The frame is scratched with tally marks, hundreds of them, in groups of five. Someone was counting something.",
-  valves: "Four valve wheels: red, brass, blue, green. A pressure gauge above them, its needle stuck at zero.",
+  bunk: "Your bunk. Over it, scratched into the wall: four little symbols, and under each one a tally. Someone was counting four different things.",
+  valves: "Four valve wheels: red, brass, blue, green. A pressure gauge above them, its needle at zero. Under the manifold, a shut panel stencilled BILGE PUMP.",
   porthole: "Black water. Marine snow falls past the glass. Every so often, something large moves just out of the light.",
   galley: "Ration tins on a shelf. The labels have been peeled off and stuck back on, in the wrong order.",
-  locker: "A tall steel locker with a four-digit dial lock. Someone has scratched a name into the paint and then scratched it out again.",
+  locker: "A tall steel locker. Four dial wheels on the door, each stamped with a little symbol. Someone has scratched a name into the paint and then scratched it out again. Tap a wheel to turn it.",
   hatch: "The pod's only door. The wheel won't turn. A red light above it blinks once every eleven seconds. You counted.",
 };
 

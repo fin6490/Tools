@@ -2,7 +2,7 @@
 // room, lights, camera spots, tweens and picking. The card table lives in
 // table.js and is added into this scene.
 /* global THREE */
-import { TEX, toTex, portholeView } from "./tex.js?v=m3e";
+import { TEX, toTex, portholeView } from "./tex.js?v=m4a";
 
 export const W = {};
 const tweens = new Set();
@@ -186,18 +186,32 @@ export function buildProps() {
   bunk.position.set(-ROOM.x + 0.45, 0, 1.75);
   addProp(bunk, "bunk", "Bunk");
 
-  // locker on the left wall, ahead: tall, shut, a dial lock
+  // locker on the left wall, ahead: tall, shut, four dial wheels on the door
+  // (puzzles.js). The body is open at the front, so the door can swing.
   const locker = new THREE.Group();
-  const box = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.9, 0.5), mat({ color: 0x3d4a47 }));
-  box.position.y = 0.95;
-  const door = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, 0.02), mat({ color: 0x46524e }));
-  door.position.set(0, 0.97, 0.26);
-  const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 10), mat({ color: 0x9a9480 }));
-  dial.rotation.x = Math.PI / 2; dial.position.set(0.17, 1.05, 0.28);
-  locker.add(box, door, dial);
-  for (let i = 0; i < 4; i++) { const slot = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.02, 0.01), mat({ color: 0x1a201e })); slot.position.set(0, 1.7 - i * 0.05, 0.275); locker.add(slot); }
+  const lockMat = mat({ color: 0x3d4a47 });
+  const lback = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.9, 0.4), lockMat);
+  lback.position.set(0, 0.95, -0.05);
+  const cavity = new THREE.Mesh(new THREE.PlaneGeometry(0.47, 1.8), mat({ color: 0x141a18 }));
+  cavity.position.set(0, 0.95, 0.151);
+  const lshelf = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.02, 0.1), lockMat);
+  lshelf.position.set(0, 1.05, 0.2);
+  locker.add(lback, cavity, lshelf);
+  for (const [w, h, x, y] of [[0.04, 1.9, -0.255, 0.95], [0.04, 1.9, 0.255, 0.95], [0.55, 0.05, 0, 1.875], [0.55, 0.05, 0, 0.025]]) {
+    const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), lockMat); f.position.set(x, y, 0.2); locker.add(f);
+  }
+  const door = new THREE.Group(); door.position.set(-0.25, 0, 0.26);
+  const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, 0.02), mat({ color: 0x46524e }));
+  doorPanel.position.set(0.25, 0.97, 0);
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, 0.03), mat({ color: 0x9a9480 }));
+  handle.position.set(0.44, 0.9, 0.02);
+  door.add(doorPanel, handle);
+  for (let i = 0; i < 4; i++) { const slot = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.02, 0.01), mat({ color: 0x1a201e })); slot.position.set(0.25, 1.7 - i * 0.05, 0.015); door.add(slot); }
+  locker.add(door);
   locker.position.set(-ROOM.x + 0.3, 0, -0.9); locker.rotation.y = Math.PI / 2;
   addProp(locker, "locker", "Locker");
+  locker.door = door; locker.inner = locker;
+  W.locker = locker;
 
   // valve wall: four wheels on a manifold, right wall ahead
   const valves = new THREE.Group();
@@ -207,7 +221,7 @@ export function buildProps() {
   for (let i = 0; i < 4; i++) {
     const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.022, 5, 10), mat({ color: [0x8c2b25, 0x8a7a52, 0x2f6d7a, 0x5c6b3a][i] }));
     wheel.position.set(-0.39 + i * 0.26, 0.05, 0.07);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.08, 6), mat({ color: 0x222 }));
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.08, 6), mat({ color: 0x222222 }));
     hub.rotation.x = Math.PI / 2; hub.position.copy(wheel.position);
     valves.add(wheel, hub);
     W.valveWheels.push(wheel);
@@ -218,6 +232,7 @@ export function buildProps() {
   pipeIn.position.set(-0.45, 1.0, -0.02); valves.add(pipeIn);
   valves.position.set(ROOM.x - 0.04, 1.25, -0.85); valves.rotation.y = -Math.PI / 2;
   addProp(valves, "valves", "Valve wall");
+  W.valves = valves;
 
   // the hatch behind you: the way out, sealed, a red standby light
   const hatch = new THREE.Group();
@@ -262,9 +277,9 @@ export const SPOTS = {
   table: { pos: [0, 1.48, 1.0], at: [0, 0.76, -0.5] },
   chart: { pos: [0, 1.66, 0.74], at: [0, 0.7, -0.12] },
   stand: { pos: [0, 1.62, 1.7], at: [0, 1.1, -1.2] },
-  bunk: { pos: [-1.7, 1.4, 1.8], at: [-3.0, 0.6, 1.75] },
-  locker: { pos: [-1.6, 1.35, -0.9], at: [-3.0, 1.1, -0.9] },
-  valves: { pos: [2.0, 1.35, -0.85], at: [3.2, 1.25, -0.85] },
+  bunk: { pos: [-1.9, 1.35, 1.75], at: [-3.0, 0.95, 1.75] },
+  locker: { pos: [-1.95, 1.3, -0.9], at: [-3.0, 1.12, -0.9] },
+  valves: { pos: [1.9, 1.38, -0.85], at: [3.2, 1.08, -0.85] },
   porthole: { pos: [2.1, 1.5, PORT_Z], at: [3.2, 1.45, PORT_Z] },
   galley: { pos: [1.3, 1.55, 2.7], at: [1.3, 1.2, 4.0] },
   hatch: { pos: [-1.1, 1.3, 2.6], at: [-1.1, 1.05, 4.0] },
@@ -309,6 +324,14 @@ function seatedFit(kind = "table") {
     at: s.at,
   };
 }
+
+// Close-ups on a tall screen stand further back, so the whole thing fits across.
+const PORTRAIT_SPOTS = {
+  bunk: { pos: [-1.25, 1.4, 1.75], at: [-3.0, 0.95, 1.75] },
+  locker: { pos: [-1.55, 1.32, -0.9], at: [-3.0, 1.12, -0.9] },
+  valves: { pos: [1.3, 1.42, -0.85], at: [3.2, 1.08, -0.85] },
+};
+export function spotPose(spot) { return ((W.aspect || 1.5) < 1 && PORTRAIT_SPOTS[spot]) || SPOTS[spot]; }
 
 export function seatedPose(kind = W.tableView || "table") { return seatedFit(kind); }
 
