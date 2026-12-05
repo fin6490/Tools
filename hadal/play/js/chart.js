@@ -3,13 +3,14 @@
 // The same table is used for the stations on the chart: cards are spread out,
 // lifted, moved into chambers, crushed, grafted and fused here.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m5a";
-import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m5a";
-import { drawIcon, drawText, drawTextC, drawTextR } from "./font.js?v=m5a";
+import { W, tween, lerp, ease } from "./world.js?v=m6a";
+import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m6a";
+import { drawIcon, drawText, drawTextC, drawTextR } from "./font.js?v=m6a";
+import { ACTS, ROWS, BOSS_NODE, depthOf, reachable, nextNodes } from "./run.js?v=m6a";
 
 const TOP = 0.74, FZ = -0.04, FS = 1.06;   // the felt: height, centre z, size
 const CW = 0.2, CH = 0.278;
-const PX = 192, ROWH = 30;
+const PX = 512;
 const C = { open: false, picks: [], rings: [] };
 
 function mat(o) { return new THREE.MeshLambertMaterial(o); }
@@ -20,19 +21,20 @@ function unpick(m) { const i = W.pickables.indexOf(m); if (i >= 0) W.pickables.s
 export function buildChart() {
   C.cv = document.createElement("canvas"); C.cv.width = C.cv.height = PX;
   C.tex = toTex(C.cv);
+  C.tex.minFilter = THREE.LinearFilter;   // big enough to read; smooth when it shrinks
   C.group = new THREE.Group();
   const sheet = new THREE.Mesh(new THREE.PlaneGeometry(FS, FS), mat({ map: C.tex }));
   sheet.rotation.x = -Math.PI / 2; sheet.position.set(0, TOP + 0.003, FZ);
   C.group.add(sheet);
   // the bathysphere: a little iron ball with an amber porthole
   const tok = new THREE.Group();
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), mat({ color: 0x8a8a7a }));
-  ball.position.y = 0.032;
-  const port = new THREE.Mesh(new THREE.CircleGeometry(0.012, 10), new THREE.MeshBasicMaterial({ color: 0xffc85a }));
-  port.position.set(0, 0.036, 0.029);
-  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.02, 0.03), mat({ color: 0x5a5a4a }));
-  fin.position.set(0, 0.066, -0.004);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.004, 4, 12), mat({ color: 0x4a4a3a }));
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), mat({ color: 0x8a8a7a }));
+  ball.position.y = 0.028;
+  const port = new THREE.Mesh(new THREE.CircleGeometry(0.011, 10), new THREE.MeshBasicMaterial({ color: 0xffc85a }));
+  port.position.set(0, 0.032, 0.025);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.018, 0.026), mat({ color: 0x5a5a4a }));
+  fin.position.set(0, 0.058, -0.004);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.004, 4, 12), mat({ color: 0x4a4a3a }));
   ring.rotation.x = Math.PI / 2; ring.position.y = 0.004;
   tok.add(ball, port, fin, ring);
   C.token = tok; C.group.add(tok);
@@ -40,72 +42,98 @@ export function buildChart() {
   W.scene.add(C.group);
 }
 
-const laneX = (lane) => 40 + lane * 56;
-const rowY = (row, cur, off) => PX - ((row - cur + 1 + off) * ROWH + 22);
+// layout, in canvas pixels: a header, ten rows, a legend
+const HEAD = 34, ROW0 = 58, ROWH = 38, LEG = 440;
+const laneX = (lane) => 120 + lane * 64;
+const rowY = (row) => ROW0 + row * ROWH;
 const toWorld = (cx, cy) => new THREE.Vector3((cx / PX - 0.5) * FS, TOP + 0.004, FZ + (cy / PX - 0.5) * FS);
 
-function pline(g, x0, y0, x1, y1, col, dash = 0) {
+function pline(g, x0, y0, x1, y1, col, { dash = 0, w = 1 } = {}) {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
   g.fillStyle = col;
-  for (let i = 0; i <= n; i++) { if (dash && (i % (dash * 2)) >= dash) continue; g.fillRect(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), 1, 1); }
+  const o = Math.floor(w / 2);
+  for (let i = 0; i <= n; i++) { if (dash && (i % (dash * 2)) >= dash) continue; g.fillRect(Math.round(x0 + ((x1 - x0) * i) / n) - o, Math.round(y0 + ((y1 - y0) * i) / n) - o, w, w); }
+}
+function disc(g, x, y, rad, fill, rim, rimW = 2) {
+  for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) {
+    const d = Math.sqrt(dx * dx + dy * dy);
+    if (d <= rad) { g.fillStyle = d > rad - rimW ? rim : fill; g.fillRect(x + dx, y + dy, 1, 1); }
+  }
 }
 
-const ICON_OF = { battle: "n_battle", trawl: "n_trawl", graft: "n_graft", pressure: "n_pressure", brood: "n_brood", chute: "n_chute", boss: "n_boss", start: "n_start" };
-const INK = "#24323a", PAPER = "#d6cdb0", FADED = "#9a937c", AMBER = "#a8641a";
+const ICON_OF = { battle: "n_battle", elite: "n_elite", trawl: "n_trawl", graft: "n_graft", pressure: "n_pressure", brood: "n_brood", chute: "n_chute", wreck: "n_wreck", air: "n_air", echo: "n_echo", boss: "n_boss", start: "n_start" };
+const LEGEND = [["battle", "exercise"], ["elite", "hunt"], ["trawl", "trawl"], ["wreck", "wreck"], ["echo", "echo"], ["air", "air"], ["pressure", "pressure"], ["graft", "graft"], ["brood", "brood"], ["chute", "chute"], ["boss", "boss"]];
+const INK = "#1f2c33", PAPER = "#dcd3b6", FADED = "#aaa38a", AMBER = "#a8641a", RED = "#7a1a12";
+// Each kind of stop has its own ink, so a route reads at a glance.
+const TINT = { battle: "#1f2c33", elite: "#7a1a12", trawl: "#1f4a5a", wreck: "#5a4a1a", echo: "#4a2a5a", air: "#1f5a4a", pressure: "#5a2a1a", graft: "#2a5a2a", brood: "#5a1a4a", chute: "#3a3a3a", boss: "#7a1a12", start: "#1f2c33" };
 
-export function drawChart(run, off = 0) {
+export function drawChart(run) {
   const g = C.cv.getContext("2d");
   g.imageSmoothingEnabled = false;
-  // paper and depth contours
+  const act = ACTS[run.act];
+  // paper, foxing and depth contours
   g.fillStyle = PAPER; g.fillRect(0, 0, PX, PX);
-  let s = run.seed;
+  let s = run.seed + run.act * 101;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 700; i++) { g.fillStyle = rnd() < 0.5 ? "rgba(80,60,30,.08)" : "rgba(255,255,240,.12)"; g.fillRect(Math.floor(rnd() * PX), Math.floor(rnd() * PX), 1, 1); }
-  for (let k = 0; k < 7; k++) {
-    const base = ((k * 31 + (run.row + off) * ROWH) % (PX + 40)) - 20, amp = 4 + k % 3 * 3;
-    g.fillStyle = "rgba(60,90,110,.18)";
-    for (let x = 0; x < PX; x++) g.fillRect(x, Math.round(PX - base + Math.sin(x * 0.05 + k) * amp), 1, 1);
+  for (let i = 0; i < 1600; i++) { g.fillStyle = rnd() < 0.5 ? "rgba(80,60,30,.07)" : "rgba(255,255,240,.12)"; g.fillRect(Math.floor(rnd() * PX), Math.floor(rnd() * PX), 2, 2); }
+  for (let k = 0; k < 9; k++) {
+    const base = 60 + k * 44 + Math.floor(rnd() * 20), amp = 5 + (k % 3) * 4, ph = rnd() * 6;
+    g.fillStyle = "rgba(60,90,110,.16)";
+    for (let x = 0; x < PX; x++) g.fillRect(x, Math.round(base + Math.sin(x * 0.03 + ph) * amp), 1, 2);
   }
+  // header
+  g.fillStyle = "rgba(31,44,51,.08)"; g.fillRect(0, 0, PX, HEAD);
+  drawText(g, `ACT ${run.act + 1}`, 10, 10, AMBER, 2);
+  drawTextC(g, act.name.toUpperCase(), PX / 2, 10, INK, 2);
+  drawTextR(g, `${depthOf(run, 0)}-${depthOf(run, ROWS - 1)}M`, PX - 10, 10, "rgba(31,44,51,.6)", 2);
+  g.fillStyle = INK; g.fillRect(0, HEAD, PX, 2);
   // depth marks down the left edge
-  for (let r = run.row - 1; r <= run.row + 6; r++) {
-    if (r < 0 || r >= run.map.rows.length) continue;
-    const y = rowY(r, run.row, off);
-    drawText(g, `${900 + r * 40}`, 2, y - 3, "rgba(36,50,58,.45)");
-  }
-  // paths
+  for (let r = 0; r < ROWS; r++) { const y = rowY(r); drawText(g, `${depthOf(run, r)}`, 8, y - 7, "rgba(31,44,51,.5)", 2); g.fillStyle = "rgba(31,44,51,.25)"; g.fillRect(70, y, 14, 2); }
   const visited = new Set(run.visited.map(([r, l]) => r + ":" + l));
+  const reach = reachable(run);
+  // routes
   run.map.edges.forEach((edges, r) => {
-    if (r < run.row - 2 || r > run.row + 6) return;
     for (const [a, b] of edges) {
       const done = visited.has(r + ":" + a) && visited.has(r + 1 + ":" + b);
-      const fromHere = r === run.row && a === run.lane;
-      pline(g, laneX(a), rowY(r, run.row, off), laneX(b), rowY(r + 1, run.row, off), done ? AMBER : fromHere ? INK : "rgba(36,50,58,.4)", done ? 0 : 2);
+      const open = reach.has(r + ":" + a) && reach.has(r + 1 + ":" + b) && r >= run.row;
+      const x0 = laneX(a), y0 = rowY(r), x1 = laneX(b), y1 = rowY(r + 1);
+      if (done) pline(g, x0, y0, x1, y1, AMBER, { w: 4 });
+      else if (open) pline(g, x0, y0, x1, y1, INK, { dash: 4, w: 2 });
+      else pline(g, x0, y0, x1, y1, "rgba(31,44,51,.22)", { dash: 3, w: 2 });
     }
   });
-  // nodes
+  // where you can go next: an amber halo
+  for (const n of nextNodes(run)) {
+    const x = laneX(n.lane), y = rowY(n.row);
+    for (let a = 0; a < 64; a++) { const t = (a / 64) * Math.PI * 2; g.fillStyle = AMBER; g.fillRect(Math.round(x + Math.cos(t) * 19) - 1, Math.round(y + Math.sin(t) * 19) - 1, 3, 3); }
+  }
+  // stops
   run.map.rows.forEach((row, r) => {
-    if (r < run.row - 2 || r > run.row + 6) return;
     for (const n of row) {
-      const x = laneX(n.lane), y = rowY(r, run.row, off);
-      if (y < -12 || y > PX + 12) continue;
-      const past = r < run.row || (r === run.row && n.lane !== run.lane);
+      const x = laneX(n.lane), y = rowY(r), key = r + ":" + n.lane;
+      const been = visited.has(key);
+      const live = reach.has(key) && !(r === run.row && n.lane === run.lane);
       const boss = n.type === "boss";
-      const rad = boss ? 11 : 8;
-      for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) {
-        const d = Math.sqrt(dx * dx + dy * dy);
-        if (d <= rad) { g.fillStyle = d > rad - 1 ? (past ? FADED : INK) : boss ? "#e8d8b0" : "#efe6c8"; g.fillRect(x + dx, y + dy, 1, 1); }
-      }
-      drawIcon(g, ICON_OF[n.type], x - 5, y - 5, past ? FADED : boss ? "#7a1a12" : INK);
-      if (visited.has(r + ":" + n.lane) && r < run.row) { pline(g, x - 6, y - 6, x + 6, y + 6, AMBER); }
+      const rad = boss ? 17 : 14;
+      const col = live || boss ? TINT[n.type] : FADED;
+      disc(g, x, y, rad, live || boss ? (boss ? "#ead9b0" : "#f2ead0") : "#d4cbad", col, live ? 2 : 1);
+      drawIcon(g, ICON_OF[n.type], x - 11, y - 11, col, 2);
+      if (been && r < run.row) { pline(g, x - 9, y - 9, x + 9, y + 9, AMBER, { w: 3 }); pline(g, x + 9, y - 9, x - 9, y + 9, AMBER, { w: 3 }); }
     }
   });
-  g.fillStyle = "rgba(214,205,176,.92)"; g.fillRect(0, 0, PX, 11);
-  drawTextC(g, "TRANSIT CHART · THE SHELF", PX / 2, 2, INK);
-  g.fillStyle = INK; g.fillRect(0, 11, PX, 1);
+  drawTextC(g, BOSS_NODE[act.boss].name.toUpperCase(), laneX(2), rowY(ROWS - 1) + 22, RED, 2);
+  // legend
+  g.fillStyle = "rgba(31,44,51,.08)"; g.fillRect(0, LEG - 8, PX, PX - LEG + 8);
+  g.fillStyle = INK; g.fillRect(0, LEG - 8, PX, 2);
+  LEGEND.forEach(([t, word], i) => {
+    const cx = 8 + (i % 4) * 126, cy = LEG + Math.floor(i / 4) * 24;
+    drawIcon(g, ICON_OF[t], cx, cy, TINT[t], 2);
+    drawText(g, word, cx + 28, cy + 4, INK, 2);
+  });
   C.tex.needsUpdate = true;
 }
 
-function nodeWorld(run, row, lane, off = 0) { return toWorld(laneX(lane), rowY(row, run.row, off)); }
+function nodeWorld(run, row, lane) { return toWorld(laneX(lane), rowY(row)); }
 
 function clearPicks() {
   for (const m of C.picks) { unpick(m); C.group.remove(m); m.geometry.dispose(); }
@@ -118,10 +146,10 @@ function armNext(run, next) {
   clearPicks();
   for (const n of next) {
     const p = nodeWorld(run, n.row, n.lane);
-    const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.02, 12), new THREE.MeshBasicMaterial({ visible: false }));
+    const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 12), new THREE.MeshBasicMaterial({ visible: false }));
     hit.position.copy(p);
     pickable(hit, { kind: "node", lane: n.lane, node: n });
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.006, 4, 18), new THREE.MeshBasicMaterial({ color: 0xffb84a }));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.005, 4, 18), new THREE.MeshBasicMaterial({ color: 0xffb84a }));
     ring.rotation.x = -Math.PI / 2; ring.position.copy(p); ring.position.y += 0.003;
     C.group.add(hit, ring); C.picks.push(hit); C.rings.push(ring);
   }
@@ -130,25 +158,24 @@ function armNext(run, next) {
 export function showChart(run, next) {
   C.open = true;
   C.group.visible = true;
-  drawChart(run, 0);
+  drawChart(run);
   C.token.position.copy(nodeWorld(run, run.row, run.lane));
   armNext(run, next);
 }
 export function hideChart() { C.open = false; C.group.visible = false; clearPicks(); }
 export const chartOpen = () => C.open;
 
-// Hop the token to the node just chosen (run.row is already the new row),
-// then roll the chart on so it sits near you.
+// Hop the token to the node just chosen (run.row is already the new row).
 export async function advance(run, fromLane, next) {
   clearPicks();
-  const p0 = nodeWorld(run, run.row - 1, fromLane, 1), p1 = nodeWorld(run, run.row, run.lane, 1);
-  await tween(520, (k) => { C.token.position.lerpVectors(p0, p1, k); C.token.position.y += Math.sin(k * Math.PI) * 0.06; }, ease.inOut);
-  await tween(600, (k) => { const off = 1 - k; drawChart(run, off); C.token.position.copy(nodeWorld(run, run.row, run.lane, off)); }, ease.inOut);
+  const p0 = nodeWorld(run, run.row - 1, fromLane), p1 = nodeWorld(run, run.row, run.lane);
+  await tween(620, (k) => { C.token.position.lerpVectors(p0, p1, k); C.token.position.y += Math.sin(k * Math.PI) * 0.05; }, ease.inOut);
+  drawChart(run);
   if (next) armNext(run, next);
 }
 
 export function frame(now) {
-  for (const r of C.rings) { const s = 1 + Math.sin(now * 0.006) * 0.12; r.scale.set(s, s, s); }
+  for (const r of C.rings) { const s = 1 + Math.sin(now * 0.006) * 0.15; r.scale.set(s, s, s); }
   if (C.open && C.token) C.token.rotation.y = Math.sin(now * 0.001) * 0.3;
 }
 

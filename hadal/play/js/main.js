@@ -1,16 +1,16 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m5a";
-import { CARDS, SIGILS } from "./cards.js?v=m5a";
-import { drawIcon } from "./font.js?v=m5a";
-import { LINES, ADA, SPOT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m5a";
-import * as PZ from "./puzzles.js?v=m5a";
-import * as R from "./run.js?v=m5a";
-import * as CH from "./chart.js?v=m5a";
-import * as A from "./audio.js?v=m5a";
-import { checkAccess } from "./access.js?v=m5a";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m5a";
-import * as TB from "./table.js?v=m5a";
+import * as E from "./engine.js?v=m6a";
+import { CARDS, SIGILS, ITEMS, MAX_ITEMS } from "./cards.js?v=m6a";
+import { drawIcon } from "./font.js?v=m6a";
+import { LINES, ADA, SPOT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m6a";
+import * as PZ from "./puzzles.js?v=m6a";
+import * as R from "./run.js?v=m6a";
+import * as CH from "./chart.js?v=m6a";
+import * as A from "./audio.js?v=m6a";
+import { checkAccess } from "./access.js?v=m6a";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m6a";
+import * as TB from "./table.js?v=m6a";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -19,7 +19,7 @@ const ui = {
   breath: $("#breath"), air: $("#airPct"), deck: $("#deckN"), bubbles: $("#bubbleN"),
   stand: $("#standBtn"), sit: $("#sitBtn"), left: $("#leftBtn"), right: $("#rightBtn"), back: $("#backBtn"),
   hud: $("#hud"), nav: $("#nav"), flip: $("#flipBtn"), put: $("#putBtn"),
-  choices: $("#choices"), depth: $("#depthN"), tanks: $("#tankN"), deckSize: $("#deckSizeN"),
+  choices: $("#choices"), depth: $("#depthN"), tanks: $("#tankN"), deckSize: $("#deckSizeN"), items: $("#itemBar"), itemN: $("#itemN"),
 };
 
 let S = null;
@@ -119,16 +119,20 @@ function showCardInfo(card, foe) {
   if (card.id === "bubble") add("div", "sig", `<span><b>Bubble.</b> Tap it on the board to pop it for 1 Breath. It can also block an attack.</span>`);
   if (card.talks) add("div", "sig", `<span><b>Drowned.</b> She talks to you while she is on the table.</span>`);
   if (card.id === "dredger") add("div", "sig", `<span><b>Dredge.</b> Every few turns it drags your strongest creature over to MOTHER's side.</span>`);
+  if (card.id === "lamplighter") add("div", "sig", `<span><b>Swallow.</b> Every few turns its lamp takes the costliest card in your hand. In the second round, the lights go out.</span>`);
+  if (card.id === "mothershand") add("div", "sig", `<span><b>Vent.</b> Every turn she lets some of the cabin's air out. <b>Copy.</b> Every few turns she copies your strongest creature into her Deep${PZ.has("console") ? " (she can't while she's blind)" : ""}.</span>`);
+  if (card.copied) add("div", "mods", "A copy MOTHER made of one of yours.");
   for (const id of card.sigils || []) {
     const sg = SIGILS[id]; if (!sg) continue;
     const row = add("div", "sig", `<span><b>${esc(sg.name)}.</b> ${esc(sg.text)}</span>`);
     row.prepend(sigilIcon(id));
   }
-  if (!(card.sigils || []).length && card.id !== "bubble" && !card.talks && card.id !== "dredger") add("div", "none", "No special powers.");
+  if (!(card.sigils || []).length && card.id !== "bubble" && !card.talks && !["dredger", "lamplighter", "mothershand"].includes(card.id)) add("div", "none", "No special powers.");
   const mods = [];
   if (card.fused) mods.push(`fused from ${card.fused}`);
   if (card.pressed) mods.push(`pressed ${card.pressed}×`);
   if (card.grafted) mods.push(`grafted ${card.grafted}×`);
+  if (card.fed) mods.push(`fed ${card.fed}×`);
   if (mods.length) add("div", "mods", "This one has been " + mods.join(", ") + ".");
   if (card.flavour && card.id !== "bubble") add("div", "flav", esc(card.flavour));
   el.classList.add("show");
@@ -168,7 +172,7 @@ const viewFor = (board) => (l) => {
   const c = board.deep[l];
   const lit = S.pinged[l] || (board.player[l] && board.player[l].sigils.includes("biolum"));
   if (lit) return c ? "card" : "empty";
-  if (S.air <= 40) return "static";
+  if (S.air <= 40 || E.isDark(S)) return "static";
   return c ? "blip" : "empty";
 };
 
@@ -201,6 +205,7 @@ function refresh({ cards = true } = {}) {
     b.disabled = !E.canUse(S, t) || busy;
     b.classList.toggle("used", !!S.used[t]);
   }
+  renderItems();
   const targets = sel !== null && mode === "seated" ? [0, 1, 2, 3].filter((l) => E.canPlay(S, sel, l)) : [];
   const pingable = pingMode ? [0, 1, 2, 3].filter((l) => !S.pinged[l]) : [];
   TB.highlight({ targets, pingable, active: { end: S.phase === "main" && !busy && mode === "seated", draw: S.phase === "draw" && !busy } });
@@ -231,7 +236,7 @@ function setNav(insp = TB.inspecting()) {
   tableView();
   body.dataset.mode = mode;
   body.dataset.scene = scene;
-  if (run) { ui.depth.textContent = `${900 + run.row * 40}m`; ui.tanks.textContent = Math.max(0, run.lives); ui.deckSize.textContent = run.deck.length; }
+  if (run) { ui.depth.textContent = `${R.depthOf(run)}m`; ui.tanks.textContent = Math.max(0, run.lives); ui.deckSize.textContent = run.deck.length; ui.itemN.textContent = `${run.items.length}/${MAX_ITEMS}`; }
   ui.choices.hidden = insp || mode !== "seated";
   ui.flip.hidden = ui.put.hidden = !insp;
   if (insp) { ui.stand.hidden = ui.sit.hidden = ui.left.hidden = ui.right.hidden = ui.back.hidden = true; return; }
@@ -291,7 +296,7 @@ async function onPick(d) {
 }
 
 function onHover(d) {
-  if (mode === "seated" && scene !== "battle" && d?.kind === "node") { ui.detail.innerHTML = `<b>${R.NODES[d.node.type].name}</b>. ${R.NODES[d.node.type].blurb}`; return; }
+  if (mode === "seated" && scene !== "battle" && d?.kind === "node") { const i = R.nodeInfo(run, d.node); ui.detail.innerHTML = `<b>${i.name}</b>. ${i.blurb}`; return; }
   if (!S || mode !== "seated" || TB.inspecting() || scene !== "battle") return;
   let idx = null;
   if (d?.kind === "card") {
@@ -338,6 +343,20 @@ async function endTurn() {
   await act(E.endTurn(S));
 }
 
+/* ---------- salvaged items, used up at the table ---------- */
+function renderItems() {
+  const bar = ui.items; bar.innerHTML = "";
+  if (!S || scene !== "battle" || mode !== "seated" || TB.inspecting()) return;
+  S.items.forEach((id, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn tool item"; b.textContent = ITEMS[id].name;
+    b.title = ITEMS[id].text + " (used up)";
+    b.disabled = busy || !E.canItem(S, i);
+    b.addEventListener("click", () => { if (S && !busy && E.canItem(S, i)) { ui.detail.innerHTML = `<b>${ITEMS[id].name}.</b> ${ITEMS[id].text}`; act(E.useItem(S, i)); } });
+    bar.appendChild(b);
+  });
+}
+
 /* ---------- the scoreboard: who is nearer to sinking ---------- */
 function renderScore(b, hit) {
   const max = E.BALLAST_MAX;
@@ -358,7 +377,7 @@ function renderScore(b, hit) {
 /* ---------- the cabin's secrets (puzzles.js) ---------- */
 // A new run starts with the starter deck, and the Bilge Pump once you've found it.
 function freshRun() {
-  const r = R.newRun();
+  const r = R.newRun(undefined, { unlocked: PZ.unlockedCards() });
   if (PZ.hasPump()) r.deck.push(R.spec(r, "bilgepump"));
   r.lives += PZ.extraTanks();
   return r;
@@ -371,19 +390,37 @@ function puzzleEvent(k) {
   if (k === "console" && run && !run.done) { run.lives++; R.saveRun(run); TB.setLives?.(Math.max(0, run.lives)); setNav(); }
   if (k === "console") ui.detail.innerHTML = "MOTHER is <b>blind</b>. She can't watch you any more, and every run from now on starts with one more spare air tank.";
   if (["torch", "wrench", "pump"].includes(k) && PZ.watchLevel() > 0) setTimeout(() => speak(PUZZLE_LINES.watch[Math.min(PZ.watchLevel(), 3) - 1]), 4200);
+  if (k === "photo" || k === "signal") {
+    const id = k === "photo" ? "diver" : "visitor";
+    if (run && !run.done) { if (!run.unlocked.includes(id)) run.unlocked.push(id); run.deck.push(R.spec(run, id)); R.saveRun(run); setNav(); }
+    setTimeout(() => { ui.detail.innerHTML += `<br><b>${CARDS[id].name}</b> joins your deck, and from now on the trawl can bring it up.`; }, 200);
+  }
+  if (k === "hatch") setTimeout(hatchEnding, 2500);
   if (k === "pump") {
     if (run && !run.done) { run.deck.push(R.spec(run, "bilgepump")); R.saveRun(run); setNav(); }
     ui.detail.innerHTML = "<b>Bilge Pump</b> added to your deck. At the start of your turn it gives you +1 Breath. It will be in every deck you start from now on.";
   }
 }
+// The true ending: the hatch opens.
+function hatchEnding() {
+  mem.escaped = (mem.escaped || 0) + 1; saveMemory(mem);
+  A.sfx.lose(); W.shake = 0.05; W.lampDim = 0.15;
+  $("#endKicker").textContent = "Pod 7-Hadal · the hatch";
+  $("#endTitle").textContent = "THE HATCH OPENS";
+  $("#endText").textContent = "There is no water behind it. There is a corridor, dry and lit, and a long row of round doors, each one stencilled POD, and a number. Behind every one of them you can hear someone shuffling cards. Somewhere behind you, very quietly, MOTHER says: \"Occupant. Come and sit down.\"";
+  $("#endStats").textContent = `You found every one of Ada's secrets. Runs ${mem.runs || 0} · beaten ${mem.runWins || 0}.`;
+  $("#againBtn").textContent = "Sit back down";
+  $("#endScreen").hidden = false;
+  $("#endScreen").dataset.kind = "hatch";
+}
 let logAt = 0;
 function showLogPage() {
-  const pg = PZ.LOG_PAGES[logAt];
+  const pg = PZ.logPages()[logAt];
   $("#logDay").textContent = pg.day;
   $("#logText").textContent = pg.text;
-  $("#logPage").textContent = `${logAt + 1} / ${PZ.LOG_PAGES.length}`;
+  $("#logPage").textContent = `${logAt + 1} / ${PZ.logPages().length}`;
   $("#logPrev").disabled = logAt === 0;
-  $("#logNext").disabled = logAt === PZ.LOG_PAGES.length - 1;
+  $("#logNext").disabled = logAt === PZ.logPages().length - 1;
 }
 function openLog(first) {
   logAt = 0; showLogPage();
@@ -392,7 +429,7 @@ function openLog(first) {
   if (first) puzzleEvent("log");
 }
 $("#logPrev").addEventListener("click", () => { if (logAt > 0) { logAt--; showLogPage(); A.sfx.slide(); } });
-$("#logNext").addEventListener("click", () => { if (logAt < PZ.LOG_PAGES.length - 1) { logAt++; showLogPage(); A.sfx.slide(); } });
+$("#logNext").addEventListener("click", () => { if (logAt < PZ.logPages().length - 1) { logAt++; showLogPage(); A.sfx.slide(); } });
 $("#logClose").addEventListener("click", () => { $("#logbook").hidden = true; A.sfx.slide(); });
 // Away from the table in the middle of an exercise, the cabin's air runs down.
 let awayTicks = 0;
@@ -540,11 +577,35 @@ async function playback(events) {
       case "torch":
         A.sfx.ping(); W.shake = 0.004;
         await TB.syncBoard(ev.snap.board, view);
-        speak(pick(PUZZLE_LINES.usedTorch));
+        if (!ev.item) speak(pick(PUZZLE_LINES.usedTorch));
         break;
       case "wrench":
         A.sfx.slam(); W.shake = 0.02;
-        speak(pick(PUZZLE_LINES.usedWrench));
+        if (!ev.item) speak(pick(PUZZLE_LINES.usedWrench));
+        break;
+      case "item": A.sfx.take?.(); break;
+      case "air": A.sfx.hiss?.(); TB.setAir(ev.air); break;
+      case "pumped": A.sfx.pump?.(); TB.setBallast("player", ev.snap.ballast.player); renderScore(ev.snap.ballast); await wait(300); break;
+      case "harpoon": A.sfx.slam(); W.shake = 0.015; await TB.syncBoard(ev.snap.board, view, { ms: 300 }); break;
+      case "heal": case "venom": await TB.syncBoard(ev.snap.board, view, { ms: 150 }); break;
+      case "shock": A.sfx.hit(); W.shake = 0.008; await wait(120); break;
+      case "swallow":
+        A.sfx.die(); W.shake = 0.02;
+        if (ev.card) { TB.vanishFromHand(ev.card.uid); speak(pick(RUN_LINES.swallow)); ui.detail.innerHTML = `The Lamplighter swallowed your <b>${ev.card.name}</b>.`; }
+        else speak(pick(RUN_LINES.swallowMiss));
+        await wait(500);
+        break;
+      case "mimic":
+        A.sfx.echo();
+        await TB.armTo(ev.lane, 1, 360);
+        await TB.syncBoard(ev.snap.board, view, { ms: 300 });
+        if (!said.has("mimic")) { said.add("mimic"); speak(pick(RUN_LINES.mimic)); }
+        ui.detail.innerHTML = `MOTHER copied your <b>${ev.card.name}</b> into her Deep.`;
+        break;
+      case "vent":
+        A.sfx.hiss?.(); TB.setAir(ev.air);
+        ui.air.textContent = ev.air + "%";
+        if (!said.has("vent")) { said.add("vent"); speak(pick(RUN_LINES.vent)); }
         break;
       case "ping":
         A.sfx.ping(); once("firstPing");
@@ -595,7 +656,7 @@ async function playback(events) {
         break;
       case "stage":
         A.sfx.lose(); W.shake = 0.05; W.lampDim = 0.4;
-        speak(RUN_LINES.stage2, { urgent: true });
+        speak(RUN_LINES[{ lamplighter: "stage2Lamplighter", mother: "stage2Mother" }[S.enc.key] || "stage2"], { urgent: true });
         TB.setBallast("mother", 0);
         await TB.syncBoard(ev.snap.board, view, { ms: 500 });
         await wait(900); W.lampDim = 1;
@@ -617,7 +678,8 @@ async function playback(events) {
 /* ---------- battle flow ---------- */
 function startBattle(enc, lines) {
   TB.resetCards();
-  S = E.newBattle({ deck: run.deck, enc, seed: (Math.random() * 2147483646 | 0) + 1, tools: PZ.tools(), watch: PZ.watchLevel() });
+  S = E.newBattle({ deck: run.deck, enc, seed: (Math.random() * 2147483646 | 0) + 1, tools: PZ.tools(), watch: PZ.watchLevel(), items: run.items, blind: PZ.has("console"), ballast: run.nextBallast || 0 });
+  if (run.nextBallast) { run.nextBallast = 0; R.saveRun(run); }
   sel = null; pingMode = false; hoverIdx = null;
   body.classList.remove("air-60", "air-40", "air-20");
   TB.setBallast("mother", 0); TB.setBallast("player", 0);
@@ -630,6 +692,7 @@ function startBattle(enc, lines) {
 
 function finish() {
   const r = S.result, blackout = S.cause === "blackout";
+  if (run && S.spent.length) { R.spendItems(run, S.spent); R.saveRun(run); }
   mem.battles++;
   if (r === "win") mem.wins++; else mem.losses++;
   if (blackout) mem.blackouts++;
@@ -644,17 +707,23 @@ function finish() {
 
 function endScreen(won) {
   const deck = run.deck.length;
-  $("#endKicker").textContent = won ? "The Shelf · Act 1 so far" : `${900 + run.row * 40}m · ${run.won} exercise${run.won === 1 ? "" : "s"} won`;
-  $("#endTitle").textContent = won ? "THE DREDGER SINKS" : "THE TANKS ARE EMPTY";
+  $("#endScreen").dataset.kind = "run";
+  $("#endKicker").textContent = won ? "The bottom of the chart" : `${R.ACTS[run.act].name} · ${R.depthOf(run)}m · ${run.won} exercise${run.won === 1 ? "" : "s"} won`;
+  $("#endTitle").textContent = won ? "MOTHER IS QUIET" : "THE TANKS ARE EMPTY";
   $("#endText").textContent = won
-    ? "The cable goes slack and the claw sinks past the porthole into the dark below the Shelf. MOTHER is quiet for a long time. Then she starts drawing a new chart."
+    ? "Her hand drops onto the table and stays there. The lens over the console clicks, and clicks, and goes dark. For a long time there is only the pump, and your own breathing. Then the lamp comes back on, and there is a fresh chart on the felt."
+      + (PZ.escaped() ? "" : " Somewhere in the cabin, Ada's secrets are still waiting.")
     : "The last spare tank hisses out. The pod is very quiet. MOTHER gathers the cards, and the bathysphere goes back to the top of the chart.";
   $("#endStats").textContent = `Deck of ${deck} · exercises won ${run.won} · runs ${mem.runs || 0}, beaten ${mem.runWins || 0}`;
   $("#againBtn").textContent = "New run";
   $("#endScreen").hidden = false;
   $("#againBtn").focus();
 }
-$("#againBtn").addEventListener("click", () => { $("#endScreen").hidden = true; beginRun(freshRun()); });
+$("#againBtn").addEventListener("click", () => {
+  $("#endScreen").hidden = true;
+  if ($("#endScreen").dataset.kind === "hatch") { W.lampDim = 1; return; }
+  beginRun(freshRun());
+});
 
 /* ---------- the run ---------- */
 const TOPY = 0.74;
@@ -676,7 +745,8 @@ async function beginRun(r, resumed = false) {
   R.saveRun(run);
   showMap();
   if (resumed) speak(RUN_LINES.mapResume);
-  else if (mem.runs > 1) speak(pick(RUN_LINES.map));
+  else if (mem.runs > 1 && !mem.bosses?.dredger) speak(pick(RUN_LINES.map));
+
   mapLoop();
 }
 
@@ -687,12 +757,12 @@ async function mapLoop() {
     if (!said.has("map")) { said.add("map"); if (run.row === 0) speak(RUN_LINES.mapFirst); }
     let chosen = null;
     for (;;) {
-      const hint = chosen ? `Tap it again, or press Go, to head for the ${R.NODES[chosen.type].name.toLowerCase()}.` : "Choose where to go next on the chart. Tap your deck to look through it. Hold a card to read it.";
-      const res = await waitFor({ node: true, buttons: chosen ? [{ id: "go", label: `Go: ${R.NODES[chosen.type].name}`, primary: true }] : [], hint });
+      const hint = chosen ? `Tap it again, or press Go, to head for the ${R.nodeInfo(run, chosen).name.toLowerCase()}.` : "Choose where to go next on the chart. Tap your deck to look through it. Hold a card to read it.";
+      const res = await waitFor({ node: true, buttons: chosen ? [{ id: "go", label: `Go: ${R.nodeInfo(run, chosen).name}`, primary: true }] : [], hint });
       if (res.type === "node") {
         if (chosen && res.node.lane === chosen.lane) break;
         chosen = res.node; A.sfx.slide();
-        ui.detail.innerHTML = `<b>${R.NODES[chosen.type].name}</b>. ${R.NODES[chosen.type].blurb}`;
+        ui.detail.innerHTML = `<b>${R.nodeInfo(run, chosen).name}</b>. ${R.nodeInfo(run, chosen).blurb}`;
         continue;
       }
       if (res.id === "go") break;
@@ -712,7 +782,10 @@ async function mapLoop() {
 async function runNode(node) {
   curNode = node;
   switch (node.type) {
-    case "battle": case "boss": await runBattle(node); break;
+    case "battle": case "boss": case "elite": await runBattle(node); break;
+    case "wreck": await stationWreck(node); break;
+    case "air": await stationAir(node); break;
+    case "echo": await stationEcho(node); break;
     case "trawl": await stationTrawl(node); break;
     case "pressure": await stationPressure(node); break;
     case "graft": await stationGraft(node); break;
@@ -724,14 +797,16 @@ async function runNode(node) {
   R.saveRun(run);
 }
 
+const BOSS_LINES = { dredger: "boss", lamplighter: "bossLamplighter", mother: "bossMother" };
 async function runBattle(node) {
   const enc = R.encounterFor(run, node);
-  let lines = node.type === "boss" ? RUN_LINES.boss : run.won === 0 && !mem.battles ? ["Breathe in. Breathe out. Now: draw."] : [pick(RUN_LINES.battle)];
+  let lines = node.type === "boss" ? RUN_LINES[BOSS_LINES[enc.key]] : node.type === "elite" ? [pick(RUN_LINES.elite)] : run.won === 0 && !mem.battles ? ["Breathe in. Breathe out. Now: draw."] : [pick(RUN_LINES.battle)];
   for (;;) {
     const r = await startBattle(enc, lines);
     if (r === "win") {
       run.won++;
-      if (node.type === "boss") return finishRun(true);
+      if (node.type === "elite") { speak(RUN_LINES.eliteWon); await stationTrawl(node, { rich: true }); return; }
+      if (node.type === "boss") return bossBeaten(enc.key);
       return;
     }
     run.lives--;
@@ -742,6 +817,24 @@ async function runBattle(node) {
     lines = run.lives === 0 ? [...RUN_LINES.lifeLost, ...RUN_LINES.lastLife] : RUN_LINES.lifeLost;
     await wait(600);
   }
+}
+
+// An act's boss is down: tell the cabin, then go deeper (or end the run).
+async function bossBeaten(key) {
+  mem.bosses ||= {};
+  const first = !mem.bosses[key];
+  mem.bosses[key] = (mem.bosses[key] || 0) + 1; saveMemory(mem);
+  run.beat.push(key);
+  if (key === "mother") return finishRun(true);
+  speak(RUN_LINES[key + "Down"], { urgent: true });
+  if (first) setTimeout(() => speak(PUZZLE_LINES[key === "dredger" ? "shaken" : "lightsOutside"]), 6000);
+  if (first) setTimeout(() => { ui.detail.innerHTML = key === "dredger" ? "Something in the cabin has changed. Stand up and look around." : "Something has changed outside the porthole."; }, 7000);
+  await wait(3200);
+  R.nextAct(run);
+  R.saveRun(run);
+  TB.setLives(Math.max(0, run.lives));
+  speak(RUN_LINES.actDone);
+  ui.detail.innerHTML = `<b>${R.ACTS[run.act].name}.</b> A new chart, and a fresh spare tank.`;
 }
 
 function finishRun(won) {
@@ -769,9 +862,9 @@ async function leaveStation(line) {
   setNav();
 }
 
-async function stationTrawl(node) {
-  enterStation(pick(RUN_LINES.trawl));
-  const offer = R.trawlOffer(run, node).map((id, i) => R.asCard({ uid: -(i + 1), id, power: CARDS[id].power, hp: CARDS[id].hp, sigils: [...CARDS[id].sigils] }));
+async function stationTrawl(node, { rich = false } = {}) {
+  enterStation(rich ? ["The net's come up heavy. These are rare, Occupant. Keep one."] : pick(RUN_LINES.trawl));
+  const offer = R.trawlOffer(run, node, { rich }).map((id, i) => R.asCard({ uid: -(i + 1), id, power: CARDS[id].power, hp: CARDS[id].hp, sigils: [...CARDS[id].sigils] }));
   await CH.spreadCards(offer, offer.map((c, i) => ({ x: (i - 1) * 0.26, z: 0.04, scale: 1 })), { from: V3(0, TOPY + 0.4, -0.7), stagger: 140 });
   let chosen = null;
   for (;;) {
@@ -916,6 +1009,93 @@ async function stationChute() {
   speak(pick(RUN_LINES.tossed));
   await wait(500);
   return leaveStation();
+}
+
+// A wreck: salvage one item, to be used up in some later exercise.
+async function stationWreck(node) {
+  enterStation([pick(RUN_LINES.wreck)]);
+  const offer = R.wreckOffer(run, node);
+  const full = run.items.length >= MAX_ITEMS;
+  ui.detail.innerHTML = offer.map((id) => `<b>${ITEMS[id].name}.</b> ${ITEMS[id].text}`).join("<br>");
+  const res = await waitFor({
+    buttons: [...(full ? [] : offer.map((id) => ({ id, label: `Take the ${ITEMS[id].name.toLowerCase()}` }))), { id: "leave", label: full ? "Your pockets are full" : "Leave it all", primary: full }],
+    hint: full ? `You can carry ${MAX_ITEMS} things. Use some in an exercise first.` : "Take one thing. Each is used up once, at the table, in an exercise.",
+  });
+  ui.detail.innerHTML = "";
+  if (res.id !== "leave") { R.addItem(run, res.id); A.sfx.take?.(); speak(`The ${ITEMS[res.id].name.toLowerCase()}. I'll let you keep it. For now.`); }
+  else if (full) speak(pick(RUN_LINES.wreckFull));
+  scene = "map"; setNav();
+}
+
+// An air pocket: fill a spare tank, or feed a creature (+1 attack, +1 health).
+async function stationAir() {
+  enterStation([pick(RUN_LINES.airPocket)]);
+  const res = await waitFor({ buttons: [{ id: "tank", label: "Fill a spare tank", primary: true }, { id: "feed", label: "Feed a creature (+1/+1)" }], hint: `Rest. You have ${Math.max(0, run.lives)} spare tank${run.lives === 1 ? "" : "s"}.` });
+  if (res.id === "tank") { run.lives++; A.sfx.hiss?.(); TB.setLives(run.lives); speak("There. Breathe."); scene = "map"; setNav(); return; }
+  return feedOne("Choose a creature to feed. It gets +1 attack and +1 health.");
+}
+async function feedOne(hint) {
+  const cards = deckCards();
+  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.4, zBottom: 0.32 }));
+  const res = await pickFromDeck({ hint });
+  const sp = R.feed(run, res.uid);
+  CH.repaint(res.uid, R.asCard(sp)); A.sfx.win();
+  await CH.glow(res.uid, [1.4, 1.5, 0.8]);
+  await wait(400);
+  return leaveStation();
+}
+async function showGained(ids, line) {
+  const cards = ids.map((id, i) => R.asCard({ uid: -(i + 1), id, power: CARDS[id].power, hp: CARDS[id].hp, sigils: [...CARDS[id].sigils] }));
+  await CH.spreadCards(cards, cards.map((c, i) => ({ x: (i - (cards.length - 1) / 2) * 0.26, z: 0.04, scale: 1 })), { from: V3(0, TOPY + 0.4, -0.7), stagger: 140 });
+  if (line) speak(line);
+  await waitFor({ card: () => false, buttons: [{ id: "ok", label: "Back to the chart", primary: true }], hint: "Hold a card to read it." });
+  await CH.clearSpread();
+}
+
+// An echo: something in the dark, and a choice.
+async function stationEcho(node) {
+  const ev = R.echoFor(node);
+  enterStation([pick(RUN_LINES.echo)]);
+  ui.detail.innerHTML = ev.text;
+  const r = E.rng(node.seed ^ 0x99);
+  const res = await waitFor({ buttons: [{ id: "yes", label: ev.yes, primary: true }, { id: "no", label: ev.no }], hint: ev.text.replace(/<[^>]+>/g, "") });
+  ui.detail.innerHTML = "";
+  const yes = res.id === "yes";
+  if (ev.key === "sack" && yes) {
+    if (r() < 0.55) { const id = R.randomCard(r, "rare", run); R.takeCard(run, id); await showGained([id], "Something alive in the sack. It's yours."); }
+    else if (run.lives > 0) { run.lives--; TB.setLives(run.lives); A.sfx.die(); W.shake = 0.03; speak("Something in the sack bit through your air line. One spare tank gone."); }
+    else { const w = R.weakest(run); R.removeCard(run, w.uid); speak(`Something in the sack took your ${CARDS[w.id].name}.`); }
+  } else if (ev.key === "trade" && yes && run.deck.length > R.MIN_DECK) {
+    const cards = deckCards();
+    await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.4, zBottom: 0.32 }));
+    const p = await pickFromDeck({ hint: "Choose a creature to give her." });
+    R.removeCard(run, p.uid); A.sfx.creak();
+    await CH.destroy(p.uid, "drop");
+    run.lives++; TB.setLives(run.lives);
+    speak("Thank you. I'll take good care of it. Here's your tank.");
+    await CH.clearSpread();
+  } else if (ev.key === "krill" && yes) {
+    R.takeCard(run, "krill"); R.takeCard(run, "krill");
+    await showGained(["krill", "krill"], "Two more mouths. Two more swarms.");
+  } else if (ev.key === "hull") {
+    if (yes) { const w = R.weakest(run); if (run.deck.length > R.MIN_DECK) { R.removeCard(run, w.uid); speak(`You patched it with your ${CARDS[w.id].name}. It holds.`); } else { run.nextBallast = 2; speak("Nothing thin enough to spare. The water's in."); } }
+    else { run.nextBallast = 2; speak("The water's in. You'll start the next exercise heavier."); }
+  } else if (ev.key === "blood" && yes && run.deck.length > R.MIN_DECK) {
+    const cards = deckCards();
+    await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.4, zBottom: 0.32 }));
+    const p = await pickFromDeck({ hint: "Choose a creature to feed to it. Another of yours grows stronger." });
+    R.removeCard(run, p.uid); await CH.destroy(p.uid, "burn");
+    const others = run.deck.filter((x) => x.id !== "bilgepump");
+    const lucky = others[Math.floor(r() * others.length)];
+    if (lucky) { lucky.power += 2; lucky.fed = (lucky.fed || 0) + 1; const rec = CH.spreadRec(lucky.uid); if (rec) { CH.repaint(lucky.uid, R.asCard(lucky)); await CH.glow(lucky.uid, [1.6, 0.8, 0.8]); } speak(`It's gone past. Your ${CARDS[lucky.id].name} ate well.`); }
+    await wait(500); await CH.clearSpread();
+  } else if (ev.key === "ada" && yes) {
+    const ids = Object.keys(ITEMS), id = ids[Math.floor(r() * ids.length)];
+    if (R.addItem(run, id)) { A.sfx.take?.(); ada([`A ${ITEMS[id].name.toLowerCase()}. I hid it from her.`]); ui.detail.innerHTML = `You found a <b>${ITEMS[id].name}</b>. ${ITEMS[id].text}`; }
+    else ada(["Your hands are full. Never mind."]);
+    await wait(800);
+  } else speak(pick(RUN_LINES.left));
+  scene = "map"; setNav();
 }
 
 // Looking through your deck from the chart.

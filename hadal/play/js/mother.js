@@ -93,12 +93,29 @@ export const RUN_LINES = {
   left: ["Suit yourself.", "Another time, then."],
   deck: ["Your deck. Every one of them would drown for you."],
   boss: ["Do you hear that scraping? That's the Dredger. It came down on a cable from somewhere above.", "It takes the creatures you love most. Play carefully."],
+  bossLamplighter: ["Do you see the light, Occupant? Don't look at it.", "It eats what you're holding. Hold less."],
+  bossMother: ["Here we are. The bottom of my chart.", "No more exercises, Occupant. I'll play you myself."],
   stage2: ["It's still attached. It's coming back down.", "Again, Occupant. It isn't finished with you."],
+  stage2Lamplighter: ["The lamp's gone out. It's still there. You just can't see it now."],
+  stage2Mother: ["You're doing so well. I'll turn the lights off. I'll turn the air down. We'll see how well you do then."],
+  swallow: ["The lamp swings. One of your cards is gone.", "It ate that one. It was the best one you had."],
+  swallowMiss: ["The lamp swings past your empty hands."],
+  mimic: ["I'll have one of those too.", "I made a copy. Mine is better."],
+  vent: ["I'm venting the cabin. Just a little.", "Can you feel it getting thin?"],
+  actDone: ["There's more chart below this one, Occupant. Down we go.", "I've drawn the next part. It's darker."],
+  elite: ["Something big is in this one. Be brave.", "This one hunts."],
+  eliteWon: ["You beat it. The net is full of strange things."],
+  wreck: ["A wreck. Another pod, from before. Take what you need.", "Someone else's things. They won't mind now."],
+  wreckFull: ["Your pockets are full, Occupant."],
+  airPocket: ["An air pocket. Breathe while you can.", "Rest here. I'll wait."],
+  echo: ["Something is out there. I don't know what. That isn't true. I always know."],
   dredge: ["The Dredger takes one of yours. It plays for me now."],
   dredgeMiss: ["The Dredger scrapes the table and comes up empty."],
   lifeLost: ["You sank. I've opened a spare tank for you. Try the exercise again."],
   lastLife: ["That was your last spare tank, Occupant. Please be careful."],
-  runWin: ["You beat the Dredger. The cable has gone slack.", "Below the Shelf there is more chart, Occupant. I haven't finished drawing it."],
+  dredgerDown: ["You beat the Dredger. The cable has gone slack.", "Below the Shelf there is more chart, Occupant. I haven't finished drawing it."],
+  lamplighterDown: ["The lamp's out for good. It's very dark down here without it.", "There's one more chart, Occupant. Mine."],
+  runWin: ["…", "You won. You won against me. I don't know what happens now. Nobody has ever got this far.", "I'll take you back to the top. That's what happens now."],
   runLose: ["Your tanks are empty. The pod is very quiet now.", "I'll take you back to the top. We'll start again. We always start again."],
 };
 
@@ -122,6 +139,12 @@ export const PUZZLE_LINES = {
   usedTorch: ["Turn that off. It's rude to look in the Deep.", "There. Now you've seen them. Do you feel better?"],
   usedWrench: ["That's vandalism, Occupant.", "I'll have to log that."],
   away: ["Every minute away from the table costs us air, Occupant.", "The exercise is waiting. So is the air."],
+  shaken: ["The Dredger shook the whole pod. Something came loose under your bunk. Leave it alone."],
+  lightsOutside: ["There are lights outside the porthole now. Don't look at them. Please."],
+  photo: ["That's an old photograph. They're both gone. You shouldn't keep pictures of the gone."],
+  signalWrong: ["Stop flashing that light at the glass, Occupant."],
+  signal: ["What did it write? Read it to me. Occupant? Read it to me."],
+  hatch: ["Occupant, no. The pressure. The pressure outside that door—", "…"],
 };
 export const ADA_PUZZLE = {
   torch: ["Good. You'll need a light for my marks."],
@@ -130,6 +153,8 @@ export const ADA_PUZZLE = {
   valves: ["You heard it. That's the pump. That's air."],
   pump: ["Keep it in your deck. It's the only thing in here that's ours."],
   console: ["She's blind. I never got that far. Thank you."],
+  photo: ["That's him. He went out to fix the light. Half the code is his."],
+  signal: ["It answered you. It never answered me."],
 };
 
 // What you see when you get up and look. Narration, not MOTHER.
@@ -139,7 +164,7 @@ export const SPOT_TEXT = {
   porthole: "Black water. Marine snow falls past the glass. Every so often, something large moves just out of the light.",
   galley: "Ration tins on a shelf. The labels have been peeled off and stuck back on, in the wrong order.",
   locker: "A tall steel locker. Four dial wheels on the door, each stamped with a little symbol. Someone has scratched a name into the paint and then scratched it out again. Tap a wheel to turn it.",
-  hatch: "The pod's only door. The wheel won't turn. A red light above it blinks once every eleven seconds. You counted.",
+  hatch: "The pod's only door. The wheel won't turn. A red light above it blinks once every eleven seconds. You counted. Beside it, a keypad.",
 };
 
 // Ada: an earlier occupant, now a card. Speaks in green, never through the speaker.

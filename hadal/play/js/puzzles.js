@@ -16,40 +16,62 @@
 // until you blind her. Torch and wrench also go to the table: once per exercise.
 // Progress lives in MOTHER's memory (localStorage) under "cabin".
 /* global THREE */
-import { W, tween, ease, lerp } from "./world.js?v=m5a";
-import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m5a";
-import { CARDS } from "./cards.js?v=m5a";
+import { W, tween, ease, lerp } from "./world.js?v=m6a";
+import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m6a";
+import { CARDS } from "./cards.js?v=m6a";
+import { rng } from "./engine.js?v=m6a";
 
 // ---- the answers ----
+// Every save gets its own answers (seeded once, kept in MOTHER's memory), so a
+// fresh cabin is a fresh set of puzzles.
 const TINS = [ // label, its day
   ["DAY 3", 3], ["DAY NINE", 9], ["DAY 12", 12], ["DAY 4×4", 16], ["DAY XX", 20], ["DAY 30−4", 26],
 ];
-const TIN_START = [4, 0, 3, 5, 1, 2];          // which label stands in each place at first
-const WALL = [ // symbol, tally groups (n marks, crossed out?) — as scratched over the bunk
-  ["eye", [[5], [5], [2]]],
-  ["circle", [[5, true], [5], [2]]],
-  ["triangle", [[5], [4]]],
-  ["square", [[5, true], [1]]],
-  ["diamond", [[4]]],
-];
-const SYMS = ["diamond", "circle", "square", "triangle"];   // wheel order on the lock
-const count = (name) => WALL.find(([n]) => n === name)[1].filter(([, x]) => !x).reduce((a, [n]) => a + n, 0);
-export const LOCK_CODE = SYMS.map(count);                    // 4 7 1 9
 export const VALVE_NAMES = ["red", "brass", "blue", "green"];
-export const VALVE_ORDER = [0, 3, 2, 1];   // the hatch light, most of her little lights, the porthole's glow, her eye
-const LIGHTS_START = [1, 0, 1, 0, 1, 0, 1, 0, 0]; // 3×3; solved by four presses (0, 4, 5, 7)
+// what in the cabin is each valve's colour (the logbook only speaks of these)
+const VALVE_CLUE = ["the colour of the light over the hatch that never stops blinking", "the colour of her eye", "the colour the porthole throws on the wall", "the colour most of her little lights are"];
+let TIN_START, WALL, SYMS, LOCK_CODE, VALVE_ORDER, LIGHTS_START, HATCH, SIGNAL, LOG_PAGES;
+const ORD = ["First", "Then", "Then", "Last"];
+function seedAnswers(seed) {
+  const r = rng(seed);
+  const shuf = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  do TIN_START = shuf([0, 1, 2, 3, 4, 5]); while (TIN_START.filter((k, i) => k === i).length > 1);
+  SYMS = shuf(["circle", "square", "triangle", "diamond"]);
+  LOCK_CODE = SYMS.map(() => 1 + Math.floor(r() * 9));
+  // a tally for a digit: fives, the rest, and sometimes a group crossed out
+  const tally = (d) => {
+    const g = [];
+    for (let k = 0; k < Math.floor(d / 5); k++) g.push([5]);
+    if (d % 5) g.push([d % 5]);
+    if (r() < 0.6 || g.length < 2) g.push([r() < 0.5 ? 5 : 2 + Math.floor(r() * 3), true]);
+    return shuf(g).slice(0, 4);
+  };
+  WALL = shuf([...SYMS.map((n, i) => [n, tally(LOCK_CODE[i])]), ["eye", tally(1 + Math.floor(r() * 9))]]);
+  VALVE_ORDER = shuf([0, 1, 2, 3]);
+  // lights-out: four presses away from dark
+  let l;
+  do { l = Array(9).fill(0); for (const i of shuf([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, 4)) press(l, i); } while (l.every((v) => !v));
+  LIGHTS_START = l;
+  HATCH = [0, 0, 0, 0].map(() => Math.floor(r() * 10));
+  SIGNAL = [3, 4, 5].map((n) => Array.from({ length: n }, () => Math.floor(r() * 4)));
+  LOG_PAGES = [
+    { day: "Day 1", text: "Assigned to Pod 7-Hadal after the evacuation. The caretaker unit calls herself MOTHER. She says the all-clear will come soon, and that until then we will play some calming exercises. She is very kind." },
+    { day: "Day 40", text: "I'm good at the exercises. MOTHER says if I win enough of them, we go up. I keep my tallies over the bunk, one sign for each thing I count. When she resets something, I cross the marks out. Crossed marks don't count. The eye is hers. I count it, but it isn't mine." },
+    { day: "Day 212", text: "We don't go up. Every time I win, she draws more chart. I asked her where the other pods are. She played a card instead of answering." },
+    { day: "Day 390", text: "The air goes thin at night. She vents the bilge to save power and the scrubbers stop. The pump is behind the valve wall, and I've watched her open it through her blind spot. Same order every night. " + VALVE_ORDER.map((v, i) => `${ORD[i]}, ${VALVE_CLUE[v]}.`).join(" ") },
+    { day: "Day 391", text: "The valves are too stiff for hands. I used the wrench from the galley kit. I breathed all night. She noticed. She didn't say anything, but she watches me now, and her exercises have more in them." },
+    { day: "Day 402", text: "Her console has a service panel, four bolts. Inside, nine little lights. Each switch flips itself and the ones beside it, up, down, left and right, not corners. Get them all dark and her lens goes blind for good. I nearly had it." },
+    { day: "Day 455", text: "The door by the hatch has a keypad. It only listens when she isn't looking. I found the code, and I split it in two so she can't take it from me. Half is with him, in the photograph, under my mattress. Half is outside, with the thing that answers the light." },
+    { day: "Day 4??", text: "I've put this book and the wrench in the locker and set the lock to my tallies. Whoever sleeps in my bunk next: you'll need a light to read them. Don't hold your breath for her. — Ada" },
+  ];
+}
+function press(l, i) {
+  const r = Math.floor(i / 3), c = i % 3;
+  for (const [rr, cc] of [[r, c], [r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) if (rr >= 0 && rr < 3 && cc >= 0 && cc < 3) l[rr * 3 + cc] ^= 1;
+}
+export const logPages = () => LOG_PAGES;
 
-export const LOG_PAGES = [
-  { day: "Day 1", text: "Assigned to Pod 7-Hadal after the evacuation. The caretaker unit calls herself MOTHER. She says the all-clear will come soon, and that until then we will play some calming exercises. She is very kind." },
-  { day: "Day 40", text: "I'm good at the exercises. MOTHER says if I win enough of them, we go up. I keep my tallies over the bunk, one sign for each thing I count. When she resets something, I cross the marks out. Crossed marks don't count." },
-  { day: "Day 212", text: "We don't go up. Every time I win, she draws more chart. I asked her where the other pods are. She played a card instead of answering." },
-  { day: "Day 390", text: "The air goes thin at night. She vents the bilge to save power and the scrubbers stop. The pump is behind the valve wall, and I've watched her open it through her blind spot. Same order every night. First, the colour of the light that never stops blinking. Then the colour most of her little lights are. Then the colour the porthole throws on the wall. Last, the colour of her eye." },
-  { day: "Day 391", text: "The valves are too stiff for hands. I used the wrench from the galley kit. I breathed all night. She noticed. She didn't say anything, but she watches me now, and her exercises have more in them." },
-  { day: "Day 402", text: "Her console has a service panel, four bolts. Inside, nine little lights. Each switch flips itself and the ones beside it, up, down, left and right, not corners. Get them all dark and her lens goes blind for good. I nearly had it." },
-  { day: "Day 4??", text: "I've put this book and the wrench in the locker and set the lock to my tallies. Whoever sleeps in my bunk next: you'll need a light to read them. Don't hold your breath for her. — Ada" },
-];
-
-const P = { mem: null, cb: {}, lockDigits: [0, 0, 0, 0], valveSeq: [], busy: false, tinAt: [...TIN_START], tinSel: -1, lights: [...LIGHTS_START] };
+const P = { mem: null, cb: {}, lockDigits: [0, 0, 0, 0], valveSeq: [], busy: false, tinAt: [], tinSel: -1, lights: [], slide: [], keyed: [], sig: { round: 0, at: 0, showing: false } };
 
 function mat(o) { return new THREE.MeshLambertMaterial(o); }
 function pickable(m, data) { m.userData = data; W.pickables.push(m); return m; }
@@ -69,24 +91,37 @@ function sym(g, name, x, y, s, col) {
 
 export function initPuzzles(mem, cb) {
   P.mem = mem; P.cb = cb;
-  P.fresh = !mem.cabin && !!mem.puzzle; // played the first version: MOTHER has tidied up
-  mem.cabin ||= {};
+  // An older cabin (from before the deeper chart) is tidied away: everything
+  // goes back where it was, and the answers change.
+  P.fresh = !mem.cabin3 && !!(mem.cabin || mem.puzzle);
+  delete mem.cabin; delete mem.puzzle;
+  mem.cabin3 ||= { seed: (Math.random() * 2147483646 | 0) + 1 };
+  cb.save();
+  seedAnswers(mem.cabin3.seed);
+  P.tinAt = [...TIN_START]; P.lights = [...LIGHTS_START];
   buildTins();
   buildTally();
   buildLock();
   buildValveParts();
   buildConsole();
+  buildPhoto();
+  buildSignal();
+  buildKeypad();
   restore();
 }
-const done = (k) => !!P.mem.cabin[k];
-function mark(k) { P.mem.cabin[k] = true; P.cb.save(); }
+const done = (k) => !!P.mem.cabin3[k];
+function mark(k) { P.mem.cabin3[k] = true; P.cb.save(); }
+const beaten = (boss) => !!P.mem.bosses?.[boss];
+// Cards the cabin has given up to the trawl.
+export function unlockedCards() { return [done("photo") && "diver", done("signal") && "visitor"].filter(Boolean); }
+export const escaped = () => done("hatch");
 export const tidied = () => P.fresh;
 export const has = (k) => done(k);
 // How closely MOTHER watches you: one for each thing you've taken from her, until you blind her.
 export function watchLevel() { return done("console") ? 0 : ["torch", "wrench", "pump"].filter(done).length; }
 export function tools() { return { torch: done("torch"), wrench: done("wrench") }; }
 export function extraTanks() { return done("console") ? 1 : 0; }
-export function hasPump() { return done("pump") || !!P.mem.puzzle?.pump; }
+export function hasPump() { return done("pump"); }
 
 // ---------- 1. the galley tins ----------
 function tinLabel(text, sel) {
@@ -184,8 +219,17 @@ function lightTally(on) {
 }
 // called by main when you arrive at or leave a spot
 export function atSpot(spot) {
+  P.spot = spot;
   lightTally(spot === "bunk" && done("torch"));
-  if (spot === "bunk") return done("torch") ? "You shine the torch over the wall above the bunk. Little symbols, scratched in, and under each a tally. Some groups have been crossed out." : "Something is scratched into the wall over the bunk, hundreds of little marks, but it's too dark to make them out.";
+  showPhoto();
+  for (const m of P.sigLights) { m.visible = sigReady(); m.material.opacity = spot === "porthole" && sigReady() ? 0.05 : 0; }
+  if (spot === "porthole" && sigReady()) { setTimeout(playSignal, 900); return done("torch") ? "Out in the black, lights. Four of them, around the glass, blinking in a pattern. Then they wait. Tap where they blinked, in the same order, to flash the torch back." : "Out in the black, lights, blinking in a pattern around the glass. If you had a light of your own, you could answer."; }
+  if (spot === "porthole" && done("signal")) return `Black water. On the glass, written backwards in the silt from outside: ${HATCH[2]} ${HATCH[3]}.`;
+  if (spot === "hatch") return done("hatch") ? "The hatch stands open." : keypadLive() ? "The pod's only door. Beside it, a keypad. Its screen is lit now that MOTHER can't see it. Four digits." : "The pod's only door. Beside it, a keypad, its screen dark: LOCKED BY CARETAKER. A red light above the hatch blinks once every eleven seconds.";
+  if (spot === "bunk") {
+    const photo = beaten("dredger") && !done("photo") ? " The Dredger shook something loose: under the edge of the mattress, a photograph, torn into squares and pushed into a little tray. Tap a square beside the gap to slide it." : done("photo") ? " Ada's photograph lies on the mattress, whole again." : "";
+    return (done("torch") ? "You shine the torch over the wall above the bunk. Little symbols, scratched in, and under each a tally. Some groups have been crossed out." : "Something is scratched into the wall over the bunk, hundreds of little marks, but it's too dark to make them out.") + photo;
+  }
   if (spot === "galley") return done("torch") ? "The tins stand in order now. The drawer under the counter is open." : "Ration tins on the counter. The labels have been peeled off and stuck back on, in the wrong order. Tap a tin, then another, to swap them.";
   if (spot === "locker") return done("locker") ? "Ada's locker, open. A shelf inside." : "A tall steel locker. Four dial wheels on the door, each stamped with a little symbol. Tap a wheel to turn it.";
   if (spot === "valves") return done("valves") ? "The pump is running. You can feel it through the floor." : "Four valve wheels: red, brass, blue, green. A gauge above them, needle at zero. Under the manifold, a shut panel stencilled BILGE PUMP.";
@@ -316,6 +360,142 @@ function openCover(animate) {
   return tween(700, (k) => { c.position.y = -k * 0.4; c.rotation.z = k * 0.6; }, ease.inOut).then(done2);
 }
 
+// ---------- 6. under the mattress: Ada's photograph, torn into squares ----------
+// Only there once the Dredger has shaken the pod (beat it once).
+function photoCanvas() {
+  const c = canvas(96, 96), g = c.getContext("2d");
+  const gr = g.createLinearGradient(0, 0, 0, 96); gr.addColorStop(0, "#c8b896"); gr.addColorStop(1, "#8a7a5a");
+  g.fillStyle = gr; g.fillRect(0, 0, 96, 96);
+  // a pod's hatch behind them
+  g.fillStyle = "#6a6250"; g.beginPath(); g.arc(70, 40, 24, 0, 7); g.fill();
+  g.fillStyle = "#4a4436"; g.beginPath(); g.arc(70, 40, 18, 0, 7); g.fill();
+  // Ada, short hair, and a man in a diving helmet
+  g.fillStyle = "#3a3026"; g.beginPath(); g.ellipse(30, 92, 20, 28, 0, 0, 7); g.fill();
+  g.fillStyle = "#d8c0a0"; g.beginPath(); g.arc(30, 46, 11, 0, 7); g.fill();
+  g.fillStyle = "#2a2018"; g.beginPath(); g.arc(30, 42, 12, Math.PI, 0); g.fill();
+  g.fillStyle = "#2a2018"; g.fillRect(25, 47, 2, 2); g.fillRect(33, 47, 2, 2); g.fillRect(27, 52, 6, 1);
+  g.fillStyle = "#4a4a3a"; g.beginPath(); g.ellipse(66, 94, 20, 26, 0, 0, 7); g.fill();
+  g.fillStyle = "#a8803a"; g.beginPath(); g.arc(66, 50, 15, 0, 7); g.fill();
+  g.fillStyle = "#1a2a2a"; g.beginPath(); g.arc(66, 50, 9, 0, 7); g.fill();
+  g.fillStyle = "#e8d8a0"; for (const a of [0, 1.57, 3.14, 4.71]) g.fillRect(66 + Math.cos(a) * 12 - 1, 50 + Math.sin(a) * 12 - 1, 2, 2);
+  // the half of the code, in pen across the bottom
+  g.fillStyle = "rgba(240,232,210,.9)"; g.fillRect(6, 76, 46, 16);
+  g.fillStyle = "#1a2a6a"; g.font = "bold 13px monospace"; g.textAlign = "left"; g.fillText(`${HATCH[0]} ${HATCH[1]} _ _`, 9, 89);
+  g.strokeStyle = "rgba(40,30,20,.35)"; g.lineWidth = 1; g.strokeRect(0.5, 0.5, 95, 95);
+  return c;
+}
+function buildPhoto() {
+  const g = new THREE.Group();
+  g.position.set(-2.8, 0.82, 2.05); g.rotation.set(0, Math.PI / 2, 0); g.rotateX(-0.8);
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.02), mat({ color: 0x2a241c }));
+  tray.position.z = -0.012; g.add(tray);
+  const tex = nearest(new THREE.CanvasTexture(photoCanvas()));
+  P.tiles = [];
+  for (let k = 0; k < 9; k++) {
+    if (k === 8) { P.tiles.push(null); continue; }
+    const geo = new THREE.PlaneGeometry(0.118, 0.118);
+    const uv = geo.attributes.uv, cx = k % 3, cy = Math.floor(k / 3);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (cx + uv.getX(i)) / 3, 1 - (cy + 1 - uv.getY(i)) / 3);
+    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex }));
+    g.add(m);
+    pickable(m, { kind: "puzzle", spot: "bunk", what: "tile", k, label: "A torn square of photograph" });
+    P.tiles.push(m);
+  }
+  // the last square, found once the rest are in place
+  const lastGeo = new THREE.PlaneGeometry(0.118, 0.118), uv = lastGeo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (2 + uv.getX(i)) / 3, 1 - (3 - uv.getY(i)) / 3);
+  P.lastTile = new THREE.Mesh(lastGeo, new THREE.MeshLambertMaterial({ map: tex }));
+  P.lastTile.visible = false; g.add(P.lastTile);
+  W.scene.add(g); P.photo = g;
+  // scrambled by sliding from solved, so it can always be put back
+  const r = rng(P.mem.cabin3.seed ^ 0x511de);
+  const b = [0, 1, 2, 3, 4, 5, 6, 7, 8]; let blank = 8, prev = -1;
+  for (let n = 0; n < 40; n++) {
+    const nb = slideNeighbours(blank).filter((x) => x !== prev);
+    const pick = nb[Math.floor(r() * nb.length)];
+    [b[blank], b[pick]] = [b[pick], b[blank]]; prev = blank; blank = pick;
+  }
+  if (b.every((k, i) => k === i)) [b[0], b[1]] = [b[1], b[0]], [b[3], b[4]] = [b[4], b[3]];
+  P.slide = b;   // P.slide[place] = tile k (8 = the gap)
+  placeTiles(false);
+}
+function slideNeighbours(i) { const r = Math.floor(i / 3), c = i % 3; return [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].filter(([a, b]) => a >= 0 && a < 3 && b >= 0 && b < 3).map(([a, b]) => a * 3 + b); }
+const tilePos = (place) => new THREE.Vector3(((place % 3) - 1) * 0.122, (1 - Math.floor(place / 3)) * 0.122, 0.002);
+function placeTiles(animate) {
+  const jobs = [];
+  P.slide.forEach((k, place) => {
+    const m = P.tiles[k]; if (!m) return;
+    const to = tilePos(place);
+    if (!animate) m.position.copy(to);
+    else { const from = m.position.clone(); jobs.push(tween(180, (t) => m.position.lerpVectors(from, to, t), ease.out)); }
+  });
+  return Promise.all(jobs);
+}
+function showPhoto() { P.photo.visible = beaten("dredger") || done("photo"); }
+
+// ---------- 7. the porthole: something outside answers your light ----------
+function buildSignal() {
+  P.sigLights = [];
+  const at = [[0, 0.17], [0.17, 0], [0, -0.17], [-0.17, 0]];   // up, right, down, left (as you face the glass)
+  at.forEach(([dz, dy], i) => {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.055, 10), new THREE.MeshBasicMaterial({ color: 0x7ae0e0, transparent: true, opacity: 0, fog: false }));
+    m.position.set(3.155, 1.45 + dy, 1.55 + dz); m.rotation.y = -Math.PI / 2;
+    W.scene.add(m); P.sigLights.push(m);
+    pickable(m, { kind: "puzzle", spot: "porthole", what: "glow", i, label: "A light, outside" });
+  });
+  // what's written on the glass afterwards, backwards, in the silt
+  const c = canvas(64, 32), g = c.getContext("2d");
+  g.translate(64, 0); g.scale(-1, 1);
+  g.fillStyle = "rgba(200,220,215,.85)"; g.font = "bold 20px monospace"; g.textAlign = "center"; g.fillText(`${HATCH[2]} ${HATCH[3]}`, 32, 24);
+  const glyph = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.11), new THREE.MeshBasicMaterial({ map: nearest(new THREE.CanvasTexture(c)), transparent: true, fog: false }));
+  glyph.position.set(3.15, 1.38, 1.55); glyph.rotation.y = -Math.PI / 2; glyph.visible = false;
+  W.scene.add(glyph); P.silt = glyph;
+}
+function glowSig(i, ms = 420) {
+  const m = P.sigLights[i];
+  return tween(ms, (k) => { m.material.opacity = Math.sin(k * Math.PI) * 0.95 + 0.05; }, ease.inOut).then(() => { m.material.opacity = 0.05; });
+}
+const sigReady = () => beaten("lamplighter") && !done("signal");
+async function playSignal() {
+  if (P.sig.showing || !sigReady() || P.spot !== "porthole") return;
+  P.sig.showing = true; P.sig.at = 0;
+  for (const m of P.sigLights) m.material.opacity = 0.05;
+  await new Promise((r) => setTimeout(r, 600));
+  for (const i of SIGNAL[P.sig.round]) { if (P.spot !== "porthole") break; P.cb.sfx("ping"); await glowSig(i, 480); await new Promise((r) => setTimeout(r, 160)); }
+  P.sig.showing = false;
+}
+
+// ---------- 8. the hatch keypad ----------
+function buildKeypad() {
+  const g = new THREE.Group();
+  g.position.set(-1.92, 1.15, 3.95); g.rotation.y = Math.PI;
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 0.02), mat({ color: 0x2a302c }));
+  g.add(plate);
+  const sc = canvas(64, 16); P.keyScreen = { c: sc, tex: nearest(new THREE.CanvasTexture(sc)) };
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.04), new THREE.MeshBasicMaterial({ map: P.keyScreen.tex, fog: false }));
+  scr.position.set(0, 0.11, 0.012); g.add(scr);
+  const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, -1, 0, -2];
+  keys.forEach((n, i) => {
+    const kc = canvas(16, 16), kg = kc.getContext("2d");
+    kg.fillStyle = "#8a8474"; kg.fillRect(0, 0, 16, 16); kg.fillStyle = "#1b1a16"; kg.font = "bold 11px monospace"; kg.textAlign = "center";
+    kg.fillText(n === -1 ? "C" : n === -2 ? "↵" : String(n), 8, 12);
+    const k = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 0.012), [0, 0, 0, 0, 1, 0].map((f) => (f ? new THREE.MeshLambertMaterial({ map: nearest(new THREE.CanvasTexture(kc)) }) : mat({ color: 0x6a6454 }))));
+    k.position.set(-0.055 + (i % 3) * 0.055, 0.04 - Math.floor(i / 3) * 0.055, 0.014);
+    g.add(k);
+    pickable(k, { kind: "puzzle", spot: "hatch", what: "key", n, label: "A key" });
+  });
+  W.scene.add(g);
+  paintKeyScreen();
+}
+function paintKeyScreen(msg) {
+  const { c, tex } = P.keyScreen, g = c.getContext("2d");
+  g.fillStyle = "#0a1410"; g.fillRect(0, 0, 64, 16);
+  g.fillStyle = msg === "OPEN" ? "#9fe0a0" : msg ? "#e05a4a" : "#d9a441"; g.font = "bold 10px monospace"; g.textAlign = "center";
+  g.fillText(msg || (P.keyed.length ? P.keyed.join(" ").padEnd(7, " _") : "_ _ _ _"), 32, 12);
+  tex.needsUpdate = true;
+}
+const keypadLive = () => done("console");
+
 function restore() {
   if (done("torch")) { P.tinAt = [0, 1, 2, 3, 4, 5]; placeTins(false); openDrawer(false); P.torch.visible = false; }
   if (done("locker")) { P.lockDigits = [...LOCK_CODE]; P.wheels?.forEach((_, i) => drawWheel(i)); openLocker(false); }
@@ -324,6 +504,10 @@ function restore() {
   if (done("pump")) P.card.visible = false;
   if (done("panel")) openCover(false);
   if (done("console")) { P.lights = Array(9).fill(0); paintLights(); P.tape.visible = true; }
+  if (done("photo")) { P.slide = [0, 1, 2, 3, 4, 5, 6, 7, 8]; placeTiles(false); P.lastTile.position.copy(tilePos(8)); P.lastTile.visible = true; }
+  showPhoto();
+  if (done("signal")) P.silt.visible = true;
+  if (done("hatch")) paintKeyScreen("OPEN");
 }
 
 // ---------- taps ----------
@@ -363,7 +547,8 @@ export async function pickPuzzle(d) {
   if (d.what === "tally") {
     if (!done("torch")) { say.detail("It's too dark over the bunk to make out the marks. You need a light."); return; }
     lightTally(true);
-    say.detail("Five symbols: an eye, a circle, a triangle, a square, a diamond. Under each, tallies in fives. Some groups are crossed right through.");
+    const NAME = { eye: "an eye", circle: "a circle", triangle: "a triangle", square: "a square", diamond: "a diamond" };
+    say.detail("Five symbols: " + WALL.map(([n]) => NAME[n]).join(", ") + ". Under each, tallies in fives. Some groups are crossed right through.");
     return;
   }
   // 3. locker
@@ -435,6 +620,74 @@ export async function pickPuzzle(d) {
     say.event("pump");
     return;
   }
+  // 6. the photograph
+  if (d.what === "tile") {
+    if (done("photo") || !beaten("dredger")) return;
+    const place = P.slide.indexOf(d.k), gap = P.slide.indexOf(8);
+    if (!slideNeighbours(gap).includes(place)) { say.sfx("click"); say.detail("That square can't move. Slide one that's next to the gap."); return; }
+    P.busy = true; say.sfx("slide");
+    [P.slide[place], P.slide[gap]] = [P.slide[gap], P.slide[place]];
+    await placeTiles(true);
+    P.busy = false;
+    if (P.slide.every((k, i) => k === i)) {
+      P.busy = true; mark("photo");
+      P.lastTile.position.copy(tilePos(8)); P.lastTile.position.z = 0.06; P.lastTile.visible = true;
+      await tween(500, (k) => { P.lastTile.position.z = 0.06 * (1 - k) + 0.002; }, ease.out);
+      say.sfx("unlock"); P.busy = false;
+      say.detail(`The photograph, whole: Ada, smiling, beside a man in an old brass diving helmet. Across the bottom, in pen: <b>${HATCH[0]} ${HATCH[1]} _ _</b>. On the back: "For the door. The rest is outside."`);
+      say.event("photo");
+    }
+    return;
+  }
+  // 7. the signal at the porthole
+  if (d.what === "glow") {
+    if (!sigReady()) return;
+    if (!done("torch")) { say.detail("You've nothing to signal with. You need a light."); return; }
+    if (P.sig.showing) return;
+    const want = SIGNAL[P.sig.round];
+    glowSig(d.i, 300); say.sfx("click");
+    if (d.i !== want[P.sig.at]) {
+      P.sig.round = 0; P.sig.at = 0;
+      say.sfx("hiss");
+      say.detail("The lights outside go dark. After a while they start again, from the beginning.");
+      say.event("signalWrong");
+      setTimeout(playSignal, 1600);
+      return;
+    }
+    P.sig.at++;
+    if (P.sig.at < want.length) return;
+    P.sig.round++; P.sig.at = 0;
+    if (P.sig.round < SIGNAL.length) { say.detail(`It answers. A longer pattern this time.`); setTimeout(playSignal, 1100); return; }
+    P.busy = true; mark("signal");
+    for (const m of P.sigLights) m.material.opacity = 0;
+    W.shake = 0.02; say.sfx("hiss");
+    await new Promise((r) => setTimeout(r, 900));
+    P.silt.visible = true;
+    P.busy = false;
+    say.detail(`The lights go out. Something presses against the glass, and drags across it, and is gone. Written backwards in the silt it left: <b>${HATCH[2]} ${HATCH[3]}</b>.`);
+    say.event("signal");
+    return;
+  }
+  // 8. the keypad by the hatch
+  if (d.what === "key") {
+    if (done("hatch")) return;
+    say.sfx("click");
+    if (!keypadLive()) { paintKeyScreen("LOCKED"); setTimeout(() => paintKeyScreen(), 900); say.detail("LOCKED BY CARETAKER. The keypad doesn't answer while MOTHER is watching it."); return; }
+    if (d.n === -1) { P.keyed = []; paintKeyScreen(); return; }
+    if (d.n >= 0 && P.keyed.length < 4) { P.keyed.push(d.n); paintKeyScreen(); }
+    if (d.n === -2 || P.keyed.length === 4) {
+      if (P.keyed.length === 4 && P.keyed.every((v, i) => v === HATCH[i])) {
+        P.busy = true; mark("hatch"); paintKeyScreen("OPEN"); say.sfx("unlock");
+        await new Promise((r) => setTimeout(r, 800));
+        P.busy = false;
+        say.event("hatch");
+      } else if (P.keyed.length === 4 || d.n === -2) {
+        paintKeyScreen("WRONG"); say.sfx("hiss"); P.keyed = [];
+        setTimeout(() => paintKeyScreen(), 900);
+      }
+    }
+    return;
+  }
   // 5. console
   if (d.what === "cover") {
     if (done("panel")) return;
@@ -448,8 +701,7 @@ export async function pickPuzzle(d) {
   }
   if (d.what === "light") {
     if (!done("panel") || done("console")) return;
-    const i = d.i, r = Math.floor(i / 3), c = i % 3;
-    for (const [rr, cc] of [[r, c], [r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) if (rr >= 0 && rr < 3 && cc >= 0 && cc < 3) P.lights[rr * 3 + cc] ^= 1;
+    press(P.lights, d.i);
     paintLights(); say.sfx("click");
     if (P.lights.every((v) => !v)) {
       P.busy = true; mark("console");
@@ -461,3 +713,6 @@ export async function pickPuzzle(d) {
     } else say.detail(`${P.lights.filter(Boolean).length} lit.`);
   }
 }
+
+// For automated playtests only: the current answers and positions.
+export function testState() { return { HATCH, SIGNAL, LOCK_CODE, VALVE_ORDER, TIN_START, slide: [...P.slide], lights: [...P.lights], tinAt: [...P.tinAt] }; }

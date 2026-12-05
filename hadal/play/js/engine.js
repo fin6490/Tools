@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES } from "./cards.js?v=m5a";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS } from "./cards.js?v=m6a";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -76,7 +76,9 @@ export const FIRST_EXERCISE = { setup: SETUP, script: SCRIPT, improv: IMPROV };
 // tools: things found in the cabin ({ torch, wrench }), each usable once per exercise.
 // watch: how closely MOTHER is watching you (0-4); each level is a 12% chance
 // she sends one more creature down with every wave.
-export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK, enc = FIRST_EXERCISE, tools = {}, watch = 0 } = {}) {
+// items: things salvaged from wrecks (cards.js ITEMS), each used up once.
+// blind: MOTHER's lens is taped over, so she can't copy your creatures.
+export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK, enc = FIRST_EXERCISE, tools = {}, watch = 0, items = [], blind = false, ballast = 0 } = {}) {
   const r = rng(seed);
   const s = {
     seed, r,
@@ -99,7 +101,9 @@ export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK,
     motherTurn: 0,
     stats: { held: 0, pings: 0, pops: 0, kills: 0, lost: 0, played: 0 },
     tools: { torch: !!tools.torch, wrench: !!tools.wrench }, used: {}, watch,
+    items: [...items], spent: [], blind,
   };
+  s.ballast.player = ballast;
   // Opening hand: Ada (she insists), two from the deck, one Bubble.
   s.hand.push(makeCard("ada"));
   s.hand.push(s.deck.pop(), s.deck.pop());
@@ -128,6 +132,10 @@ function startTurn(s, events) {
   // a running bilge pump on your side gives a Breath each turn
   const pumps = s.board.player.filter((c) => c && c.sigils && c.sigils.includes("pump")).length;
   s.breath = Math.min(s.turn, BREATH_MAX) + s.carry + pumps;
+  // regrowing creatures heal a little every turn
+  for (const sd of ["player", "mother"]) s.board[sd].forEach((c, l) => {
+    if (c && has(c, "regrow") && c.hp < c.maxHp) { c.hp++; emit(s, events, { type: "heal", side: sd, lane: l }); }
+  });
   if (s.carry) emit(s, events, { type: "carry", amount: s.carry });
   s.carry = 0;
   s.pinged = Array(LANES).fill(false);
@@ -151,9 +159,12 @@ export function deepView(s, lane) {
   const c = s.board.deep[lane];
   const lit = s.pinged[lane] || has(s.board.player[lane], "biolum");
   if (lit) return c ? "card" : "empty";
-  if (s.air <= 40) return "static";
+  if (s.air <= 40 || isDark(s)) return "static";
   return c ? "blip" : "empty";
 }
+
+// Some bosses put the lights out: the Deep shows nothing unless you light it.
+export const isDark = (s) => !!encNow(s).dark;
 
 function checkEnd(s, events) {
   if (s.result) return true;
@@ -245,12 +256,18 @@ function attack(s, events, side, lane) {
     return;
   }
   if (s.board[def][target]) {
+    const victim = s.board[def][target];
     const dealt = damage(s, events, def, target, pow, "attack");
     if (dealt > 0 && side === "player" && has(atk, "siphon")) { s.carry++; emit(s, events, { type: "siphon", lane }); }
+    if (dealt > 0 && has(atk, "venom") && s.board[def][target] === victim && victim.power > 0) { victim.power--; emit(s, events, { type: "venom", side: def, lane: target }); }
   } else {
     s.ballast[def] = Math.min(BALLAST_MAX, s.ballast[def] + pow);
     emit(s, events, { type: "ballast", side: def, amount: pow, lane: target });
     if (side === "player" && has(atk, "siphon")) { s.carry++; emit(s, events, { type: "siphon", lane }); }
+  }
+  if (has(atk, "electric")) {
+    emit(s, events, { type: "shock", side: def, lane: target });
+    for (const l of [target - 1, target + 1]) if (l >= 0 && l < LANES && s.board[def][l]) damage(s, events, def, l, 1, "shock");
   }
 }
 
@@ -338,6 +355,43 @@ export function useWrench(s) {
   return events;
 }
 
+// ---------- items salvaged from wrecks ----------
+export const canItem = (s, i) => s.phase === "main" && !s.result && !!s.items[i] && itemReady(s, s.items[i]);
+function itemReady(s, id) {
+  if (id === "harpoon") return s.board.deep.some(Boolean);
+  if (id === "shears") return s.board.mother.some(Boolean);
+  if (id === "handpump") return s.ballast.player > 0;
+  if (id === "gaff") return s.deck.length > 0;
+  if (id === "canister") return s.air < 100;
+  return true;
+}
+export function useItem(s, i) {
+  const events = [];
+  if (!canItem(s, i)) return events;
+  const [id] = s.items.splice(i, 1);
+  s.spent.push(id);
+  emit(s, events, { type: "item", id, name: ITEMS[id].name });
+  if (id === "flare") { s.pinged = Array(LANES).fill(true); emit(s, events, { type: "torch", item: true }); }
+  if (id === "canister") { s.air = Math.min(100, s.air + 20); emit(s, events, { type: "air", air: s.air }); }
+  if (id === "handpump") { s.ballast.player = Math.max(0, s.ballast.player - 3); emit(s, events, { type: "pumped" }); }
+  if (id === "gaff") { for (let k = 0; k < 2 && s.deck.length; k++) { const card = s.deck.pop(); s.hand.push(card); emit(s, events, { type: "draw", source: "gaff", card }); } }
+  if (id === "harpoon") {
+    let best = -1;
+    s.board.deep.forEach((c, l) => { if (c && (best < 0 || c.power > s.board.deep[best].power)) best = l; });
+    const card = s.board.deep[best];
+    s.board.deep[best] = null; s.stats.kills++;
+    emit(s, events, { type: "harpoon", lane: best, card });
+  }
+  if (id === "shears") {
+    let best = -1;
+    s.board.mother.forEach((c, l) => { if (c && (best < 0 || powerOf(s, "mother", c) > powerOf(s, "mother", s.board.mother[best]))) best = l; });
+    emit(s, events, { type: "wrench", lane: best, item: true });
+    damage(s, events, "mother", best, 3, "shears");
+    checkEnd(s, events);
+  }
+  return events;
+}
+
 export function pop(s, lane) {
   const events = [];
   const c = s.board.player[lane];
@@ -367,6 +421,7 @@ export function endTurn(s) {
   }
   for (let l = 0; l < LANES; l++) { attack(s, events, "mother", l); if (checkEnd(s, events)) return events; }
   queueMother(s, events);
+  if (s.result) return events;
   s.motherTurn++;
   s.turn++;
   startTurn(s, events);
@@ -391,9 +446,37 @@ function dredge(s, events) {
   emit(s, events, { type: "dredge", from: best, to, card });
 }
 
+// The Lamplighter's lamp: you look at it, and it takes the best card in your hand.
+function swallow(s, events) {
+  let best = -1;
+  s.hand.forEach((c, i) => { if (c.id !== "bubble" && !c.talks && (best < 0 || c.cost > s.hand[best].cost)) best = i; });
+  if (best < 0) { emit(s, events, { type: "swallow", card: null }); return; }
+  const [card] = s.hand.splice(best, 1);
+  s.stats.lost++;
+  emit(s, events, { type: "swallow", card });
+}
+// MOTHER copies your strongest creature into her Deep. Not if she's blind.
+function mimic(s, events) {
+  let best = -1;
+  s.board.player.forEach((c, l) => { if (c && c.id !== "bubble" && (best < 0 || c.power + c.hp > s.board.player[best].power + s.board.player[best].hp)) best = l; });
+  const lane = [best, 0, 1, 2, 3].find((l) => l >= 0 && !s.board.deep[l]);
+  if (best < 0 || lane === undefined) return;
+  const src = s.board.player[best];
+  const copy = makeCard(src.id, { side: "mother", power: src.power, hp: src.maxHp, maxHp: src.maxHp, sigils: [...src.sigils], copied: true });
+  s.board.deep[lane] = copy;
+  emit(s, events, { type: "mimic", from: best, lane, card: copy });
+}
+
 function queueMother(s, events) {
   const enc = encNow(s);
   if (enc.dredgeEvery && s.motherTurn % enc.dredgeEvery === enc.dredgeEvery - 1) dredge(s, events);
+  if (enc.swallowEvery && s.motherTurn % enc.swallowEvery === enc.swallowEvery - 1) swallow(s, events);
+  if (enc.vent) {
+    s.air = Math.max(0, s.air - enc.vent);
+    emit(s, events, { type: "vent", air: s.air });
+    if (checkEnd(s, events)) return;
+  }
+  if (enc.mimicEvery && !s.blind && s.motherTurn % enc.mimicEvery === enc.mimicEvery - 1) mimic(s, events);
   let wave = (enc.script || SCRIPT)[s.motherTurn];
   if (!wave) {
     const pool = enc.improv || IMPROV;
