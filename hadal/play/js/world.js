@@ -2,7 +2,7 @@
 // room, lights, camera spots, tweens and picking. The card table lives in
 // table.js and is added into this scene.
 /* global THREE */
-import { TEX, toTex, portholeView } from "./tex.js?v=m2c";
+import { TEX, toTex, portholeView } from "./tex.js?v=m3a";
 
 export const W = {};
 const tweens = new Set();
@@ -350,7 +350,15 @@ function bindPointer() {
   let down = null;
   const cv = W.cv;
   cv.style.touchAction = "none";
-  cv.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, yaw: W.look.yaw, pitch: W.look.pitch, moved: false }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointerdown", (e) => {
+    if (e.button === 2) return;
+    const d = { x: e.clientX, y: e.clientY, yaw: W.look.yaw, pitch: W.look.pitch, moved: false, long: false };
+    // hold still on something to inspect it
+    d.timer = setTimeout(() => { if (down === d && !d.moved) { const o = pickAt(d.x, d.y); if (o && W.onLongPress?.(o.userData, o)) d.long = true; } }, 450);
+    down = d;
+    cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener("contextmenu", (e) => { e.preventDefault(); const o = pickAt(e.clientX, e.clientY); if (o) W.onLongPress?.(o.userData, o); });
   cv.addEventListener("pointermove", (e) => {
     if (down) {
       const dx = e.clientX - down.x, dy = e.clientY - down.y;
@@ -370,12 +378,14 @@ function bindPointer() {
   });
   cv.addEventListener("pointerup", (e) => {
     if (!down) return;
-    const moved = down.moved; down = null;
+    clearTimeout(down.timer);
+    const moved = down.moved, long = down.long; down = null;
+    if (long) return;
     if (moved) { W.onLooked?.(); return; }
     const o = pickAt(e.clientX, e.clientY);
     W.onPick?.(o ? o.userData : null, o);
   });
-  cv.addEventListener("pointercancel", () => { down = null; });
+  cv.addEventListener("pointercancel", () => { if (down) clearTimeout(down.timer); down = null; });
 }
 
 // Ease the free look back to straight ahead (used when you ask for it).

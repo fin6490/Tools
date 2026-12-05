@@ -1,12 +1,12 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m2c";
-import { CARDS, SIGILS } from "./cards.js?v=m2c";
-import { LINES, ADA, SPOT_TEXT, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m2c";
-import * as A from "./audio.js?v=m2c";
-import { checkAccess } from "./access.js?v=m2c";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, tween, headingNow } from "./world.js?v=m2c";
-import * as TB from "./table.js?v=m2c";
+import * as E from "./engine.js?v=m3a";
+import { CARDS, SIGILS } from "./cards.js?v=m3a";
+import { LINES, ADA, SPOT_TEXT, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m3a";
+import * as A from "./audio.js?v=m3a";
+import { checkAccess } from "./access.js?v=m3a";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, tween, headingNow } from "./world.js?v=m3a";
+import * as TB from "./table.js?v=m3a";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -14,7 +14,7 @@ const ui = {
   motherText: $("#motherText"), adaText: $("#adaText"), hint: $("#hint"), detail: $("#detail"),
   breath: $("#breath"), air: $("#airPct"), deck: $("#deckN"), bubbles: $("#bubbleN"),
   stand: $("#standBtn"), sit: $("#sitBtn"), left: $("#leftBtn"), right: $("#rightBtn"), back: $("#backBtn"),
-  hud: $("#hud"), nav: $("#nav"),
+  hud: $("#hud"), nav: $("#nav"), flip: $("#flipBtn"), put: $("#putBtn"),
 };
 
 let S = null;
@@ -61,16 +61,34 @@ function ada(lines) {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- describing things ---------- */
-function describe(c) {
-  if (!c) return "";
-  const sig = c.sigils.map((s) => `<b>${SIGILS[s].name}</b>: ${SIGILS[s].text}`).join(" ");
-  const flav = c.phantom ? "It flickers when you look at it." : CARDS[c.id]?.flavour || "";
-  return `<b>${c.name}</b> · ${c.cost} Breath · ${c.power} attack / ${c.hp} health · ${c.zone}${sig ? "<br>" + sig : ""}${flav ? `<br><i>${flav}</i>` : ""}`;
-}
 function findCard(uid) {
   for (const side of ["player", "mother", "deep"]) for (let l = 0; l < 4; l++) { const c = S.board[side][l]; if (c && c.uid === uid) return { card: c, side, lane: l }; }
   const i = S.hand.findIndex((c) => c.uid === uid);
   return i >= 0 ? { card: S.hand[i], side: "hand", lane: i } : null;
+}
+/* ---------- picking a card up to look at it ---------- */
+async function inspectCard(card, side) {
+  if (!card) return;
+  sel = null; pingMode = false; hoverIdx = null;
+  ui.detail.innerHTML = "";
+  A.sfx.slide();
+  setNav(true);
+  await TB.inspect(card, { foe: side === "mother" || side === "deep" });
+  ui.hint.textContent = "Tap the card to turn it over. Tap anywhere else to put it down.";
+  if (!said.has("inspect")) { said.add("inspect"); if (!CARDS[card.id]?.talks) speak("Every card has a registry entry on the back. I filed them myself."); }
+  refresh({ cards: false });
+}
+async function putDown() {
+  if (!TB.inspecting()) return;
+  A.sfx.slide();
+  await TB.closeInspect();
+  setNav();
+  refresh({ cards: false });
+}
+function inspectable(f) {
+  if (!f) return null;
+  if (f.side === "deep" && viewFor(S.board)(f.lane) !== "card") return null;
+  return f;
 }
 const viewFor = (board) => (l) => {
   const c = board.deep[l];
@@ -88,8 +106,8 @@ function hintNow() {
   if (busy) return S.phase === "resolve" ? "…" : "";
   if (S.phase === "draw") return "Draw: tap your deck, or the Bubble jar.";
   if (pingMode) return "Sonar: tap a lane in the Deep (the far row). 1 Breath.";
-  if (sel !== null) return "Tap one of your empty slots to play it.";
-  return "Play a card, pop a Bubble, or pull the lever to end your turn.";
+  if (sel !== null) return "Tap one of your empty slots to play it. Tap the card again to read it.";
+  return "Play a card, pop a Bubble, or pull the lever to end your turn. Hold any card to read it.";
 }
 
 function refresh({ cards = true } = {}) {
@@ -119,8 +137,10 @@ function refresh({ cards = true } = {}) {
   setNav();
 }
 
-function setNav() {
+function setNav(insp = TB.inspecting()) {
   body.dataset.mode = mode;
+  ui.flip.hidden = ui.put.hidden = !insp;
+  if (insp) { ui.stand.hidden = ui.sit.hidden = ui.left.hidden = ui.right.hidden = ui.back.hidden = true; return; }
   W.lookMode = mode === "standing" ? "free" : mode === "seated" ? "seated" : "spot";
   ui.stand.hidden = mode !== "seated";
   ui.sit.hidden = mode !== "standing";
@@ -133,6 +153,7 @@ function setNav() {
 async function act(events) { if (events.length) await playback(events); else refresh(); }
 
 async function onPick(d) {
+  if (TB.inspecting()) { if (d?.kind === "inspect") { A.sfx.slide(); TB.flipInspect(); } else putDown(); return; }
   if (!S || busy || S.result) return;
   if (mode === "standing") {
     if (d?.kind === "spot") return goSpot(d.spot);
@@ -145,11 +166,10 @@ async function onPick(d) {
     case "card": {
       const f = findCard(d.uid);
       if (!f) return;
-      if (f.side === "hand") return selectHand(f.lane);
+      if (f.side === "hand") return sel === f.lane ? inspectCard(f.card, "hand") : selectHand(f.lane);
       if (f.side === "deep") return pingMode ? doPing(f.lane) : showDeep(f.lane);
       if (f.side === "player" && f.card.id === "bubble" && S.phase === "main") { sel = null; return act(E.pop(S, f.lane)); }
-      ui.detail.innerHTML = describe(f.card);
-      return;
+      return inspectCard(f.card, f.side);
     }
     case "slot":
       if (d.side === "player" && sel !== null && E.canPlay(S, sel, d.lane)) { const ev = E.play(S, sel, d.lane); sel = null; return act(ev); }
@@ -170,13 +190,12 @@ async function onPick(d) {
 }
 
 function onHover(d) {
-  if (!S || mode !== "seated") return;
+  if (!S || mode !== "seated" || TB.inspecting()) return;
   let idx = null;
   if (d?.kind === "card") {
     const f = findCard(d.uid);
     if (f) {
       if (f.side === "hand") idx = f.lane;
-      if (f.side !== "deep" || viewFor(S.board)(f.lane) === "card") ui.detail.innerHTML = describe(f.card);
     }
   } else if (d?.label) ui.detail.innerHTML = d.label;
   if (idx !== hoverIdx) { hoverIdx = idx; TB.layoutHand(S.hand, { sel, hover: hoverIdx, poor: (c) => S.phase === "main" && c.cost > S.breath, show: true }); }
@@ -185,10 +204,9 @@ function onHover(d) {
 function selectHand(i) {
   const c = S.hand[i];
   pingMode = false;
-  ui.detail.innerHTML = describe(c);
   if (S.phase === "draw") { speak("Draw first, Occupant.", { urgent: true }); return; }
   if (c.cost > S.breath) {
-    ui.detail.innerHTML = describe(c) + `<br>Not enough Breath. Pop a Bubble or turn the O2 valve.`;
+    ui.detail.innerHTML = `<b>${c.name}</b> needs ${c.cost} Breath. You have ${S.breath}. Pop a Bubble or turn the O2 valve.`;
     sel = null; A.sfx.miss(); refresh({ cards: false }); return;
   }
   sel = sel === i ? null : i;
@@ -198,7 +216,7 @@ function selectHand(i) {
 
 function showDeep(lane) {
   const v = viewFor(S.board)(lane);
-  if (v === "card") ui.detail.innerHTML = describe(S.board.deep[lane]);
+  if (v === "card") return inspectCard(S.board.deep[lane], "deep");
   else if (v === "blip") ui.detail.innerHTML = "Something is rising in this lane. Use the <b>sonar</b> set to see what.";
   else if (v === "static") ui.detail.innerHTML = "Your sonar can't make it out. The air is too thin.";
   else ui.detail.innerHTML = "Nothing in the Deep here. For now.";
@@ -285,10 +303,14 @@ ui.sit.addEventListener("click", sitDown);
 ui.left.addEventListener("click", () => turn(-1));
 ui.right.addEventListener("click", () => turn(1));
 ui.back.addEventListener("click", backFromSpot);
+ui.flip.addEventListener("click", () => { A.sfx.slide(); TB.flipInspect(); });
+ui.put.addEventListener("click", putDown);
 
 window.addEventListener("keydown", (e) => {
   if (!S || mode === "intro" || e.target.closest("button, a") && (e.key === " " || e.key === "Enter")) return;
   const k = e.key.toLowerCase();
+  if (TB.inspecting()) { if (k === " " || k === "f" || k === "enter") { e.preventDefault(); TB.flipInspect(); } else if (k === "escape" || k === "i" || k === "arrowdown") putDown(); return; }
+  if (k === "i" && mode === "seated" && !busy) { const c = sel !== null ? S.hand[sel] : hoverIdx !== null ? S.hand[hoverIdx] : null; if (c) inspectCard(c, "hand"); return; }
   if (mode === "seated") {
     if (k === "d") onPick({ kind: "deck" });
     else if (k === "b") onPick({ kind: "bubble" });
@@ -470,8 +492,15 @@ TB.buildTable();
 TB.T.onSlam = () => A.sfx.slam();
 W.onPick = onPick;
 W.onHover = onHover;
-W.canLook = () => mode !== "intro" && !busy;
-W.onResize = () => { if (mode === "seated") { const p = seatedPose(); snapCamera(p.pos, p.at); } if (S) TB.layoutHand(S.hand, { sel, hover: hoverIdx, poor: (c) => S.phase === "main" && c.cost > S.breath, show: mode === "seated" }); };
+W.canLook = () => mode !== "intro" && !busy && !TB.inspecting();
+W.onLongPress = (d) => {
+  if (!S || mode !== "seated" || busy || TB.inspecting() || d?.kind !== "card") return false;
+  const f = inspectable(findCard(d.uid));
+  if (!f) return false;
+  inspectCard(f.card, f.side);
+  return true;
+};
+W.onResize = () => { TB.refitInspect(); if (mode === "seated") { const p = seatedPose(); snapCamera(p.pos, p.at); } if (S) TB.layoutHand(S.hand, { sel, hover: hoverIdx, poor: (c) => S.phase === "main" && c.cost > S.breath, show: mode === "seated" }); };
 W.frame = (dt, now) => TB.frame(dt, now, { talking, watching: W.watching, airLow: S && S.air <= 40 });
 // the intro shot: the dark table from the doorway
 snapCamera([0.3, 1.7, 2.3], [0, 0.9, -0.6]);

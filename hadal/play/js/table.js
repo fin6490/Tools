@@ -3,8 +3,8 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m2c";
-import { paintCard, newCardCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m2c";
+import { W, tween, lerp, ease } from "./world.js?v=m3a";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m3a";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -63,7 +63,7 @@ function buildDeck() {
     g.add(c); T.deckCards.push(c);
     pick(c, { kind: "deck", label: "Your deck" });
   }
-  g.position.set(0.64, TOP, 0.2);
+  g.position.set(0.6, TOP, 0.2);
   W.scene.add(g);
   T.deck = g;
 }
@@ -84,7 +84,7 @@ function buildJar() {
     b.userData = { kind: "bubble", label: "Bubble jar" };
     g.add(b); T.bubbles.push(b);
   }
-  g.position.set(0.66, TOP, -0.08); g.scale.setScalar(0.8);
+  g.position.set(0.66, TOP, -0.36); g.scale.setScalar(0.8);
   W.scene.add(g);
 }
 
@@ -93,7 +93,7 @@ function buildValve() {
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.12, 6), mat({ color: 0x4a4f44 }));
   post.position.y = 0.06;
   const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.6, 6), mat({ color: 0x3a4a44 }));
-  pipe.rotation.z = Math.PI / 2; pipe.position.set(0.32, 0.02, 0);
+  pipe.rotation.z = Math.PI / 2; pipe.position.set(-0.32, 0.02, 0);
   const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.014, 5, 12), mat({ color: 0x2f8d9a }));
   wheel.position.y = 0.14; wheel.rotation.x = -Math.PI / 2;
   const spokes = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.01, 0.012), mat({ color: 0x2f8d9a }));
@@ -105,7 +105,7 @@ function buildValve() {
   const data = { kind: "hold", label: "O2 valve: +1 Breath for 10% cabin air" };
   pick(hit, data); pick(wheel, data);
   T.valveTurn = [wheel, spokes, spokes2];
-  g.position.set(0.7, TOP, -0.3);
+  g.position.set(-0.62, TOP, 0.02); g.scale.setScalar(0.85);
   W.scene.add(g);
 }
 
@@ -125,7 +125,7 @@ function buildLever() {
   const data = { kind: "end", label: "Lever: end your turn" };
   pick(hit, data); pick(knob, data); pick(rod, data);
   T.lever = arm; T.leverKnob = knob;
-  g.position.set(0.7, TOP, -0.56);
+  g.position.set(0.7, TOP, -0.06); g.rotation.y = -0.3;
   W.scene.add(g);
 }
 
@@ -140,14 +140,14 @@ function buildSonar() {
   g.add(box, screen);
   const data = { kind: "sonar", label: "Sonar: 1 Breath to reveal a lane of the Deep" };
   pick(box, data); pick(screen, data);
-  g.position.set(-0.66, TOP, 0.24); g.rotation.y = 0.45; g.scale.setScalar(0.85);
+  g.position.set(-0.68, TOP, 0.27); g.rotation.y = 0.45; g.scale.setScalar(0.85);
   W.scene.add(g);
   T.sweep = 0;
 }
 
 function buildBallast() {
   T.tubes = {};
-  for (const [side, z, col] of [["mother", -0.5, 0xd9a441], ["player", -0.22, 0xd8e4dc]]) {
+  for (const [side, z, col] of [["mother", -0.6, 0xd9a441], ["player", -0.42, 0xd8e4dc]]) {
     const g = new THREE.Group();
     const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.34, 10, 1, true), new THREE.MeshLambertMaterial({ color: 0xbfe0e0, transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
     glass.position.y = 0.19;
@@ -160,7 +160,7 @@ function buildBallast() {
     g.add(glass, cap, foot, water);
     const data = { kind: "ballast", side, label: side === "mother" ? "MOTHER's ballast. Eight sinks her." : "Your ballast. Eight sinks you." };
     pick(glass, data);
-    g.position.set(-0.74, TOP, z); g.scale.setScalar(0.85);
+    g.position.set(-0.8, TOP, z); g.scale.setScalar(0.85);
     W.scene.add(g);
     T.tubes[side] = { water, level: 0 };
   }
@@ -175,7 +175,7 @@ function buildDial() {
   face.rotation.x = -Math.PI / 2; face.position.y = 0.016;
   g.add(rim, face);
   pick(face, { kind: "air", label: "Cabin air" }); pick(rim, { kind: "air", label: "Cabin air" });
-  g.position.set(-0.6, TOP + 0.015, 0.5); g.rotation.x = 0.35; g.scale.setScalar(0.7);
+  g.position.set(-0.62, TOP + 0.03, -0.2); g.rotation.x = 0.6; g.scale.setScalar(0.65);
   W.scene.add(g);
   drawDial(100);
 }
@@ -377,6 +377,58 @@ export async function ballastFx(side) {
   W.shake = side === "player" ? 0.02 : 0.01;
 }
 
+/* ---------- inspecting a card ---------- */
+// The card is lifted up to your face. Tap it to turn it over and read its
+// registry entry; tap anywhere else to put it down.
+const INS = { group: null, front: null, back: null, faceCv: null, regCv: null, faceTex: null, regTex: null, flipped: false, open: false, t: 0 };
+function buildInspect() {
+  INS.faceCv = newCardCanvas(); INS.regCv = newRegCanvas();
+  INS.faceTex = toTex(INS.faceCv); INS.regTex = toTex(INS.regCv);
+  const g = new THREE.Group();
+  const inner = new THREE.Group();
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(1, 124 / 88), new THREE.MeshBasicMaterial({ map: INS.faceTex, fog: false }));
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(1, 124 / 88), new THREE.MeshBasicMaterial({ map: INS.regTex, fog: false }));
+  back.rotation.y = Math.PI; back.position.z = -0.002;
+  inner.add(front, back);
+  g.add(inner);
+  for (const m of [front, back]) { m.userData = { kind: "inspect" }; W.pickables.push(m); }
+  g.visible = false;
+  W.camera.add(g);
+  Object.assign(INS, { group: g, inner, front, back });
+}
+function inspectFit() {
+  const cam = W.camera, dist = 0.5;
+  const halfH = Math.tan((cam.fov * Math.PI) / 360) * dist, halfW = halfH * cam.aspect;
+  const h = Math.min(halfH * 2 * 0.7, (halfW * 2 * 0.8) * (124 / 88));
+  return { dist, s: h / (124 / 88), y: halfH * 0.02 };
+}
+export const inspecting = () => INS.open;
+export async function inspect(card, { foe = false } = {}) {
+  if (!INS.group) buildInspect();
+  paintCard(INS.faceCv, card, { foe, hurt: card.hp < (card.maxHp ?? card.hp) });
+  paintRegistry(INS.regCv, card, { foe });
+  INS.faceTex.needsUpdate = INS.regTex.needsUpdate = true;
+  INS.flipped = false; INS.open = true;
+  const { dist, s, y } = inspectFit();
+  const g = INS.group; g.visible = true;
+  INS.inner.rotation.set(0, 0, 0);
+  await tween(320, (k) => { g.position.set(0, lerp(-0.4, y, k), -dist); g.scale.setScalar(s * lerp(0.4, 1, k)); g.rotation.set(lerp(-0.9, 0, k), 0, lerp(0.25, 0, k)); }, ease.out);
+}
+export async function flipInspect() {
+  if (!INS.open) return;
+  INS.flipped = !INS.flipped;
+  const r0 = INS.inner.rotation.y, r1 = INS.flipped ? Math.PI : 0;
+  await tween(300, (k) => { INS.inner.rotation.y = lerp(r0, r1, k); INS.inner.position.z = -Math.sin(k * Math.PI) * 0.05; }, ease.inOut);
+}
+export async function closeInspect() {
+  if (!INS.open) return;
+  INS.open = false;
+  const g = INS.group, y0 = g.position.y, s0 = g.scale.x;
+  await tween(240, (k) => { g.position.y = lerp(y0, -0.45, k); g.scale.setScalar(s0 * lerp(1, 0.5, k)); g.rotation.x = lerp(0, -0.8, k); }, ease.inOut);
+  g.visible = false;
+}
+export function refitInspect() { if (INS.open) { const { dist, s, y } = inspectFit(); INS.group.position.set(0, y, -dist); INS.group.scale.setScalar(s); } }
+
 /* ---------- the hand ---------- */
 export function layoutHand(hand, { sel = null, hover = null, poor = () => false, show = true } = {}) {
   const ids = new Set(hand.map((c) => c.uid));
@@ -403,7 +455,7 @@ export function layoutHand(hand, { sel = null, hover = null, poor = () => false,
     // on tall screens, lift the hand clear of the button bar and show more of each card
     const tall = cam.aspect < 1;
     const pad = tall ? (64 / Math.max(1, W.host.clientHeight)) * halfH * 2 : 0;
-    const y = -halfH + pad + CH * scale * (tall ? 0.3 : 0.16) + lift * 2.2 + (show ? 0 : -0.4);
+    const y = -halfH + pad + CH * scale * (tall ? 0.3 : 0.06) + lift * 2.2 + (show ? 0 : -0.4);
     const target = new THREE.Vector3(x, y, -dist + i * 0.001);
     const rot = new THREE.Euler(Math.PI / 2 - 0.25, 0, -(i - (n - 1) / 2) * 0.05);
     const q = new THREE.Quaternion().setFromEuler(rot);
@@ -454,6 +506,7 @@ export function highlight({ targets = [], pingable = [], active = {} } = {}) {
 }
 
 export function frame(dt, now, { talking = false, watching = false, airLow = false } = {}) {
+  if (INS.open && INS.inner) { INS.inner.rotation.x = Math.sin(now * 0.0013) * 0.04; INS.inner.rotation.z = Math.sin(now * 0.0009) * 0.02; }
   // sonar sweep
   T.sweep += dt * 0.004;
   const g = T.sonarCanvas.getContext("2d");
