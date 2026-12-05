@@ -42,13 +42,13 @@ export const CARDS = {
   ada: { name: "Ada, Drowned", cost: 2, power: 2, hp: 2, zone: "Drowned", sigils: [], talks: true, flavour: "She was here before you. She is still here." },
 
   // ---- MOTHER's creatures ----
-  ballastweight: { name: "Ballast Weight", cost: 0, power: 0, hp: 3, zone: "Machine", sigils: [], flavour: "Property of Thalassa Housing. Do not move." },
+  ballastweight: { name: "Ballast Weight", short: "Ballast", cost: 0, power: 0, hp: 3, zone: "Machine", sigils: [], flavour: "Property of Thalassa Housing. Do not move." },
   rustcrab: { name: "Rust Crab", cost: 1, power: 1, hp: 2, zone: "Sunlit", sigils: [], flavour: "Grown over a cabin hinge." },
   barracuda: { name: "Barracuda", cost: 2, power: 3, hp: 1, zone: "Twilight", sigils: [], flavour: "Fast. Fragile. Hungry." },
   moonjelly: { name: "Moon Jelly", cost: 1, power: 1, hp: 1, zone: "Twilight", sigils: ["swarm"], flavour: "It drifts against the porthole at night." },
   grenadier: { name: "Grenadier", cost: 2, power: 2, hp: 3, zone: "Midnight", sigils: [], flavour: "Its eyes are too large for the dark it lives in." },
   dragonfish: { name: "Dragonfish", cost: 3, power: 3, hp: 2, zone: "Midnight", sigils: ["scavenger"], flavour: "It sees in a red no one else can." },
-  occupant: { name: "The Last Occupant", cost: 4, power: 2, hp: 5, zone: "Drowned", sigils: ["pressurised"], flavour: "Sat in your chair. Played your cards." },
+  occupant: { name: "The Last Occupant", short: "Last Occupant", cost: 4, power: 2, hp: 5, zone: "Drowned", sigils: ["pressurised"], flavour: "Sat in your chair. Played your cards." },
 };
 
 // Phantom: a card that is not there. Only appears at very low air.
