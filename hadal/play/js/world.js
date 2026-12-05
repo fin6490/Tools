@@ -2,7 +2,7 @@
 // room, lights, camera spots, tweens and picking. The card table lives in
 // table.js and is added into this scene.
 /* global THREE */
-import { TEX, toTex, portholeView } from "./tex.js?v=m4a";
+import { TEX, toTex, portholeView } from "./tex.js?v=m4b";
 
 export const W = {};
 const tweens = new Set();
