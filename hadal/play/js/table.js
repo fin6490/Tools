@@ -3,8 +3,8 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m3d";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m3d";
+import { W, tween, lerp, ease } from "./world.js?v=m3e";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m3e";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -418,6 +418,7 @@ const INS = { group: null, front: null, back: null, faceCv: null, regCv: null, f
 function buildInspect() {
   INS.faceCv = newCardCanvas(); INS.regCv = newRegCanvas();
   INS.faceTex = toTex(INS.faceCv); INS.regTex = toTex(INS.regCv);
+  INS.regTex.magFilter = INS.regTex.minFilter = THREE.LinearFilter; // the back is type, not pixels
   const g = new THREE.Group();
   const inner = new THREE.Group();
   const front = new THREE.Mesh(new THREE.PlaneGeometry(1, 124 / 88), new THREE.MeshBasicMaterial({ map: INS.faceTex, fog: false }));

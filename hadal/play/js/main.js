@@ -1,15 +1,15 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m3d";
-import { CARDS, SIGILS } from "./cards.js?v=m3d";
-import { drawIcon } from "./font.js?v=m3d";
-import { LINES, ADA, SPOT_TEXT, RUN_LINES, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m3d";
-import * as R from "./run.js?v=m3d";
-import * as CH from "./chart.js?v=m3d";
-import * as A from "./audio.js?v=m3d";
-import { checkAccess } from "./access.js?v=m3d";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, tween, headingNow } from "./world.js?v=m3d";
-import * as TB from "./table.js?v=m3d";
+import * as E from "./engine.js?v=m3e";
+import { CARDS, SIGILS } from "./cards.js?v=m3e";
+import { drawIcon } from "./font.js?v=m3e";
+import { LINES, ADA, SPOT_TEXT, RUN_LINES, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m3e";
+import * as R from "./run.js?v=m3e";
+import * as CH from "./chart.js?v=m3e";
+import * as A from "./audio.js?v=m3e";
+import { checkAccess } from "./access.js?v=m3e";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, tween, headingNow } from "./world.js?v=m3e";
+import * as TB from "./table.js?v=m3e";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;

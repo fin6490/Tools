@@ -1,9 +1,9 @@
 // tex.js — every texture in HADAL is painted here on small canvases and shown
 // with nearest-neighbour filtering, so the pod reads as chunky pixel art.
 /* global THREE */
-import { SIGILS, ZONES, CARDS } from "./cards.js?v=m3d";
-import { drawText, drawTextC, drawTextR, drawIcon, textWidth, wrap } from "./font.js?v=m3d";
-import { sprite } from "./sprites.js?v=m3d";
+import { SIGILS, ZONES, CARDS } from "./cards.js?v=m3e";
+import { drawText, drawTextC, drawTextR, drawIcon, iconSize, textWidth, wrap } from "./font.js?v=m3e";
+import { sprite } from "./sprites.js?v=m3e";
 
 export const CARD_W = 88, CARD_H = 124; // texture pixels
 
@@ -102,38 +102,120 @@ export function paintCard(c, card, { foe = false, hurt = false, boost = 0 } = {}
 }
 
 // The back of an inspected card: its entry in the Thalassa marine registry.
-export const REG_W = 176, REG_H = 248;
+// The back of a card: MOTHER's registry plate. Drawn at 5× the card face in
+// a plain, readable typeface (not the pixel font), and shrunk to fit so no
+// line ever runs off the edge.
+export const REG_W = 440, REG_H = 620;
+const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+const SERIF = 'Georgia, "Times New Roman", serif';
+function wrapPx(g, text, maxW) {
+  const out = []; let line = "";
+  for (const w of String(text).split(/\s+/)) {
+    if (!w) continue;
+    const t = line ? line + " " + w : w;
+    if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t;
+  }
+  if (line) out.push(line);
+  return out;
+}
 export function paintRegistry(c, card, { foe = false } = {}) {
-  const g = c.getContext("2d"), w = REG_W, h = REG_H;
-  g.imageSmoothingEnabled = false;
+  const g = c.getContext("2d"), w = REG_W, h = REG_H, pad = 34, inner = w - pad * 2;
+  const brass = "#c08a2e", cream = "#efe6cc", soft = "#a9b8b2", amber = "#f0c46a";
+  // plate: deep-water cloth, double brass border
   g.fillStyle = "#1a140e"; g.fillRect(0, 0, w, h);
-  paper(g, 1, 1, w - 2, h - 2, "#e8e2cc", "reg" + card.id);
-  for (let y = 30; y < h - 6; y += 10) { g.fillStyle = "rgba(70,110,160,.22)"; g.fillRect(4, y, w - 8, 1); }
-  g.fillStyle = "rgba(170,50,40,.35)"; g.fillRect(16, 4, 1, h - 8);
-  drawText(g, foe ? "PROPERTY OF THALASSA HOUSING" : "THALASSA MARINE REGISTRY", 20, 6, foe ? "#8a2a20" : "#3a5a7a");
-  const name = (card.name || "").toUpperCase();
-  const s2 = textWidth(name, 2) <= w - 26;
-  drawText(g, name, 20, 16, "#1b1a16", s2 ? 2 : 1);
-  let y = 36;
-  const line = (txt, col = "#2a241a") => { drawText(g, txt, 20, y, col); y += 10; };
-  line(`ZONE  ${card.zone || "?"}`, "#4a4030");
-  line(`BREATH ${card.cost}   ATK ${card.power}   HP ${card.hp}`);
-  y += 4;
+  g.fillStyle = "#10262a"; g.fillRect(4, 4, w - 8, h - 8);
+  g.fillStyle = "rgba(80,160,160,.06)";
+  for (let y = 6; y < h - 6; y += 5) for (let x = 6 + (y % 10 ? 0 : 2); x < w - 6; x += 5) g.fillRect(x, y, 2, 2);
+  g.strokeStyle = brass; g.lineWidth = 4; g.strokeRect(14, 14, w - 28, h - 28);
+  g.strokeStyle = "#7a5a1e"; g.lineWidth = 2; g.strokeRect(22, 22, w - 44, h - 44);
+
   const sig = card.sigils || [];
-  if (!sig.length) line("NO SIGILS.", "#6a6050");
-  for (const s of sig) {
-    const S = SIGILS[s];
-    drawIcon(g, s, 20, y - 1, "#2e261a");
-    drawText(g, S.name.toUpperCase(), 32, y, "#1b1a16"); y += 10;
-    for (const l of wrap(S.text, 25)) line(l, "#3a3226");
-    y += 3;
-  }
-  const flav = card.phantom ? "It flickers when you look at it." : CARDS[card.id]?.flavour;
-  if (flav) {
-    y = Math.max(y + 4, h - 12 - wrap(flav, 25).length * 10);
-    for (const l of wrap(flav, 25)) line(l, "#6a5a48");
-  }
-  if (card.grafted?.length) { /* reserved for grafted sigils (part B) */ }
+  const extra = [];
+  if (card.id === "bubble") extra.push(["bubble", "Bubble", "Tap it on the board to pop it for 1 Breath. It can also block an attack."]);
+  if (card.talks) extra.push([null, "Drowned", "She talks to you while she is on the table."]);
+  if (card.id === "dredger") extra.push([null, "Dredge", "Every few turns it drags your strongest creature over to MOTHER's side."]);
+  for (const id of sig) if (SIGILS[id]) extra.push([id, SIGILS[id].name, SIGILS[id].text]);
+  const mods = [];
+  if (card.fused) mods.push(`fused from ${card.fused}`);
+  if (card.pressed) mods.push(`pressed ${card.pressed}×`);
+  if (card.grafted) mods.push(`grafted ${card.grafted}×`);
+  const flav = card.phantom ? "It flickers when you look at it." : card.id === "bubble" ? "" : CARDS[card.id]?.flavour || "";
+
+  // lay out at a given size; shrink until it fits
+  const layout = (k, draw) => {
+    let y = 40;
+    g.textAlign = "center"; g.textBaseline = "top";
+    g.font = `700 ${Math.round(14 * k)}px ${SANS}`;
+    const head = foe ? "PROPERTY OF THALASSA HOUSING" : "THALASSA MARINE REGISTRY";
+    let hs = 14 * k; while (g.measureText(head).width > inner && hs > 9) { hs -= 0.5; g.font = `700 ${hs}px ${SANS}`; }
+    if (draw) { g.fillStyle = foe ? "#e0705a" : brass; g.fillText(head, w / 2, y); }
+    y += hs + 12 * k;
+    let ns = 34 * k; g.font = `700 ${ns}px ${SERIF}`;
+    while (g.measureText(card.name).width > inner && ns > 16) { ns -= 1; g.font = `700 ${ns}px ${SERIF}`; }
+    if (draw) { g.fillStyle = cream; g.fillText(card.name, w / 2, y); }
+    y += ns + 6 * k;
+    g.font = `italic ${Math.round(17 * k)}px ${SERIF}`;
+    if (draw) { g.fillStyle = ZONES[card.zone]?.hue ? lighten(ZONES[card.zone].hue) : soft; g.fillText(card.zone === "Machine" || card.zone === "Air" || card.zone === "Drowned" ? card.zone : `${card.zone} zone`, w / 2, y); }
+    y += 17 * k + 16 * k;
+    // stats: three boxes
+    const bw = (inner - 20) / 3, bh = 62 * k;
+    [["bubble", "BREATH", card.cost, "#9fd6e0"], ["attack", "ATTACK", card.power, "#e9dcc0"], ["health", "HEALTH", card.hp, "#e06a5a"]].forEach(([ic, lab, v, col], i) => {
+      const x = pad + i * (bw + 10);
+      if (!draw) return;
+      g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(x, y, bw, bh);
+      g.strokeStyle = "rgba(192,138,46,.6)"; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, bw - 2, bh - 2);
+      const sc = Math.max(2, Math.round(3 * k)), isz = iconSize(ic) * sc;
+      g.font = `700 ${Math.round(30 * k)}px ${SANS}`; g.textAlign = "left";
+      const tw = g.measureText(String(v)).width, tot = isz + 8 + tw, x0 = x + (bw - tot) / 2;
+      drawIcon(g, ic, Math.round(x0), Math.round(y + 10 * k + (30 * k - isz) / 2), col, sc);
+      g.fillStyle = cream; g.fillText(String(v), x0 + isz + 8, y + 8 * k);
+      g.textAlign = "center"; g.font = `600 ${Math.round(11 * k)}px ${SANS}`; g.fillStyle = soft;
+      g.fillText(lab, x + bw / 2, y + bh - 16 * k);
+    });
+    y += bh + 20 * k;
+    // powers
+    g.textAlign = "left";
+    if (!extra.length) {
+      g.font = `italic ${Math.round(18 * k)}px ${SERIF}`;
+      if (draw) { g.fillStyle = soft; g.textAlign = "center"; g.fillText("No special powers.", w / 2, y); g.textAlign = "left"; }
+      y += 18 * k + 14 * k;
+    }
+    const isc = Math.max(2, Math.round(3 * k)), box = 9 * isc + 10;
+    for (const [ic, name, text] of extra) {
+      const tx = pad + box + 12, tw = w - pad - tx;
+      g.font = `700 ${Math.round(19 * k)}px ${SANS}`;
+      if (draw) {
+        if (ic) { g.fillStyle = "#d8d0b8"; g.fillRect(pad, y, box, box); drawIcon(g, ic, pad + 5 + Math.floor((9 - iconSize(ic)) * isc / 2), y + 5 + Math.floor((9 - iconSize(ic)) * isc / 2), "#1b1a16", isc); }
+        g.fillStyle = amber; g.fillText(name, tx, y);
+      }
+      let ty = y + 19 * k + 5;
+      g.font = `${Math.round(17 * k)}px ${SANS}`;
+      for (const l of wrapPx(g, text, tw)) { if (draw) { g.fillStyle = cream; g.fillText(l, tx, ty); } ty += 22 * k; }
+      y = Math.max(y + box, ty) + 14 * k;
+    }
+    if (mods.length) {
+      g.font = `${Math.round(16 * k)}px ${SANS}`;
+      for (const l of wrapPx(g, "This one has been " + mods.join(", ") + ".", inner)) { if (draw) { g.fillStyle = "#9fd6e0"; g.fillText(l, pad, y); } y += 21 * k; }
+      y += 8 * k;
+    }
+    // flavour sits at the foot
+    g.font = `italic ${Math.round(17 * k)}px ${SERIF}`;
+    const fl = flav ? wrapPx(g, flav, inner - 10) : [];
+    const fh = fl.length * 22 * k;
+    const fy = Math.max(y + 6, h - 40 - fh);
+    if (draw && fl.length) {
+      g.fillStyle = "rgba(192,138,46,.5)"; g.fillRect(w / 2 - 40, fy - 12, 80, 2);
+      g.fillStyle = soft; g.textAlign = "center"; fl.forEach((l, i) => g.fillText(l, w / 2, fy + i * 22 * k)); g.textAlign = "left";
+    }
+    return fy + fh;
+  };
+  let k = 1.35;
+  while (k > 0.6 && layout(k, false) > h - 36) k -= 0.05;
+  layout(k, true);
+}
+function lighten(hex) {
+  const n = parseInt(hex.slice(1), 16), f = (v) => Math.min(255, Math.round(v + (255 - v) * 0.35));
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
 
 export function newCardCanvas() { return canvas(CARD_W, CARD_H); }
