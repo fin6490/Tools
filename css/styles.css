@@ -47,6 +47,9 @@
 /* The hidden attribute must always win over component display rules. */
 [hidden] { display: none !important; }
 html, body { height: 100%; }
+/* Never let anything cause a sideways scroll on mobile. `clip` (not `hidden`)
+   doesn't create a scroll container, so position:sticky headers keep working. */
+html { overflow-x: clip; }
 body {
   margin: 0;
   font-family: var(--font);
@@ -2207,13 +2210,19 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .dd-map-tick { position: absolute; left: 100%; transform: translateY(-50%); white-space: nowrap; }
 .dd-map-tick span { font-size: .66rem; opacity: .6; margin-left: 6px; }
 .dd-breakdown { display: flex; flex-direction: column; gap: 5px; margin: 6px 0 16px; text-align: left; }
-.dd-brow { display: grid; grid-template-columns: 26px 1fr auto auto; align-items: center; gap: 10px; background: var(--card-2, #241a2e); border: 1px solid var(--line, #3a2e49); border-radius: 9px; padding: 8px 11px; }
-.dd-bnum { font-weight: 900; opacity: .6; text-align: center; }
-.dd-bq { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; }
-.dd-ba { font-weight: 800; }
-.dd-bt { font-size: .8rem; font-weight: 800; padding: 2px 9px; border-radius: 999px; }
+.dd-brow { display: grid; grid-template-columns: 26px 1fr auto auto; grid-template-areas: "num q ans tier"; align-items: center; gap: 6px 10px; background: var(--card-2, #241a2e); border: 1px solid var(--line, #3a2e49); border-radius: 9px; padding: 8px 11px; }
+.dd-bnum { grid-area: num; font-weight: 900; opacity: .6; text-align: center; }
+.dd-bq { grid-area: q; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; }
+.dd-ba { grid-area: ans; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+.dd-bt { grid-area: tier; justify-self: end; white-space: nowrap; font-size: .8rem; font-weight: 800; padding: 2px 9px; border-radius: 999px; }
 .dd-bt.dim { opacity: .5; background: transparent; }
-@media (max-width: 520px) { .dd-brow { grid-template-columns: 22px 1fr auto; } .dd-bq { grid-column: 2 / 4; } }
+/* Narrow screens: two tidy rows — number+question on top, answer + tier pill below,
+   with the answer spanning the full width so it never slips under the pill. */
+@media (max-width: 560px) {
+  .dd-brow { grid-template-columns: 24px 1fr auto; grid-template-areas: "num q q" "ans ans tier"; row-gap: 4px; }
+  .dd-bq { white-space: normal; }
+  .dd-bt { font-size: .74rem; padding: 2px 8px; }
+}
 
 /* ----- Deep Dive: lobster mascot, dive animation, leaderboard ----- */
 .dd-lob-svg { display: block; width: 100%; height: auto; }
