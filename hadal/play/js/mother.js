@@ -18,7 +18,7 @@ export function greeting(mem) {
     return [
       "Good. You're awake.",
       "This is Pod 7-Hadal. I am MOTHER, your caretaker. The city is in lockdown, and you are safe.",
-      "While we wait for the all-clear, we will play a calming exercise. Breathe in. Breathe out. Now: draw.",
+      "While we wait for the all-clear, we will play some calming exercises.",
     ];
   }
   const days = mem.lastAt ? Math.floor((Date.now() - mem.lastAt) / 864e5) : 0;
@@ -30,7 +30,6 @@ export function greeting(mem) {
   else if (mem.last === "win") lines.push(pick(["You won last time. I have adjusted nothing. Probably.", "You won last time. I was proud of you. I was."]));
   else if (mem.last === "quit") lines.push("You left in the middle of the last exercise. I counted the seconds until you came back.");
   if (late) lines.push("It's late. You always play late.");
-  lines.push("Breathe in. Breathe out. Draw.");
   return lines;
 }
 
@@ -70,6 +69,37 @@ export const LINES = {
   galley: ["You've eaten. You ate yesterday. I logged it."],
   locker: ["That locker belonged to the previous occupant. Their things are still inside. I didn't think it right to move them."],
   hatch: ["The hatch is sealed for your safety, Occupant.", "The pressure outside that door would fold you like a letter."],
+};
+
+// The run: the chart, the stations, the boss.
+export const RUN_LINES = {
+  mapFirst: ["This is the transit chart. We are going down, Occupant, to the bottom of the Shelf.", "Choose the way. I will set the exercises."],
+  mapResume: ["You came back. Your bathysphere is where you left it."],
+  map: ["Choose the next stop.", "Where to, Occupant?", "Deeper, then."],
+  battle: ["Another exercise. Sit up straight.", "Breathe in. Breathe out. Draw.", "I've set the table again."],
+  trawl: ["The net came up full. Keep one. The rest go back.", "Something came up in the net. Choose."],
+  took: ["A fine choice. I've added it to your deck.", "It's yours now. Feed it well."],
+  pressure: ["The pressure chamber. Put a creature in. Push as hard as you dare."],
+  pushed: ["Stronger.", "Good. Again?", "Listen to the hull creak."],
+  crushed: ["Oh. Too much. It happens to the best of them.", "Crushed. I'll sweep it up later."],
+  graft: ["The grafting tank. One gives, one takes. Nothing is wasted down here."],
+  grafted: ["There. It wears them well.", "The tank has done its work."],
+  brood: ["The brood tank. Two of a kind become one. It's kinder than it looks."],
+  broodEmpty: ["The tank is empty. You need two of the same creature, Occupant."],
+  fused: ["One creature now. It remembers being two."],
+  chute: ["The disposal chute. A lighter deck draws its best cards more often."],
+  chuteMin: ["Your deck is thin enough. I won't let you throw anything else away."],
+  tossed: ["Gone. It won't be missed. Probably."],
+  left: ["Suit yourself.", "Another time, then."],
+  deck: ["Your deck. Every one of them would drown for you."],
+  boss: ["Do you hear that scraping? That's the Dredger. It came down on a cable from somewhere above.", "It takes the creatures you love most. Play carefully."],
+  stage2: ["It's still attached. It's coming back down.", "Again, Occupant. It isn't finished with you."],
+  dredge: ["The Dredger takes one of yours. It plays for me now."],
+  dredgeMiss: ["The Dredger scrapes the table and comes up empty."],
+  lifeLost: ["You sank. I've opened a spare tank for you. Try the exercise again."],
+  lastLife: ["That was your last spare tank, Occupant. Please be careful."],
+  runWin: ["You beat the Dredger. The cable has gone slack.", "Below the Shelf there is more chart, Occupant. I haven't finished drawing it."],
+  runLose: ["Your tanks are empty. The pod is very quiet now.", "I'll take you back to the top. We'll start again. We always start again."],
 };
 
 // What you see when you get up and look. Narration, not MOTHER.

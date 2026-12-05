@@ -1,4 +1,4 @@
-// cards.js — HADAL card and sigil data (Milestone 1 set).
+// cards.js — HADAL card and sigil data.
 // Pure data: no DOM, so the engine can be tested in Node.
 
 export const SIGILS = {
@@ -39,6 +39,15 @@ export const CARDS = {
   gulper: { name: "Gulper Eel", cost: 4, power: 4, hp: 3, zone: "Midnight", sigils: ["scavenger"], flavour: "Mostly mouth." },
   vampsquid: { name: "Vampire Squid", cost: 5, power: 4, hp: 4, zone: "Abyssal", sigils: ["ink", "siphon"], flavour: "It turns itself inside out when afraid." },
   frilled: { name: "Frilled Shark", cost: 6, power: 6, hp: 5, zone: "Abyssal", sigils: [], flavour: "Three hundred teeth, all facing in." },
+  tubeworm: { name: "Tube Worm", cost: 1, power: 0, hp: 4, zone: "Abyssal", sigils: ["pressurised"], flavour: "It grows on the hot vents and does not move. It does not need to." },
+  seapig: { name: "Sea Pig", cost: 1, power: 1, hp: 2, zone: "Abyssal", sigils: ["scavenger"], flavour: "It walks the floor on little legs, eating the dead." },
+  combjelly: { name: "Comb Jelly", cost: 2, power: 1, hp: 2, zone: "Twilight", sigils: ["biolum", "swarm"], flavour: "Rainbows run along it. Nobody down here has seen a rainbow." },
+  blobfish: { name: "Blobfish", cost: 2, power: 1, hp: 4, zone: "Abyssal", sigils: ["pressurised"], flavour: "Down here it looks like any other fish. Bring it up and it collapses." },
+  barreleye: { name: "Barreleye", cost: 2, power: 1, hp: 3, zone: "Midnight", sigils: ["biolum"], flavour: "It looks up through its own clear head." },
+  viperfish: { name: "Viperfish", cost: 3, power: 3, hp: 2, zone: "Midnight", sigils: ["biolum"], flavour: "Its teeth are too long to close its mouth." },
+  chimaera: { name: "Chimaera", cost: 3, power: 2, hp: 4, zone: "Midnight", sigils: ["siphon"], flavour: "The ghost shark. It was old before the sharks were." },
+  oarfish: { name: "Oarfish", cost: 4, power: 3, hp: 5, zone: "Twilight", sigils: ["lure"], flavour: "Sailors said it rose before earthquakes. It rose before the city sank." },
+  giantsquid: { name: "Giant Squid", cost: 6, power: 5, hp: 6, zone: "Abyssal", sigils: ["ink"], flavour: "An eye the size of the porthole." },
   ada: { name: "Ada, Drowned", cost: 2, power: 2, hp: 2, zone: "Drowned", sigils: [], talks: true, flavour: "She was here before you. She is still here." },
 
   // ---- MOTHER's creatures ----
@@ -48,13 +57,19 @@ export const CARDS = {
   moonjelly: { name: "Moon Jelly", cost: 1, power: 1, hp: 1, zone: "Twilight", sigils: ["swarm"], flavour: "It drifts against the porthole at night." },
   grenadier: { name: "Grenadier", cost: 2, power: 2, hp: 3, zone: "Midnight", sigils: [], flavour: "Its eyes are too large for the dark it lives in." },
   dragonfish: { name: "Dragonfish", cost: 3, power: 3, hp: 2, zone: "Midnight", sigils: ["scavenger"], flavour: "It sees in a red no one else can." },
+  dredger: { name: "Dredger Claw", short: "Dredger", cost: 0, power: 1, hp: 6, zone: "Machine", sigils: ["pressurised"], flavour: "It came down on a cable from somewhere above. It is still attached." },
   occupant: { name: "The Last Occupant", short: "Last Occupant", cost: 4, power: 2, hp: 5, zone: "Drowned", sigils: ["pressurised"], flavour: "Sat in your chair. Played your cards." },
 };
 
 // Phantom: a card that is not there. Only appears at very low air.
 export const PHANTOM_NAMES = ["Your Hand", "Air", "The Surface", "Help", "Mother", "Sunlight"];
 
-export const STARTER_DECK = [
-  "krill", "krill", "lanternfish", "hermit", "cuttlefish", "pufferfish", "hagfish", "hagfish",
-  "moray", "angler", "siphonophore", "isopod", "gulper", "vampsquid", "frilled",
-];
+// The deck a run starts with. Better creatures come from the trawl.
+export const STARTER_DECK = ["krill", "krill", "lanternfish", "hermit", "cuttlefish", "hagfish", "pufferfish", "moray"];
+
+// What the trawl can bring up, by rarity.
+export const POOL = {
+  common: ["krill", "lanternfish", "hermit", "cuttlefish", "pufferfish", "hagfish", "tubeworm", "seapig", "combjelly", "blobfish", "barreleye"],
+  uncommon: ["moray", "angler", "siphonophore", "isopod", "viperfish", "chimaera", "oarfish"],
+  rare: ["gulper", "vampsquid", "frilled", "giantsquid"],
+};

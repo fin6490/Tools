@@ -2,7 +2,7 @@
 // room, lights, camera spots, tweens and picking. The card table lives in
 // table.js and is added into this scene.
 /* global THREE */
-import { TEX, toTex, portholeView } from "./tex.js?v=m3a";
+import { TEX, toTex, portholeView } from "./tex.js?v=m3b";
 
 export const W = {};
 const tweens = new Set();
@@ -257,6 +257,7 @@ export function buildProps() {
 // "table" is seated; "stand" is the middle of the room; the rest are close-ups.
 export const SPOTS = {
   table: { pos: [0, 1.48, 1.0], at: [0, 0.76, -0.5] },
+  chart: { pos: [0, 1.66, 0.74], at: [0, 0.7, -0.12] },
   stand: { pos: [0, 1.62, 1.7], at: [0, 1.1, -1.2] },
   bunk: { pos: [-1.7, 1.4, 1.8], at: [-3.0, 0.6, 1.75] },
   locker: { pos: [-1.6, 1.35, -0.9], at: [-3.0, 1.1, -0.9] },
@@ -289,8 +290,9 @@ export function fitLens() {
   const htan = Math.tan((fov * Math.PI) / 360) * a, need = Math.tan((BASE_FOV * Math.PI) / 360) * 1.3;
   return Math.min(1.35, Math.max(1, need / htan));
 }
-function seatedFit() {
-  const s = SPOTS.table;
+function seatedFit(kind = "table") {
+  // on a tall screen, lean right over the chart so it fills the view
+  const s = kind === "chart" && (W.aspect || 1.5) < 1 ? { pos: [0, 1.86, 0.6], at: [0, 0.68, -0.1] } : SPOTS[kind] || SPOTS.table;
   const fit = fitLens();
   return {
     pos: [s.pos[0], s.at[1] + (s.pos[1] - s.at[1]) * fit, s.at[2] + (s.pos[2] - s.at[2]) * fit],
@@ -298,7 +300,7 @@ function seatedFit() {
   };
 }
 
-export function seatedPose() { return seatedFit(); }
+export function seatedPose(kind = W.tableView || "table") { return seatedFit(kind); }
 
 export function moveCamera(pos, at, ms = 900) {
   const p0 = camPos.clone(), a0 = camPos.clone().add(lookDir());
