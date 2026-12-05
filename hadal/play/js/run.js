@@ -1,8 +1,8 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, STARTER_DECK, POOL } from "./cards.js?v=m3b";
-import { rng } from "./engine.js?v=m3b";
+import { CARDS, STARTER_DECK, POOL } from "./cards.js?v=m3c";
+import { rng } from "./engine.js?v=m3c";
 
 export const ROWS = 12;          // row 0 = your pod, row 11 = the Dredger
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again
@@ -92,9 +92,9 @@ const FOES = {
   2: ["barracuda", "grenadier", "dragonfish", "moray", "cuttlefish", "moonjelly", "rustcrab"],
   3: ["dragonfish", "grenadier", "occupant", "angler", "isopod", "barracuda", "moray"],
 };
-const RATE = { 1: 0.1, 2: 0.25, 3: 0.4 };
+const RATE = { 1: 0.3, 2: 0.4, 3: 0.5 };
 // How many creatures MOTHER sends down each turn, by tier.
-const WAVES = { 1: [1, 0, 1, 1, 0, 1, 1, 1], 2: [1, 0, 1, 1, 1, 1, 2, 1], 3: [1, 1, 1, 1, 2, 1, 2, 2] };
+const WAVES = { 1: [1, 1, 1, 1, 1, 2, 1, 2], 2: [1, 1, 1, 2, 1, 2, 2, 1], 3: [1, 1, 2, 1, 2, 2, 2, 2] };
 
 // The first exercise of a run: gentle, because your deck is small.
 export const RUN_FIRST = {
@@ -125,11 +125,11 @@ export const DREDGER = {
   script: [
     [["grenadier", 0]], [], [["barracuda", 3]], [["moonjelly", 2]], [["dragonfish", 0]], [["grenadier", 3]], [], [["barracuda", 2]],
   ],
-  improv: ["barracuda", "grenadier", "moonjelly", "rustcrab"], rate: 0.15, dredgeEvery: 3,
+  improv: ["barracuda", "grenadier", "moonjelly", "dragonfish"], rate: 0.3, dredgeEvery: 3,
   stage2: {
     setup: { front: [["dredger", 0], ["ballastweight", 3]], deep: [["grenadier", 1]] },
-    script: [[["barracuda", 2]], [], [["dragonfish", 1]], [["moonjelly", 3]], [["grenadier", 2]], [["occupant", 1]], [], [["barracuda", 0]]],
-    improv: ["barracuda", "grenadier", "dragonfish", "moray", "moonjelly"], rate: 0.2, dredgeEvery: 3,
+    script: [[["barracuda", 2]], [["moray", 3]], [["dragonfish", 1]], [["moonjelly", 3]], [["grenadier", 2], ["barracuda", 0]], [["occupant", 1]], [["angler", 3]], [["barracuda", 0]]],
+    improv: ["barracuda", "grenadier", "dragonfish", "moray", "angler"], rate: 0.4, dredgeEvery: 2,
   },
 };
 

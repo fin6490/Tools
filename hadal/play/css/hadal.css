@@ -16,7 +16,7 @@ button { font: inherit; }
 .stage { position: fixed; inset: 0; }
 .stage canvas.world { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
 /* scanlines over everything */
-body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 20; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 3px); }
+body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 20; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .09) 0 1px, transparent 1px 3px); }
 
 .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: max(8px, env(safe-area-inset-top)) 12px 4px; font-size: 12px; pointer-events: none; }
 .topbar > * { pointer-events: auto; }
