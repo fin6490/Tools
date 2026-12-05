@@ -73,7 +73,8 @@ body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-in
   .hud { top: auto; left: auto; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); transform: none; flex-direction: column; padding: 6px 10px; gap: 4px; }
   .hud .gauge.small { display: none; }
   .bottom { padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 56px); }
-  .detail { top: 30%; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: 92vw; }
+  body[data-mode="seated"] .hint { display: none; }
+  .detail { top: 17%; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: 92vw; }
 }
 @media (max-height: 520px) {
   .mother { top: 26px; }

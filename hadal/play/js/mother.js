@@ -37,7 +37,7 @@ export function greeting(mem) {
 // Lines keyed by moment. Each moment speaks only the first time in a battle
 // unless marked `every`.
 export const LINES = {
-  firstDraw: ["The deck is on your left. The Bubbles are on your right. Bubbles are free. Nothing else is."],
+  firstDraw: ["Your deck is the stack by your right hand. The Bubbles are in the jar behind it. Bubbles are free. Nothing else is."],
   firstPlay: ["Good. Every card costs Breath. Breath comes from the air in this cabin. Please remember whose air it is."],
   firstBubble: ["A Bubble. Tap it on the table to pop it, and the air inside is yours."],
   firstHold: ["You held your breath. That air came out of the cabin, Occupant. It does not come back."],
@@ -68,6 +68,8 @@ export const LINES = {
   bunk: ["You don't need to look at the bunk. You know what's under it."],
   valves: ["Those valves are not for occupants."],
   galley: ["You've eaten. You ate yesterday. I logged it."],
+  locker: ["That locker belonged to the previous occupant. Their things are still inside. I didn't think it right to move them."],
+  hatch: ["The hatch is sealed for your safety, Occupant.", "The pressure outside that door would fold you like a letter."],
 };
 
 // What you see when you get up and look. Narration, not MOTHER.
@@ -76,6 +78,8 @@ export const SPOT_TEXT = {
   valves: "Four valve wheels: red, brass, blue, green. A pressure gauge above them, its needle stuck at zero.",
   porthole: "Black water. Marine snow falls past the glass. Every so often, something large moves just out of the light.",
   galley: "Ration tins on a shelf. The labels have been peeled off and stuck back on, in the wrong order.",
+  locker: "A tall steel locker with a four-digit dial lock. Someone has scratched a name into the paint and then scratched it out again.",
+  hatch: "The pod's only door. The wheel won't turn. A red light above it blinks once every eleven seconds. You counted.",
 };
 
 // Ada: an earlier occupant, now a card. Speaks in green, never through the speaker.

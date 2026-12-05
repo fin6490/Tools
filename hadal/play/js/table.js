@@ -3,8 +3,8 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m2a";
-import { paintCard, newCardCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m2a";
+import { W, tween, lerp, ease } from "./world.js?v=m2c";
+import { paintCard, newCardCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m2c";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -400,7 +400,10 @@ export function layoutHand(hand, { sel = null, hover = null, poor = () => false,
     rec.faceMat.color.setScalar(poor(card) ? 0.55 : 1);
     const lift = i === sel ? 0.05 : i === hover ? 0.04 : 0;
     const x = (i - (n - 1) / 2) * step;
-    const y = -halfH + CH * scale * 0.16 + lift * 2.2 + (show ? 0 : -0.4);
+    // on tall screens, lift the hand clear of the button bar and show more of each card
+    const tall = cam.aspect < 1;
+    const pad = tall ? (64 / Math.max(1, W.host.clientHeight)) * halfH * 2 : 0;
+    const y = -halfH + pad + CH * scale * (tall ? 0.3 : 0.16) + lift * 2.2 + (show ? 0 : -0.4);
     const target = new THREE.Vector3(x, y, -dist + i * 0.001);
     const rot = new THREE.Euler(Math.PI / 2 - 0.25, 0, -(i - (n - 1) / 2) * 0.05);
     const q = new THREE.Quaternion().setFromEuler(rot);
