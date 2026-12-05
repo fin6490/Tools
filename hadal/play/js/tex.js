@@ -1,9 +1,9 @@
 // tex.js — every texture in HADAL is painted here on small canvases and shown
 // with nearest-neighbour filtering, so the pod reads as chunky pixel art.
 /* global THREE */
-import { SIGILS, ZONES, CARDS } from "./cards.js?v=m4a";
-import { drawText, drawTextC, drawTextR, drawIcon, iconSize, textWidth, wrap } from "./font.js?v=m4a";
-import { sprite } from "./sprites.js?v=m4a";
+import { SIGILS, ZONES, CARDS } from "./cards.js?v=m4b";
+import { drawText, drawTextC, drawTextR, drawIcon, iconSize, textWidth, wrap } from "./font.js?v=m4b";
+import { sprite } from "./sprites.js?v=m4b";
 
 export const CARD_W = 88, CARD_H = 124; // texture pixels
 

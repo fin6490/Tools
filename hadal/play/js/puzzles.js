@@ -6,9 +6,9 @@
 //      a panel opens with the Bilge Pump card in it
 // Progress lives in MOTHER's memory (localStorage), so it survives runs.
 /* global THREE */
-import { W, tween, ease, lerp } from "./world.js?v=m4a";
-import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m4a";
-import { CARDS } from "./cards.js?v=m4a";
+import { W, tween, ease, lerp } from "./world.js?v=m4b";
+import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m4b";
+import { CARDS } from "./cards.js?v=m4b";
 
 // The symbols, as drawn in the scratches and stamped on the wheels.
 const SYMS = ["diamond", "circle", "square", "triangle"];   // wheel order on the lock

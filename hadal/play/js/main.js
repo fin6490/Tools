@@ -1,16 +1,16 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m4a";
-import { CARDS, SIGILS } from "./cards.js?v=m4a";
-import { drawIcon } from "./font.js?v=m4a";
-import { LINES, ADA, SPOT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m4a";
-import * as PZ from "./puzzles.js?v=m4a";
-import * as R from "./run.js?v=m4a";
-import * as CH from "./chart.js?v=m4a";
-import * as A from "./audio.js?v=m4a";
-import { checkAccess } from "./access.js?v=m4a";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m4a";
-import * as TB from "./table.js?v=m4a";
+import * as E from "./engine.js?v=m4b";
+import { CARDS, SIGILS } from "./cards.js?v=m4b";
+import { drawIcon } from "./font.js?v=m4b";
+import { LINES, ADA, SPOT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m4b";
+import * as PZ from "./puzzles.js?v=m4b";
+import * as R from "./run.js?v=m4b";
+import * as CH from "./chart.js?v=m4b";
+import * as A from "./audio.js?v=m4b";
+import { checkAccess } from "./access.js?v=m4b";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m4b";
+import * as TB from "./table.js?v=m4b";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -194,6 +194,7 @@ function refresh({ cards = true } = {}) {
   TB.setAir(S.air);
   TB.setBallast("mother", S.ballast.mother);
   TB.setBallast("player", S.ballast.player);
+  renderScore(S.ballast);
   const targets = sel !== null && mode === "seated" ? [0, 1, 2, 3].filter((l) => E.canPlay(S, sel, l)) : [];
   const pingable = pingMode ? [0, 1, 2, 3].filter((l) => !S.pinged[l]) : [];
   TB.highlight({ targets, pingable, active: { end: S.phase === "main" && !busy && mode === "seated", draw: S.phase === "draw" && !busy } });
@@ -329,6 +330,21 @@ async function endTurn() {
   A.sfx.lever();
   await TB.pullLever();
   await act(E.endTurn(S));
+}
+
+/* ---------- the scoreboard: who is nearer to sinking ---------- */
+function renderScore(b, hit) {
+  const max = E.BALLAST_MAX;
+  const pips = (el, n) => { el.innerHTML = ""; for (let i = 0; i < max; i++) { const p = document.createElement("i"); if (i < n) p.className = "on"; el.appendChild(p); } };
+  pips($("#pipsYou"), b.player); pips($("#pipsHer"), b.mother);
+  const you = max - b.player, her = max - b.mother;
+  $("#leftYou").innerHTML = you > 0 ? `<b>${you}</b> more sinks you` : "<b>Sunk</b>";
+  $("#leftHer").innerHTML = her > 0 ? `<b>${her}</b> more sinks her` : "<b>Sunk</b>";
+  $(".score .you").classList.toggle("danger", you <= 3);
+  const lead = $("#lead");
+  lead.className = "lead" + (her < you ? " ahead" : her > you ? " behind" : "");
+  lead.textContent = her < you ? "You're ahead" : her > you ? "She's ahead" : "Level";
+  if (hit) { const el = $(hit === "player" ? ".score .you" : ".score .her"); el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); }
 }
 
 /* ---------- the cabin's secrets (puzzles.js) ---------- */
@@ -537,6 +553,7 @@ async function playback(events) {
         A.sfx.ballast();
         TB.setBallast(ev.side, ev.snap.ballast[ev.side]);
         TB.ballastFx(ev.side);
+        renderScore(ev.snap.ballast, ev.side);
         once("firstBallast");
         if (ev.side === "mother" && ev.snap.ballast.mother >= 6) once("motherLow");
         if (ev.side === "player" && ev.snap.ballast.player >= 6) once("playerLow");
