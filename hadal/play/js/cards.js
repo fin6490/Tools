@@ -11,6 +11,9 @@ export const SIGILS = {
   implode: { name: "Implode", glyph: "✸", text: "When it dies, deals 2 damage to the cards beside it and opposite it." },
   pump: { name: "Bilge Pump", glyph: "⛭", text: "At the start of your turn, gives you +1 Breath." },
   scavenger: { name: "Scavenger", glyph: "☠", text: "Gains +1/+1 whenever another creature dies (up to +3)." },
+  venom: { name: "Venom", glyph: "♆", text: "A creature it damages loses 1 attack." },
+  electric: { name: "Electric", glyph: "ϟ", text: "Its attacks also shock the creatures beside the target for 1." },
+  regrow: { name: "Regrow", glyph: "❀", text: "Heals 1 at the start of every turn." },
 };
 
 export const ZONES = {
@@ -49,6 +52,15 @@ export const CARDS = {
   chimaera: { name: "Chimaera", cost: 3, power: 2, hp: 4, zone: "Midnight", sigils: ["siphon"], flavour: "The ghost shark. It was old before the sharks were." },
   oarfish: { name: "Oarfish", cost: 4, power: 3, hp: 5, zone: "Twilight", sigils: ["lure"], flavour: "Sailors said it rose before earthquakes. It rose before the city sank." },
   giantsquid: { name: "Giant Squid", cost: 6, power: 5, hp: 6, zone: "Abyssal", sigils: ["ink"], flavour: "An eye the size of the porthole." },
+  seastar: { name: "Brittle Star", cost: 1, power: 1, hp: 2, zone: "Sunlit", sigils: ["regrow"], flavour: "Pull off an arm and it grows another. It does not seem to mind." },
+  lionfish: { name: "Lionfish", cost: 2, power: 2, hp: 2, zone: "Sunlit", sigils: ["venom"], flavour: "Beautiful from a distance. Stay at a distance." },
+  boxjelly: { name: "Box Jelly", cost: 2, power: 1, hp: 3, zone: "Twilight", sigils: ["venom"], flavour: "Almost invisible. Its sting is not." },
+  electricray: { name: "Torpedo Ray", cost: 3, power: 2, hp: 3, zone: "Twilight", sigils: ["electric"], flavour: "It lies in the silt and waits for something to touch it." },
+  seacucumber: { name: "Sea Cucumber", cost: 2, power: 0, hp: 5, zone: "Abyssal", sigils: ["regrow", "pressurised"], flavour: "Cut it and it closes. Squeeze it and it spits out its insides, and grows new ones." },
+  dumbo: { name: "Dumbo Octopus", cost: 3, power: 2, hp: 4, zone: "Abyssal", sigils: ["regrow", "ink"], flavour: "The deepest octopus. It flaps its ears and floats away from trouble." },
+  goblinshark: { name: "Goblin Shark", cost: 5, power: 4, hp: 4, zone: "Abyssal", sigils: ["electric", "venom"], flavour: "Its jaw comes out of its face to meet you." },
+  diver: { name: "The Diver", cost: 3, power: 2, hp: 4, zone: "Drowned", sigils: ["pressurised", "regrow"], flavour: "In Ada's photograph he is smiling. He went out to fix the light. He is still out there, fixing it." },
+  visitor: { name: "The Visitor", cost: 5, power: 4, hp: 6, zone: "Abyssal", sigils: ["biolum", "lure"], flavour: "It answered when you signalled. It is still answering." },
   bilgepump: { name: "Bilge Pump", cost: 1, power: 0, hp: 3, zone: "Machine", sigils: ["pump"], flavour: "Ada's. It still runs, if you know the order." },
   ada: { name: "Ada, Drowned", cost: 2, power: 2, hp: 2, zone: "Drowned", sigils: [], talks: true, flavour: "She was here before you. She is still here." },
 
@@ -60,6 +72,11 @@ export const CARDS = {
   grenadier: { name: "Grenadier", cost: 2, power: 2, hp: 3, zone: "Midnight", sigils: [], flavour: "Its eyes are too large for the dark it lives in." },
   dragonfish: { name: "Dragonfish", cost: 3, power: 3, hp: 2, zone: "Midnight", sigils: ["scavenger"], flavour: "It sees in a red no one else can." },
   dredger: { name: "Dredger Claw", short: "Dredger", cost: 0, power: 1, hp: 6, zone: "Machine", sigils: ["pressurised"], flavour: "It came down on a cable from somewhere above. It is still attached." },
+  hatchetfish: { name: "Hatchetfish", cost: 1, power: 1, hp: 2, zone: "Twilight", sigils: ["biolum"], flavour: "Silver, thin as a blade, lit from underneath." },
+  lampeel: { name: "Lamp Eel", cost: 2, power: 2, hp: 2, zone: "Midnight", sigils: ["electric"], flavour: "It hums. You can hear it through the hull." },
+  drowned: { name: "The Drowned", cost: 3, power: 3, hp: 4, zone: "Drowned", sigils: ["regrow"], flavour: "There are more pods than one. There were more occupants than you." },
+  lamplighter: { name: "The Lamplighter", short: "Lamplighter", cost: 0, power: 2, hp: 9, zone: "Midnight", sigils: ["lure", "pressurised"], flavour: "An anglerfish the size of the pod. Its lamp is the light you saw through the porthole." },
+  mothershand: { name: "MOTHER's Hand", short: "MOTHER", cost: 0, power: 1, hp: 10, zone: "Machine", sigils: ["pressurised"], flavour: "The arm that deals your cards. It has never been this close." },
   occupant: { name: "The Last Occupant", short: "Last Occupant", cost: 4, power: 2, hp: 5, zone: "Drowned", sigils: ["pressurised"], flavour: "Sat in your chair. Played your cards." },
 };
 
@@ -71,7 +88,20 @@ export const STARTER_DECK = ["krill", "krill", "lanternfish", "hermit", "cuttlef
 
 // What the trawl can bring up, by rarity.
 export const POOL = {
-  common: ["krill", "lanternfish", "hermit", "cuttlefish", "pufferfish", "hagfish", "tubeworm", "seapig", "combjelly", "blobfish", "barreleye"],
-  uncommon: ["moray", "angler", "siphonophore", "isopod", "viperfish", "chimaera", "oarfish"],
-  rare: ["gulper", "vampsquid", "frilled", "giantsquid"],
+  common: ["krill", "lanternfish", "hermit", "cuttlefish", "pufferfish", "hagfish", "tubeworm", "seapig", "combjelly", "blobfish", "barreleye", "seastar", "lionfish"],
+  uncommon: ["moray", "angler", "siphonophore", "isopod", "viperfish", "chimaera", "oarfish", "boxjelly", "electricray", "seacucumber", "dumbo"],
+  rare: ["gulper", "vampsquid", "frilled", "giantsquid", "goblinshark"],
 };
+// Cards the cabin's secrets add to the trawl once found (puzzles.js).
+export const UNLOCKABLE = { diver: "uncommon", visitor: "rare" };
+
+// Things salvaged from wrecks: each is used up once, in an exercise.
+export const ITEMS = {
+  flare: { name: "Flare", text: "Lights every lane of the Deep for this turn." },
+  canister: { name: "Air canister", text: "Puts 20% air back into the cabin." },
+  harpoon: { name: "Harpoon", text: "Kills the strongest creature waiting in the Deep." },
+  handpump: { name: "Hand pump", text: "Pumps 3 ballast out of your hull." },
+  gaff: { name: "Gaff hook", text: "Pulls two cards from your deck into your hand." },
+  shears: { name: "Cable shears", text: "Deals 3 damage to MOTHER's strongest creature in the front row." },
+};
+export const MAX_ITEMS = 3;

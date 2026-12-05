@@ -2,7 +2,7 @@
 // room, lights, camera spots, tweens and picking. The card table lives in
 // table.js and is added into this scene.
 /* global THREE */
-import { TEX, toTex, portholeView } from "./tex.js?v=m5a";
+import { TEX, toTex, portholeView } from "./tex.js?v=m6a";
 
 export const W = {};
 const tweens = new Set();
@@ -277,7 +277,7 @@ export const SPOTS = {
   table: { pos: [0, 1.48, 1.0], at: [0, 0.76, -0.5] },
   chart: { pos: [0, 1.66, 0.74], at: [0, 0.7, -0.12] },
   stand: { pos: [0, 1.62, 1.7], at: [0, 1.1, -1.2] },
-  bunk: { pos: [-1.9, 1.35, 1.75], at: [-3.0, 0.95, 1.75] },
+  bunk: { pos: [-1.9, 1.35, 1.8], at: [-3.0, 0.88, 1.8] },
   locker: { pos: [-1.95, 1.3, -0.9], at: [-3.0, 1.12, -0.9] },
   valves: { pos: [1.9, 1.38, -0.85], at: [3.2, 1.08, -0.85] },
   porthole: { pos: [2.1, 1.5, PORT_Z], at: [3.2, 1.45, PORT_Z] },
@@ -312,7 +312,7 @@ export function fitLens() {
 // On a tall screen, lean right over the table: the chart seen from above,
 // the board from high up, so the cards are big and square-on.
 const PORTRAIT = {
-  chart: { pos: [0, 1.96, 0.66], at: [0, 0.74, -0.04] },
+  chart: { pos: [0, 2.12, 0.86], at: [0, 0.74, -0.02] },
   table: { pos: [0, 2.3, 0.98], at: [0, 0.74, -0.1] },
 };
 function seatedFit(kind = "table") {
@@ -328,11 +328,13 @@ function seatedFit(kind = "table") {
 
 // Close-ups on a tall screen stand further back, so the whole thing fits across.
 const PORTRAIT_SPOTS = {
-  bunk: { pos: [-1.25, 1.4, 1.75], at: [-3.0, 0.95, 1.75] },
+  bunk: { pos: [-1.25, 1.4, 1.8], at: [-3.0, 0.88, 1.8] },
   locker: { pos: [-1.55, 1.32, -0.9], at: [-3.0, 1.12, -0.9] },
   valves: { pos: [1.3, 1.42, -0.85], at: [3.2, 1.08, -0.85] },
   galley: { pos: [1.3, 1.5, 2.3], at: [1.3, 0.95, 4.0] },
   console: { pos: [-0.95, 1.3, -0.4], at: [-0.5, 1.0, -1.26] },
+  hatch: { pos: [-1.55, 1.3, 2.3], at: [-1.6, 1.1, 4.0] },
+  porthole: { pos: [1.7, 1.5, 1.55], at: [3.2, 1.45, 1.55] },
 };
 export function spotPose(spot) { return ((W.aspect || 1.5) < 1 && PORTRAIT_SPOTS[spot]) || SPOTS[spot]; }
 

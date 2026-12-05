@@ -47,6 +47,8 @@ body:not([data-scene="battle"]) .score { display: none; }
 .score .watch:empty { display: none; }
 .btn.tool { border-color: #6a5a32; }
 .btn.tool.used { text-decoration: line-through; opacity: .4; }
+.itembar { display: contents; }
+.btn.tool.item { border-color: #3f6f78; color: #bfe6ee; }
 .score .lead { font-size: 11px; color: var(--muted); min-width: 64px; text-align: center; line-height: 1.25; }
 .score .lead.ahead { color: #9fd6a0; } .score .lead.behind { color: #e06a5a; }
 .score .side.hit { animation: hit .6s ease-out; }
@@ -133,6 +135,8 @@ body[data-scene="battle"] .run-gauge { display: none; }
   body[data-mode="seated"][data-scene="battle"] .hint { display: none; }
   .choices .btn { font-size: 12px; padding: 6px 10px; }
   .detail { top: 17%; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: 92vw; }
+  .nav { flex-direction: column-reverse; align-items: flex-start; gap: 4px; }
+  .nav .btn.tool { min-height: 0; font-size: 11px; padding: 5px 9px; }
 }
 @media (max-height: 520px) {
   .mother { top: 26px; }

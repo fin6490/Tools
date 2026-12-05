@@ -1,24 +1,43 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, STARTER_DECK, POOL } from "./cards.js?v=m5a";
-import { rng } from "./engine.js?v=m5a";
+import { CARDS, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m6a";
+import { rng } from "./engine.js?v=m6a";
 
-export const ROWS = 12;          // row 0 = your pod, row 11 = the Dredger
+export const ROWS = 10;          // per act: row 0 = where you come in, row 9 = the act's boss
+export const LANES = 5;          // the chart is five lanes wide
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again
 export const MAX_SIGILS = 3;
 export const MIN_DECK = 5;
 
+// A run goes down through three acts, each with its own chart and its own boss.
+export const ACTS = [
+  { key: "shelf", name: "The Shelf", depth0: 900, step: 50, boss: "dredger" },
+  { key: "slope", name: "The Slope", depth0: 1500, step: 110, boss: "lamplighter" },
+  { key: "trench", name: "The Trench", depth0: 2800, step: 260, boss: "mother" },
+];
+export const depthOf = (run, row = run.row) => ACTS[run.act].depth0 + row * ACTS[run.act].step;
+
 export const NODES = {
-  start: { name: "Pod 7-Hadal", blurb: "Where you started." },
+  start: { name: "Way in", blurb: "Where this part of the chart begins." },
   battle: { name: "Exercise", blurb: "MOTHER sets a game. Sink her to go on." },
+  elite: { name: "Hunt", blurb: "A harder exercise, with something big in it. Win, and the net brings up something rare." },
   trawl: { name: "Trawl net", blurb: "Something came up in the net. Choose one creature to keep." },
   graft: { name: "Grafting tank", blurb: "Give up one creature. Another takes its sigils." },
   pressure: { name: "Pressure chamber", blurb: "Make a creature stronger. Push it too far and it is crushed." },
   brood: { name: "Brood tank", blurb: "Two of the same creature become one, with both their strength." },
   chute: { name: "Disposal chute", blurb: "Throw a creature away. A thinner deck draws its best cards more often." },
+  wreck: { name: "Wreck", blurb: "A sunken pod. Salvage one thing to use in an exercise." },
+  air: { name: "Air pocket", blurb: "Rest. Fill a spare tank, or feed a creature." },
+  echo: { name: "Echo", blurb: "Something is down there. You won't know what until you go." },
   boss: { name: "The Dredger", blurb: "Something is scraping the hull. It wants the cards you love most." },
 };
+export const BOSS_NODE = {
+  dredger: { name: "The Dredger", blurb: "Something is scraping the hull. It wants the cards you love most." },
+  lamplighter: { name: "The Lamplighter", blurb: "A light in the dark, and a mouth under it. It eats the cards in your hand." },
+  mother: { name: "MOTHER", blurb: "The bottom of the chart. She has been waiting to play you herself." },
+};
+export const nodeInfo = (run, n) => (n.type === "boss" ? BOSS_NODE[ACTS[run.act].boss] : NODES[n.type]);
 
 // ---------- the deck ----------
 export function spec(run, id, extra = {}) {
@@ -32,53 +51,88 @@ export function asCard(sp) {
 }
 
 // ---------- a new run ----------
-export function newRun(seed = (Date.now() % 2147483647) | 1) {
-  const run = { v: 1, seed, nextUid: 1, deck: [], row: 0, lane: 1, lives: LIVES, won: 0, done: null, visited: [[0, 1]], log: [] };
+// unlocked: cards the cabin's secrets have added to the trawl.
+export function newRun(seed = (Date.now() % 2147483647) | 1, { unlocked = [] } = {}) {
+  const run = { v: 2, seed, nextUid: 1, deck: [], act: 0, row: 0, lane: 2, lives: LIVES, won: 0, done: null, visited: [[0, 2]], log: [], items: [], unlocked: [...unlocked], beat: [] };
   run.deck = STARTER_DECK.map((id) => spec(run, id));
-  run.map = makeMap(rng(seed ^ 0x5a17));
+  run.map = makeMap(rng(seed ^ 0x5a17), 0);
+  return run;
+}
+// After an act's boss: down to the next chart, with a fresh spare tank.
+export function nextAct(run) {
+  run.act++; run.row = 0; run.lane = 2; run.visited = [[0, 2]];
+  run.map = makeMap(rng(run.seed ^ (0x5a17 + run.act * 7919)), run.act);
+  run.lives++;
+  run.pending = false;
   return run;
 }
 
-const PATTERNS = [[0, 1, 2], [0, 1, 2], [0, 2], [0, 1], [1, 2], [0, 1, 2]];
-export function tierOf(row) { return row <= 3 ? 1 : row <= 6 ? 2 : 3; }
-
-function makeMap(r) {
-  const rows = [];
-  rows.push([{ lane: 1, type: "start" }]);
-  for (let i = 1; i < ROWS - 1; i++) {
-    const lanes = PATTERNS[Math.floor(r() * PATTERNS.length)];
-    let types;
-    if (i === 1 || i === 4 || i === 7) types = lanes.map(() => "battle");
-    else if (i === ROWS - 2) types = shuffleR(["pressure", "trawl", "brood"], r).slice(0, lanes.length);
-    else types = pickTypes(lanes.length, r, i);
-    rows.push(lanes.map((lane, k) => ({ lane, type: types[k] })));
-  }
-  rows.push([{ lane: 1, type: "boss" }]);
-  rows.forEach((row, i) => row.forEach((n) => { n.row = i; n.tier = tierOf(i); n.seed = Math.floor(r() * 2147483646) + 1; }));
-  // paths: every node links to the nodes in the next row within one lane
-  const edges = rows.slice(0, -1).map((row, i) => {
-    const out = [];
-    for (const a of row) for (const b of rows[i + 1]) if (Math.abs(a.lane - b.lane) <= 1) out.push([a.lane, b.lane]);
-    return out;
-  });
-  return { rows, edges };
-}
+export function tierOf(act, row) { return act * 2 + (row <= 4 ? 1 : 2); }
 function shuffleR(a, r) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function pickTypes(n, r, row) {
-  const weights = [["battle", 3], ["trawl", 3], ["pressure", 1.4], ["graft", row >= 3 ? 1.6 : 0.6], ["brood", 1.2], ["chute", 0.8]];
-  const out = [];
-  while (out.length < n) {
-    const avail = weights.filter(([t]) => !out.includes(t) || t === "battle" || t === "trawl");
-    let x = r() * avail.reduce((a, [, w]) => a + w, 0);
-    for (const [t, w] of avail) { x -= w; if (x <= 0) { out.push(t); break; } }
+
+// The chart: four routes wander down from the way in, one lane at a time,
+// never crossing. Where they meet they share a node; where they part you
+// have to choose, and a choice can't be taken back.
+export function makeMap(r, act = 0) {
+  const edges = Array.from({ length: ROWS - 1 }, () => []);
+  const add = (row, a, b) => { if (!edges[row].some(([x, y]) => x === a && y === b)) edges[row].push([a, b]); };
+  const crosses = (row, a, b) => edges[row].some(([c, d]) => (a < c && b > d) || (a > c && b < d));
+  const firsts = shuffleR([1, 2, 3], r);
+  for (let p = 0; p < 4; p++) {
+    let lane = 2;
+    for (let row = 1; row < ROWS - 1; row++) {
+      let next;
+      if (row === 1) next = firsts[p % 3];
+      else {
+        const opts = shuffleR([-1, 0, 1], r).map((d) => lane + d).filter((l) => l >= 0 && l < LANES);
+        next = opts.find((l) => !crosses(row - 1, lane, l)) ?? lane;
+      }
+      add(row - 1, lane, next); lane = next;
+    }
+    add(ROWS - 2, lane, 2);
   }
-  return out;
+  edges.forEach((e) => e.sort((a, b) => a[0] - b[0] || a[1] - b[1]));
+  const rows = [[{ lane: 2, type: "start" }]];
+  for (let row = 1; row < ROWS; row++) {
+    const lanes = [...new Set(edges[row - 1].map(([, b]) => b))].sort((a, b) => a - b);
+    rows.push(lanes.map((lane) => ({ lane })));
+  }
+  rows[ROWS - 1][0].type = "boss";
+  for (let row = 1; row < ROWS - 1; row++) {
+    for (const n of rows[row]) {
+      const parents = edges[row - 1].filter(([, b]) => b === n.lane).map(([a]) => a);
+      const parentTypes = parents.map((a) => rows[row - 1].find((x) => x.lane === a).type);
+      // siblings: other children of the same parents, already given a type
+      const sibs = edges[row - 1].filter(([a, b]) => parents.includes(a) && b !== n.lane).map(([, b]) => rows[row].find((x) => x.lane === b).type).filter(Boolean);
+      n.type = pickType(r, act, row, [...parentTypes.filter((t) => t !== "battle"), ...sibs]);
+    }
+  }
+  rows.forEach((row, i) => row.forEach((n) => { n.row = i; n.tier = tierOf(act, i); n.seed = Math.floor(r() * 2147483646) + 1; }));
+  return { rows, edges, act };
+}
+function pickType(r, act, row, avoid) {
+  let weights;
+  if (row === 1) weights = [["battle", 1]];
+  else if (row === 4) weights = [["battle", 3], ["elite", 1.4]];
+  else if (row === ROWS - 2) weights = [["air", 2], ["trawl", 1.5], ["wreck", 1.2]];
+  else weights = [["battle", 3], ["elite", row >= 3 ? 1 : 0], ["trawl", 2], ["wreck", 1.1], ["echo", 1.3], ["pressure", 0.9], ["graft", act > 0 || row >= 3 ? 0.9 : 0.2], ["brood", 0.7], ["chute", 0.6], ["air", row >= 5 ? 0.5 : 0]];
+  let avail = weights.filter(([t, w]) => w > 0 && !avoid.includes(t));
+  if (!avail.length) avail = weights.filter(([, w]) => w > 0);
+  let x = r() * avail.reduce((a, [, w]) => a + w, 0);
+  for (const [t, w] of avail) { x -= w; if (x <= 0) return t; }
+  return avail[0][0];
 }
 
 export function nodeAt(run, row, lane) { return run.map.rows[row]?.find((n) => n.lane === lane) || null; }
 export function nextNodes(run) {
   const e = run.map.edges[run.row] || [];
   return e.filter(([a]) => a === run.lane).map(([, b]) => nodeAt(run, run.row + 1, b));
+}
+// Every node you could still get to from here ("row:lane").
+export function reachable(run) {
+  const out = new Set([run.row + ":" + run.lane]);
+  for (let row = run.row; row < ROWS - 1; row++) for (const [a, b] of run.map.edges[row]) if (out.has(row + ":" + a)) out.add(row + 1 + ":" + b);
+  return out;
 }
 export function moveTo(run, lane) {
   if (!nextNodes(run).some((n) => n.lane === lane)) return null;
@@ -90,11 +144,19 @@ export function moveTo(run, lane) {
 const FOES = {
   1: ["rustcrab", "moonjelly", "barracuda", "grenadier", "rustcrab", "moonjelly"],
   2: ["barracuda", "grenadier", "dragonfish", "moray", "cuttlefish", "moonjelly", "rustcrab"],
-  3: ["dragonfish", "grenadier", "occupant", "angler", "isopod", "barracuda", "moray"],
+  3: ["hatchetfish", "grenadier", "dragonfish", "lampeel", "barracuda", "boxjelly", "moray"],
+  4: ["dragonfish", "lampeel", "boxjelly", "angler", "viperfish", "hatchetfish", "isopod"],
+  5: ["hatchetfish", "lampeel", "angler", "drowned", "viperfish", "boxjelly", "grenadier"],
+  6: ["drowned", "lampeel", "angler", "isopod", "viperfish", "electricray", "dragonfish"],
 };
-const RATE = { 1: 0.3, 2: 0.4, 3: 0.5 };
+const RATE = { 1: 0.3, 2: 0.4, 3: 0.4, 4: 0.45, 5: 0.4, 6: 0.45 };
 // How many creatures MOTHER sends down each turn, by tier.
-const WAVES = { 1: [1, 1, 1, 1, 1, 2, 1, 2], 2: [1, 1, 1, 2, 1, 2, 2, 1], 3: [1, 1, 2, 1, 2, 2, 2, 2] };
+const WAVES = {
+  1: [1, 1, 1, 1, 1, 2, 1, 2], 2: [1, 1, 1, 2, 1, 2, 2, 1], 3: [1, 1, 2, 1, 2, 1, 2, 2],
+  4: [1, 1, 2, 1, 2, 2, 2, 2], 5: [1, 1, 2, 1, 2, 2, 1, 2], 6: [1, 2, 1, 2, 2, 1, 2, 2],
+};
+// What leads a hunt, by act.
+const HUNTERS = [["moray", "dragonfish"], ["angler", "viperfish", "lampeel"], ["gulper", "drowned", "occupant"]];
 
 // The first exercise of a run: gentle, because your deck is small.
 export const RUN_FIRST = {
@@ -105,22 +167,24 @@ export const RUN_FIRST = {
 };
 
 export function encounterFor(run, node) {
-  if (node.type === "boss") return DREDGER;
-  if (node.row === 1) return RUN_FIRST;
+  if (node.type === "boss") return BOSSES[ACTS[run.act].boss];
+  if (node.row === 1 && run.act === 0) return RUN_FIRST;
   const r = rng(node.seed);
-  const t = node.tier, pool = FOES[t];
+  const elite = node.type === "elite";
+  const t = Math.min(6, node.tier + (elite ? 1 : 0)), pool = FOES[t];
   const pick = () => pool[Math.floor(r() * pool.length)];
   const lanes = shuffleR([0, 1, 2, 3], r);
   const front = [[pick(), lanes[0]]];
   if (t >= 2) front.push(["ballastweight", lanes[1]]);
+  if (elite) { const hs = HUNTERS[run.act]; front.push([hs[Math.floor(r() * hs.length)], lanes[3]]); }
   const deep = [[pick(), lanes[2]]];
   const script = WAVES[t].map((n) => Array.from({ length: n }, () => [pick(), Math.floor(r() * 4)]));
-  return { name: `Exercise ${run.won + 1}`, setup: { front, deep }, script, improv: pool, rate: RATE[t] };
+  return { name: elite ? "The hunt" : `Exercise ${run.won + 1}`, elite, setup: { front, deep }, script, improv: pool, rate: RATE[t] };
 }
 
-// The boss: two rounds. In each, the Dredger drags your strongest creature across.
+// Act 1's boss: two rounds. In each, the Dredger drags your strongest creature across.
 export const DREDGER = {
-  name: "The Dredger", boss: true,
+  name: "The Dredger", boss: true, key: "dredger",
   setup: { front: [["dredger", 1]], deep: [["barracuda", 2]] },
   script: [
     [["grenadier", 0]], [], [["barracuda", 3]], [["moonjelly", 2]], [["dragonfish", 0]], [["grenadier", 3]], [], [["barracuda", 2]],
@@ -132,17 +196,46 @@ export const DREDGER = {
     improv: ["barracuda", "grenadier", "dragonfish", "moray", "angler"], rate: 0.4, dredgeEvery: 2,
   },
 };
+// Act 2's boss: its lamp pulls your attacks in, and every few turns it eats
+// the best card in your hand. In the second round the lights go out.
+export const LAMPLIGHTER = {
+  name: "The Lamplighter", boss: true, key: "lamplighter",
+  setup: { front: [["lamplighter", 1], ["hatchetfish", 3]], deep: [["lampeel", 2]] },
+  script: [[["hatchetfish", 0]], [["boxjelly", 3]], [["lampeel", 2]], [], [["dragonfish", 0]], [["angler", 3], ["hatchetfish", 2]], [["lampeel", 0]], [["viperfish", 2]]],
+  improv: ["hatchetfish", "lampeel", "boxjelly", "dragonfish", "angler"], rate: 0.45, swallowEvery: 3,
+  stage2: {
+    setup: { front: [["lamplighter", 2], ["ballastweight", 0]], deep: [["angler", 1]] },
+    script: [[["lampeel", 3]], [["viperfish", 0]], [["hatchetfish", 1], ["boxjelly", 3]], [["angler", 0]], [["lampeel", 1], ["dragonfish", 3]], [["isopod", 0]], [["viperfish", 3]], [["lampeel", 1]]],
+    improv: ["lampeel", "viperfish", "angler", "dragonfish", "isopod", "boxjelly"], rate: 0.5, swallowEvery: 2, dark: true,
+  },
+};
+// Act 3's boss: MOTHER herself. She vents the cabin's air every turn and copies
+// your best creature into her Deep (unless she's been blinded).
+export const MOTHER_BOSS = {
+  name: "MOTHER", boss: true, key: "mother",
+  setup: { front: [["mothershand", 1], ["ballastweight", 2], ["drowned", 3]], deep: [["lampeel", 0]] },
+  script: [[["hatchetfish", 3]], [["lampeel", 0]], [], [["drowned", 3]], [["angler", 1]], [["lampeel", 3], ["hatchetfish", 0]], [["drowned", 2]], [["viperfish", 1]]],
+  improv: ["drowned", "lampeel", "angler", "viperfish", "isopod"], rate: 0.55, vent: 4, mimicEvery: 3,
+  stage2: {
+    setup: { front: [["mothershand", 2], ["occupant", 1], ["drowned", 3]], deep: [["electricray", 0]] },
+    script: [[["drowned", 0]], [["lampeel", 3]], [["viperfish", 1]], [["occupant", 0]], [["electricray", 3]], [["drowned", 2], ["hatchetfish", 0]], [["gulper", 1]], [["lampeel", 3]]],
+    improv: ["drowned", "occupant", "lampeel", "electricray", "gulper", "viperfish"], rate: 0.6, vent: 5, mimicEvery: 2, dark: true,
+  },
+};
+export const BOSSES = { dredger: DREDGER, lamplighter: LAMPLIGHTER, mother: MOTHER_BOSS };
 
 // ---------- what the nodes do ----------
-export function trawlOffer(run, node) {
-  const r = rng(node.seed);
-  const rare = 0.06 + node.row * 0.012, unc = 0.3 + node.row * 0.01;
+export function trawlOffer(run, node, { rich = false } = {}) {
+  const r = rng(node.seed ^ (rich ? 0x77 : 0));
+  const rare = rich ? 0.45 : 0.05 + run.act * 0.06 + node.row * 0.01, unc = rich ? 0.55 : 0.3 + run.act * 0.08 + node.row * 0.01;
+  const pool = { common: [...POOL.common], uncommon: [...POOL.uncommon], rare: [...POOL.rare] };
+  for (const id of run.unlocked || []) if (UNLOCKABLE[id] && !pool[UNLOCKABLE[id]].includes(id)) pool[UNLOCKABLE[id]].push(id);
   const out = [];
   let guard = 0;
   while (out.length < 3 && guard++ < 50) {
     const x = r();
     const tier = x < rare ? "rare" : x < rare + unc ? "uncommon" : "common";
-    const id = POOL[tier][Math.floor(r() * POOL[tier].length)];
+    const id = pool[tier][Math.floor(r() * pool[tier].length)];
     if (!out.includes(id)) out.push(id);
   }
   return out;
@@ -196,8 +289,36 @@ export function fuse(run, uid) {
   return a;
 }
 
+// ---------- wrecks: things to salvage ----------
+export function wreckOffer(run, node) {
+  const r = rng(node.seed ^ 0x3c);
+  return shuffleR(Object.keys(ITEMS), r).slice(0, 3);
+}
+export function addItem(run, id) { if (run.items.length >= MAX_ITEMS || !ITEMS[id]) return false; run.items.push(id); return true; }
+export function spendItems(run, spent) { for (const id of spent) { const i = run.items.indexOf(id); if (i >= 0) run.items.splice(i, 1); } }
+
+// ---------- air pockets ----------
+export function feed(run, uid) { const sp = findSpec(run, uid); if (!sp) return null; sp.power += 1; sp.hp += 1; sp.fed = (sp.fed || 0) + 1; return sp; }
+
+// ---------- echoes: something in the dark, and a choice ----------
+// Each has a key, the words, and two choices. main.js carries them out.
+export const ECHOES = [
+  { key: "sack", text: "A diver's sack, snagged on a rock. Something inside it is moving.", yes: "Open it", no: "Leave it" },
+  { key: "trade", text: "MOTHER's voice, very close: \"Give me one of your creatures, Occupant, and I'll give you a spare tank.\"", yes: "Give her one", no: "Refuse" },
+  { key: "krill", text: "A cloud of krill drifts past the bathysphere, thick as smoke.", yes: "Net some", no: "Let them go" },
+  { key: "hull", text: "The hull groans. A seam is weeping water. You could patch it with something from your deck.", yes: "Patch it (lose your weakest creature)", no: "Leave it (start the next exercise with 2 ballast)" },
+  { key: "blood", text: "Blood in the water. Something big is following the smell.", yes: "Feed it a creature", no: "Go on quietly" },
+  { key: "ada", text: "A green light at the edge of the porthole, and Ada's voice: \"I left something down here for you. It isn't much.\"", yes: "Follow the light", no: "Ignore her" },
+];
+export function echoFor(node) { return ECHOES[Math.floor(rng(node.seed ^ 0xec)() * ECHOES.length)]; }
+export const weakest = (run) => [...run.deck].sort((a, b) => (a.power * 1.2 + a.hp * 0.6 + a.sigils.length) - (b.power * 1.2 + b.hp * 0.6 + b.sigils.length))[0];
+export function randomCard(r, tier = "rare", run) {
+  const pool = [...POOL[tier], ...((run?.unlocked) || []).filter((id) => UNLOCKABLE[id] === tier)];
+  return pool[Math.floor(r() * pool.length)];
+}
+
 // ---------- saving ----------
-const KEY = "hadal.run.v1";
+const KEY = "hadal.run.v2";
 export function saveRun(run) { try { localStorage.setItem(KEY, JSON.stringify(run)); } catch {} }
-export function loadRun() { try { const r = JSON.parse(localStorage.getItem(KEY) || "null"); return r && r.v === 1 && !r.done ? r : null; } catch { return null; } }
+export function loadRun() { try { const r = JSON.parse(localStorage.getItem(KEY) || "null"); return r && r.v === 2 && !r.done ? r : null; } catch { return null; } }
 export function clearRun() { try { localStorage.removeItem(KEY); } catch {} }
