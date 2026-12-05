@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES } from "./cards.js?v=m4b";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES } from "./cards.js?v=m5a";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -73,7 +73,10 @@ export function fromSpec(spec) {
 
 export const FIRST_EXERCISE = { setup: SETUP, script: SCRIPT, improv: IMPROV };
 
-export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK, enc = FIRST_EXERCISE } = {}) {
+// tools: things found in the cabin ({ torch, wrench }), each usable once per exercise.
+// watch: how closely MOTHER is watching you (0-4); each level is a 12% chance
+// she sends one more creature down with every wave.
+export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK, enc = FIRST_EXERCISE, tools = {}, watch = 0 } = {}) {
   const r = rng(seed);
   const s = {
     seed, r,
@@ -95,6 +98,7 @@ export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK,
     ink: { player: Array(LANES).fill(false), mother: Array(LANES).fill(false) },
     motherTurn: 0,
     stats: { held: 0, pings: 0, pops: 0, kills: 0, lost: 0, played: 0 },
+    tools: { torch: !!tools.torch, wrench: !!tools.wrench }, used: {}, watch,
   };
   // Opening hand: Ada (she insists), two from the deck, one Bubble.
   s.hand.push(makeCard("ada"));
@@ -309,6 +313,31 @@ export function ping(s, lane) {
   return events;
 }
 
+// ---------- tools from the cabin ----------
+export const canUse = (s, tool) => s.phase === "main" && !s.result && !!s.tools?.[tool] && !s.used[tool];
+// The torch: light every lane of the Deep for this turn.
+export function useTorch(s) {
+  const events = [];
+  if (!canUse(s, "torch")) return events;
+  s.used.torch = true;
+  s.pinged = Array(LANES).fill(true);
+  emit(s, events, { type: "torch" });
+  return events;
+}
+// The wrench: crack MOTHER's strongest creature in the front row for 2.
+export function useWrench(s) {
+  const events = [];
+  if (!canUse(s, "wrench")) return events;
+  let best = -1;
+  s.board.mother.forEach((c, l) => { if (c && (best < 0 || powerOf(s, "mother", c) > powerOf(s, "mother", s.board.mother[best]))) best = l; });
+  if (best < 0) return events;
+  s.used.wrench = true;
+  emit(s, events, { type: "wrench", lane: best });
+  damage(s, events, "mother", best, 2, "wrench");
+  checkEnd(s, events);
+  return events;
+}
+
 export function pop(s, lane) {
   const events = [];
   const c = s.board.player[lane];
@@ -371,6 +400,10 @@ function queueMother(s, events) {
     const base = enc.rate ?? 0.4;
     const n = s.r() < base + Math.min(0.4, s.motherTurn * 0.04) ? 2 : 1;
     wave = Array.from({ length: n }, () => [pool[Math.floor(s.r() * pool.length)], Math.floor(s.r() * LANES)]);
+  }
+  if (s.watch && s.r() < s.watch * 0.12) {
+    const pool = enc.improv || IMPROV;
+    wave = [...wave, [pool[Math.floor(s.r() * pool.length)], Math.floor(s.r() * LANES)]];
   }
   for (const [id, pref] of wave) {
     const order = [pref, ...shuffle([0, 1, 2, 3].filter((l) => l !== pref), s.r)];
