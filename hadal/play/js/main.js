@@ -1,19 +1,20 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m3c";
-import { CARDS, SIGILS } from "./cards.js?v=m3c";
-import { LINES, ADA, SPOT_TEXT, RUN_LINES, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m3c";
-import * as R from "./run.js?v=m3c";
-import * as CH from "./chart.js?v=m3c";
-import * as A from "./audio.js?v=m3c";
-import { checkAccess } from "./access.js?v=m3c";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, tween, headingNow } from "./world.js?v=m3c";
-import * as TB from "./table.js?v=m3c";
+import * as E from "./engine.js?v=m3d";
+import { CARDS, SIGILS } from "./cards.js?v=m3d";
+import { drawIcon } from "./font.js?v=m3d";
+import { LINES, ADA, SPOT_TEXT, RUN_LINES, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m3d";
+import * as R from "./run.js?v=m3d";
+import * as CH from "./chart.js?v=m3d";
+import * as A from "./audio.js?v=m3d";
+import { checkAccess } from "./access.js?v=m3d";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, tween, headingNow } from "./world.js?v=m3d";
+import * as TB from "./table.js?v=m3d";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
 const ui = {
-  motherText: $("#motherText"), adaText: $("#adaText"), hint: $("#hint"), detail: $("#detail"),
+  cardInfo: $("#cardInfo"), motherText: $("#motherText"), adaText: $("#adaText"), hint: $("#hint"), detail: $("#detail"),
   breath: $("#breath"), air: $("#airPct"), deck: $("#deckN"), bubbles: $("#bubbleN"),
   stand: $("#standBtn"), sit: $("#sitBtn"), left: $("#leftBtn"), right: $("#rightBtn"), back: $("#backBtn"),
   hud: $("#hud"), nav: $("#nav"), flip: $("#flipBtn"), put: $("#putBtn"),
@@ -99,10 +100,45 @@ function renderChoices() {
 }
 
 /* ---------- picking a card up to look at it ---------- */
+// What a held card does, in words: its cost and stats, each special power
+// with its icon, and anything the run has done to it.
+function sigilIcon(name) {
+  const c = document.createElement("canvas"); c.width = c.height = 9;
+  drawIcon(c.getContext("2d"), name, 0, 0, "#1b1a16", 1);
+  return c;
+}
+function showCardInfo(card, foe) {
+  const el = ui.cardInfo; el.innerHTML = "";
+  const add = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; n.innerHTML = html; el.appendChild(n); return n; };
+  const esc = (t) => String(t).replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]);
+  add("h3", "", esc(card.name));
+  const cost = card.cost ? `Costs <b>${card.cost}</b> Breath` : "Costs nothing";
+  add("div", "stats", `${foe ? "MOTHER's. " : ""}${cost} · Attack <b>${card.power}</b> · Health <b>${card.hp}</b>${card.maxHp && card.hp < card.maxHp ? ` of ${card.maxHp}` : ""}`);
+  if (card.id === "bubble") add("div", "sig", `<span><b>Bubble.</b> Tap it on the board to pop it for 1 Breath. It can also block an attack.</span>`);
+  if (card.talks) add("div", "sig", `<span><b>Drowned.</b> She talks to you while she is on the table.</span>`);
+  if (card.id === "dredger") add("div", "sig", `<span><b>Dredge.</b> Every few turns it drags your strongest creature over to MOTHER's side.</span>`);
+  for (const id of card.sigils || []) {
+    const sg = SIGILS[id]; if (!sg) continue;
+    const row = add("div", "sig", `<span><b>${esc(sg.name)}.</b> ${esc(sg.text)}</span>`);
+    row.prepend(sigilIcon(id));
+  }
+  if (!(card.sigils || []).length && card.id !== "bubble" && !card.talks && card.id !== "dredger") add("div", "none", "No special powers.");
+  const mods = [];
+  if (card.fused) mods.push(`fused from ${card.fused}`);
+  if (card.pressed) mods.push(`pressed ${card.pressed}×`);
+  if (card.grafted) mods.push(`grafted ${card.grafted}×`);
+  if (mods.length) add("div", "mods", "This one has been " + mods.join(", ") + ".");
+  if (card.flavour && card.id !== "bubble") add("div", "flav", esc(card.flavour));
+  el.classList.add("show");
+}
+function hideCardInfo() { ui.cardInfo.classList.remove("show"); document.body.classList.remove("inspecting"); }
+
 async function inspectCard(card, side) {
   if (!card) return;
   sel = null; pingMode = false; hoverIdx = null;
   ui.detail.innerHTML = "";
+  document.body.classList.add("inspecting");
+  showCardInfo(card, side === "mother" || side === "deep");
   A.sfx.slide();
   setNav(true);
   await TB.inspect(card, { foe: side === "mother" || side === "deep" });
@@ -115,6 +151,7 @@ async function inspectCard(card, side) {
 async function putDown() {
   if (!TB.inspecting()) return;
   A.sfx.slide();
+  hideCardInfo();
   await TB.closeInspect();
   setNav();
   if (S && scene === "battle") refresh({ cards: false });
@@ -687,8 +724,7 @@ async function stationPressure(node) {
   await CH.moveTo(uid, 0, -0.06, 1.5);
   let pushes = 0;
   for (;;) {
-    const risk = Math.round(R.CRUSH[Math.min(pushes, R.CRUSH.length - 1)] * 100);
-    const r2 = await waitFor({ buttons: [{ id: "push", label: `Push (${gain}${risk ? `, ${risk}% it's crushed` : ", safe"})`, primary: true }, { id: "out", label: "Take it out" }], hint: pushes ? "Push again, or take it out while you can." : "Push the lever on the chamber. The first push is safe." });
+    const r2 = await waitFor({ buttons: [{ id: "push", label: `Push (${gain})`, primary: true }, { id: "out", label: "Take it out" }], hint: pushes ? "Push again, or take it out while you can. Listen to the hull." : "Push the lever on the chamber. Push too far and it is crushed." });
     if (r2.id === "out") break;
     A.sfx.valve(); W.shake = 0.01;
     await CH.shake(uid, 0.01, 650);
