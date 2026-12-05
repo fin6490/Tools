@@ -3,8 +3,8 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m3c";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m3c";
+import { W, tween, lerp, ease } from "./world.js?v=m3d";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m3d";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -430,11 +430,17 @@ function buildInspect() {
   W.camera.add(g);
   Object.assign(INS, { group: g, inner, front, back });
 }
+// Held right up to your face: on a tall screen nearly as wide as the screen,
+// with room underneath for what it does; on a wide one, left of the notes.
 function inspectFit() {
-  const cam = W.camera, dist = 0.5;
+  const cam = W.camera, dist = 0.5, R = 124 / 88;
   const halfH = Math.tan((cam.fov * Math.PI) / 360) * dist, halfW = halfH * cam.aspect;
-  const h = Math.min(halfH * 2 * 0.7, (halfW * 2 * 0.8) * (124 / 88));
-  return { dist, s: h / (124 / 88), y: halfH * 0.02 };
+  if (cam.aspect < 1) {
+    const h = Math.min(halfH * 2 * 0.64, halfW * 2 * 0.94 * R);
+    return { dist, s: h / R, x: 0, y: halfH * 0.8 - h / 2 }; // top edge 10% down the screen
+  }
+  const h = Math.min(halfH * 2 * 0.84, halfW * 2 * 0.5 * R);
+  return { dist, s: h / R, x: -halfW * 0.27, y: halfH * 0.02 };
 }
 export const inspecting = () => INS.open;
 export async function inspect(card, { foe = false } = {}) {
@@ -443,10 +449,10 @@ export async function inspect(card, { foe = false } = {}) {
   paintRegistry(INS.regCv, card, { foe });
   INS.faceTex.needsUpdate = INS.regTex.needsUpdate = true;
   INS.flipped = false; INS.open = true;
-  const { dist, s, y } = inspectFit();
+  const { dist, s, x, y } = inspectFit();
   const g = INS.group; g.visible = true;
   INS.inner.rotation.set(0, 0, 0);
-  await tween(320, (k) => { g.position.set(0, lerp(-0.4, y, k), -dist); g.scale.setScalar(s * lerp(0.4, 1, k)); g.rotation.set(lerp(-0.9, 0, k), 0, lerp(0.25, 0, k)); }, ease.out);
+  await tween(320, (k) => { g.position.set(lerp(0, x, k), lerp(-0.4, y, k), -dist); g.scale.setScalar(s * lerp(0.4, 1, k)); g.rotation.set(lerp(-0.9, 0, k), 0, lerp(0.25, 0, k)); }, ease.out);
 }
 export async function flipInspect() {
   if (!INS.open) return;
@@ -461,7 +467,7 @@ export async function closeInspect() {
   await tween(240, (k) => { g.position.y = lerp(y0, -0.45, k); g.scale.setScalar(s0 * lerp(1, 0.5, k)); g.rotation.x = lerp(0, -0.8, k); }, ease.inOut);
   g.visible = false;
 }
-export function refitInspect() { if (INS.open) { const { dist, s, y } = inspectFit(); INS.group.position.set(0, y, -dist); INS.group.scale.setScalar(s); } }
+export function refitInspect() { if (INS.open) { const { dist, s, x, y } = inspectFit(); INS.group.position.set(x, y, -dist); INS.group.scale.setScalar(s); } }
 
 /* ---------- the hand ---------- */
 export function layoutHand(hand, { sel = null, hover = null, poor = () => false, show = true } = {}) {
