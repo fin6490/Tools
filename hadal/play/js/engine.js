@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS } from "./cards.js?v=m6b";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS } from "./cards.js?v=m7a";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -78,7 +78,7 @@ export const FIRST_EXERCISE = { setup: SETUP, script: SCRIPT, improv: IMPROV };
 // she sends one more creature down with every wave.
 // items: things salvaged from wrecks (cards.js ITEMS), each used up once.
 // blind: MOTHER's lens is taped over, so she can't copy your creatures.
-export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK, enc = FIRST_EXERCISE, tools = {}, watch = 0, items = [], blind = false, ballast = 0 } = {}) {
+export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK, enc = FIRST_EXERCISE, tools = {}, watch = 0, items = [], blind = false, ballast = 0, air = 100 } = {}) {
   const r = rng(seed);
   const s = {
     seed, r,
@@ -88,7 +88,7 @@ export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK,
     cause: null,
     breath: 0,
     carry: 0,
-    air: 100,
+    air: Math.max(1, Math.min(100, air)),
     deck: shuffle(deck.map(fromSpec), r),
     enc,
     stage: 1,
