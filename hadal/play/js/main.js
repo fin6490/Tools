@@ -1,16 +1,16 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m7b";
-import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN } from "./cards.js?v=m7b";
-import { drawIcon } from "./font.js?v=m7b";
-import { LINES, ADA, SPOT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m7b";
-import * as PZ from "./puzzles.js?v=m7b";
-import * as R from "./run.js?v=m7b";
-import * as CH from "./chart.js?v=m7b";
-import * as A from "./audio.js?v=m7b";
-import { checkAccess } from "./access.js?v=m7b";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m7b";
-import * as TB from "./table.js?v=m7b";
+import * as E from "./engine.js?v=m8a";
+import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN } from "./cards.js?v=m8a";
+import { drawIcon } from "./font.js?v=m8a";
+import { LINES, ADA, SPOT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m8a";
+import * as PZ from "./puzzles.js?v=m8a";
+import * as R from "./run.js?v=m8a";
+import * as CH from "./chart.js?v=m8a";
+import * as A from "./audio.js?v=m8a";
+import { checkAccess } from "./access.js?v=m8a";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m8a";
+import * as TB from "./table.js?v=m8a";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -120,6 +120,8 @@ function showCardInfo(card, foe) {
   if (card.talks) add("div", "sig", `<span><b>Drowned.</b> She talks to you while she is on the table.</span>`);
   if (card.id === "dredger") add("div", "sig", `<span><b>Dredge.</b> Every few turns it drags your strongest creature over to MOTHER's side. Kill the claw and it stops.</span>`);
   if (card.id === "lamplighter") add("div", "sig", `<span><b>Swallow.</b> Every few turns its lamp takes the costliest card in your hand, while it lives. In the second round, the lights go out.</span>`);
+  if (card.id === "smoker") add("div", "sig", `<span><b>Erupt.</b> Every few turns, while it lives, a vent bursts open under your strongest creature: 2 damage, and the lane stays hot.</span>`);
+  if (card.id === "foreman") add("div", "sig", `<span><b>Weld.</b> Every few turns, while it lives, it welds one of your empty lanes shut for two turns. If none is empty, it hammers your weakest creature for 2.</span>`);
   if (card.id === "mothershand") add("div", "sig", `<span>While her Hand is on the table: <b>Vent.</b> Every turn she lets some of the cabin's air out. <b>Copy.</b> Every few turns she copies your strongest creature into her Deep${PZ.has("console") ? " (she can't while she's blind)" : ""}.</span>`);
   if (card.copied) add("div", "mods", "A copy MOTHER made of one of yours.");
   for (const id of card.sigils || []) {
@@ -127,7 +129,7 @@ function showCardInfo(card, foe) {
     const row = add("div", "sig", `<span><b>${esc(sg.name)}.</b> ${esc(sg.text)}</span>`);
     row.prepend(sigilIcon(id));
   }
-  if (!(card.sigils || []).length && card.id !== "bubble" && !card.talks && !["dredger", "lamplighter", "mothershand"].includes(card.id)) add("div", "none", "No special powers.");
+  if (!(card.sigils || []).length && card.id !== "bubble" && !card.talks && !["dredger", "lamplighter", "smoker", "foreman", "mothershand"].includes(card.id)) add("div", "none", "No special powers.");
   const mods = [];
   if (card.fused) mods.push(`fused from ${card.fused}`);
   if (card.pressed) mods.push(`pressed ${card.pressed}×`);
@@ -192,7 +194,7 @@ function hintNow() {
 
 function refresh({ cards = true } = {}) {
   if (!S) return;
-  if (cards) { TB.syncBoard(S.board, viewFor(S.board)); TB.setTerrain(S.terrain, TERRAIN_LABELS); }
+  if (cards) { TB.syncBoard(S.board, viewFor(S.board)); TB.setTerrain(floorOf(S), TERRAIN_LABELS); }
   TB.layoutHand(S.hand, { sel, hover: hoverIdx, poor: (c) => S.phase === "main" && c.cost > S.breath, show: mode === "seated" });
   TB.setCounts(S.deck.length, S.bubbles);
   TB.setAir(S.air);
@@ -278,6 +280,7 @@ async function onPick(d) {
     }
     case "slot":
       if (d.side === "player" && sel !== null && E.canPlay(S, sel, d.lane)) { const ev = E.play(S, sel, d.lane); sel = null; return act(ev); }
+      if (d.side === "player" && sel !== null && S.welded?.[d.lane]) { ui.detail.innerHTML = TERRAIN_LABELS.weld; return; }
       if (d.side === "deep") return pingMode ? doPing(d.lane) : showDeep(d.lane);
       return;
     case "deck": return act(E.draw(S, "deck"));
@@ -288,7 +291,7 @@ async function onPick(d) {
       if (S.phase !== "main" || S.breath < E.PING_COST) { ui.detail.innerHTML = "Sonar costs 1 Breath."; return; }
       pingMode = !pingMode; sel = null; refresh({ cards: false }); return;
     case "ballast": ui.detail.innerHTML = d.label + ` (${S.ballast[d.side]}/8)`; return;
-    case "terrain": ui.detail.innerHTML = d.label + (S.terrain[d.lane]?.id === "rock" ? ` It has ${S.terrain[d.lane].hp} left.` : ""); return;
+    case "terrain": ui.detail.innerHTML = d.label + (S.welded?.[d.lane] ? ` ${S.welded[d.lane]} more turn${S.welded[d.lane] > 1 ? "s" : ""}.` : S.terrain[d.lane]?.id === "rock" ? ` It has ${S.terrain[d.lane].hp} left.` : ""); return;
     case "tanks": ui.detail.innerHTML = `Spare air tanks: ${Math.max(0, run.lives)} left. Lose an exercise and one is spent.`; return;
     case "air": ui.detail.innerHTML = `Cabin air: ${S.air}%. Holding your breath spends it, and it carries over to the next exercise. A win gives back only ${R.AIR_AFTER_WIN}%.`; return;
     case "mother": ui.detail.innerHTML = "<b>MOTHER</b>, the pod's caretaker. She runs the exercise. She is always watching."; once("touchLens"); return;
@@ -344,6 +347,8 @@ async function endTurn() {
   await act(E.endTurn(S));
 }
 
+// What's under each lane: a welded plate shows over whatever floor is there.
+const floorOf = (x) => x.terrain.map((t, l) => (x.welded?.[l] ? { id: "weld", hp: x.welded[l], dir: 1 } : t));
 const TERRAIN_LABELS = Object.fromEntries(Object.entries(TERRAIN).map(([k, v]) => [k, `<b>${v.name}.</b> ${v.text}`]));
 
 /* ---------- salvaged items, used up at the table ---------- */
@@ -551,6 +556,8 @@ window.addEventListener("keydown", (e) => {
 const BOSS_DOWN = {
   dredger: "The <b>Dredger Claw</b> is down. It can't drag any more of your creatures away, unless it comes back down.",
   lamplighter: "The <b>Lamplighter</b> is down. Its lamp can't take any more of your cards, unless it rises again.",
+  smoker: "The <b>Smoker</b> is down. The floor has stopped opening under you, unless it rises again.",
+  foreman: "The <b>Foreman</b> is down. Nothing more will be welded shut, unless it comes back.",
   mothershand: "<b>MOTHER's Hand</b> is down. She can't vent the air or copy your creatures while it's gone.",
 };
 
@@ -600,7 +607,7 @@ async function playback(events) {
       case "heal": case "venom": await TB.syncBoard(ev.snap.board, view, { ms: 150 }); break;
       case "rock":
         A.sfx.hit(); W.shake = ev.broke ? 0.02 : 0.006;
-        TB.setTerrain(ev.snap.terrain, TERRAIN_LABELS);
+        TB.setTerrain(floorOf(ev.snap), TERRAIN_LABELS);
         if (ev.broke) ui.detail.innerHTML = "The rock in that lane cracks apart.";
         await wait(200);
         break;
@@ -609,6 +616,21 @@ async function playback(events) {
         await TB.syncBoard(ev.snap.board, view, { ms: 380 });
         if (!said.has("drift")) { said.add("drift"); ui.detail.innerHTML = "The current carries your creature one lane along."; }
         break;
+      case "erupt":
+        A.sfx.slam(); W.shake = 0.035;
+        TB.setTerrain(floorOf(ev.snap), TERRAIN_LABELS);
+        if (!said.has("erupt")) { said.add("erupt"); speak(pick(RUN_LINES.erupt)); }
+        ui.detail.innerHTML = ev.card ? `A vent bursts open under your <b>${ev.card.name}</b>. That lane is hot now: +1 attack, for both sides.` : "A vent bursts open in an empty lane. It's hot now: +1 attack, for both sides.";
+        await wait(450);
+        break;
+      case "weld":
+        A.sfx.creak(); W.shake = 0.02;
+        TB.setTerrain(floorOf(ev.snap), TERRAIN_LABELS);
+        if (ev.lane >= 0) { if (!said.has("weld")) { said.add("weld"); speak(pick(RUN_LINES.weld)); } ui.detail.innerHTML = "The Foreman welds a plate over one of your lanes. Nothing can be played there for two turns."; }
+        else { A.sfx.slam(); speak(pick(RUN_LINES.hammer)); ui.detail.innerHTML = "Nowhere left to weld. The Foreman's hammer comes down instead."; }
+        await wait(450);
+        break;
+      case "cool": TB.setTerrain(floorOf(ev.snap), TERRAIN_LABELS); break;
       case "shock": A.sfx.hit(); W.shake = 0.008; await wait(120); break;
       case "swallow":
         A.sfx.die(); W.shake = 0.02;
@@ -678,7 +700,7 @@ async function playback(events) {
         break;
       case "stage":
         A.sfx.lose(); W.shake = 0.05; W.lampDim = 0.4;
-        speak(RUN_LINES[{ lamplighter: "stage2Lamplighter", mother: "stage2Mother" }[S.enc.key] || "stage2"], { urgent: true });
+        speak(RUN_LINES[{ lamplighter: "stage2Lamplighter", smoker: "stage2Smoker", foreman: "stage2Foreman", mother: "stage2Mother" }[S.enc.key] || "stage2"], { urgent: true });
         TB.setBallast("mother", 0);
         await TB.syncBoard(ev.snap.board, view, { ms: 500 });
         await wait(900); W.lampDim = 1;
@@ -826,7 +848,7 @@ async function runNode(node) {
   R.saveRun(run);
 }
 
-const BOSS_LINES = { dredger: "boss", lamplighter: "bossLamplighter", mother: "bossMother" };
+const BOSS_LINES = { dredger: "boss", lamplighter: "bossLamplighter", smoker: "bossSmoker", foreman: "bossForeman", mother: "bossMother" };
 async function runBattle(node) {
   const enc = R.encounterFor(run, node);
   let lines = node.type === "boss" ? RUN_LINES[BOSS_LINES[enc.key]] : node.type === "elite" ? [pick(RUN_LINES.elite)] : run.won === 0 && !mem.battles ? ["Breathe in. Breathe out. Now: draw."] : [pick(RUN_LINES.battle)];
@@ -856,8 +878,9 @@ async function bossBeaten(key) {
   run.beat.push(key);
   if (key === "mother") return finishRun(true);
   speak(RUN_LINES[key + "Down"], { urgent: true });
-  if (first) setTimeout(() => speak(PUZZLE_LINES[key === "dredger" ? "shaken" : "lightsOutside"]), 6000);
-  if (first) setTimeout(() => { ui.detail.innerHTML = key === "dredger" ? "Something in the cabin has changed. Stand up and look around." : "Something has changed outside the porthole."; }, 7000);
+  const hint = { dredger: ["shaken", "Something in the cabin has changed. Stand up and look around."], lamplighter: ["lightsOutside", "Something has changed outside the porthole."] }[key];
+  if (first && hint) setTimeout(() => speak(PUZZLE_LINES[hint[0]]), 6000);
+  if (first && hint) setTimeout(() => { ui.detail.innerHTML = hint[1]; }, 7000);
   await wait(3200);
   R.nextAct(run);
   R.saveRun(run);

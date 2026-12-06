@@ -61,6 +61,11 @@ export const CARDS = {
   goblinshark: { name: "Goblin Shark", cost: 5, power: 4, hp: 4, zone: "Abyssal", sigils: ["electric", "venom"], flavour: "Its jaw comes out of its face to meet you." },
   diver: { name: "The Diver", cost: 3, power: 2, hp: 4, zone: "Drowned", sigils: ["pressurised", "regrow"], flavour: "In Ada's photograph he is smiling. He went out to fix the light. He is still out there, fixing it." },
   visitor: { name: "The Visitor", cost: 5, power: 4, hp: 6, zone: "Abyssal", sigils: ["biolum", "lure"], flavour: "It answered when you signalled. It is still answering." },
+  yeticrab: { name: "Yeti Crab", cost: 2, power: 2, hp: 3, zone: "Abyssal", sigils: ["regrow"], flavour: "It farms bacteria in the hair on its arms, and waves them over the vent to feed them." },
+  scalyfoot: { name: "Scaly-foot Snail", cost: 3, power: 1, hp: 6, zone: "Abyssal", sigils: ["pressurised"], flavour: "It grows its shell out of iron from the vent water. Nothing else alive does." },
+  glasssponge: { name: "Glass Sponge", cost: 2, power: 0, hp: 6, zone: "Abyssal", sigils: ["regrow"], flavour: "A basket of glass, ten thousand years old. Two shrimp live inside it, and never leave." },
+  coelacanth: { name: "Coelacanth", cost: 4, power: 3, hp: 5, zone: "Midnight", sigils: ["regrow"], flavour: "Everyone said it was gone. It was only deeper than they looked." },
+  seaangel: { name: "Sea Angel", cost: 1, power: 1, hp: 1, zone: "Twilight", sigils: ["siphon"], flavour: "A snail with wings instead of a shell. It flies through the water. It eats other snails." },
   bilgepump: { name: "Bilge Pump", cost: 1, power: 0, hp: 3, zone: "Machine", sigils: ["pump"], flavour: "Ada's. It still runs, if you know the order." },
   ada: { name: "Ada, Drowned", cost: 2, power: 2, hp: 2, zone: "Drowned", sigils: [], talks: true, flavour: "She was here before you. She is still here." },
 
@@ -77,6 +82,14 @@ export const CARDS = {
   drowned: { name: "The Drowned", cost: 3, power: 3, hp: 4, zone: "Drowned", sigils: ["regrow"], flavour: "There are more pods than one. There were more occupants than you." },
   lamplighter: { name: "The Lamplighter", short: "Lamplighter", cost: 0, power: 2, hp: 9, zone: "Midnight", sigils: ["lure", "pressurised"], flavour: "An anglerfish the size of the pod. Its lamp is the light you saw through the porthole." },
   mothershand: { name: "MOTHER's Hand", short: "MOTHER", cost: 0, power: 1, hp: 10, zone: "Machine", sigils: ["pressurised"], flavour: "The arm that deals your cards. It has never been this close." },
+  ventshrimp: { name: "Vent Shrimp", cost: 1, power: 1, hp: 2, zone: "Abyssal", sigils: ["swarm"], flavour: "Thousands of them, crowding the chimney. They have an eye on their back that sees the heat." },
+  eelpout: { name: "Eelpout", cost: 2, power: 2, hp: 3, zone: "Abyssal", sigils: ["venom"], flavour: "It lies in the warm water between the chimneys and bites whatever comes near." },
+  scaleworm: { name: "Scale Worm", cost: 2, power: 1, hp: 4, zone: "Abyssal", sigils: ["pressurised"], flavour: "Armoured in plates. It lives in the chimney walls, where the water is hot enough to cook it." },
+  smoker: { name: "The Smoker", short: "Smoker", cost: 0, power: 1, hp: 8, zone: "Abyssal", sigils: ["pressurised"], flavour: "A black chimney taller than the pod. It breathes out water hot enough to melt lead, and it breathes in." },
+  drone: { name: "Salvage Drone", short: "Drone", cost: 2, power: 2, hp: 3, zone: "Machine", sigils: ["electric"], flavour: "Thalassa Housing, Maintenance. It is still maintaining." },
+  tenant: { name: "The Tenant", cost: 3, power: 2, hp: 5, zone: "Drowned", sigils: ["lure"], flavour: "Still at the window of a flat on the third floor of the drowned block. Waving." },
+  rivetfish: { name: "Rivet Fish", cost: 1, power: 2, hp: 1, zone: "Machine", sigils: [], flavour: "A fish that swallowed so many rivets it sank. Now it lives on the floor with them." },
+  foreman: { name: "The Foreman", short: "Foreman", cost: 0, power: 1, hp: 9, zone: "Machine", sigils: ["pressurised"], flavour: "The rig that built the city on the sea floor. Nobody told it the city was finished." },
   occupant: { name: "The Last Occupant", short: "Last Occupant", cost: 4, power: 2, hp: 5, zone: "Drowned", sigils: ["pressurised"], flavour: "Sat in your chair. Played your cards." },
 };
 
@@ -88,9 +101,9 @@ export const STARTER_DECK = ["krill", "krill", "lanternfish", "hermit", "cuttlef
 
 // What the trawl can bring up, by rarity.
 export const POOL = {
-  common: ["krill", "lanternfish", "hermit", "cuttlefish", "pufferfish", "hagfish", "tubeworm", "seapig", "combjelly", "blobfish", "barreleye", "seastar", "lionfish"],
-  uncommon: ["moray", "angler", "siphonophore", "isopod", "viperfish", "chimaera", "oarfish", "boxjelly", "electricray", "seacucumber", "dumbo"],
-  rare: ["gulper", "vampsquid", "frilled", "giantsquid", "goblinshark"],
+  common: ["krill", "lanternfish", "hermit", "cuttlefish", "pufferfish", "hagfish", "tubeworm", "seapig", "combjelly", "blobfish", "barreleye", "seastar", "lionfish", "seaangel"],
+  uncommon: ["moray", "angler", "siphonophore", "isopod", "viperfish", "chimaera", "oarfish", "boxjelly", "electricray", "seacucumber", "dumbo", "yeticrab", "scalyfoot", "glasssponge"],
+  rare: ["gulper", "vampsquid", "frilled", "giantsquid", "goblinshark", "coelacanth"],
 };
 // Cards the cabin's secrets add to the trawl once found (puzzles.js).
 export const UNLOCKABLE = { diver: "uncommon", visitor: "rare" };
@@ -113,4 +126,5 @@ export const TERRAIN = {
   kelp: { name: "Kelp", text: "Creatures in this lane, on both sides, take 1 less damage from each hit." },
   current: { name: "Current", text: "At the end of each turn, your creature in this lane drifts one lane along, if there's room." },
   sinkhole: { name: "Sinkhole", text: "Damage that gets through this lane counts double on the ballast, for both sides." },
+  weld: { name: "Welded shut", text: "The Foreman has welded a plate over this lane. You can't play a creature here until it cools." },
 };

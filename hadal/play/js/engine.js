@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS } from "./cards.js?v=m7b";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS } from "./cards.js?v=m8a";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -103,6 +103,7 @@ export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK,
     tools: { torch: !!tools.torch, wrench: !!tools.wrench }, used: {}, watch,
     items: [...items], spent: [], blind,
     terrain: Array(LANES).fill(null),
+    welded: Array(LANES).fill(0),
   };
   for (const [id, lane, dir] of enc.terrain || []) s.terrain[lane] = { id, hp: id === "rock" ? 4 : 0, dir: dir || 1 };
   s.ballast.player = ballast;
@@ -127,6 +128,7 @@ function snap(s) {
     board: { player: s.board.player.map(c), mother: s.board.mother.map(c), deep: s.board.deep.map(c) },
     ballast: { ...s.ballast },
     terrain: s.terrain.map((t) => (t ? { ...t } : null)),
+    welded: [...s.welded],
   };
 }
 function emit(s, events, ev) { events.push({ ...ev, snap: snap(s) }); }
@@ -309,7 +311,7 @@ export function draw(s, source) {
 
 export function canPlay(s, handIdx, lane) {
   const c = s.hand[handIdx];
-  return s.phase === "main" && !!c && lane >= 0 && lane < LANES && !s.board.player[lane] && c.cost <= s.breath;
+  return s.phase === "main" && !!c && lane >= 0 && lane < LANES && !s.board.player[lane] && !s.welded[lane] && c.cost <= s.breath;
 }
 
 export function play(s, handIdx, lane) {
@@ -497,12 +499,42 @@ function mimic(s, events) {
   emit(s, events, { type: "mimic", from: best, lane, card: copy });
 }
 
+// The Smoker: a new vent bursts open under your strongest creature. It scalds
+// it, and the lane stays hot (+1 attack, for both sides) for the rest of the fight.
+function erupt(s, events) {
+  let best = -1;
+  s.board.player.forEach((c, l) => { if (c && c.id !== "bubble" && (best < 0 || c.power + c.hp > s.board.player[best].power + s.board.player[best].hp)) best = l; });
+  const lane = best >= 0 ? best : Math.floor(s.r() * LANES);
+  s.terrain[lane] = { id: "vent", hp: 0, dir: 1 };
+  emit(s, events, { type: "erupt", lane, card: s.board.player[lane] || null });
+  if (s.board.player[lane]) damage(s, events, "player", lane, 2, "erupt");
+}
+// The Foreman: welds a plate over one of your empty lanes for two turns.
+// With nowhere empty to weld, its hammer comes down on your weakest creature.
+function weld(s, events) {
+  const open = [0, 1, 2, 3].filter((l) => !s.board.player[l] && !s.welded[l]);
+  if (open.length) {
+    const lane = open[Math.floor(s.r() * open.length)];
+    s.welded[lane] = 2;
+    emit(s, events, { type: "weld", lane });
+    return;
+  }
+  let worst = -1;
+  s.board.player.forEach((c, l) => { if (c && (worst < 0 || c.hp < s.board.player[worst].hp)) worst = l; });
+  if (worst < 0) return;
+  emit(s, events, { type: "weld", lane: -1, hit: worst });
+  damage(s, events, "player", worst, 2, "hammer");
+}
+
 function queueMother(s, events) {
   const enc = encNow(s);
   // A boss's power only works while the boss itself is still on the table.
   const alive = (id) => s.board.mother.some((c) => c && c.id === id && !c.dredged);
   if (enc.dredgeEvery && alive("dredger") && s.motherTurn % enc.dredgeEvery === enc.dredgeEvery - 1) dredge(s, events);
   if (enc.swallowEvery && alive("lamplighter") && s.motherTurn % enc.swallowEvery === enc.swallowEvery - 1) swallow(s, events);
+  if (enc.eruptEvery && alive("smoker") && s.motherTurn % enc.eruptEvery === enc.eruptEvery - 1) erupt(s, events);
+  if (s.welded.some(Boolean)) { s.welded = s.welded.map((n) => Math.max(0, n - 1)); emit(s, events, { type: "cool" }); }
+  if (enc.weldEvery && alive("foreman") && s.motherTurn % enc.weldEvery === enc.weldEvery - 1) weld(s, events);
   const hand = alive("mothershand");
   if (enc.vent && hand) {
     s.air = Math.max(0, s.air - enc.vent);

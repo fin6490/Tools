@@ -1,19 +1,21 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m7b";
-import { rng } from "./engine.js?v=m7b";
+import { CARDS, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m8a";
+import { rng } from "./engine.js?v=m8a";
 
 export const LANES = 5;          // the chart is five lanes wide
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again
 export const MAX_SIGILS = 3;
 export const MIN_DECK = 5;
 
-// A run goes down through three acts, each with its own chart and its own boss.
+// A run goes down through five acts, each with its own chart and its own boss.
 export const ACTS = [
   { key: "shelf", name: "The Shelf", depth0: 900, step: 50, boss: "dredger" },
   { key: "slope", name: "The Slope", depth0: 1500, step: 110, boss: "lamplighter" },
-  { key: "trench", name: "The Trench", depth0: 2800, step: 260, boss: "mother" },
+  { key: "vents", name: "The Vents", depth0: 2800, step: 120, boss: "smoker" },
+  { key: "city", name: "The Drowned City", depth0: 4300, step: 150, boss: "foreman" },
+  { key: "trench", name: "The Trench", depth0: 6200, step: 380, boss: "mother" },
 ];
 export const depthOf = (run, row = run.row) => ACTS[run.act].depth0 + row * ACTS[run.act].step;
 
@@ -34,6 +36,8 @@ export const NODES = {
 export const BOSS_NODE = {
   dredger: { name: "The Dredger", blurb: "Something is scraping the hull. It wants the cards you love most." },
   lamplighter: { name: "The Lamplighter", blurb: "A light in the dark, and a mouth under it. It eats the cards in your hand." },
+  smoker: { name: "The Smoker", blurb: "A chimney that breathes boiling water. The floor opens under whatever you love most." },
+  foreman: { name: "The Foreman", blurb: "The machine that built the drowned city. It is still welding things shut." },
   mother: { name: "MOTHER", blurb: "The bottom of the chart. She has been waiting to play you herself." },
 };
 export const nodeInfo = (run, n) => (n.type === "boss" ? BOSS_NODE[ACTS[run.act].boss] : NODES[n.type]);
@@ -161,17 +165,22 @@ const FOES = {
   2: ["barracuda", "grenadier", "dragonfish", "moray", "cuttlefish", "moonjelly", "rustcrab"],
   3: ["hatchetfish", "grenadier", "dragonfish", "lampeel", "barracuda", "boxjelly", "moray"],
   4: ["dragonfish", "lampeel", "boxjelly", "angler", "viperfish", "hatchetfish", "isopod"],
-  5: ["hatchetfish", "lampeel", "angler", "drowned", "viperfish", "boxjelly", "grenadier"],
-  6: ["drowned", "lampeel", "angler", "isopod", "viperfish", "electricray", "dragonfish"],
+  5: ["ventshrimp", "eelpout", "scaleworm", "hatchetfish", "lampeel", "boxjelly", "dragonfish"],
+  6: ["eelpout", "scaleworm", "ventshrimp", "lampeel", "angler", "viperfish", "isopod"],
+  7: ["rivetfish", "drone", "tenant", "drowned", "eelpout", "lampeel", "viperfish"],
+  8: ["drone", "tenant", "drowned", "rivetfish", "electricray", "angler", "isopod"],
+  9: ["hatchetfish", "lampeel", "angler", "drowned", "viperfish", "boxjelly", "grenadier"],
+  10: ["drowned", "lampeel", "angler", "isopod", "viperfish", "electricray", "dragonfish"],
 };
-const RATE = { 1: 0.3, 2: 0.4, 3: 0.35, 4: 0.4, 5: 0.35, 6: 0.4 };
+const RATE = { 1: 0.3, 2: 0.4, 3: 0.35, 4: 0.4, 5: 0.35, 6: 0.4, 7: 0.35, 8: 0.4, 9: 0.35, 10: 0.4 };
 // How many creatures MOTHER sends down each turn, by tier.
 const WAVES = {
   1: [1, 1, 1, 1, 1, 2, 1, 2], 2: [1, 1, 1, 2, 1, 2, 2, 1], 3: [1, 1, 1, 2, 1, 2, 1, 2],
   4: [1, 1, 2, 1, 2, 1, 2, 2], 5: [1, 1, 1, 2, 1, 2, 1, 2], 6: [1, 1, 2, 1, 2, 1, 2, 2],
+  7: [1, 1, 1, 2, 1, 2, 1, 2], 8: [1, 1, 2, 1, 2, 1, 2, 2], 9: [1, 1, 1, 2, 1, 2, 1, 2], 10: [1, 1, 2, 1, 2, 1, 2, 2],
 };
 // What leads a hunt, by act.
-const HUNTERS = [["moray", "dragonfish"], ["angler", "viperfish", "lampeel"], ["gulper", "drowned", "occupant"]];
+const HUNTERS = [["moray", "dragonfish"], ["moray", "viperfish", "dragonfish"], ["angler", "eelpout", "viperfish"], ["tenant", "drowned", "gulper"], ["gulper", "drowned", "occupant"]];
 
 // The first exercise of a run: gentle, because your deck is small.
 export const RUN_FIRST = {
@@ -186,7 +195,7 @@ export function encounterFor(run, node) {
   if (node.row === 1 && run.act === 0) return RUN_FIRST;
   const r = rng(node.seed);
   const elite = node.type === "elite";
-  const t = Math.min(6, node.tier + (elite ? 1 : 0)), pool = FOES[t];
+  const t = Math.min(run.act * 2 + 2, node.tier + (elite && run.act === 0 ? 1 : 0)), pool = FOES[t];
   const pick = () => pool[Math.floor(r() * pool.length)];
   const lanes = shuffleR([0, 1, 2, 3], r);
   const front = [[pick(), lanes[0]]];
@@ -250,12 +259,38 @@ export const MOTHER_BOSS = {
     improv: ["drowned", "occupant", "lampeel", "electricray", "gulper", "viperfish"], rate: 0.6, vent: 5, mimicEvery: 2, dark: true,
   },
 };
-export const BOSSES = { dredger: DREDGER, lamplighter: LAMPLIGHTER, mother: MOTHER_BOSS };
+// Act 3's boss: the floor opens under your best creature, scalding it, and the
+// lane stays hot. In the second round, the field is full of chimneys.
+export const SMOKER = {
+  name: "The Smoker", boss: true, key: "smoker", terrain: [["kelp", 0], ["rock", 3]],
+  setup: { front: [["smoker", 1], ["scaleworm", 3]], deep: [["eelpout", 2]] },
+  script: [[["ventshrimp", 0]], [], [["eelpout", 3]], [], [["scaleworm", 2]], [["ventshrimp", 0]], [], [["eelpout", 2]]],
+  improv: ["ventshrimp", "eelpout", "scaleworm", "hatchetfish", "boxjelly"], rate: 0.35, eruptEvery: 4,
+  stage2: {
+    setup: { front: [["smoker", 2], ["ballastweight", 0]], deep: [["eelpout", 1]] },
+    script: [[["ventshrimp", 3]], [], [["eelpout", 0]], [["scaleworm", 1]], [], [["eelpout", 3]], [["lampeel", 0]], [["ventshrimp", 1]]],
+    improv: ["eelpout", "scaleworm", "ventshrimp", "hatchetfish", "lampeel"], rate: 0.45, eruptEvery: 3,
+  },
+};
+// Act 4's boss: welds your empty lanes shut, so you have nowhere to play. With
+// nowhere left to weld, it hammers your weakest creature.
+export const FOREMAN = {
+  name: "The Foreman", boss: true, key: "foreman", terrain: [["current", 0, 1], ["sinkhole", 2]],
+  setup: { front: [["foreman", 1], ["drone", 3]], deep: [["rivetfish", 2]] },
+  script: [[["rivetfish", 0]], [], [["drone", 3]], [], [["tenant", 2]], [["rivetfish", 0]], [], [["drone", 2]]],
+  improv: ["drone", "rivetfish", "tenant", "lampeel", "hatchetfish"], rate: 0.35, weldEvery: 4,
+  stage2: {
+    setup: { front: [["foreman", 2], ["tenant", 0]], deep: [["drone", 1]] },
+    script: [[["rivetfish", 3]], [], [["drone", 0]], [["tenant", 1]], [], [["rivetfish", 3], ["rivetfish", 0]], [["drowned", 1]], [["drone", 3]]],
+    improv: ["drone", "rivetfish", "tenant", "drowned", "lampeel"], rate: 0.45, weldEvery: 3,
+  },
+};
+export const BOSSES = { dredger: DREDGER, lamplighter: LAMPLIGHTER, smoker: SMOKER, foreman: FOREMAN, mother: MOTHER_BOSS };
 
 // ---------- what the nodes do ----------
 export function trawlOffer(run, node, { rich = false } = {}) {
   const r = rng(node.seed ^ (rich ? 0x77 : 0));
-  const rare = rich ? 0.45 : 0.05 + run.act * 0.06 + node.row * 0.01, unc = rich ? 0.55 : 0.3 + run.act * 0.08 + node.row * 0.01;
+  const rare = rich ? 0.45 : Math.min(0.3, 0.05 + run.act * 0.06 + node.row * 0.01), unc = rich ? 0.55 : Math.min(0.5, 0.3 + run.act * 0.08 + node.row * 0.01);
   const pool = { common: [...POOL.common], uncommon: [...POOL.uncommon], rare: [...POOL.rare] };
   for (const id of run.unlocked || []) if (UNLOCKABLE[id] && !pool[UNLOCKABLE[id]].includes(id)) pool[UNLOCKABLE[id]].push(id);
   const out = [];
