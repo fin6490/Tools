@@ -1,8 +1,8 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m6b";
-import { rng } from "./engine.js?v=m6b";
+import { CARDS, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m7a";
+import { rng } from "./engine.js?v=m7a";
 
 export const ROWS = 10;          // per act: row 0 = where you come in, row 9 = the act's boss
 export const LANES = 5;          // the chart is five lanes wide
@@ -53,7 +53,7 @@ export function asCard(sp) {
 // ---------- a new run ----------
 // unlocked: cards the cabin's secrets have added to the trawl.
 export function newRun(seed = (Date.now() % 2147483647) | 1, { unlocked = [] } = {}) {
-  const run = { v: 2, seed, nextUid: 1, deck: [], act: 0, row: 0, lane: 2, lives: LIVES, won: 0, done: null, visited: [[0, 2]], log: [], items: [], unlocked: [...unlocked], beat: [] };
+  const run = { v: 2, seed, nextUid: 1, deck: [], act: 0, row: 0, lane: 2, lives: LIVES, air: 100, won: 0, done: null, visited: [[0, 2]], log: [], items: [], unlocked: [...unlocked], beat: [] };
   run.deck = STARTER_DECK.map((id) => spec(run, id));
   run.map = makeMap(rng(seed ^ 0x5a17), 0);
   return run;
@@ -63,6 +63,7 @@ export function nextAct(run) {
   run.act++; run.row = 0; run.lane = 2; run.visited = [[0, 2]];
   run.map = makeMap(rng(run.seed ^ (0x5a17 + run.act * 7919)), run.act);
   run.lives++;
+  run.air = 100;
   run.pending = false;
   return run;
 }
@@ -301,6 +302,18 @@ export function wreckOffer(run, node) {
 }
 export function addItem(run, id) { if (run.items.length >= MAX_ITEMS || !ITEMS[id]) return false; run.items.push(id); return true; }
 export function spendItems(run, spent) { for (const id of spent) { const i = run.items.indexOf(id); if (i >= 0) run.items.splice(i, 1); } }
+
+// ---------- the cabin's air, carried from fight to fight ----------
+// What you spend holding your breath stays spent. A won exercise lets the
+// scrubbers catch up a little; a spare tank, an air pocket or a canister
+// puts more back; a new act starts full.
+export const AIR_AFTER_WIN = 10, AIR_POCKET = 40, AIR_AFTER_TANK = 60;
+export const airOf = (run) => run.air ?? 100;
+export function afterBattle(run, result, air) {
+  run.air = result === "win" ? Math.min(100, air + AIR_AFTER_WIN) : Math.max(air, AIR_AFTER_TANK);
+  return run.air;
+}
+export function addAir(run, n) { run.air = Math.min(100, airOf(run) + n); return run.air; }
 
 // ---------- air pockets ----------
 export function feed(run, uid) { const sp = findSpec(run, uid); if (!sp) return null; sp.power += 1; sp.hp += 1; sp.fed = (sp.fed || 0) + 1; return sp; }

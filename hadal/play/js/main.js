@@ -1,16 +1,16 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m6b";
-import { CARDS, SIGILS, ITEMS, MAX_ITEMS } from "./cards.js?v=m6b";
-import { drawIcon } from "./font.js?v=m6b";
-import { LINES, ADA, SPOT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m6b";
-import * as PZ from "./puzzles.js?v=m6b";
-import * as R from "./run.js?v=m6b";
-import * as CH from "./chart.js?v=m6b";
-import * as A from "./audio.js?v=m6b";
-import { checkAccess } from "./access.js?v=m6b";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m6b";
-import * as TB from "./table.js?v=m6b";
+import * as E from "./engine.js?v=m7a";
+import { CARDS, SIGILS, ITEMS, MAX_ITEMS } from "./cards.js?v=m7a";
+import { drawIcon } from "./font.js?v=m7a";
+import { LINES, ADA, SPOT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m7a";
+import * as PZ from "./puzzles.js?v=m7a";
+import * as R from "./run.js?v=m7a";
+import * as CH from "./chart.js?v=m7a";
+import * as A from "./audio.js?v=m7a";
+import { checkAccess } from "./access.js?v=m7a";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m7a";
+import * as TB from "./table.js?v=m7a";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -19,7 +19,7 @@ const ui = {
   breath: $("#breath"), air: $("#airPct"), deck: $("#deckN"), bubbles: $("#bubbleN"),
   stand: $("#standBtn"), sit: $("#sitBtn"), left: $("#leftBtn"), right: $("#rightBtn"), back: $("#backBtn"),
   hud: $("#hud"), nav: $("#nav"), flip: $("#flipBtn"), put: $("#putBtn"),
-  choices: $("#choices"), depth: $("#depthN"), tanks: $("#tankN"), deckSize: $("#deckSizeN"), items: $("#itemBar"), itemN: $("#itemN"),
+  choices: $("#choices"), depth: $("#depthN"), tanks: $("#tankN"), deckSize: $("#deckSizeN"), items: $("#itemBar"), itemN: $("#itemN"), runAir: $("#runAirN"),
 };
 
 let S = null;
@@ -236,7 +236,7 @@ function setNav(insp = TB.inspecting()) {
   tableView();
   body.dataset.mode = mode;
   body.dataset.scene = scene;
-  if (run) { ui.depth.textContent = `${R.depthOf(run)}m`; ui.tanks.textContent = Math.max(0, run.lives); ui.deckSize.textContent = run.deck.length; ui.itemN.textContent = `${run.items.length}/${MAX_ITEMS}`; }
+  if (run) { ui.depth.textContent = `${R.depthOf(run)}m`; ui.tanks.textContent = Math.max(0, run.lives); ui.deckSize.textContent = run.deck.length; ui.itemN.textContent = `${run.items.length}/${MAX_ITEMS}`; ui.runAir.textContent = R.airOf(run) + "%"; }
   ui.choices.hidden = insp || mode !== "seated";
   ui.flip.hidden = ui.put.hidden = !insp;
   if (insp) { ui.stand.hidden = ui.sit.hidden = ui.left.hidden = ui.right.hidden = ui.back.hidden = true; return; }
@@ -289,14 +289,14 @@ async function onPick(d) {
       pingMode = !pingMode; sel = null; refresh({ cards: false }); return;
     case "ballast": ui.detail.innerHTML = d.label + ` (${S.ballast[d.side]}/8)`; return;
     case "tanks": ui.detail.innerHTML = `Spare air tanks: ${Math.max(0, run.lives)} left. Lose an exercise and one is spent.`; return;
-    case "air": ui.detail.innerHTML = `Cabin air: ${S.air}%. Holding your breath spends it. It does not come back.`; return;
+    case "air": ui.detail.innerHTML = `Cabin air: ${S.air}%. Holding your breath spends it, and it carries over to the next exercise. A win gives back only ${R.AIR_AFTER_WIN}%.`; return;
     case "mother": ui.detail.innerHTML = "<b>MOTHER</b>, the pod's caretaker. She runs the exercise. She is always watching."; once("touchLens"); return;
     case "spot": ui.detail.innerHTML = `${d.label}. Stand up to take a closer look.`; return;
   }
 }
 
 function onHover(d) {
-  if (mode === "seated" && scene !== "battle" && d?.kind === "node") { const i = R.nodeInfo(run, d.node); ui.detail.innerHTML = `<b>${i.name}</b>. ${i.blurb}`; return; }
+  if (mode === "seated" && scene !== "battle" && d?.kind === "node") { const i = R.nodeInfo(run, d.node); ui.detail.innerHTML = `<b>${i.name}</b>. ${i.blurb}`; ui.detail.dataset.hover = "1"; return; }
   if (!S || mode !== "seated" || TB.inspecting() || scene !== "battle") return;
   let idx = null;
   if (d?.kind === "card") {
@@ -304,7 +304,7 @@ function onHover(d) {
     if (f) {
       if (f.side === "hand") idx = f.lane;
     }
-  } else if (d?.label) ui.detail.innerHTML = d.label;
+  } else if (d?.label) { ui.detail.innerHTML = d.label; ui.detail.dataset.hover = "1"; }
   if (idx !== hoverIdx) { hoverIdx = idx; TB.layoutHand(S.hand, { sel, hover: hoverIdx, poor: (c) => S.phase === "main" && c.cost > S.breath, show: true }); }
 }
 
@@ -686,7 +686,7 @@ async function playback(events) {
 /* ---------- battle flow ---------- */
 function startBattle(enc, lines) {
   TB.resetCards();
-  S = E.newBattle({ deck: run.deck, enc, seed: (Math.random() * 2147483646 | 0) + 1, tools: PZ.tools(), watch: PZ.watchLevel(), items: run.items, blind: PZ.has("console"), ballast: run.nextBallast || 0 });
+  S = E.newBattle({ deck: run.deck, enc, seed: (Math.random() * 2147483646 | 0) + 1, tools: PZ.tools(), watch: PZ.watchLevel(), items: run.items, blind: PZ.has("console"), ballast: run.nextBallast || 0, air: R.airOf(run) });
   if (run.nextBallast) { run.nextBallast = 0; R.saveRun(run); }
   sel = null; pingMode = false; hoverIdx = null;
   body.classList.remove("air-60", "air-40", "air-20");
@@ -698,9 +698,11 @@ function startBattle(enc, lines) {
   return new Promise((res) => { battleDone = res; });
 }
 
+let airNote = "";
 function finish() {
   const r = S.result, blackout = S.cause === "blackout";
-  if (run && S.spent.length) { R.spendItems(run, S.spent); R.saveRun(run); }
+  if (run && S.spent.length) R.spendItems(run, S.spent);
+  if (run) { const before = S.air; R.afterBattle(run, r, S.air); R.saveRun(run); airNote = r === "win" ? (before < 100 ? `The scrubbers catch up a little: cabin air <b>${run.air}%</b>. Air you spend stays spent between exercises.` : "") : (run.lives > 0 ? `A spare tank hisses open: cabin air back to <b>${run.air}%</b>.` : ""); }
   mem.battles++;
   if (r === "win") mem.wins++; else mem.losses++;
   if (blackout) mem.blackouts++;
@@ -739,9 +741,12 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 function showMap() {
   scene = "map";
+  if (airNote) { ui.detail.innerHTML = airNote; airNote = ""; }
   TB.resetCards(); TB.setBattleVisible(false);
   TB.setLives(Math.max(0, run.lives));
   TB.setCounts(run.deck.length, 10);
+  TB.setAir(R.airOf(run)); ui.air.textContent = R.airOf(run) + "%";
+  body.classList.remove("air-60", "air-40", "air-20");
   CH.showChart(run, R.nextNodes(run));
   setNav();
 }
@@ -1038,6 +1043,8 @@ async function stationWreck(node) {
 // An air pocket: fill a spare tank, or feed a creature (+1 attack, +1 health).
 async function stationAir() {
   enterStation([pick(RUN_LINES.airPocket)]);
+  const was = R.airOf(run); R.addAir(run, R.AIR_POCKET); R.saveRun(run); setNav(); TB.setAir(run.air);
+  ui.detail.innerHTML = `You breathe the pocket's air. Cabin air <b>${was}%</b> → <b>${run.air}%</b>.`;
   const res = await waitFor({ buttons: [{ id: "tank", label: "Fill a spare tank", primary: true }, { id: "feed", label: "Feed a creature (+1/+1)" }], hint: `Rest. You have ${Math.max(0, run.lives)} spare tank${run.lives === 1 ? "" : "s"}.` });
   if (res.id === "tank") { run.lives++; A.sfx.hiss?.(); TB.setLives(run.lives); speak("There. Breathe."); scene = "map"; setNav(); return; }
   return feedOne("Choose a creature to feed. It gets +1 attack and +1 health.");
@@ -1132,6 +1139,7 @@ function onTablePick(d) {
   if (d.kind === "deck" && scene === "map" && w?.node) return viewDeck();
   if (d.kind === "mother") { once("touchLens"); return; }
   if (d.kind === "tanks") { ui.detail.innerHTML = `Spare air tanks: ${Math.max(0, run.lives)} left. Lose an exercise and one is spent.`; return; }
+  if (d.kind === "air") { ui.detail.innerHTML = `Cabin air: <b>${R.airOf(run)}%</b>. It carries over from one exercise to the next. A win gives back ${R.AIR_AFTER_WIN}%, an air pocket ${R.AIR_POCKET}%, a spare tank fills it to at least ${R.AIR_AFTER_TANK}%, and a new act fills it.`; return; }
   if (d.label) ui.detail.innerHTML = d.label;
 }
 
@@ -1159,14 +1167,17 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pagehide", () => { if (S && !S.result && S.turn > 1) { mem.last = "quit"; mem.lastAt = Date.now(); saveMemory(mem); } });
 
-/* ---------- the detail panel fades in when it changes, out after a while ---------- */
+/* ---------- the detail panel: stays until you tap it (or something new replaces it) ---------- */
+// Labels shown just by hovering over things fade on their own.
 let detailTimer;
 new MutationObserver(() => {
   const has = ui.detail.textContent.trim().length > 0;
   ui.detail.classList.toggle("show", has);
   clearTimeout(detailTimer);
-  if (has) detailTimer = setTimeout(() => ui.detail.classList.remove("show"), mode === "spot" ? 20000 : 6000);
+  if (has && ui.detail.dataset.hover) detailTimer = setTimeout(() => ui.detail.classList.remove("show"), 4000);
+  delete ui.detail.dataset.hover;
 }).observe(ui.detail, { childList: true, characterData: true, subtree: true });
+ui.detail.addEventListener("click", () => { ui.detail.classList.remove("show"); A.sfx.slide(); });
 
 // A small hook for automated playtests.
 window.__hadal = { run: () => run, scene: () => scene, pick: (d) => onPick(d), busy: () => busy, waiting: () => !!topWaiter(), S: () => S };

@@ -3,8 +3,8 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m6b";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m6b";
+import { W, tween, lerp, ease } from "./world.js?v=m7a";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m7a";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -126,8 +126,21 @@ function buildValve() {
   const g = new THREE.Group();
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.12, 6), mat({ color: 0x4a4f44 }));
   post.position.y = 0.06;
-  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.6, 6), mat({ color: 0x3a4a44 }));
-  pipe.rotation.z = Math.PI / 2; pipe.position.set(-0.32, 0.02, 0);
+  // the pipe runs to the edge of the table, bends down, and feeds from an air
+  // tank standing on the floor beside it
+  const pipeMat = mat({ color: 0x3a4a44 });
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.54, 6), pipeMat);
+  pipe.rotation.z = Math.PI / 2; pipe.position.set(-0.29, 0.02, 0);
+  const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), pipeMat); elbow.position.set(-0.56, 0.02, 0);
+  const drop = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.12, 6), pipeMat); drop.position.set(-0.56, -0.04, 0);
+  const tank = new THREE.Group();
+  const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.62, 12), mat({ color: 0x3f6a52 }));
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat({ color: 0x3f6a52 })); dome.position.y = 0.31;
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.113, 0.113, 0.06, 12), mat({ color: 0xc8b46a })); band.position.y = 0.12;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 8), mat({ color: 0x8a8a7a })); neck.position.y = 0.43;
+  tank.add(shell, dome, band, neck);
+  tank.position.set(-0.56, -0.55, 0);
+  for (const m of [shell, dome, band, neck]) pick(m, { kind: "air", label: "The cabin's air tank" });
   const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.014, 5, 12), mat({ color: 0x2f8d9a }));
   wheel.position.y = 0.14; wheel.rotation.x = -Math.PI / 2;
   const spokes = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.01, 0.012), mat({ color: 0x2f8d9a }));
@@ -135,7 +148,7 @@ function buildValve() {
   const spokes2 = spokes.clone(); spokes2.rotation.y = Math.PI / 2;
   const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 10), new THREE.MeshBasicMaterial({ visible: false }));
   hit.position.y = 0.14;
-  g.add(post, pipe, wheel, spokes, spokes2, hit);
+  g.add(post, pipe, elbow, drop, tank, wheel, spokes, spokes2, hit);
   const data = { kind: "hold", label: "O2 valve: +1 Breath for 10% cabin air" };
   pick(hit, data); pick(wheel, data);
   T.valveTurn = [wheel, spokes, spokes2];
