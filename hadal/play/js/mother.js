@@ -171,6 +171,18 @@ export const SPOT_TEXT = {
   bunk: "Your bunk. Over it, scratched into the wall: four little symbols, and under each one a tally. Someone was counting four different things.",
   valves: "Four valve wheels: red, brass, blue, green. A pressure gauge above them, its needle at zero. Under the manifold, a shut panel stencilled BILGE PUMP.",
   porthole: "Black water. Marine snow falls past the glass. Every so often, something large moves just out of the light.",
+};
+// The porthole at each depth, and with each boss outside.
+export const PORT_TEXT = {
+  glow: "Deep blue, going black. Little lights blink on and off out there, all over, like something breathing.",
+  chimneys: "Black chimneys stand on the floor, their tops glowing orange. Sparks of hot water rise past the glass instead of falling.",
+  city: "Buildings. A whole street of them, on the sea floor, windows dark. A few of the windows are lit.",
+  dark: "Nothing. The light from the cabin doesn't reach anything. Something far down is red, and doesn't move.",
+  cable: "A cable hangs past the glass, taut, swaying. Something on the end of it is very heavy.",
+  lure: "A light, out in the dark, swinging slowly. You can't see what's holding it. You don't look for long.",
+  smoke: "The chimney is right outside. It breathes black water out, and the glass ticks with the heat.",
+  sparks: "Out in the drowned street, every few seconds, a blue-white flash. Something is welding.",
+  eye: "A red ring in the black, as wide as the glass. It is the same red as her lens.",
   galley: "Ration tins on a shelf. The labels have been peeled off and stuck back on, in the wrong order.",
   locker: "A tall steel locker. Four dial wheels on the door, each stamped with a little symbol. Someone has scratched a name into the paint and then scratched it out again. Tap a wheel to turn it.",
   hatch: "The pod's only door. The wheel won't turn. A red light above it blinks once every eleven seconds. You counted. Beside it, a keypad.",

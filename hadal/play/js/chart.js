@@ -3,10 +3,10 @@
 // The same table is used for the stations on the chart: cards are spread out,
 // lifted, moved into chambers, crushed, grafted and fused here.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m8a";
-import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m8a";
-import { drawIcon, drawText, drawTextC, drawTextR } from "./font.js?v=m8a";
-import { ACTS, rowsOf, BOSS_NODE, depthOf, reachable, nextNodes } from "./run.js?v=m8a";
+import { W, tween, lerp, ease } from "./world.js?v=m8b";
+import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m8b";
+import { drawIcon, drawText, drawTextC, drawTextR } from "./font.js?v=m8b";
+import { ACTS, rowsOf, BOSS_NODE, depthOf, reachable, nextNodes } from "./run.js?v=m8b";
 
 const TOP = 0.74, FZ = -0.04, FS = 1.06;   // the felt: height, centre z, size
 const CW = 0.2, CH = 0.278;
@@ -64,7 +64,10 @@ function disc(g, x, y, rad, fill, rim, rimW = 2) {
 
 const ICON_OF = { battle: "n_battle", elite: "n_elite", trawl: "n_trawl", graft: "n_graft", pressure: "n_pressure", brood: "n_brood", chute: "n_chute", wreck: "n_wreck", air: "n_air", echo: "n_echo", boss: "n_boss", start: "n_start" };
 const LEGEND = [["battle", "exercise"], ["elite", "hunt"], ["trawl", "trawl"], ["wreck", "wreck"], ["echo", "echo"], ["air", "air"], ["pressure", "pressure"], ["graft", "graft"], ["brood", "brood"], ["chute", "chute"], ["boss", "boss"]];
-const INK = "#1f2c33", PAPER = "#dcd3b6", FADED = "#aaa38a", AMBER = "#a8641a", RED = "#7a1a12";
+// Each act's chart is drawn on its own paper.
+const PAPERS = { shelf: "#dcd3b6", slope: "#d0d4c6", vents: "#e2cdae", city: "#cdd2bc", trench: "#d2c0b4" };
+let PAPER = PAPERS.shelf;
+const INK = "#1f2c33", FADED = "#aaa38a", AMBER = "#a8641a", RED = "#7a1a12";
 // Each kind of stop has its own ink, so a route reads at a glance.
 const TINT = { battle: "#1f2c33", elite: "#7a1a12", trawl: "#1f4a5a", wreck: "#5a4a1a", echo: "#4a2a5a", air: "#1f5a4a", pressure: "#5a2a1a", graft: "#2a5a2a", brood: "#5a1a4a", chute: "#3a3a3a", boss: "#7a1a12", start: "#1f2c33" };
 
@@ -72,6 +75,7 @@ export function drawChart(run) {
   const g = C.cv.getContext("2d");
   g.imageSmoothingEnabled = false;
   const act = ACTS[run.act];
+  PAPER = PAPERS[act.key] || PAPERS.shelf;
   const ROWS = rowsOf(run);
   ROWH = (ROWLAST - ROW0) / (ROWS - 1);
   // paper, foxing and depth contours
