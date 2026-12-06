@@ -3,8 +3,8 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m8a";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m8a";
+import { W, tween, lerp, ease } from "./world.js?v=m8b";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m8b";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -29,6 +29,7 @@ export function buildTable() {
   for (const [x, z] of [[-0.9, 0.6], [0.9, 0.6], [-0.9, -0.75], [0.9, -0.75]]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, TOP - 0.06, 0.07), mat({ color: 0x20170e })); leg.position.set(x, (TOP - 0.06) / 2, z); scene.add(leg); }
   const felt = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 1.06), mat({ map: TEX.felt() }));
   felt.rotation.x = -Math.PI / 2; felt.position.set(0, TOP + 0.001, -0.04); scene.add(felt);
+  T.felt = felt;
 
   // slots
   T.slots = { player: [], mother: [], deep: [] };

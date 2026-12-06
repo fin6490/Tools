@@ -1,16 +1,17 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m8a";
-import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN } from "./cards.js?v=m8a";
-import { drawIcon } from "./font.js?v=m8a";
-import { LINES, ADA, SPOT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m8a";
-import * as PZ from "./puzzles.js?v=m8a";
-import * as R from "./run.js?v=m8a";
-import * as CH from "./chart.js?v=m8a";
-import * as A from "./audio.js?v=m8a";
-import { checkAccess } from "./access.js?v=m8a";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m8a";
-import * as TB from "./table.js?v=m8a";
+import * as E from "./engine.js?v=m8b";
+import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN } from "./cards.js?v=m8b";
+import { drawIcon } from "./font.js?v=m8b";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m8b";
+import * as PZ from "./puzzles.js?v=m8b";
+import * as R from "./run.js?v=m8b";
+import * as CH from "./chart.js?v=m8b";
+import * as A from "./audio.js?v=m8b";
+import { checkAccess } from "./access.js?v=m8b";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m8b";
+import * as TB from "./table.js?v=m8b";
+import { setMood } from "./mood.js?v=m8b";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -498,7 +499,7 @@ async function goSpot(spot) {
   setNav();
   A.sfx.step();
   busy = true; await moveCamera(s.pos, s.at, 1000); busy = false;
-  ui.detail.innerHTML = PZ.atSpot(spot) || SPOT_TEXT[spot] || "";
+  ui.detail.innerHTML = PZ.atSpot(spot) || (spot === "porthole" && PORT_TEXT[W.port.view]) || SPOT_TEXT[spot] || "";
   ui.hint.textContent = "";
   if (spot === "porthole") W.port.pass();
   if (LINES[spot] && !said.has("spot:" + spot)) { said.add("spot:" + spot); speak(pick(LINES[spot])); }
@@ -634,6 +635,7 @@ async function playback(events) {
       case "shock": A.sfx.hit(); W.shake = 0.008; await wait(120); break;
       case "swallow":
         A.sfx.die(); W.shake = 0.02;
+        W.port.flash?.();
         if (ev.card) { TB.vanishFromHand(ev.card.uid); speak(pick(RUN_LINES.swallow)); ui.detail.innerHTML = `The Lamplighter swallowed your <b>${ev.card.name}</b>.`; }
         else speak(pick(RUN_LINES.swallowMiss));
         await wait(500);
@@ -700,6 +702,7 @@ async function playback(events) {
         break;
       case "stage":
         A.sfx.lose(); W.shake = 0.05; W.lampDim = 0.4;
+        setMood(R.ACTS[run.act].key, S.enc.key, 2);
         speak(RUN_LINES[{ lamplighter: "stage2Lamplighter", smoker: "stage2Smoker", foreman: "stage2Foreman", mother: "stage2Mother" }[S.enc.key] || "stage2"], { urgent: true });
         TB.setBallast("mother", 0);
         await TB.syncBoard(ev.snap.board, view, { ms: 500 });
@@ -727,6 +730,8 @@ function startBattle(enc, lines) {
   sel = null; pingMode = false; hoverIdx = null;
   body.classList.remove("air-60", "air-40", "air-20");
   TB.setBallast("mother", 0); TB.setBallast("player", 0);
+  setMood(R.ACTS[run.act].key, enc.boss ? enc.key : null);
+  if (enc.boss) { A.groan(true); W.shake = 0.03; }
   scene = "battle";
   CH.hideChart(); TB.setBattleVisible(true);
   refresh();
@@ -786,6 +791,7 @@ function showMap() {
   TB.setAir(R.airOf(run)); ui.air.textContent = R.airOf(run) + "%";
   body.classList.remove("air-60", "air-40", "air-20");
   CH.showChart(run, R.nextNodes(run));
+  setMood(R.ACTS[run.act].key);
   setNav();
 }
 

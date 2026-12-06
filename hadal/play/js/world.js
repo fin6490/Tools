@@ -2,7 +2,7 @@
 // room, lights, camera spots, tweens and picking. The card table lives in
 // table.js and is added into this scene.
 /* global THREE */
-import { TEX, toTex, portholeView } from "./tex.js?v=m8a";
+import { TEX, toTex, portholeView } from "./tex.js?v=m8b";
 
 export const W = {};
 const tweens = new Set();
@@ -58,6 +58,7 @@ export function initWorld(host) {
     // lamp flicker
     const f = 1 + (Math.random() < 0.02 ? -0.5 * Math.random() : 0) + Math.sin(now * 0.003) * 0.03;
     W.lamp.intensity = W.lampBase * W.lampDim * f;
+    W.moodTick?.(dt, now);
     W.port.draw(dt, W.fog || 0);
     applyCamera(now);
     renderer.render(scene, camera);
@@ -118,7 +119,7 @@ function buildRoom() {
   }
 
   // lights: a single amber lamp over the table, cold spill from the porthole
-  scene.add(new THREE.AmbientLight(0x1d3a3a, 0.55));
+  W.amb = new THREE.AmbientLight(0x1d3a3a, 0.55); scene.add(W.amb);
   const lamp = new THREE.PointLight(0xffb45a, 1.9, 6.5, 1.4);
   lamp.position.set(0, 2.0, 0.05); scene.add(lamp);
   const shade = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.16, 8, 1, true), mat({ color: 0x2a2a22, side: THREE.DoubleSide }));
@@ -129,7 +130,7 @@ function buildRoom() {
   cord.position.set(0, 2.48, 0.05); scene.add(cord);
   const blue = new THREE.PointLight(0x2f8d9a, 0.7, 4, 2);
   blue.position.set(ROOM.x - 0.5, 1.5, PORT_Z); scene.add(blue);
-  W.lamp = lamp; W.bulb = bulb;
+  W.lamp = lamp; W.bulb = bulb; W.shade = shade; W.cord = cord; W.blue = blue;
 
   // porthole on the right wall
   W.port = portholeView();
@@ -160,6 +161,7 @@ function buildRoom() {
   con.position.set(0, 0, -1.47); scene.add(con);
   // a dim red light behind the console, so the back of the room is never quite dark
   const back = new THREE.PointLight(0x8c2b25, 0.35, 3.5, 2); back.position.set(0, 2.2, ROOM.z0 + 0.5); scene.add(back);
+  W.back = back;
 }
 const PORT_Z = 1.55;
 

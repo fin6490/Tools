@@ -33,7 +33,7 @@ export function start() {
   // Water: looping brown noise through a low-pass.
   const src = ctx.createBufferSource();
   src.buffer = noiseBuffer(4); src.loop = true;
-  const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 380;
+  const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = water; waterLp = lp;
   hum = ctx.createGain(); hum.gain.value = 0.22;
   src.connect(lp).connect(hum).connect(master); src.start();
 
@@ -110,9 +110,21 @@ export const sfx = {
   lose() { tone(80, 3, { vol: 0.4, slide: -40 }); groan(true); },
 };
 
+// Each depth sounds different: the water muffles more and the hum drops as you go down.
+let water = 380, humBase = 55, waterLp = null, lastAir = 100;
+export function setDepthSound({ water: w = 380, hum = 55 } = {}) {
+  water = w; humBase = hum;
+  if (!ctx) return;
+  waterLp?.frequency.setTargetAtTime(w, ctx.currentTime, 2);
+  setAir(lastAir);
+}
+export function crackle() { noise(0.12, { freq: 5000, q: 0.6, type: "highpass", vol: 0.25 }); noise(0.08, { freq: 3000, q: 1, type: "bandpass", vol: 0.2, delay: 0.1 }); }
+export function rumble() { noise(1.8, { freq: 90, vol: 0.9 }); tone(38, 1.6, { vol: 0.25, slide: -8 }); }
+export function scrape() { noise(1.2, { freq: 900, q: 6, type: "bandpass", vol: 0.25 }); tone(260, 1.1, { type: "sawtooth", vol: 0.02, slide: -120 }); }
 export function setAir(air) {
   if (!ctx || !humOsc) return;
-  humOsc.frequency.setTargetAtTime(30 + air * 0.25, ctx.currentTime, 1.2);
+  lastAir = air;
+  humOsc.frequency.setTargetAtTime(humBase - 25 + air * 0.25, ctx.currentTime, 1.2);
   if (hum) hum.gain.setTargetAtTime(air <= 40 ? 0.12 : 0.22, ctx.currentTime, 1);
 }
 

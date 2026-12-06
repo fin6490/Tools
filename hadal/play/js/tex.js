@@ -1,9 +1,9 @@
 // tex.js — every texture in HADAL is painted here on small canvases and shown
 // with nearest-neighbour filtering, so the pod reads as chunky pixel art.
 /* global THREE */
-import { SIGILS, ZONES, CARDS } from "./cards.js?v=m8a";
-import { drawText, drawTextC, drawTextR, drawIcon, iconSize, textWidth, wrap } from "./font.js?v=m8a";
-import { sprite } from "./sprites.js?v=m8a";
+import { SIGILS, ZONES, CARDS } from "./cards.js?v=m8b";
+import { drawText, drawTextC, drawTextR, drawIcon, iconSize, textWidth, wrap } from "./font.js?v=m8b";
+import { sprite } from "./sprites.js?v=m8b";
 
 export const CARD_W = 88, CARD_H = 124; // texture pixels
 
@@ -304,21 +304,73 @@ export const TEX = {
 };
 
 // The porthole: dark water with marine snow, redrawn each frame (it's tiny).
+// What you see through the porthole changes with the depth, and with whatever
+// is out there with you. view: snow | glow | chimneys | city | dark, or a boss's
+// cable | lure | smoke | sparks | eye.
+const PORT_SKY = {
+  snow: ["#0f4148", "#020a0c"], glow: ["#0c2a4a", "#01040a"], chimneys: ["#4a1c0c", "#0a0302"], city: ["#24402c", "#030805"], dark: ["#160606", "#010000"],
+  cable: ["#0f4148", "#020a0c"], lure: ["#06080c", "#000000"], smoke: ["#5a200a", "#0a0201"], sparks: ["#1c3424", "#020503"], eye: ["#100202", "#000000"],
+};
 export function portholeView() {
   const c = canvas(48, 48), g = c.getContext("2d");
   const tex = toTex(c);
   const snow = Array.from({ length: 26 }, () => [rnd() * 48, rnd() * 48, 0.2 + rnd() * 0.5]);
-  let shape = null;
-  return {
-    tex,
+  const lights = Array.from({ length: 10 }, () => [rnd() * 48, rnd() * 48, rnd() * 6]);
+  const puffs = Array.from({ length: 7 }, (_, i) => [14 + rnd() * 20, 48 - i * 7, 3 + rnd() * 3]);
+  let shape = null, t = 0, flash = 0;
+  const px = (x, y, k) => { g.fillStyle = k; g.fillRect(Math.floor(x), Math.floor(y), 1, 1); };
+  const chimneys = (tips) => {
+    for (const [x, w, h] of [[8, 6, 18], [22, 8, 26], [38, 5, 14]]) {
+      g.fillStyle = "#0a0504"; g.fillRect(x, 48 - h, w, h); g.fillRect(x - 1, 48 - h + 3, w + 2, 2);
+      if (tips) { g.fillStyle = (t * 0.004 + x) % 2 < 1 ? "#ff8a3a" : "#ffb060"; g.fillRect(x + 1, 48 - h - 1, w - 2, 1); }
+    }
+  };
+  const city = () => {
+    for (const [x, w, h] of [[2, 10, 22], [14, 7, 30], [24, 12, 18], [38, 9, 26]]) {
+      g.fillStyle = "#040806"; g.fillRect(x, 48 - h, w, h);
+      for (let yy = 48 - h + 3; yy < 46; yy += 4) for (let xx = x + 2; xx < x + w - 1; xx += 3) if (((xx * 7 + yy * 13) % 11) === 0) px(xx, yy, Math.sin(t * 0.002 + xx) > -0.6 ? "#e0c060" : "#5a4a20");
+    }
+  };
+  const api = {
+    tex, view: "snow",
     pass() { shape = { x: -20, y: 14 + rnd() * 16, v: 0.06 + rnd() * 0.05 }; },
+    flash() { flash = 1; },
     draw(dt, fog = 0) {
+      t += dt;
+      const v = api.view, sky = PORT_SKY[v] || PORT_SKY.snow;
       const gr = g.createRadialGradient(18, 16, 2, 24, 24, 30);
-      gr.addColorStop(0, "#0f4148"); gr.addColorStop(1, "#020a0c");
+      gr.addColorStop(0, sky[0]); gr.addColorStop(1, sky[1]);
       g.fillStyle = gr; g.fillRect(0, 0, 48, 48);
-      g.fillStyle = "#9cc";
-      for (const p of snow) { p[1] += p[2] * dt * 0.01; if (p[1] > 48) p[1] = 0; g.fillRect(Math.floor(p[0]), Math.floor(p[1]), 1, 1); }
-      if (shape) {
+      if (v === "chimneys" || v === "smoke") chimneys(true);
+      if (v === "city" || v === "sparks") city();
+      if (v === "smoke") {
+        for (const p of puffs) { p[1] -= dt * 0.006; p[2] += dt * 0.0012; if (p[1] < -8) { p[1] = 30; p[2] = 3; p[0] = 22 + rnd() * 8; }
+          g.fillStyle = "#120806"; g.beginPath(); g.arc(p[0] + Math.sin(t * 0.001 + p[1]) * 2, p[1], p[2], 0, 7); g.fill(); }
+      }
+      // marine snow; warm sparks rise in the vents
+      const up = v === "chimneys" || v === "smoke";
+      const dens = v === "dark" || v === "eye" || v === "lure" ? 8 : 26;
+      for (let i = 0; i < dens; i++) { const p = snow[i]; p[1] += (up ? -1 : 1) * p[2] * dt * 0.01; if (p[1] > 48) p[1] = 0; if (p[1] < 0) p[1] = 48;
+        px(p[0], p[1], up ? (i % 3 ? "#e07030" : "#ffc070") : v === "city" || v === "sparks" ? "#9a9" : "#9cc"); }
+      if (v === "glow") for (const l of lights) { const on = Math.sin(t * 0.002 + l[2]) > 0.4; if (on) { px(l[0], l[1], "#7ae0ff"); px(l[0] + 1, l[1], "#2a8aa0"); } }
+      if (v === "cable") { // the Dredger's cable, taut and swaying
+        const x = 30 + Math.sin(t * 0.0012) * 4;
+        g.fillStyle = "#2a2418"; g.fillRect(Math.floor(x), 0, 2, 48);
+        for (let y = (t * 0.02) % 6; y < 48; y += 6) px(x, y, "#6a5a3a");
+      }
+      if (v === "lure") { // a lamp, far off, with nothing visible under it
+        const x = 24 + Math.sin(t * 0.0006) * 10, y = 18 + Math.cos(t * 0.0009) * 5, k = 0.6 + 0.4 * Math.sin(t * 0.004);
+        g.fillStyle = `rgba(255,215,106,${0.18 * k})`; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill();
+        g.fillStyle = `rgba(255,235,160,${0.6 * k})`; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill();
+        px(x, y, "#fff4c0");
+      }
+      if (v === "sparks" && rnd() < 0.01) flash = 1;
+      if (v === "eye") { // a red ring, watching
+        const k = 0.5 + 0.5 * Math.sin(t * 0.0015);
+        g.strokeStyle = `rgba(200,40,30,${0.4 + 0.5 * k})`; g.lineWidth = 2; g.beginPath(); g.arc(24, 24, 10, 0, 7); g.stroke();
+        g.fillStyle = `rgba(255,80,60,${0.5 * k})`; g.beginPath(); g.arc(24, 24, 3, 0, 7); g.fill();
+      }
+      if (shape && v !== "eye") {
         shape.x += shape.v * dt;
         g.fillStyle = "#010506";
         g.beginPath(); g.ellipse(shape.x, shape.y, 16, 5, 0, 0, 7); g.fill();
@@ -326,10 +378,16 @@ export function portholeView() {
         g.fillStyle = "#f3c25a"; g.fillRect(Math.floor(shape.x) + 10, Math.floor(shape.y) - 2, 1, 1);
         if (shape.x > 80) shape = null;
       }
+      if (flash > 0) { // a welding arc somewhere out in the city
+        g.fillStyle = `rgba(200,230,255,${flash * 0.8})`; g.fillRect(0, 0, 48, 48);
+        for (let i = 0; i < 6; i++) px(30 + rnd() * 10, 20 + rnd() * 10, "#ffffff");
+        flash = Math.max(0, flash - dt * 0.006);
+      }
       if (fog > 0) { g.fillStyle = `rgba(190,210,205,${fog})`; g.fillRect(0, 0, 48, 48); }
       tex.needsUpdate = true;
     },
   };
+  return api;
 }
 
 export { CARDS };
