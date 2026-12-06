@@ -1,16 +1,16 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m7a";
-import { CARDS, SIGILS, ITEMS, MAX_ITEMS } from "./cards.js?v=m7a";
-import { drawIcon } from "./font.js?v=m7a";
-import { LINES, ADA, SPOT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m7a";
-import * as PZ from "./puzzles.js?v=m7a";
-import * as R from "./run.js?v=m7a";
-import * as CH from "./chart.js?v=m7a";
-import * as A from "./audio.js?v=m7a";
-import { checkAccess } from "./access.js?v=m7a";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m7a";
-import * as TB from "./table.js?v=m7a";
+import * as E from "./engine.js?v=m7b";
+import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN } from "./cards.js?v=m7b";
+import { drawIcon } from "./font.js?v=m7b";
+import { LINES, ADA, SPOT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m7b";
+import * as PZ from "./puzzles.js?v=m7b";
+import * as R from "./run.js?v=m7b";
+import * as CH from "./chart.js?v=m7b";
+import * as A from "./audio.js?v=m7b";
+import { checkAccess } from "./access.js?v=m7b";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m7b";
+import * as TB from "./table.js?v=m7b";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -192,7 +192,7 @@ function hintNow() {
 
 function refresh({ cards = true } = {}) {
   if (!S) return;
-  if (cards) TB.syncBoard(S.board, viewFor(S.board));
+  if (cards) { TB.syncBoard(S.board, viewFor(S.board)); TB.setTerrain(S.terrain, TERRAIN_LABELS); }
   TB.layoutHand(S.hand, { sel, hover: hoverIdx, poor: (c) => S.phase === "main" && c.cost > S.breath, show: mode === "seated" });
   TB.setCounts(S.deck.length, S.bubbles);
   TB.setAir(S.air);
@@ -255,7 +255,7 @@ async function onPick(d) {
   if (TB.inspecting()) { if (d?.kind === "inspect") { A.sfx.slide(); TB.flipInspect(); } else putDown(); return; }
   if (mode === "standing") {
     if (d?.kind === "spot" || d?.kind === "puzzle") return goSpot(d.spot);
-    if (d && ["slot", "card", "deck", "bubble", "hold", "end", "sonar", "ballast", "air", "mother", "node", "spread", "tanks"].includes(d.kind)) return sitDown();
+    if (d && ["slot", "card", "deck", "bubble", "hold", "end", "sonar", "ballast", "air", "mother", "node", "spread", "tanks", "terrain"].includes(d.kind)) return sitDown();
     return;
   }
   if (mode === "spot") {
@@ -288,6 +288,7 @@ async function onPick(d) {
       if (S.phase !== "main" || S.breath < E.PING_COST) { ui.detail.innerHTML = "Sonar costs 1 Breath."; return; }
       pingMode = !pingMode; sel = null; refresh({ cards: false }); return;
     case "ballast": ui.detail.innerHTML = d.label + ` (${S.ballast[d.side]}/8)`; return;
+    case "terrain": ui.detail.innerHTML = d.label + (S.terrain[d.lane]?.id === "rock" ? ` It has ${S.terrain[d.lane].hp} left.` : ""); return;
     case "tanks": ui.detail.innerHTML = `Spare air tanks: ${Math.max(0, run.lives)} left. Lose an exercise and one is spent.`; return;
     case "air": ui.detail.innerHTML = `Cabin air: ${S.air}%. Holding your breath spends it, and it carries over to the next exercise. A win gives back only ${R.AIR_AFTER_WIN}%.`; return;
     case "mother": ui.detail.innerHTML = "<b>MOTHER</b>, the pod's caretaker. She runs the exercise. She is always watching."; once("touchLens"); return;
@@ -342,6 +343,8 @@ async function endTurn() {
   await TB.pullLever();
   await act(E.endTurn(S));
 }
+
+const TERRAIN_LABELS = Object.fromEntries(Object.entries(TERRAIN).map(([k, v]) => [k, `<b>${v.name}.</b> ${v.text}`]));
 
 /* ---------- salvaged items, used up at the table ---------- */
 function renderItems() {
@@ -595,6 +598,17 @@ async function playback(events) {
       case "pumped": A.sfx.pump?.(); TB.setBallast("player", ev.snap.ballast.player); renderScore(ev.snap.ballast); await wait(300); break;
       case "harpoon": A.sfx.slam(); W.shake = 0.015; await TB.syncBoard(ev.snap.board, view, { ms: 300 }); break;
       case "heal": case "venom": await TB.syncBoard(ev.snap.board, view, { ms: 150 }); break;
+      case "rock":
+        A.sfx.hit(); W.shake = ev.broke ? 0.02 : 0.006;
+        TB.setTerrain(ev.snap.terrain, TERRAIN_LABELS);
+        if (ev.broke) ui.detail.innerHTML = "The rock in that lane cracks apart.";
+        await wait(200);
+        break;
+      case "drift":
+        A.sfx.slide();
+        await TB.syncBoard(ev.snap.board, view, { ms: 380 });
+        if (!said.has("drift")) { said.add("drift"); ui.detail.innerHTML = "The current carries your creature one lane along."; }
+        break;
       case "shock": A.sfx.hit(); W.shake = 0.008; await wait(120); break;
       case "swallow":
         A.sfx.die(); W.shake = 0.02;
@@ -695,6 +709,8 @@ function startBattle(enc, lines) {
   CH.hideChart(); TB.setBattleVisible(true);
   refresh();
   if (lines) speak(lines, { urgent: true });
+  const feats = S.terrain.filter(Boolean);
+  if (feats.length) ui.detail.innerHTML = "On the floor under the table: " + feats.map((t) => `<b>${TERRAIN[t.id].name}</b> (${TERRAIN[t.id].text})`).join(" ") + " Tap one to read it again.";
   return new Promise((res) => { battleDone = res; });
 }
 

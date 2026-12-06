@@ -1,10 +1,9 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m7a";
-import { rng } from "./engine.js?v=m7a";
+import { CARDS, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m7b";
+import { rng } from "./engine.js?v=m7b";
 
-export const ROWS = 10;          // per act: row 0 = where you come in, row 9 = the act's boss
 export const LANES = 5;          // the chart is five lanes wide
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again
 export const MAX_SIGILS = 3;
@@ -68,60 +67,70 @@ export function nextAct(run) {
   return run;
 }
 
-export function tierOf(act, row) { return act * 2 + (row <= 4 ? 1 : 2); }
+// half: 1 for the first half of an act's chart, 2 for the second
+export function tierOf(act, half) { return act * 2 + half; }
 function shuffleR(a, r) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-// The chart: four routes wander down from the way in, one lane at a time,
+// The chart: a few routes wander down from the way in, one lane at a time,
 // never crossing. Where they meet they share a node; where they part you
-// have to choose, and a choice can't be taken back.
+// have to choose, and a choice can't be taken back. Every chart is different:
+// how long it is, how many routes, how wide they spread, and what it's rich in.
+export const rowsOf = (run) => run.map.rows.length;
 export function makeMap(r, act = 0) {
-  const edges = Array.from({ length: ROWS - 1 }, () => []);
+  const N = 9 + Math.floor(r() * 4);                 // 9-12 rows, boss included
+  const nPaths = 3 + Math.floor(r() * 3);            // 3-5 routes
+  const edges = Array.from({ length: N - 1 }, () => []);
   const add = (row, a, b) => { if (!edges[row].some(([x, y]) => x === a && y === b)) edges[row].push([a, b]); };
   const crosses = (row, a, b) => edges[row].some(([c, d]) => (a < c && b > d) || (a > c && b < d));
-  const firsts = shuffleR([1, 2, 3], r);
-  for (let p = 0; p < 4; p++) {
+  const firsts = shuffleR([1, 2, 3, r() < 0.5 ? 0 : 4], r);
+  for (let p = 0; p < nPaths; p++) {
     let lane = 2;
-    for (let row = 1; row < ROWS - 1; row++) {
+    const pull = Math.floor(r() * LANES);             // each route leans towards a side
+    for (let row = 1; row < N - 1; row++) {
       let next;
-      if (row === 1) next = firsts[p % 3];
+      if (row === 1) next = Math.min(3, Math.max(1, firsts[p % firsts.length]));
       else {
-        const opts = shuffleR([-1, 0, 1], r).map((d) => lane + d).filter((l) => l >= 0 && l < LANES);
+        const steps = shuffleR([-1, 0, 1], r);
+        if (r() < 0.45) steps.sort((x, y) => Math.abs(lane + x - pull) - Math.abs(lane + y - pull));
+        const opts = steps.map((d) => lane + d).filter((l) => l >= 0 && l < LANES);
         next = opts.find((l) => !crosses(row - 1, lane, l)) ?? lane;
       }
       add(row - 1, lane, next); lane = next;
     }
-    add(ROWS - 2, lane, 2);
+    add(N - 2, lane, 2);
   }
   edges.forEach((e) => e.sort((a, b) => a[0] - b[0] || a[1] - b[1]));
   const rows = [[{ lane: 2, type: "start" }]];
-  for (let row = 1; row < ROWS; row++) {
+  for (let row = 1; row < N; row++) {
     const lanes = [...new Set(edges[row - 1].map(([, b]) => b))].sort((a, b) => a - b);
     rows.push(lanes.map((lane) => ({ lane })));
   }
-  rows[ROWS - 1][0].type = "boss";
-  for (let row = 1; row < ROWS - 1; row++) {
+  rows[N - 1][0].type = "boss";
+  // what this chart is rich (or poor) in
+  const rich = {}; for (const t of ["trawl", "wreck", "echo", "pressure", "graft", "brood", "chute", "air", "elite"]) rich[t] = 0.5 + r() * 1.1;
+  const mid = Math.floor((N - 1) / 2);
+  for (let row = 1; row < N - 1; row++) {
     for (const n of rows[row]) {
       const parents = edges[row - 1].filter(([, b]) => b === n.lane).map(([a]) => a);
       const parentTypes = parents.map((a) => rows[row - 1].find((x) => x.lane === a).type);
-      // siblings: other children of the same parents, already given a type
       const sibs = edges[row - 1].filter(([a, b]) => parents.includes(a) && b !== n.lane).map(([, b]) => rows[row].find((x) => x.lane === b).type).filter(Boolean);
       // never two stops in a row without a fight: after a quiet stop comes an
       // exercise or a hunt, and the row before the last rest is always a fight
-      const mustFight = row === ROWS - 3 || parentTypes.some((t) => !FIGHTS.includes(t));
-      n.type = pickType(r, act, row, [...parentTypes.filter((t) => t !== "battle"), ...sibs], mustFight);
+      const mustFight = row === N - 3 || parentTypes.some((t) => !FIGHTS.includes(t));
+      n.type = pickType(r, act, row, N, mid, rich, [...parentTypes.filter((t) => t !== "battle"), ...sibs], mustFight);
     }
   }
-  rows.forEach((row, i) => row.forEach((n) => { n.row = i; n.tier = tierOf(act, i); n.seed = Math.floor(r() * 2147483646) + 1; }));
+  rows.forEach((row, i) => row.forEach((n) => { n.row = i; n.tier = tierOf(act, i <= mid ? 1 : 2); n.seed = Math.floor(r() * 2147483646) + 1; }));
   return { rows, edges, act };
 }
 const FIGHTS = ["battle", "elite", "start"];
-function pickType(r, act, row, avoid, mustFight = false) {
+function pickType(r, act, row, N, mid, rich, avoid, mustFight = false) {
   let weights;
   if (row === 1) weights = [["battle", 1]];
-  else if (mustFight) weights = [["battle", 3], ["elite", row >= 3 ? 0.5 : 0]];
-  else if (row === 4) weights = [["battle", 3], ["elite", 1]];
-  else if (row === ROWS - 2) weights = [["air", 2], ["trawl", 1.5], ["wreck", 1.2]];
-  else weights = [["battle", 3], ["elite", row >= 3 ? 1 : 0], ["trawl", 2], ["wreck", 1.1], ["echo", 1.3], ["pressure", 0.9], ["graft", act > 0 || row >= 3 ? 0.9 : 0.2], ["brood", 0.7], ["chute", 0.6], ["air", row >= 5 ? 0.5 : 0]];
+  else if (mustFight) weights = [["battle", 3], ["elite", row >= 3 ? 0.5 * rich.elite : 0]];
+  else if (row === mid) weights = [["battle", 3], ["elite", rich.elite]];
+  else if (row === N - 2) weights = [["air", 2 * rich.air], ["trawl", 1.5 * rich.trawl], ["wreck", 1.2 * rich.wreck]];
+  else weights = [["battle", 3], ["elite", row >= 3 ? rich.elite : 0], ["trawl", 2 * rich.trawl], ["wreck", 1.1 * rich.wreck], ["echo", 1.3 * rich.echo], ["pressure", 0.9 * rich.pressure], ["graft", (act > 0 || row >= 3 ? 0.9 : 0.2) * rich.graft], ["brood", 0.7 * rich.brood], ["chute", 0.6 * rich.chute], ["air", row >= mid ? 0.5 * rich.air : 0]];
   let avail = weights.filter(([t, w]) => w > 0 && !avoid.includes(t));
   if (!avail.length) avail = weights.filter(([, w]) => w > 0);
   let x = r() * avail.reduce((a, [, w]) => a + w, 0);
@@ -137,7 +146,7 @@ export function nextNodes(run) {
 // Every node you could still get to from here ("row:lane").
 export function reachable(run) {
   const out = new Set([run.row + ":" + run.lane]);
-  for (let row = run.row; row < ROWS - 1; row++) for (const [a, b] of run.map.edges[row]) if (out.has(row + ":" + a)) out.add(row + 1 + ":" + b);
+  for (let row = run.row; row < rowsOf(run) - 1; row++) for (const [a, b] of run.map.edges[row]) if (out.has(row + ":" + a)) out.add(row + 1 + ":" + b);
   return out;
 }
 export function moveTo(run, lane) {
@@ -185,12 +194,25 @@ export function encounterFor(run, node) {
   if (elite) { const hs = HUNTERS[run.act]; front.push([hs[Math.floor(r() * hs.length)], lanes[3]]); }
   const deep = [[pick(), lanes[2]]];
   const script = WAVES[t].map((n) => Array.from({ length: n }, () => [pick(), Math.floor(r() * 4)]));
-  return { name: elite ? "The hunt" : `Exercise ${run.won + 1}`, elite, setup: { front, deep }, script, improv: pool, rate: RATE[t] };
+  return { name: elite ? "The hunt" : `Exercise ${run.won + 1}`, elite, setup: { front, deep }, script, improv: pool, rate: RATE[t], terrain: terrainFor(r, run.act === 0 && node.row <= 2 ? 0 : t) };
+}
+
+// The sea floor under the table: 0-2 features, dealt fresh for each exercise.
+const TERRAIN_IDS = ["rock", "vent", "kelp", "current", "sinkhole"];
+function terrainFor(r, t) {
+  if (!t) return [];
+  const x = r(), n = x < 0.25 ? 0 : x < 0.72 ? 1 : 2;
+  const lanes = shuffleR([0, 1, 2, 3], r);
+  return Array.from({ length: n }, (_, i) => {
+    const id = TERRAIN_IDS[Math.floor(r() * TERRAIN_IDS.length)];
+    const lane = lanes[i];
+    return [id, lane, id === "current" ? (lane === 0 ? 1 : lane === 3 ? -1 : r() < 0.5 ? -1 : 1) : 0];
+  });
 }
 
 // Act 1's boss: two rounds. In each, the Dredger drags your strongest creature across.
 export const DREDGER = {
-  name: "The Dredger", boss: true, key: "dredger",
+  name: "The Dredger", boss: true, key: "dredger", terrain: [["vent", 1], ["current", 3, -1]],
   setup: { front: [["dredger", 1]], deep: [["barracuda", 2]] },
   script: [
     [["grenadier", 0]], [], [["barracuda", 3]], [["moonjelly", 2]], [["dragonfish", 0]], [["grenadier", 3]], [], [["barracuda", 2]],
@@ -205,7 +227,7 @@ export const DREDGER = {
 // Act 2's boss: its lamp pulls your attacks in, and every few turns it eats
 // the best card in your hand. In the second round the lights go out.
 export const LAMPLIGHTER = {
-  name: "The Lamplighter", boss: true, key: "lamplighter",
+  name: "The Lamplighter", boss: true, key: "lamplighter", terrain: [["kelp", 0], ["kelp", 3]],
   setup: { front: [["lamplighter", 1], ["hatchetfish", 3]], deep: [["lampeel", 2]] },
   script: [[["hatchetfish", 0]], [], [["lampeel", 2]], [["boxjelly", 3]], [], [["angler", 3]], [["lampeel", 0]], [["viperfish", 2]]],
   improv: ["hatchetfish", "lampeel", "boxjelly", "dragonfish", "angler"], rate: 0.4, swallowEvery: 4,
@@ -218,7 +240,7 @@ export const LAMPLIGHTER = {
 // Act 3's boss: MOTHER herself. She vents the cabin's air every turn and copies
 // your best creature into her Deep (unless she's been blinded).
 export const MOTHER_BOSS = {
-  name: "MOTHER", boss: true, key: "mother",
+  name: "MOTHER", boss: true, key: "mother", terrain: [["vent", 1], ["current", 3, -1]],
   setup: { front: [["mothershand", 1], ["ballastweight", 2], ["drowned", 3]], deep: [["lampeel", 0]] },
   script: [[["hatchetfish", 3]], [["lampeel", 0]], [], [["drowned", 3]], [["angler", 1]], [["lampeel", 3], ["hatchetfish", 0]], [["drowned", 2]], [["viperfish", 1]]],
   improv: ["drowned", "lampeel", "angler", "viperfish", "isopod"], rate: 0.55, vent: 4, mimicEvery: 3,

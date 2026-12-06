@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS } from "./cards.js?v=m7a";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS } from "./cards.js?v=m7b";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -102,7 +102,9 @@ export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK,
     stats: { held: 0, pings: 0, pops: 0, kills: 0, lost: 0, played: 0 },
     tools: { torch: !!tools.torch, wrench: !!tools.wrench }, used: {}, watch,
     items: [...items], spent: [], blind,
+    terrain: Array(LANES).fill(null),
   };
+  for (const [id, lane, dir] of enc.terrain || []) s.terrain[lane] = { id, hp: id === "rock" ? 4 : 0, dir: dir || 1 };
   s.ballast.player = ballast;
   // Opening hand: Ada (she insists), two from the deck, one Bubble.
   s.hand.push(makeCard("ada"));
@@ -124,6 +126,7 @@ function snap(s) {
   return {
     board: { player: s.board.player.map(c), mother: s.board.mother.map(c), deep: s.board.deep.map(c) },
     ballast: { ...s.ballast },
+    terrain: s.terrain.map((t) => (t ? { ...t } : null)),
   };
 }
 function emit(s, events, ev) { events.push({ ...ev, snap: snap(s) }); }
@@ -150,8 +153,11 @@ export function powerOf(s, side, card) {
   if (!card) return 0;
   const row = s.board[side];
   const abyssal = row.filter((c) => c && c.zone === "Abyssal").length;
-  return card.power + (card.zone === "Abyssal" && abyssal >= 3 ? 1 : 0);
+  const lane = row.indexOf(card);
+  const vent = lane >= 0 && s.terrain?.[lane]?.id === "vent" ? 1 : 0;
+  return card.power + (card.zone === "Abyssal" && abyssal >= 3 ? 1 : 0) + (card.power > 0 ? vent : 0);
 }
+const terrainAt = (s, lane, id) => s.terrain?.[lane]?.id === id;
 
 // What the player can see in the Deep row.
 // "card" = fully revealed, "blip" = something is there, "static" = can't tell.
@@ -196,6 +202,7 @@ function damage(s, events, side, lane, amount, source) {
   if (!card) return 0;
   let dmg = amount;
   if (has(card, "pressurised")) dmg = Math.max(0, dmg - 1);
+  if (terrainAt(s, lane, "kelp")) dmg = Math.max(0, dmg - 1);
   card.hp -= dmg;
   emit(s, events, { type: "hit", side, lane, amount: dmg, blocked: amount - dmg, source });
   if (dmg > 0 && has(card, "ink")) {
@@ -255,14 +262,23 @@ function attack(s, events, side, lane) {
     emit(s, events, { type: "miss", side: def, lane: target });
     return;
   }
+  // a rock in the lane takes the blow
+  if (terrainAt(s, target, "rock")) {
+    const rock = s.terrain[target];
+    rock.hp -= pow;
+    if (rock.hp <= 0) { s.terrain[target] = null; emit(s, events, { type: "rock", lane: target, broke: true }); }
+    else emit(s, events, { type: "rock", lane: target, broke: false });
+    return;
+  }
   if (s.board[def][target]) {
     const victim = s.board[def][target];
     const dealt = damage(s, events, def, target, pow, "attack");
     if (dealt > 0 && side === "player" && has(atk, "siphon")) { s.carry++; emit(s, events, { type: "siphon", lane }); }
     if (dealt > 0 && has(atk, "venom") && s.board[def][target] === victim && victim.power > 0) { victim.power--; emit(s, events, { type: "venom", side: def, lane: target }); }
   } else {
-    s.ballast[def] = Math.min(BALLAST_MAX, s.ballast[def] + pow);
-    emit(s, events, { type: "ballast", side: def, amount: pow, lane: target });
+    const into = terrainAt(s, target, "sinkhole") ? pow * 2 : pow;
+    s.ballast[def] = Math.min(BALLAST_MAX, s.ballast[def] + into);
+    emit(s, events, { type: "ballast", side: def, amount: into, lane: target });
     if (side === "player" && has(atk, "siphon")) { s.carry++; emit(s, events, { type: "siphon", lane }); }
   }
   if (has(atk, "electric")) {
@@ -422,11 +438,25 @@ export function endTurn(s) {
   for (let l = 0; l < LANES; l++) { attack(s, events, "mother", l); if (checkEnd(s, events)) return events; }
   queueMother(s, events);
   if (s.result) return events;
+  drift(s, events);
   s.motherTurn++;
   s.turn++;
   startTurn(s, events);
   emit(s, events, { type: "phase", who: "you" });
   return events;
+}
+
+// Currents carry your creatures along, one lane, at the end of every turn.
+function drift(s, events) {
+  const moved = new Set();
+  for (let l = 0; l < LANES; l++) {
+    const t = s.terrain[l], c = s.board.player[l];
+    if (!t || t.id !== "current" || !c || moved.has(c)) continue;
+    const to = l + t.dir;
+    if (to < 0 || to >= LANES || s.board.player[to]) continue;
+    s.board.player[to] = c; s.board.player[l] = null; moved.add(c);
+    emit(s, events, { type: "drift", from: l, to });
+  }
 }
 
 function encNow(s) { return s.stage === 2 && s.enc.stage2 ? s.enc.stage2 : s.enc; }
