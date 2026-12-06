@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS } from "./cards.js?v=m6a";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS } from "./cards.js?v=m6b";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -469,14 +469,17 @@ function mimic(s, events) {
 
 function queueMother(s, events) {
   const enc = encNow(s);
-  if (enc.dredgeEvery && s.motherTurn % enc.dredgeEvery === enc.dredgeEvery - 1) dredge(s, events);
-  if (enc.swallowEvery && s.motherTurn % enc.swallowEvery === enc.swallowEvery - 1) swallow(s, events);
-  if (enc.vent) {
+  // A boss's power only works while the boss itself is still on the table.
+  const alive = (id) => s.board.mother.some((c) => c && c.id === id && !c.dredged);
+  if (enc.dredgeEvery && alive("dredger") && s.motherTurn % enc.dredgeEvery === enc.dredgeEvery - 1) dredge(s, events);
+  if (enc.swallowEvery && alive("lamplighter") && s.motherTurn % enc.swallowEvery === enc.swallowEvery - 1) swallow(s, events);
+  const hand = alive("mothershand");
+  if (enc.vent && hand) {
     s.air = Math.max(0, s.air - enc.vent);
     emit(s, events, { type: "vent", air: s.air });
     if (checkEnd(s, events)) return;
   }
-  if (enc.mimicEvery && !s.blind && s.motherTurn % enc.mimicEvery === enc.mimicEvery - 1) mimic(s, events);
+  if (enc.mimicEvery && hand && !s.blind && s.motherTurn % enc.mimicEvery === enc.mimicEvery - 1) mimic(s, events);
   let wave = (enc.script || SCRIPT)[s.motherTurn];
   if (!wave) {
     const pool = enc.improv || IMPROV;

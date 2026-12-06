@@ -1,8 +1,8 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m6a";
-import { rng } from "./engine.js?v=m6a";
+import { CARDS, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m6b";
+import { rng } from "./engine.js?v=m6b";
 
 export const ROWS = 10;          // per act: row 0 = where you come in, row 9 = the act's boss
 export const LANES = 5;          // the chart is five lanes wide
@@ -104,16 +104,21 @@ export function makeMap(r, act = 0) {
       const parentTypes = parents.map((a) => rows[row - 1].find((x) => x.lane === a).type);
       // siblings: other children of the same parents, already given a type
       const sibs = edges[row - 1].filter(([a, b]) => parents.includes(a) && b !== n.lane).map(([, b]) => rows[row].find((x) => x.lane === b).type).filter(Boolean);
-      n.type = pickType(r, act, row, [...parentTypes.filter((t) => t !== "battle"), ...sibs]);
+      // never two stops in a row without a fight: after a quiet stop comes an
+      // exercise or a hunt, and the row before the last rest is always a fight
+      const mustFight = row === ROWS - 3 || parentTypes.some((t) => !FIGHTS.includes(t));
+      n.type = pickType(r, act, row, [...parentTypes.filter((t) => t !== "battle"), ...sibs], mustFight);
     }
   }
   rows.forEach((row, i) => row.forEach((n) => { n.row = i; n.tier = tierOf(act, i); n.seed = Math.floor(r() * 2147483646) + 1; }));
   return { rows, edges, act };
 }
-function pickType(r, act, row, avoid) {
+const FIGHTS = ["battle", "elite", "start"];
+function pickType(r, act, row, avoid, mustFight = false) {
   let weights;
   if (row === 1) weights = [["battle", 1]];
-  else if (row === 4) weights = [["battle", 3], ["elite", 1.4]];
+  else if (mustFight) weights = [["battle", 3], ["elite", row >= 3 ? 0.5 : 0]];
+  else if (row === 4) weights = [["battle", 3], ["elite", 1]];
   else if (row === ROWS - 2) weights = [["air", 2], ["trawl", 1.5], ["wreck", 1.2]];
   else weights = [["battle", 3], ["elite", row >= 3 ? 1 : 0], ["trawl", 2], ["wreck", 1.1], ["echo", 1.3], ["pressure", 0.9], ["graft", act > 0 || row >= 3 ? 0.9 : 0.2], ["brood", 0.7], ["chute", 0.6], ["air", row >= 5 ? 0.5 : 0]];
   let avail = weights.filter(([t, w]) => w > 0 && !avoid.includes(t));
@@ -149,11 +154,11 @@ const FOES = {
   5: ["hatchetfish", "lampeel", "angler", "drowned", "viperfish", "boxjelly", "grenadier"],
   6: ["drowned", "lampeel", "angler", "isopod", "viperfish", "electricray", "dragonfish"],
 };
-const RATE = { 1: 0.3, 2: 0.4, 3: 0.4, 4: 0.45, 5: 0.4, 6: 0.45 };
+const RATE = { 1: 0.3, 2: 0.4, 3: 0.35, 4: 0.4, 5: 0.35, 6: 0.4 };
 // How many creatures MOTHER sends down each turn, by tier.
 const WAVES = {
-  1: [1, 1, 1, 1, 1, 2, 1, 2], 2: [1, 1, 1, 2, 1, 2, 2, 1], 3: [1, 1, 2, 1, 2, 1, 2, 2],
-  4: [1, 1, 2, 1, 2, 2, 2, 2], 5: [1, 1, 2, 1, 2, 2, 1, 2], 6: [1, 2, 1, 2, 2, 1, 2, 2],
+  1: [1, 1, 1, 1, 1, 2, 1, 2], 2: [1, 1, 1, 2, 1, 2, 2, 1], 3: [1, 1, 1, 2, 1, 2, 1, 2],
+  4: [1, 1, 2, 1, 2, 1, 2, 2], 5: [1, 1, 1, 2, 1, 2, 1, 2], 6: [1, 1, 2, 1, 2, 1, 2, 2],
 };
 // What leads a hunt, by act.
 const HUNTERS = [["moray", "dragonfish"], ["angler", "viperfish", "lampeel"], ["gulper", "drowned", "occupant"]];
@@ -201,12 +206,12 @@ export const DREDGER = {
 export const LAMPLIGHTER = {
   name: "The Lamplighter", boss: true, key: "lamplighter",
   setup: { front: [["lamplighter", 1], ["hatchetfish", 3]], deep: [["lampeel", 2]] },
-  script: [[["hatchetfish", 0]], [["boxjelly", 3]], [["lampeel", 2]], [], [["dragonfish", 0]], [["angler", 3], ["hatchetfish", 2]], [["lampeel", 0]], [["viperfish", 2]]],
-  improv: ["hatchetfish", "lampeel", "boxjelly", "dragonfish", "angler"], rate: 0.45, swallowEvery: 3,
+  script: [[["hatchetfish", 0]], [], [["lampeel", 2]], [["boxjelly", 3]], [], [["angler", 3]], [["lampeel", 0]], [["viperfish", 2]]],
+  improv: ["hatchetfish", "lampeel", "boxjelly", "dragonfish", "angler"], rate: 0.4, swallowEvery: 4,
   stage2: {
     setup: { front: [["lamplighter", 2], ["ballastweight", 0]], deep: [["angler", 1]] },
     script: [[["lampeel", 3]], [["viperfish", 0]], [["hatchetfish", 1], ["boxjelly", 3]], [["angler", 0]], [["lampeel", 1], ["dragonfish", 3]], [["isopod", 0]], [["viperfish", 3]], [["lampeel", 1]]],
-    improv: ["lampeel", "viperfish", "angler", "dragonfish", "isopod", "boxjelly"], rate: 0.5, swallowEvery: 2, dark: true,
+    improv: ["lampeel", "viperfish", "angler", "dragonfish", "isopod", "boxjelly"], rate: 0.5, swallowEvery: 3, dark: true,
   },
 };
 // Act 3's boss: MOTHER herself. She vents the cabin's air every turn and copies

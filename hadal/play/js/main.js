@@ -1,16 +1,16 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m6a";
-import { CARDS, SIGILS, ITEMS, MAX_ITEMS } from "./cards.js?v=m6a";
-import { drawIcon } from "./font.js?v=m6a";
-import { LINES, ADA, SPOT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m6a";
-import * as PZ from "./puzzles.js?v=m6a";
-import * as R from "./run.js?v=m6a";
-import * as CH from "./chart.js?v=m6a";
-import * as A from "./audio.js?v=m6a";
-import { checkAccess } from "./access.js?v=m6a";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m6a";
-import * as TB from "./table.js?v=m6a";
+import * as E from "./engine.js?v=m6b";
+import { CARDS, SIGILS, ITEMS, MAX_ITEMS } from "./cards.js?v=m6b";
+import { drawIcon } from "./font.js?v=m6b";
+import { LINES, ADA, SPOT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m6b";
+import * as PZ from "./puzzles.js?v=m6b";
+import * as R from "./run.js?v=m6b";
+import * as CH from "./chart.js?v=m6b";
+import * as A from "./audio.js?v=m6b";
+import { checkAccess } from "./access.js?v=m6b";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m6b";
+import * as TB from "./table.js?v=m6b";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -118,9 +118,9 @@ function showCardInfo(card, foe) {
   add("div", "stats", `${foe ? "MOTHER's. " : ""}${cost} · Attack <b>${card.power}</b> · Health <b>${card.hp}</b>${card.maxHp && card.hp < card.maxHp ? ` of ${card.maxHp}` : ""}`);
   if (card.id === "bubble") add("div", "sig", `<span><b>Bubble.</b> Tap it on the board to pop it for 1 Breath. It can also block an attack.</span>`);
   if (card.talks) add("div", "sig", `<span><b>Drowned.</b> She talks to you while she is on the table.</span>`);
-  if (card.id === "dredger") add("div", "sig", `<span><b>Dredge.</b> Every few turns it drags your strongest creature over to MOTHER's side.</span>`);
-  if (card.id === "lamplighter") add("div", "sig", `<span><b>Swallow.</b> Every few turns its lamp takes the costliest card in your hand. In the second round, the lights go out.</span>`);
-  if (card.id === "mothershand") add("div", "sig", `<span><b>Vent.</b> Every turn she lets some of the cabin's air out. <b>Copy.</b> Every few turns she copies your strongest creature into her Deep${PZ.has("console") ? " (she can't while she's blind)" : ""}.</span>`);
+  if (card.id === "dredger") add("div", "sig", `<span><b>Dredge.</b> Every few turns it drags your strongest creature over to MOTHER's side. Kill the claw and it stops.</span>`);
+  if (card.id === "lamplighter") add("div", "sig", `<span><b>Swallow.</b> Every few turns its lamp takes the costliest card in your hand, while it lives. In the second round, the lights go out.</span>`);
+  if (card.id === "mothershand") add("div", "sig", `<span>While her Hand is on the table: <b>Vent.</b> Every turn she lets some of the cabin's air out. <b>Copy.</b> Every few turns she copies your strongest creature into her Deep${PZ.has("console") ? " (she can't while she's blind)" : ""}.</span>`);
   if (card.copied) add("div", "mods", "A copy MOTHER made of one of yours.");
   for (const id of card.sigils || []) {
     const sg = SIGILS[id]; if (!sg) continue;
@@ -544,6 +544,13 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
+// Killing a boss's own card stops its power (until it resurfaces for round two).
+const BOSS_DOWN = {
+  dredger: "The <b>Dredger Claw</b> is down. It can't drag any more of your creatures away, unless it comes back down.",
+  lamplighter: "The <b>Lamplighter</b> is down. Its lamp can't take any more of your cards, unless it rises again.",
+  mothershand: "<b>MOTHER's Hand</b> is down. She can't vent the air or copy your creatures while it's gone.",
+};
+
 /* ---------- event playback ---------- */
 async function playback(events) {
   busy = true; body.classList.add("busy");
@@ -630,6 +637,7 @@ async function playback(events) {
         A.sfx.die();
         await TB.syncBoard(ev.snap.board, view);
         if (ev.side === "mother") once("firstKill"); else once("firstLoss");
+        if (ev.side === "mother" && BOSS_DOWN[ev.card.id]) ui.detail.innerHTML = BOSS_DOWN[ev.card.id];
         if (ev.card.talks) ada(ADA.die);
         break;
       case "spawn": case "grow": await TB.syncBoard(ev.snap.board, view, { ms: 200 }); break;
