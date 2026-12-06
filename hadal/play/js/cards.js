@@ -105,3 +105,12 @@ export const ITEMS = {
   shears: { name: "Cable shears", text: "Deals 3 damage to MOTHER's strongest creature in the front row." },
 };
 export const MAX_ITEMS = 3;
+
+// Things on the sea floor under a lane of the table, dealt fresh for each exercise.
+export const TERRAIN = {
+  rock: { name: "Rock", text: "Attacks across this lane, from either side, hit the rock instead. It breaks after 4 damage." },
+  vent: { name: "Hot vent", text: "Creatures in this lane, on both sides, get +1 attack." },
+  kelp: { name: "Kelp", text: "Creatures in this lane, on both sides, take 1 less damage from each hit." },
+  current: { name: "Current", text: "At the end of each turn, your creature in this lane drifts one lane along, if there's room." },
+  sinkhole: { name: "Sinkhole", text: "Damage that gets through this lane counts double on the ballast, for both sides." },
+};

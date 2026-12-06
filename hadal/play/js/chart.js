@@ -3,10 +3,10 @@
 // The same table is used for the stations on the chart: cards are spread out,
 // lifted, moved into chambers, crushed, grafted and fused here.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m7a";
-import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m7a";
-import { drawIcon, drawText, drawTextC, drawTextR } from "./font.js?v=m7a";
-import { ACTS, ROWS, BOSS_NODE, depthOf, reachable, nextNodes } from "./run.js?v=m7a";
+import { W, tween, lerp, ease } from "./world.js?v=m7b";
+import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m7b";
+import { drawIcon, drawText, drawTextC, drawTextR } from "./font.js?v=m7b";
+import { ACTS, rowsOf, BOSS_NODE, depthOf, reachable, nextNodes } from "./run.js?v=m7b";
 
 const TOP = 0.74, FZ = -0.04, FS = 1.06;   // the felt: height, centre z, size
 const CW = 0.2, CH = 0.278;
@@ -43,9 +43,10 @@ export function buildChart() {
 }
 
 // layout, in canvas pixels: a header, ten rows, a legend
-const HEAD = 34, ROW0 = 58, ROWH = 38, LEG = 440;
+const HEAD = 34, ROW0 = 56, ROWLAST = 404, LEG = 440;
 const laneX = (lane) => 120 + lane * 64;
-const rowY = (row) => ROW0 + row * ROWH;
+let ROWH = 38;
+const rowY = (row) => Math.round(ROW0 + row * ROWH);
 const toWorld = (cx, cy) => new THREE.Vector3((cx / PX - 0.5) * FS, TOP + 0.004, FZ + (cy / PX - 0.5) * FS);
 
 function pline(g, x0, y0, x1, y1, col, { dash = 0, w = 1 } = {}) {
@@ -71,6 +72,8 @@ export function drawChart(run) {
   const g = C.cv.getContext("2d");
   g.imageSmoothingEnabled = false;
   const act = ACTS[run.act];
+  const ROWS = rowsOf(run);
+  ROWH = (ROWLAST - ROW0) / (ROWS - 1);
   // paper, foxing and depth contours
   g.fillStyle = PAPER; g.fillRect(0, 0, PX, PX);
   let s = run.seed + run.act * 101;

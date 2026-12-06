@@ -3,8 +3,8 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m7a";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m7a";
+import { W, tween, lerp, ease } from "./world.js?v=m7b";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m7b";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -100,7 +100,40 @@ export function setLives(n) {
     for (const m of [t.body, t.cap]) m.material.color.setHex(spent ? 0x3a4440 : 0x3a7a6a);
   });
 }
-export function setBattleVisible(v) { for (const m of T.battleBits) m.visible = v; }
+export function setBattleVisible(v) { for (const m of T.battleBits) m.visible = v; if (!v) setTerrain([]); }
+
+/* ---------- the sea floor under each lane: rocks, vents, kelp, currents, sinkholes ---------- */
+const TERR_COL = { rock: "#8a8676", vent: "#e0793a", kelp: "#6aa84f", current: "#5fb8c8", sinkhole: "#8a5ac8" };
+function terrainTex(t) {
+  const c = document.createElement("canvas"); c.width = 128; c.height = 32;
+  const g = c.getContext("2d");
+  g.fillStyle = "rgba(4,10,10,.78)"; g.fillRect(0, 0, 128, 32);
+  g.strokeStyle = TERR_COL[t.id]; g.lineWidth = 2; g.strokeRect(1, 1, 126, 30);
+  g.fillStyle = TERR_COL[t.id]; g.font = "bold 15px monospace"; g.textAlign = "center"; g.textBaseline = "middle";
+  const arrow = t.id === "current" ? (t.dir > 0 ? " »" : "« ") : "";
+  const word = { rock: `ROCK ${Math.max(0, t.hp)}`, vent: "VENT +1", kelp: "KELP -1", current: "CURRENT", sinkhole: "SINKHOLE" }[t.id];
+  g.fillText(t.dir < 0 && arrow ? arrow + word : word + arrow, 64, 17);
+  return toTex(c);
+}
+const terr = [];
+export function setTerrain(terrain, labels = {}) {
+  for (const m of terr.splice(0)) { W.scene.remove(m); const i = W.pickables.indexOf(m); if (i >= 0) W.pickables.splice(i, 1); m.traverse?.((x) => x.geometry?.dispose()); }
+  (terrain || []).forEach((t, l) => {
+    if (!t) return;
+    const z = (ROW_Z.player + ROW_Z.mother) / 2 + 0.002;
+    const chip = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.046), new THREE.MeshBasicMaterial({ map: terrainTex(t), transparent: true }));
+    chip.rotation.x = -Math.PI / 2; chip.position.set(LANE_X[l], TOP + 0.003, z);
+    pick(chip, { kind: "terrain", lane: l, label: labels[t.id] || t.id });
+    W.scene.add(chip); terr.push(chip);
+    // a little piece of the floor beside the chip
+    const bit = new THREE.Group(); bit.position.set(LANE_X[l] + 0.105, TOP, z);
+    if (t.id === "rock") { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.022), mat({ color: 0x6a665a })); r.position.y = 0.016; bit.add(r); }
+    if (t.id === "vent") { const v = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.03, 6), mat({ color: 0x3a3028 })); v.position.y = 0.015; const glow = new THREE.Mesh(new THREE.SphereGeometry(0.007, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffa040 })); glow.position.y = 0.032; bit.add(v, glow); }
+    if (t.id === "kelp") for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.05, 0.004), mat({ color: 0x4a7a3a })); b.position.set((k - 1) * 0.008, 0.025, (k % 2) * 0.006); b.rotation.z = (k - 1) * 0.25; bit.add(b); }
+    if (t.id === "sinkhole") { const h = new THREE.Mesh(new THREE.CircleGeometry(0.02, 10), new THREE.MeshBasicMaterial({ color: 0x050308 })); h.rotation.x = -Math.PI / 2; h.position.y = 0.003; bit.add(h); }
+    W.scene.add(bit); terr.push(bit);
+  });
+}
 
 function buildJar() {
   const g = new THREE.Group();
