@@ -3,8 +3,8 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m7b";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m7b";
+import { W, tween, lerp, ease } from "./world.js?v=m8a";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m8a";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -103,7 +103,7 @@ export function setLives(n) {
 export function setBattleVisible(v) { for (const m of T.battleBits) m.visible = v; if (!v) setTerrain([]); }
 
 /* ---------- the sea floor under each lane: rocks, vents, kelp, currents, sinkholes ---------- */
-const TERR_COL = { rock: "#8a8676", vent: "#e0793a", kelp: "#6aa84f", current: "#5fb8c8", sinkhole: "#8a5ac8" };
+const TERR_COL = { rock: "#8a8676", vent: "#e0793a", kelp: "#6aa84f", current: "#5fb8c8", sinkhole: "#8a5ac8", weld: "#d8d4c8" };
 function terrainTex(t) {
   const c = document.createElement("canvas"); c.width = 128; c.height = 32;
   const g = c.getContext("2d");
@@ -111,7 +111,7 @@ function terrainTex(t) {
   g.strokeStyle = TERR_COL[t.id]; g.lineWidth = 2; g.strokeRect(1, 1, 126, 30);
   g.fillStyle = TERR_COL[t.id]; g.font = "bold 15px monospace"; g.textAlign = "center"; g.textBaseline = "middle";
   const arrow = t.id === "current" ? (t.dir > 0 ? " »" : "« ") : "";
-  const word = { rock: `ROCK ${Math.max(0, t.hp)}`, vent: "VENT +1", kelp: "KELP -1", current: "CURRENT", sinkhole: "SINKHOLE" }[t.id];
+  const word = { rock: `ROCK ${Math.max(0, t.hp)}`, vent: "VENT +1", kelp: "KELP -1", current: "CURRENT", sinkhole: "SINKHOLE", weld: `WELDED ${t.hp}` }[t.id];
   g.fillText(t.dir < 0 && arrow ? arrow + word : word + arrow, 64, 17);
   return toTex(c);
 }
@@ -131,6 +131,10 @@ export function setTerrain(terrain, labels = {}) {
     if (t.id === "vent") { const v = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.03, 6), mat({ color: 0x3a3028 })); v.position.y = 0.015; const glow = new THREE.Mesh(new THREE.SphereGeometry(0.007, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffa040 })); glow.position.y = 0.032; bit.add(v, glow); }
     if (t.id === "kelp") for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.05, 0.004), mat({ color: 0x4a7a3a })); b.position.set((k - 1) * 0.008, 0.025, (k % 2) * 0.006); b.rotation.z = (k - 1) * 0.25; bit.add(b); }
     if (t.id === "sinkhole") { const h = new THREE.Mesh(new THREE.CircleGeometry(0.02, 10), new THREE.MeshBasicMaterial({ color: 0x050308 })); h.rotation.x = -Math.PI / 2; h.position.y = 0.003; bit.add(h); }
+    if (t.id === "weld") { // a plate over your slot, with a bead of hot seam
+      const pl = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.008, 0.25), mat({ color: 0x34332f })); pl.position.set(-0.105, 0.004, (ROW_Z.player - z)); bit.add(pl);
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.004, 0.006), new THREE.MeshBasicMaterial({ color: 0xffa040 })); seam.position.set(-0.105, 0.01, (ROW_Z.player - z) - 0.12); bit.add(seam);
+    }
     W.scene.add(bit); terr.push(bit);
   });
 }
