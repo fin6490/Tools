@@ -1,19 +1,19 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9e";
-import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9e";
-import { drawIcon } from "./font.js?v=m9e";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9e";
-import * as PZ from "./puzzles.js?v=m9e";
-import * as R from "./run.js?v=m9e";
-import * as CH from "./chart.js?v=m9e";
-import * as A from "./audio.js?v=m9e";
-import { checkAccess } from "./access.js?v=m9e";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9e";
-import * as TB from "./table.js?v=m9e";
-import { setMood } from "./mood.js?v=m9e";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9e";
-import { buildRoom17 } from "./room17.js?v=m9e";
+import * as E from "./engine.js?v=m9f";
+import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9f";
+import { drawIcon } from "./font.js?v=m9f";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9f";
+import * as PZ from "./puzzles.js?v=m9f";
+import * as R from "./run.js?v=m9f";
+import * as CH from "./chart.js?v=m9f";
+import * as A from "./audio.js?v=m9f";
+import { checkAccess } from "./access.js?v=m9f";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9f";
+import * as TB from "./table.js?v=m9f";
+import { setMood } from "./mood.js?v=m9f";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9f";
+import { buildRoom17 } from "./room17.js?v=m9f";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -22,7 +22,7 @@ const ui = {
   breath: $("#breath"), air: $("#airPct"), deck: $("#deckN"), bubbles: $("#bubbleN"),
   stand: $("#standBtn"), sit: $("#sitBtn"), left: $("#leftBtn"), right: $("#rightBtn"), back: $("#backBtn"),
   hud: $("#hud"), nav: $("#nav"), flip: $("#flipBtn"), put: $("#putBtn"),
-  choices: $("#choices"), depth: $("#depthN"), tanks: $("#tankN"), deckSize: $("#deckSizeN"), items: $("#itemBar"), itemN: $("#itemN"), runAir: $("#runAirN"),
+  choices: $("#choices"), depth: $("#depthN"), depthL: $("#depthL"), tanks: $("#tankN"), deckSize: $("#deckSizeN"), items: $("#itemBar"), itemN: $("#itemN"), runAir: $("#runAirN"),
 };
 
 let S = null;
@@ -249,7 +249,8 @@ function setNav(insp = TB.inspecting()) {
   tableView();
   body.dataset.mode = mode;
   body.dataset.scene = scene;
-  if (run) { ui.depth.textContent = `${R.depthOf(run)}m`; ui.tanks.textContent = Math.max(0, run.lives); ui.deckSize.textContent = run.deck.length; ui.itemN.textContent = `${run.items.length}/${MAX_ITEMS}`; ui.runAir.textContent = R.airOf(run) + "%"; }
+  if (scene === "corridor") { const c = corridor(); ui.depthL.textContent = "Pods"; ui.depth.textContent = `${Object.keys(c.cleared).length} of ${PODS.length}`; ui.deckSize.textContent = c.deck.length; }
+  else if (run) { ui.depthL.textContent = "Depth"; ui.depth.textContent = `${R.depthOf(run)}m`; ui.tanks.textContent = Math.max(0, run.lives); ui.deckSize.textContent = run.deck.length; ui.itemN.textContent = `${run.items.length}/${MAX_ITEMS}`; ui.runAir.textContent = R.airOf(run) + "%"; }
   ui.choices.hidden = insp || mode !== "seated";
   ui.flip.hidden = ui.put.hidden = !insp;
   if (insp) { ui.stand.hidden = ui.sit.hidden = ui.left.hidden = ui.right.hidden = ui.back.hidden = true; return; }
@@ -877,7 +878,7 @@ async function mapLoop(tok) {
       const res = await waitFor({ node: true, buttons: chosen ? [{ id: "go", label: `Go: ${R.nodeInfo(run, chosen).name}`, primary: true }, ...extra] : extra, hint });
       if (tok !== runToken) return;
       if (res.id === "corridor") { R.saveRun(run); return enterCorridor(); }
-      if (res.id === "leavePod") { R.clearRun(true); speak(pick(RUN_LINES.podLeft)); return enterCorridor(); }
+      if (res.id === "leavePod") { R.saveRun(run); speak(pick(RUN_LINES.podLeft)); return enterCorridor(); }
       if (res.type === "node") {
         if (chosen && res.node.lane === chosen.lane) break;
         chosen = res.node; A.sfx.slide();
@@ -1004,7 +1005,7 @@ async function enterCorridor() {
   CH.showCorridor(doors);
   setNav();
   if (!said.has("corridor")) { said.add("corridor"); speak(mem.corridorSeen ? pick(RUN_LINES.corridorBack) : RUN_LINES.corridorFirst, { urgent: true }); mem.corridorSeen = true; saveMemory(mem); }
-  const saved = R.loadPodRun();
+  let saved = R.loadPodRun();
   for (;;) {
     const btns = doors.filter((d) => d.state !== "cleared").map((d) => ({ id: d.key, label: `Pod ${d.num}${d.state === "open" || d.state === "again" ? (saved?.pod === d.key ? ": carry on" : `: ${d.short}${d.state === "again" ? " (again)" : ""}`) : " (sealed)"}`, primary: d.state === "open" }));
     btns.push({ id: "dive", label: "Back to the dive" });
@@ -1015,7 +1016,13 @@ async function enterCorridor() {
     ui.detail.innerHTML = pod.door + (d.state === "open" && pod.ruleText ? ` <b>Inside:</b> ${pod.ruleText}` : "");
     if (d.state !== "open" && d.state !== "again") { A.sfx.creak(); continue; }
     if (pod.special === "room17") { CH.hideChart(); return enterRoom17(); }
-    if (saved?.pod === pod.key) { CH.hideChart(); return beginRun(saved, true); }
+    if (saved?.pod === pod.key) {
+      const ch = await waitFor({ buttons: [{ id: "on", label: "Carry on where you left off", primary: true }, { id: "over", label: "Start this pod again" }, { id: "no", label: "Not now" }], hint: `You left ${pod.short} part way through. What you made in there is still in there.` });
+      if (tok !== runToken) return;
+      if (ch.id === "on") { CH.hideChart(); return beginRun(saved, true); }
+      if (ch.id === "no") continue;
+      R.clearRun(true); saved = null;
+    }
     const packed = await packFor(pod);
     if (tok !== runToken) return;
     if (!packed) { CH.showCorridor(doors); continue; }
@@ -1137,7 +1144,7 @@ async function coreBeaten() {
   c.cleared.core = true; mem.hadalDone = true;
   run.done = "won"; R.clearRun(true); saveMemory(mem);
   markTrilogy();
-  openLog(false, { kicker: "AN ENDING · " + end.title, pages: end.pages });
+  openLog(false, { kicker: "AN ENDING · " + end.title, pages: [...end.pages, ...endingEchoes(end.id)] });
   await new Promise((r) => { const t = setInterval(() => { if ($("#logbook").hidden) { clearInterval(t); r(); } }, 200); });
   const n = Object.keys(mem.endings).length;
   $("#endScreen").dataset.kind = "ending";
@@ -1195,6 +1202,27 @@ function thirdDoor() {
     return { open: true, text: `${first ? "Both keys turn. " : ""}<b>The third door is open.</b> Behind it there isn't water. There's light, and air, and somewhere a long way off, the sound of something being built. <i>It isn't finished yet. When it is, it begins here, and only here.</i> <b>You've unlocked the way to the third game.</b>` };
   }
   return { open: false, text: `<b>A door with two keyholes.</b> One is the shape of this street: ${h ? "it turns" : "it won't turn yet"}. The other is the shape of a room above a bookmaker's, somewhere that isn't underwater, and it won't turn. <i>Somebody has to wake up in that room first.</i>${m ? "" : " <b>(Play The Meridian until you wake in the bedsit.)</b>"}` };
+}
+// What you chose in the pods comes with you into the endings.
+function endingEchoes(id) {
+  const d = mem.discovered || {}, f = mem.flags || {}, out = [];
+  const deck = corridor().deck.map((sp) => sp.id);
+  if (id === "surface") {
+    if (deck.includes("child")) out.push({ day: "The Child", text: "The Child from cot twelve is in the boat beside you, wrapped in the same blanket. The man with the clipboard counts you both, twice, and writes something down very carefully." });
+    if (deck.includes("thawed")) out.push({ day: "4110", text: "Copy 4110 came up in the lift with you. It stands at the rail and looks at the sun for a long time. It still doesn't speak. Its eyebrows thaw." });
+    if (d.lots === "eat") out.push({ day: "Breakfast", text: "They offer you breakfast on the boat. A tin, with a lot number on the bottom. You're so hungry." });
+  }
+  if (id === "stay") {
+    if (f.note) out.push({ day: "The note", text: "On the back of the last page of the logs, in pencil, in your hand: <i>It's not your fault. Don't eat the tins. Find the hatch.</i> Now you know who it was for." });
+    if (d.font === "font") out.push({ day: "The font", text: "The water in the font is warm and grey and moves on its own. You know what it's for now. You know exactly how much to use." });
+    if (d.chairs === "sit") out.push({ day: "Your chair", text: "In Pod 15 your chair is empty. You could sit in it any time you liked. You don't need to now." });
+  }
+  if (id === "open") {
+    if (f.unplugged) out.push({ day: "The empty chair", text: "In the long line walking out into the dark there's one gap, where the copy you unplugged would have been. They leave it, all the way, out of politeness." });
+    if (d.font === "bell" || deck.includes("bell")) out.push({ day: "The bell", text: "Somebody rings the cracked bell from the chapel as they go. Everyone turns round, once, to look back at the city. Then they keep walking." });
+    if (d.cots === "sing") out.push({ day: "The lullaby", text: "Someone near the front starts singing the lullaby. Everyone knows the words. Everyone always did." });
+  }
+  return out;
 }
 // The trilogy: what each game knows about the others (same site, same browser).
 function markTrilogy() {
