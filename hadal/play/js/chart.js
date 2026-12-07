@@ -3,10 +3,10 @@
 // The same table is used for the stations on the chart: cards are spread out,
 // lifted, moved into chambers, crushed, grafted and fused here.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m9a";
-import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m9a";
-import { drawIcon, drawText, drawTextC, drawTextR } from "./font.js?v=m9a";
-import { ACTS, rowsOf, BOSS_NODE, depthOf, reachable, nextNodes } from "./run.js?v=m9a";
+import { W, tween, lerp, ease } from "./world.js?v=m9b";
+import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m9b";
+import { drawIcon, drawText, drawTextC, drawTextR } from "./font.js?v=m9b";
+import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes } from "./run.js?v=m9b";
 
 const TOP = 0.74, FZ = -0.04, FS = 1.06;   // the felt: height, centre z, size
 const CW = 0.2, CH = 0.278;
@@ -62,19 +62,20 @@ function disc(g, x, y, rad, fill, rim, rimW = 2) {
   }
 }
 
-const ICON_OF = { battle: "n_battle", elite: "n_elite", trawl: "n_trawl", graft: "n_graft", pressure: "n_pressure", brood: "n_brood", chute: "n_chute", wreck: "n_wreck", air: "n_air", echo: "n_echo", boss: "n_boss", start: "n_start" };
+const ICON_OF = { bench: "n_bench", secret: "n_secret", battle: "n_battle", elite: "n_elite", trawl: "n_trawl", graft: "n_graft", pressure: "n_pressure", brood: "n_brood", chute: "n_chute", wreck: "n_wreck", air: "n_air", echo: "n_echo", boss: "n_boss", start: "n_start" };
+const POD_LEGEND = [["battle", "exercise"], ["bench", "workbench"], ["trawl", "find"], ["secret", "door"], ["air", "air"], ["boss", "boss"]];
 const LEGEND = [["battle", "exercise"], ["elite", "hunt"], ["trawl", "trawl"], ["wreck", "wreck"], ["echo", "echo"], ["air", "air"], ["pressure", "pressure"], ["graft", "graft"], ["brood", "brood"], ["chute", "chute"], ["boss", "boss"]];
 // Each act's chart is drawn on its own paper.
-const PAPERS = { shelf: "#dcd3b6", slope: "#d0d4c6", vents: "#e2cdae", city: "#cdd2bc", trench: "#d2c0b4" };
+const PAPERS = { nursery: "#e4dccf", shelf: "#dcd3b6", slope: "#d0d4c6", vents: "#e2cdae", city: "#cdd2bc", trench: "#d2c0b4" };
 let PAPER = PAPERS.shelf;
 const INK = "#1f2c33", FADED = "#aaa38a", AMBER = "#a8641a", RED = "#7a1a12";
 // Each kind of stop has its own ink, so a route reads at a glance.
-const TINT = { battle: "#1f2c33", elite: "#7a1a12", trawl: "#1f4a5a", wreck: "#5a4a1a", echo: "#4a2a5a", air: "#1f5a4a", pressure: "#5a2a1a", graft: "#2a5a2a", brood: "#5a1a4a", chute: "#3a3a3a", boss: "#7a1a12", start: "#1f2c33" };
+const TINT = { bench: "#5a3a1a", secret: "#5a1a2a", battle: "#1f2c33", elite: "#7a1a12", trawl: "#1f4a5a", wreck: "#5a4a1a", echo: "#4a2a5a", air: "#1f5a4a", pressure: "#5a2a1a", graft: "#2a5a2a", brood: "#5a1a4a", chute: "#3a3a3a", boss: "#7a1a12", start: "#1f2c33" };
 
 export function drawChart(run) {
   const g = C.cv.getContext("2d");
   g.imageSmoothingEnabled = false;
-  const act = ACTS[run.act];
+  const act = actOf(run);
   PAPER = PAPERS[act.key] || PAPERS.shelf;
   const ROWS = rowsOf(run);
   ROWH = (ROWLAST - ROW0) / (ROWS - 1);
@@ -90,8 +91,8 @@ export function drawChart(run) {
   }
   // header
   g.fillStyle = "rgba(31,44,51,.08)"; g.fillRect(0, 0, PX, HEAD);
-  drawText(g, `ACT ${run.act + 1}`, 10, 10, AMBER, 2);
-  drawTextC(g, act.name.toUpperCase(), PX / 2, 10, INK, 2);
+  drawText(g, run.pod ? `POD ${act.num}` : `ACT ${run.act + 1}`, 10, 10, AMBER, 2);
+  drawTextC(g, (act.short || act.name).toUpperCase(), PX / 2, 10, INK, 2);
   drawTextR(g, `${depthOf(run, 0)}-${depthOf(run, ROWS - 1)}M`, PX - 10, 10, "rgba(31,44,51,.6)", 2);
   g.fillStyle = INK; g.fillRect(0, HEAD, PX, 2);
   // depth marks down the left edge
@@ -128,11 +129,11 @@ export function drawChart(run) {
       if (been && r < run.row) { pline(g, x - 9, y - 9, x + 9, y + 9, AMBER, { w: 3 }); pline(g, x + 9, y - 9, x - 9, y + 9, AMBER, { w: 3 }); }
     }
   });
-  drawTextC(g, BOSS_NODE[act.boss].name.toUpperCase(), laneX(2), rowY(ROWS - 1) + 22, RED, 2);
+  drawTextC(g, nodeInfo(run, { type: "boss" }).name.toUpperCase(), laneX(2), rowY(ROWS - 1) + 22, RED, 2);
   // legend
   g.fillStyle = "rgba(31,44,51,.08)"; g.fillRect(0, LEG - 8, PX, PX - LEG + 8);
   g.fillStyle = INK; g.fillRect(0, LEG - 8, PX, 2);
-  LEGEND.forEach(([t, word], i) => {
+  (run.pod ? POD_LEGEND : LEGEND).forEach(([t, word], i) => {
     const cx = 8 + (i % 4) * 126, cy = LEG + Math.floor(i / 4) * 24;
     drawIcon(g, ICON_OF[t], cx, cy, TINT[t], 2);
     drawText(g, word, cx + 28, cy + 4, INK, 2);
@@ -163,11 +164,38 @@ function armNext(run, next) {
 }
 
 export function showChart(run, next) {
-  C.open = true;
+  C.open = true; C.token.visible = true;
   C.group.visible = true;
   drawChart(run);
   C.token.position.copy(nodeWorld(run, run.row, run.lane));
   armNext(run, next);
+}
+// The Corridor behind the hatch: a row of round doors, drawn on the same paper.
+// doors: [{ num, short, state: "cleared" | "open" | "sealed" }]
+export function showCorridor(doors) {
+  C.open = true; C.group.visible = true; clearPicks(); C.token.visible = false;
+  const g = C.cv.getContext("2d"); g.imageSmoothingEnabled = false;
+  g.fillStyle = "#d8d2c4"; g.fillRect(0, 0, PX, PX);
+  let s = 77; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 1600; i++) { g.fillStyle = rnd() < 0.5 ? "rgba(80,60,30,.07)" : "rgba(255,255,240,.12)"; g.fillRect(Math.floor(rnd() * PX), Math.floor(rnd() * PX), 2, 2); }
+  g.fillStyle = "rgba(31,44,51,.08)"; g.fillRect(0, 0, PX, HEAD);
+  drawTextC(g, "THE CORRIDOR", PX / 2, 10, INK, 2);
+  g.fillStyle = INK; g.fillRect(0, HEAD, PX, 2);
+  // the corridor itself, running away from the hatch
+  g.fillStyle = "rgba(31,44,51,.12)"; g.fillRect(PX / 2 - 40, HEAD + 2, 80, PX - HEAD - 60);
+  pline(g, PX / 2 - 40, HEAD + 2, PX / 2 - 40, PX - 58, INK, { w: 2 }); pline(g, PX / 2 + 40, HEAD + 2, PX / 2 + 40, PX - 58, INK, { w: 2 });
+  drawTextC(g, "HATCH 7", PX / 2, PX - 48, AMBER, 2);
+  doors.forEach((d, i) => {
+    const left = i % 2 === 0, y = PX - 110 - i * 72, x = left ? PX / 2 - 92 : PX / 2 + 92;
+    const col = d.state === "sealed" ? FADED : d.state === "cleared" ? AMBER : INK;
+    disc(g, x, y, 26, d.state === "open" ? "#f2ead0" : "#d4cbad", col, d.state === "open" ? 3 : 2);
+    drawTextC(g, String(d.num), x, y - 7, col, 2);
+    const lx = left ? 14 : PX - 14, label = d.short.toUpperCase();
+    (left ? drawText : drawTextR)(g, label, lx, y - 22, col, 2);
+    (left ? drawText : drawTextR)(g, d.state === "cleared" ? "DONE" : d.state === "open" ? "OPEN" : "SEALED", lx, y + 4, d.state === "open" ? RED : col, 2);
+    if (d.state === "open") for (let a = 0; a < 64; a++) { const t = (a / 64) * Math.PI * 2; g.fillStyle = AMBER; g.fillRect(Math.round(x + Math.cos(t) * 33) - 1, Math.round(y + Math.sin(t) * 33) - 1, 3, 3); }
+  });
+  C.tex.needsUpdate = true;
 }
 export function hideChart() { C.open = false; C.group.visible = false; clearPicks(); }
 export const chartOpen = () => C.open;

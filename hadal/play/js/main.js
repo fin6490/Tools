@@ -1,17 +1,18 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9a";
-import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN } from "./cards.js?v=m9a";
-import { drawIcon } from "./font.js?v=m9a";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9a";
-import * as PZ from "./puzzles.js?v=m9a";
-import * as R from "./run.js?v=m9a";
-import * as CH from "./chart.js?v=m9a";
-import * as A from "./audio.js?v=m9a";
-import { checkAccess } from "./access.js?v=m9a";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9a";
-import * as TB from "./table.js?v=m9a";
-import { setMood } from "./mood.js?v=m9a";
+import * as E from "./engine.js?v=m9b";
+import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9b";
+import { drawIcon } from "./font.js?v=m9b";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9b";
+import * as PZ from "./puzzles.js?v=m9b";
+import * as R from "./run.js?v=m9b";
+import * as CH from "./chart.js?v=m9b";
+import * as A from "./audio.js?v=m9b";
+import { checkAccess } from "./access.js?v=m9b";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9b";
+import * as TB from "./table.js?v=m9b";
+import { setMood } from "./mood.js?v=m9b";
+import { PODS, SECRETS, PACK, BRING_BACK, podByKey } from "./pods.js?v=m9b";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -32,6 +33,7 @@ let said = new Set();
 let mode = "intro";      // intro | seated | standing | spot
 let scene = "map";       // what's on the table: map | event | battle
 let run = null;          // the run in progress (run.js)
+let runToken = 0;        // bumped when a different run takes over the table, so an old loop stops
 let curNode = null;
 let battleDone = null;   // resolves when the current exercise is over
 let facing = 0;
@@ -121,6 +123,7 @@ function showCardInfo(card, foe) {
   if (card.talks) add("div", "sig", `<span><b>Drowned.</b> She talks to you while she is on the table.</span>`);
   if (card.id === "dredger") add("div", "sig", `<span><b>Dredge.</b> Every few turns it drags your strongest creature over to MOTHER's side. Kill the claw and it stops.</span>`);
   if (card.id === "lamplighter") add("div", "sig", `<span><b>Swallow.</b> Every few turns its lamp takes the costliest card in your hand, while it lives. In the second round, the lights go out.</span>`);
+  if (card.id === "matron") add("div", "sig", `<span><b>Tuck in.</b> Every few turns, while she lives, she puts your strongest creature back in your hand, mended. You pay for it again to play it.</span>`);
   if (card.id === "smoker") add("div", "sig", `<span><b>Erupt.</b> Every few turns, while it lives, a vent bursts open under your strongest creature: 2 damage, and the lane stays hot.</span>`);
   if (card.id === "foreman") add("div", "sig", `<span><b>Weld.</b> Every few turns, while it lives, it welds one of your empty lanes shut for two turns. If none is empty, it hammers your weakest creature for 2.</span>`);
   if (card.id === "mothershand") add("div", "sig", `<span>While her Hand is on the table: <b>Vent.</b> Every turn she lets some of the cabin's air out. <b>Copy.</b> Every few turns she copies your strongest creature into her Deep${PZ.has("console") ? " (she can't while she's blind)" : ""}.</span>`);
@@ -130,7 +133,7 @@ function showCardInfo(card, foe) {
     const row = add("div", "sig", `<span><b>${esc(sg.name)}.</b> ${esc(sg.text)}</span>`);
     row.prepend(sigilIcon(id));
   }
-  if (!(card.sigils || []).length && card.id !== "bubble" && !card.talks && !["dredger", "lamplighter", "smoker", "foreman", "mothershand"].includes(card.id)) add("div", "none", "No special powers.");
+  if (!(card.sigils || []).length && card.id !== "bubble" && !card.talks && !["dredger", "lamplighter", "smoker", "foreman", "mothershand", "matron"].includes(card.id)) add("div", "none", "No special powers.");
   const mods = [];
   if (card.fused) mods.push(`fused from ${card.fused}`);
   if (card.pressed) mods.push(`pressed ${card.pressed}×`);
@@ -418,15 +421,17 @@ function hatchEnding() {
   $("#endTitle").textContent = "THE HATCH OPENS";
   $("#endText").textContent = "There is no water behind it. There is a corridor, dry and lit, and a long row of round doors, each one stencilled POD, and a number. Behind every one of them you can hear someone shuffling cards. Somewhere behind you, very quietly, MOTHER says: \"Occupant. Come and sit down.\"";
   $("#endStats").textContent = `You found every one of Ada's secrets. Runs ${mem.runs || 0} · beaten ${mem.runWins || 0}.`;
+  $("#endStats").textContent += " The hatch stays open now: from the chart, choose Through the hatch.";
   $("#againBtn").textContent = "Sit back down";
   $("#endScreen").hidden = false;
   $("#endScreen").dataset.kind = "hatch";
 }
 let logAt = 0, logDoc = null;
-const docPages = () => (logDoc ? PZ.DOCS[logDoc].pages : PZ.logPages());
+const docOf = () => (typeof logDoc === "string" ? PZ.DOCS[logDoc] : logDoc);
+const docPages = () => (logDoc ? docOf().pages : PZ.logPages());
 function showLogPage() {
   const pg = docPages()[logAt];
-  $("#logKicker").textContent = logDoc ? PZ.DOCS[logDoc].kicker : "LOGBOOK · POD 7-HADAL";
+  $("#logKicker").textContent = logDoc ? docOf().kicker : "LOGBOOK · POD 7-HADAL";
   $("#logDay").textContent = pg.day;
   $("#logText").textContent = pg.text;
   $("#logPage").textContent = `${logAt + 1} / ${docPages().length}`;
@@ -559,6 +564,7 @@ window.addEventListener("keydown", (e) => {
 const BOSS_DOWN = {
   dredger: "The <b>Dredger Claw</b> is down. It can't drag any more of your creatures away, unless it comes back down.",
   lamplighter: "The <b>Lamplighter</b> is down. Its lamp can't take any more of your cards, unless it rises again.",
+  matron: "The <b>Matron</b> is down. Nothing will be put back to bed, unless she gets up again.",
   smoker: "The <b>Smoker</b> is down. The floor has stopped opening under you, unless it rises again.",
   foreman: "The <b>Foreman</b> is down. Nothing more will be welded shut, unless it comes back.",
   mothershand: "<b>MOTHER's Hand</b> is down. She can't vent the air or copy your creatures while it's gone.",
@@ -634,6 +640,14 @@ async function playback(events) {
         await wait(450);
         break;
       case "cool": TB.setTerrain(floorOf(ev.snap), TERRAIN_LABELS); break;
+      case "tuck":
+        if (ev.from < 0) break;
+        A.sfx.breath();
+        await TB.armTo(ev.from, 1, 420);
+        await TB.syncBoard(ev.snap.board, view, { ms: 400 });
+        if (!said.has("tuck")) { said.add("tuck"); speak(pick(RUN_LINES.tuck)); }
+        ui.detail.innerHTML = `The Matron tucks your <b>${ev.card.name}</b> back into your hand. Hush now. You'll have to pay to play it again.`;
+        break;
       case "shock": A.sfx.hit(); W.shake = 0.008; await wait(120); break;
       case "swallow":
         A.sfx.die(); W.shake = 0.02;
@@ -704,8 +718,8 @@ async function playback(events) {
         break;
       case "stage":
         A.sfx.lose(); W.shake = 0.05; W.lampDim = 0.4;
-        setMood(R.ACTS[run.act].key, S.enc.key, 2);
-        speak(RUN_LINES[{ lamplighter: "stage2Lamplighter", smoker: "stage2Smoker", foreman: "stage2Foreman", mother: "stage2Mother" }[S.enc.key] || "stage2"], { urgent: true });
+        setMood(R.actOf(run).key, S.enc.key, 2);
+        speak(RUN_LINES[{ matron: "stage2Matron", lamplighter: "stage2Lamplighter", smoker: "stage2Smoker", foreman: "stage2Foreman", mother: "stage2Mother" }[S.enc.key] || "stage2"], { urgent: true });
         TB.setBallast("mother", 0);
         await TB.syncBoard(ev.snap.board, view, { ms: 500 });
         await wait(900); W.lampDim = 1;
@@ -732,7 +746,7 @@ function startBattle(enc, lines) {
   sel = null; pingMode = false; hoverIdx = null;
   body.classList.remove("air-60", "air-40", "air-20");
   TB.setBallast("mother", 0); TB.setBallast("player", 0);
-  setMood(R.ACTS[run.act].key, enc.boss ? enc.key : null);
+  setMood(R.actOf(run).key, enc.boss ? enc.key : null);
   if (enc.boss) { A.groan(true); W.shake = 0.03; }
   scene = "battle";
   CH.hideChart(); TB.setBattleVisible(true);
@@ -793,31 +807,37 @@ function showMap() {
   TB.setAir(R.airOf(run)); ui.air.textContent = R.airOf(run) + "%";
   body.classList.remove("air-60", "air-40", "air-20");
   CH.showChart(run, R.nextNodes(run));
-  setMood(R.ACTS[run.act].key);
+  setMood(R.actOf(run).key);
   setNav();
 }
 
 async function beginRun(r, resumed = false) {
   run = r;
+  const tok = ++runToken; waiters.length = 0; renderChoices();
   said = new Set();
-  mem.runs = (mem.runs || 0) + (resumed ? 0 : 1); saveMemory(mem);
+  if (!run.pod) { mem.runs = (mem.runs || 0) + (resumed ? 0 : 1); saveMemory(mem); }
   R.saveRun(run);
   showMap();
-  if (resumed) speak(RUN_LINES.mapResume);
+  if (run.pod && !resumed) speak(podByKey(run.pod).intro, { urgent: true });
+  else if (resumed) speak(RUN_LINES.mapResume);
   else if (mem.runs > 1 && !mem.bosses?.dredger) speak(pick(RUN_LINES.map));
 
-  mapLoop();
+  mapLoop(tok);
 }
 
-async function mapLoop() {
-  if (run.pending) { const n = R.nodeAt(run, run.row, run.lane); await runNode(n); if (run.done) return; }
+async function mapLoop(tok) {
+  if (run.pending) { const n = R.nodeAt(run, run.row, run.lane); await runNode(n); if (run.done || tok !== runToken) return; }
   for (;;) {
     showMap();
     if (!said.has("map")) { said.add("map"); if (run.row === 0) speak(RUN_LINES.mapFirst); }
     let chosen = null;
     for (;;) {
       const hint = chosen ? `Tap it again, or press Go, to head for the ${R.nodeInfo(run, chosen).name.toLowerCase()}.` : "Choose where to go next on the chart. Tap your deck to look through it. Hold a card to read it.";
-      const res = await waitFor({ node: true, buttons: chosen ? [{ id: "go", label: `Go: ${R.nodeInfo(run, chosen).name}`, primary: true }] : [], hint });
+      const extra = run.pod ? [{ id: "leavePod", label: "Leave the pod" }] : PZ.escaped() ? [{ id: "corridor", label: "Through the hatch" }] : [];
+      const res = await waitFor({ node: true, buttons: chosen ? [{ id: "go", label: `Go: ${R.nodeInfo(run, chosen).name}`, primary: true }, ...extra] : extra, hint });
+      if (tok !== runToken) return;
+      if (res.id === "corridor") { R.saveRun(run); return enterCorridor(); }
+      if (res.id === "leavePod") { R.clearRun(true); speak(pick(RUN_LINES.podLeft)); return enterCorridor(); }
       if (res.type === "node") {
         if (chosen && res.node.lane === chosen.lane) break;
         chosen = res.node; A.sfx.slide();
@@ -834,7 +854,7 @@ async function mapLoop() {
     setNav();
     await CH.advance(run, from, null);
     await runNode(node);
-    if (run.done) return;
+    if (run.done || tok !== runToken) return;
   }
 }
 
@@ -850,13 +870,15 @@ async function runNode(node) {
     case "graft": await stationGraft(node); break;
     case "brood": await stationBrood(node); break;
     case "chute": await stationChute(node); break;
+    case "bench": await stationBench(node); break;
+    case "secret": await stationSecret(node); break;
   }
   if (run.done) return;
   run.pending = false;
   R.saveRun(run);
 }
 
-const BOSS_LINES = { dredger: "boss", lamplighter: "bossLamplighter", smoker: "bossSmoker", foreman: "bossForeman", mother: "bossMother" };
+const BOSS_LINES = { matron: "bossMatron", dredger: "boss", lamplighter: "bossLamplighter", smoker: "bossSmoker", foreman: "bossForeman", mother: "bossMother" };
 async function runBattle(node) {
   const enc = R.encounterFor(run, node);
   let lines = node.type === "boss" ? RUN_LINES[BOSS_LINES[enc.key]] : node.type === "elite" ? [pick(RUN_LINES.elite)] : run.won === 0 && !mem.battles ? ["Breathe in. Breathe out. Now: draw."] : [pick(RUN_LINES.battle)];
@@ -871,7 +893,7 @@ async function runBattle(node) {
     run.lives--;
     TB.setLives(Math.max(0, run.lives));
     setNav();
-    if (run.lives < 0) return finishRun(false);
+    if (run.lives < 0) return run.pod ? podFailed() : finishRun(false);
     R.saveRun(run);
     lines = run.lives === 0 ? [...RUN_LINES.lifeLost, ...RUN_LINES.lastLife] : RUN_LINES.lifeLost;
     await wait(600);
@@ -880,6 +902,7 @@ async function runBattle(node) {
 
 // An act's boss is down: tell the cabin, then go deeper (or end the run).
 async function bossBeaten(key) {
+  if (run.pod) return podCleared(key);
   mem.bosses ||= {};
   const first = !mem.bosses[key];
   mem.bosses[key] = (mem.bosses[key] || 0) + 1; saveMemory(mem);
@@ -907,6 +930,159 @@ function finishRun(won) {
   if (reveal) mem.copy = 4111 + (mem.runs || 1);
   speak(won ? (reveal ? RUN_LINES.reveal.map((l) => l.replace("{N}", mem.copy.toLocaleString("en-GB"))) : RUN_LINES.runWin) : RUN_LINES.runLose, { urgent: true });
   setTimeout(() => endScreen(won), reveal ? 26000 : 3500);
+}
+
+/* ---------- the Corridor: the pods behind the hatch ---------- */
+// mem.corridor: { deck: [specs], nextUid, cleared: { podKey: true } }
+function corridor() {
+  if (!mem.corridor) {
+    const c = { deck: [], nextUid: 1, cleared: {} };
+    const ids = [...STARTER_DECK, ...PZ.unlockedCards(), ...(PZ.hasPump() ? ["bilgepump"] : [])];
+    c.deck = ids.map((id) => ({ uid: c.nextUid++, id, power: CARDS[id].power, hp: CARDS[id].hp, sigils: [...CARDS[id].sigils] }));
+    mem.corridor = c; saveMemory(mem);
+  }
+  return mem.corridor;
+}
+// Doors open one at a time: each pod you clear opens the next.
+function doorStates() {
+  const c = corridor();
+  let open = false;
+  return PODS.map((p) => {
+    let state = "sealed";
+    if (c.cleared[p.key]) state = "cleared";
+    else if (!open && !p.sealed) { state = "open"; open = true; }
+    return { num: p.num, short: p.short, key: p.key, state };
+  });
+}
+async function enterCorridor() {
+  const tok = ++runToken; waiters.length = 0; renderChoices();
+  scene = "corridor"; S = null; ui.detail.innerHTML = "";
+  TB.resetCards(); TB.setBattleVisible(false); CH.clearMarks?.(); await CH.clearSpread();
+  setMood("nursery"); W.port && (W.port.view = "dark");
+  const doors = doorStates();
+  CH.showCorridor(doors);
+  setNav();
+  if (!said.has("corridor")) { said.add("corridor"); speak(mem.corridorSeen ? pick(RUN_LINES.corridorBack) : RUN_LINES.corridorFirst, { urgent: true }); mem.corridorSeen = true; saveMemory(mem); }
+  const saved = R.loadPodRun();
+  for (;;) {
+    const btns = doors.filter((d) => d.state !== "cleared").map((d) => ({ id: d.key, label: `Pod ${d.num}${d.state === "open" ? (saved?.pod === d.key ? ": carry on" : `: ${d.short}`) : " (sealed)"}`, primary: d.state === "open" }));
+    btns.push({ id: "dive", label: "Back to the dive" });
+    const res = await waitFor({ buttons: btns, hint: "The corridor behind the hatch. Choose a door." });
+    if (tok !== runToken) return;
+    if (res.id === "dive") { CH.hideChart(); return beginRun(R.loadRun() || freshRun(), !!R.loadRun()); }
+    const d = doors.find((x) => x.key === res.id), pod = podByKey(res.id);
+    ui.detail.innerHTML = pod.door + (d.state === "open" && pod.ruleText ? ` <b>Inside:</b> ${pod.ruleText}` : "");
+    if (d.state !== "open") { A.sfx.creak(); continue; }
+    if (saved?.pod === pod.key) { CH.hideChart(); return beginRun(saved, true); }
+    const packed = await packFor(pod);
+    if (tok !== runToken) return;
+    if (!packed) { CH.showCorridor(doors); continue; }
+    A.sfx.unlock(); CH.hideChart();
+    return beginRun(R.newPodRun(pod.key, packed));
+  }
+}
+// Choose what to carry in. Everything else waits in the corridor.
+async function packFor(pod) {
+  const c = corridor();
+  CH.hideChart();
+  const cards = c.deck.map((sp) => R.asCard(sp));
+  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.4, zBottom: 0.32 }));
+  const picked = new Set();
+  for (;;) {
+    const res = await waitFor({ card: (uid) => uid > 0 && !!CH.spreadRec(uid), buttons: [{ id: "go", label: `Take ${picked.size} in`, primary: picked.size > 0 }, { id: "back", label: "Not yet" }], hint: `Choose up to ${PACK} cards to carry into ${pod.short}. The rest wait out here. (${picked.size}/${PACK})` });
+    if (res.type === "card") {
+      if (picked.has(res.uid)) { picked.delete(res.uid); CH.lift(res.uid, false); }
+      else if (picked.size < PACK) { picked.add(res.uid); CH.lift(res.uid, true); }
+      A.sfx.slide(); continue;
+    }
+    await CH.clearSpread();
+    if (res.id === "back" || !picked.size) return null;
+    return c.deck.filter((sp) => picked.has(sp.uid));
+  }
+}
+// The workbench: make one of the pod's things, out of cards you carry.
+async function stationBench(node) {
+  const pod = podByKey(run.pod);
+  enterStation(pick(RUN_LINES.bench));
+  const offer = pod.recipes.map((rc, i) => R.asCard({ uid: -(i + 1), id: rc.out, power: CARDS[rc.out].power, hp: CARDS[rc.out].hp, sigils: [...CARDS[rc.out].sigils] }));
+  await CH.spreadCards(offer, offer.map((c, i) => ({ x: (i - 1) * 0.26, z: 0.04, scale: 1 })), { from: V3(0, TOPY + 0.4, -0.7), stagger: 140 });
+  let chosen = null;
+  for (;;) {
+    const rc = chosen && pod.recipes[-chosen - 1];
+    if (rc) ui.detail.innerHTML = `<b>${CARDS[rc.out].name}.</b> ${rc.text}`;
+    const res = await waitFor({ card: (uid) => uid < 0, buttons: chosen ? [{ id: "make", label: "Make it", primary: true }, { id: "leave", label: "Make nothing" }] : [{ id: "leave", label: "Make nothing" }], hint: chosen ? "Tap it again, or Make it." : "Choose something to make. Hold a card to read it." });
+    if (res.type === "card") { if (chosen === res.uid) break; if (chosen) CH.lift(chosen, false); chosen = res.uid; CH.lift(chosen, true); A.sfx.slide(); continue; }
+    if (res.id === "make") break;
+    return leaveStation(RUN_LINES.left);
+  }
+  const rc = pod.recipes[-chosen - 1];
+  const fits = (sp) => !rc.need || rc.need.some((n) => sp.sigils.includes(n));
+  if (run.deck.filter(fits).length < rc.cost || run.deck.length - rc.cost < 1) { ui.detail.innerHTML = "You don't have the right things to give up for that."; await wait(1400); return leaveStation(); }
+  await CH.clearSpread();
+  const cards = deckCards();
+  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.4, zBottom: 0.32 }));
+  const give = new Set();
+  for (;;) {
+    const res = await pickFromDeck({ hint: `Choose ${rc.cost} to give up (${give.size}/${rc.cost}). ${rc.text}`, ok: (sp) => fits(sp), buttons: [...(give.size === rc.cost ? [{ id: "ok", label: `Make the ${CARDS[rc.out].name}`, primary: true }] : []), { id: "leave", label: "Make nothing" }] });
+    if (res.type === "card") { if (give.has(res.uid)) { give.delete(res.uid); CH.lift(res.uid, false); } else if (give.size < rc.cost) { give.add(res.uid); CH.lift(res.uid, true); } A.sfx.slide(); continue; }
+    if (res.id === "leave") return leaveStation(RUN_LINES.left);
+    break;
+  }
+  for (const uid of give) { R.removeCard(run, uid); A.sfx.creak(); await CH.destroy(uid, "crush"); }
+  const sp = R.takeCard(run, rc.out); sp.made = true;
+  A.sfx.take();
+  ui.detail.innerHTML = `You made a <b>${CARDS[rc.out].name}</b>. It's in your deck.`;
+  await wait(700);
+  return leaveStation(RUN_LINES.made);
+}
+// The room nobody was meant to find: read it, then decide.
+async function stationSecret(node) {
+  const pod = podByKey(run.pod), sec = SECRETS[pod.secret];
+  enterStation([pick(RUN_LINES.secretRoom)]);
+  openLog(false, { kicker: sec.doc.kicker, pages: sec.doc.pages });
+  await new Promise((res) => { const t = setInterval(() => { if ($("#logbook").hidden) { clearInterval(t); res(); } }, 200); });
+  const res = await waitFor({ buttons: sec.choices.map((c, i) => ({ id: c.id, label: c.label, primary: i === 0 })), hint: sec.title });
+  const ch = sec.choices.find((c) => c.id === res.id);
+  run.flags[pod.secret] = ch.id;
+  mem.discovered ||= {}; mem.discovered[pod.secret] = ch.id; saveMemory(mem);
+  if (ch.id === "wake") { const sp = R.takeCard(run, "child"); sp.made = true; run.watch = (run.watch || 0) + 1; A.sfx.take(); }
+  if (ch.id === "sing") { R.addAir(run, 40); A.sfx.breath(); }
+  ui.detail.innerHTML = ch.text;
+  speak(pick(RUN_LINES["secret_" + ch.id] || RUN_LINES.left));
+  await wait(900);
+  return leaveStation();
+}
+// A pod's keeper is down: choose what comes out with you, and the next door opens.
+async function podCleared(key) {
+  const pod = podByKey(run.pod), c = corridor();
+  speak(RUN_LINES[key + "Down"] || RUN_LINES.podDone, { urgent: true });
+  await wait(1600);
+  const found = run.deck.filter((sp) => !sp.packed);
+  enterStation(RUN_LINES.bringBack);
+  if (found.length) {
+    const cards = found.map(R.asCard);
+    await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.3, zBottom: 0.3 }));
+    const keep = new Set();
+    for (;;) {
+      const res = await waitFor({ card: (uid) => uid > 0 && found.some((sp) => sp.uid === uid), buttons: [{ id: "ok", label: keep.size ? `Carry ${keep.size} out` : "Carry nothing out", primary: true }], hint: `You can carry ${BRING_BACK} of the things you made or found in ${pod.short} back into the corridor. (${keep.size}/${BRING_BACK})` });
+      if (res.type === "card") { if (keep.has(res.uid)) { keep.delete(res.uid); CH.lift(res.uid, false); } else if (keep.size < BRING_BACK) { keep.add(res.uid); CH.lift(res.uid, true); } A.sfx.slide(); continue; }
+      break;
+    }
+    for (const sp of found.filter((x) => keep.has(x.uid))) { const { packed, made, from, ...rest } = sp; c.deck.push({ ...rest, uid: c.nextUid++ }); }
+    await CH.clearSpread();
+  }
+  // what you packed comes back as it is now: grafts, pressure and all
+  for (const sp of run.deck.filter((x) => x.packed)) { const i = c.deck.findIndex((d) => d.uid === sp.from); if (i >= 0) { const { packed, from, ...rest } = sp; c.deck[i] = { ...rest, uid: c.deck[i].uid }; } }
+  c.cleared[pod.key] = true;
+  run.done = "won"; R.clearRun(true); saveMemory(mem);
+  await wait(400);
+  return enterCorridor();
+}
+async function podFailed() {
+  run.done = "lost"; R.clearRun(true);
+  speak(pick(RUN_LINES.podLost), { urgent: true });
+  await wait(2600);
+  return enterCorridor();
 }
 
 // --- stations ---
@@ -1282,7 +1458,8 @@ W.lampDim = 0.35;
     const saved = R.loadRun();
     speak(greeting(mem), { urgent: true });
     if (PZ.tidied()) speak(PUZZLE_LINES.tidied);
-    beginRun(saved || freshRun(), !!saved);
+    const podSaved = R.loadPodRun();
+    if (podSaved) beginRun(podSaved, true); else beginRun(saved || freshRun(), !!saved);
     porthole();
   }, { once: true });
 })();

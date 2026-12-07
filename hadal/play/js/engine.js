@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS } from "./cards.js?v=m9a";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS } from "./cards.js?v=m9b";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -112,6 +112,8 @@ export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK,
   s.hand.push(s.deck.pop(), s.deck.pop());
   s.hand.push(makeCard("bubble"));
   s.bubbles -= 1;
+  // Pod 3's rule: everything is small (cheaper, and never sturdier than 3).
+  if (enc.rule === "small") for (const c of [...s.deck, ...s.hand]) { if (c.id === "bubble") continue; c.cost = Math.max(0, c.cost - 1); c.hp = Math.min(c.hp, 3); c.maxHp = Math.min(c.maxHp, 3); }
   setupMother(s, enc.setup);
   startTurn(s, []);
   return s;
@@ -509,6 +511,16 @@ function erupt(s, events) {
   emit(s, events, { type: "erupt", lane, card: s.board.player[lane] || null });
   if (s.board.player[lane]) damage(s, events, "player", lane, 2, "erupt");
 }
+// The Matron: puts your strongest creature back to bed, into your hand, mended.
+function tuck(s, events) {
+  let best = -1;
+  s.board.player.forEach((c, l) => { if (c && c.id !== "bubble" && (best < 0 || c.power + c.hp > s.board.player[best].power + s.board.player[best].hp)) best = l; });
+  if (best < 0) { emit(s, events, { type: "tuck", from: -1 }); return; }
+  const card = s.board.player[best];
+  s.board.player[best] = null; card.hp = card.maxHp;
+  s.hand.push(card);
+  emit(s, events, { type: "tuck", from: best, card });
+}
 // The Foreman: welds a plate over one of your empty lanes for two turns.
 // With nowhere empty to weld, its hammer comes down on your weakest creature.
 function weld(s, events) {
@@ -533,6 +545,7 @@ function queueMother(s, events) {
   if (enc.dredgeEvery && alive("dredger") && s.motherTurn % enc.dredgeEvery === enc.dredgeEvery - 1) dredge(s, events);
   if (enc.swallowEvery && alive("lamplighter") && s.motherTurn % enc.swallowEvery === enc.swallowEvery - 1) swallow(s, events);
   if (enc.eruptEvery && alive("smoker") && s.motherTurn % enc.eruptEvery === enc.eruptEvery - 1) erupt(s, events);
+  if (enc.tuckEvery && alive("matron") && s.motherTurn % enc.tuckEvery === enc.tuckEvery - 1) tuck(s, events);
   if (s.welded.some(Boolean)) { s.welded = s.welded.map((n) => Math.max(0, n - 1)); emit(s, events, { type: "cool" }); }
   if (enc.weldEvery && alive("foreman") && s.motherTurn % enc.weldEvery === enc.weldEvery - 1) weld(s, events);
   const hand = alive("mothershand");
