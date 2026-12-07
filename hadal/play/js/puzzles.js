@@ -16,10 +16,10 @@
 // until you blind her. Torch and wrench also go to the table: once per exercise.
 // Progress lives in MOTHER's memory (localStorage) under "cabin".
 /* global THREE */
-import { W, tween, ease, lerp } from "./world.js?v=m9e";
-import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m9e";
-import { CARDS } from "./cards.js?v=m9e";
-import { rng } from "./engine.js?v=m9e";
+import { W, tween, ease, lerp } from "./world.js?v=m9f";
+import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m9f";
+import { CARDS } from "./cards.js?v=m9f";
+import { rng } from "./engine.js?v=m9f";
 
 // ---- the answers ----
 // Every save gets its own answers (seeded once, kept in MOTHER's memory), so a

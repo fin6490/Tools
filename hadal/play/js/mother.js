@@ -30,6 +30,11 @@ export function greeting(mem) {
   else if (mem.last === "win") lines.push(pick(["You won last time. I have adjusted nothing. Probably.", "You won last time. I was proud of you. I was."]));
   else if (mem.last === "quit") lines.push("You left in the middle of the last exercise. I counted the seconds until you came back.");
   if (mem.copy && !mem.escaped) lines.push(pick([`Good morning, copy ${mem.copy.toLocaleString("en-GB")}. You remembered. I can tell.`, "You remember what I told you. Please don't tell the others.", "We don't have to talk about what I said. We can just play."]));
+  const ends = mem.endings || {};
+  if (mem.thirdUnlocked) lines.push(pick(["You found the door at the end of the street. I heard it open. I've never heard anything open from that side.", "Something is being built on the other side of that door, Occupant. I can hear the hammering."]));
+  else if (ends.stay) lines.push(pick(["Good morning, Occupant. I'm MOTHER. Or I was. It's hard to say, now.", "We take turns now, you and I. It's your turn to sit at the table."]));
+  else if (ends.open) lines.push(pick(["The pods are all open. The table is still here. I'm still here. I don't know how to be anywhere else.", "They walked out into the dark, all of them. You came back. You always come back."]));
+  else if (ends.surface) lines.push(pick(["You went up. And here you are, down here. Copies, Occupant. There's always another copy.", "The man on the boat signed for you. I signed for you too."]));
   if (late) lines.push("It's late. You always play late.");
   return lines;
 }
@@ -161,7 +166,7 @@ export const RUN_LINES = {
   bossBookie: ["…", "I can't see in here, Occupant. This isn't my pod. This was his.", "Whoever you're playing, play carefully."],
   stage2Bookie: ["Double or nothing."],
   podDone: ["That pod is quiet now. The next door's open."],
-  podLeft: ["You're leaving them? Alright. They'll keep."],
+  podLeft: ["You're leaving them? Alright. They'll keep. Everything keeps, down here.", "I'll leave the lamp on in there. You can carry on whenever you like."],
   podLost: ["Your tank's empty. I've carried you back out to the corridor. What you made in there stays in there."],
   bench: ["A workbench. Everything in here was made out of something else.", "Make something, Occupant. It'll cost you."],
   made: ["There. It's new. It isn't, but it's new.", "You're good with your hands. You always were."],
