@@ -1085,6 +1085,8 @@ const L3 = (() => {
 
   /* ---------- the screen ---------- */
   function screen(main) {
+    // the trilogy: HADAL (same site, same browser) needs to know you made it to the room
+    if (App.state && !App.state.demo) try { const t = JSON.parse(localStorage.getItem('spindecks.trilogy') || '{}') || {}; if (!t.meridian || !t.meridian.bedsit) { t.meridian = { bedsit: Date.now() }; localStorage.setItem('spindecks.trilogy', JSON.stringify(t)); } } catch (e) { }
     const st = S();
     document.body.classList.add('bedsit');
     const fromLap = st.atTable && st.fromLaptop; back();

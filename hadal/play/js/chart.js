@@ -3,10 +3,10 @@
 // The same table is used for the stations on the chart: cards are spread out,
 // lifted, moved into chambers, crushed, grafted and fused here.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m9c";
-import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m9c";
-import { drawIcon, drawText, drawTextC, drawTextR } from "./font.js?v=m9c";
-import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes } from "./run.js?v=m9c";
+import { W, tween, lerp, ease } from "./world.js?v=m9d";
+import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m9d";
+import { drawIcon, drawText, drawTextC, drawTextR } from "./font.js?v=m9d";
+import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes } from "./run.js?v=m9d";
 
 const TOP = 0.74, FZ = -0.04, FS = 1.06;   // the felt: height, centre z, size
 const CW = 0.2, CH = 0.278;
@@ -66,7 +66,7 @@ const ICON_OF = { bench: "n_bench", secret: "n_secret", battle: "n_battle", elit
 const POD_LEGEND = [["battle", "exercise"], ["bench", "workbench"], ["trawl", "find"], ["secret", "door"], ["air", "air"], ["boss", "boss"]];
 const LEGEND = [["battle", "exercise"], ["elite", "hunt"], ["trawl", "trawl"], ["wreck", "wreck"], ["echo", "echo"], ["air", "air"], ["pressure", "pressure"], ["graft", "graft"], ["brood", "brood"], ["chute", "chute"], ["boss", "boss"]];
 // Each act's chart is drawn on its own paper.
-const PAPERS = { nursery: "#e4dccf", chapel: "#e6d6b8", larder: "#d6e0e6", shelf: "#dcd3b6", slope: "#d0d4c6", vents: "#e2cdae", city: "#cdd2bc", trench: "#d2c0b4" };
+const PAPERS = { nursery: "#e4dccf", chapel: "#e6d6b8", larder: "#d6e0e6", copies: "#dcdcd6", core: "#e0c8c0", shelf: "#dcd3b6", slope: "#d0d4c6", vents: "#e2cdae", city: "#cdd2bc", trench: "#d2c0b4" };
 let PAPER = PAPERS.shelf;
 const INK = "#1f2c33", FADED = "#aaa38a", AMBER = "#a8641a", RED = "#7a1a12";
 // Each kind of stop has its own ink, so a route reads at a glance.

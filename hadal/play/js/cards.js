@@ -80,6 +80,14 @@ export const CARDS = {
   icepick: { name: "Ice Pick", cost: 2, power: 3, hp: 1, zone: "Machine", sigils: ["venom"], flavour: "For chipping things out of the cold room. It's been used a lot." },
   saltedeel: { name: "Salted Eel", cost: 1, power: 2, hp: 2, zone: "Twilight", sigils: ["electric"], flavour: "Salted, dried and still sparking. Some things don't know when to stop." },
   thawed: { name: "The Thawed", cost: 2, power: 3, hp: 3, zone: "Drowned", sigils: ["pressurised"], flavour: "Copy 4110, out of the cold. Frost in the eyebrows. It has your face and it doesn't speak." },
+  mirrorshard: { name: "Mirror Shard", cost: 1, power: 2, hp: 1, zone: "Machine", sigils: ["venom"], flavour: "You can see your face in it. Then you can't, and then you can see someone else's." },
+  standin: { name: "Stand-in", cost: 1, power: 1, hp: 3, zone: "Drowned", sigils: ["lure"], flavour: "Sits in your chair while you're out. MOTHER can't tell the difference. Neither can you." },
+  outline: { name: "Chalk Outline", cost: 2, power: 2, hp: 3, zone: "Drowned", sigils: ["regrow"], flavour: "Drawn round somebody on the floor of Pod 15. It got up when they didn't." },
+  spare: { name: "Your Spare", cost: 2, power: 2, hp: 4, zone: "Drowned", sigils: ["regrow", "biolum"], flavour: "Out of the chair, still blinking. It has your smile. It's always wanted to see the rest of the pod." },
+  fuse: { name: "Blown Fuse", cost: 1, power: 3, hp: 1, zone: "Machine", sigils: ["implode"], flavour: "One of MOTHER's. Somewhere a corridor went dark when you pulled it." },
+  lens: { name: "Cracked Lens", cost: 1, power: 0, hp: 4, zone: "Machine", sigils: ["ink", "biolum"], flavour: "One of her eyes. It still tries to focus on you." },
+  keycard: { name: "Vale Keycard", cost: 2, power: 1, hp: 3, zone: "Machine", sigils: ["electric"], flavour: "VALE HOLDINGS · ALL AREAS. The photo has been scratched off." },
+  override: { name: "Override Key", cost: 1, power: 0, hp: 3, zone: "Machine", sigils: ["pump", "electric"], flavour: "A little brass key on a lanyard. Everything in Pod 7 stopped humming when you lifted it." },
   bilgepump: { name: "Bilge Pump", cost: 1, power: 0, hp: 3, zone: "Machine", sigils: ["pump"], flavour: "Ada's. It still runs, if you know the order." },
   ada: { name: "Ada, Drowned", cost: 2, power: 2, hp: 2, zone: "Drowned", sigils: [], talks: true, flavour: "She was here before you. She is still here." },
 
@@ -121,6 +129,13 @@ export const CARDS = {
   slicer: { name: "Slicer", cost: 2, power: 3, hp: 1, zone: "Machine", sigils: [], flavour: "A bacon slicer with something else's teeth." },
   freezer: { name: "Chest Freezer", short: "Freezer", cost: 2, power: 0, hp: 4, zone: "Machine", sigils: ["lure"], flavour: "Humming. Something inside it is humming along." },
   cook: { name: "The Cook", short: "Cook", cost: 0, power: 1, hp: 9, zone: "Machine", sigils: ["pressurised"], flavour: "MOTHER's kitchen hands, on a rail. A ladle, a cleaver, and a tin opener that never stops." },
+  stillcopy: { name: "Still Copy", short: "Copy", cost: 1, power: 1, hp: 2, zone: "Drowned", sigils: [], flavour: "Your face. Eyes open. It hasn't blinked since you came in." },
+  clipboard: { name: "Clipboard", cost: 1, power: 0, hp: 3, zone: "Machine", sigils: ["lure"], flavour: "4103: kept asking about the surface. Reset." },
+  ivdrip: { name: "Drip Stand", short: "Drip", cost: 1, power: 1, hp: 2, zone: "Machine", sigils: ["regrow"], flavour: "Grey fluid from the font, one drop at a time." },
+  sleeper: { name: "Sleeper", cost: 2, power: 2, hp: 1, zone: "Drowned", sigils: ["venom"], flavour: "Out of its chair before it was finished. It hasn't got all of its face." },
+  attendant: { name: "Attendant", cost: 2, power: 2, hp: 2, zone: "Machine", sigils: ["pressurised"], flavour: "Checks the tubes. Checks the clipboards. Checks you." },
+  first: { name: "The First", short: "First", cost: 0, power: 1, hp: 9, zone: "Drowned", sigils: ["pressurised"], flavour: "Copy 0001, in the front row, in the oldest chair. Every one of you was copied from it. It knew the lullaby before MOTHER sang it." },
+  motherscore: { name: "MOTHER's Core", short: "Core", cost: 0, power: 1, hp: 11, zone: "Machine", sigils: ["pressurised"], flavour: "Caretaker Unit 7, childcare model. Warm, like the font. It hums the lullaby to itself." },
   occupant: { name: "The Last Occupant", short: "Last Occupant", cost: 4, power: 2, hp: 5, zone: "Drowned", sigils: ["pressurised"], flavour: "Sat in your chair. Played your cards." },
 };
 

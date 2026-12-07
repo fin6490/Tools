@@ -1,9 +1,9 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m9c";
-import { rng } from "./engine.js?v=m9c";
-import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=m9c";
+import { CARDS, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m9d";
+import { rng } from "./engine.js?v=m9d";
+import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=m9d";
 
 export const LANES = 5;          // the chart is five lanes wide
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again
@@ -439,7 +439,7 @@ export function loadPodRun() { try { const r = JSON.parse(localStorage.getItem(P
 // A pod run: the cards you packed, a short chart of the pod's own, one spare tank.
 export function newPodRun(podKey, packed, seed = (Date.now() % 2147483647) | 1) {
   const pod = podByKey(podKey);
-  const run = { v: 2, pod: podKey, seed, nextUid: 1, deck: [], act: pod.tierAct, row: 0, lane: 2, lives: 1, air: 100, won: 0, done: null, visited: [[0, 2]], log: [], items: [], unlocked: [], beat: [], watch: 0, flags: {} };
+  const run = { v: 2, pod: podKey, seed, nextUid: 1, deck: [], act: pod.tierAct, row: 0, lane: 2, lives: 1, air: 100, won: 0, done: null, visited: [[0, 2]], log: [], items: [], unlocked: [], beat: [], watch: pod.watch || 0, flags: {} };
   run.deck = packed.map((sp) => ({ ...sp, sigils: [...sp.sigils], uid: run.nextUid++, packed: true, from: sp.uid }));
   run.map = makeMap(rng(seed ^ 0x90d), pod.tierAct, { pod });
   return run;

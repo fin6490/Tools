@@ -1,18 +1,18 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9c";
-import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9c";
-import { drawIcon } from "./font.js?v=m9c";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9c";
-import * as PZ from "./puzzles.js?v=m9c";
-import * as R from "./run.js?v=m9c";
-import * as CH from "./chart.js?v=m9c";
-import * as A from "./audio.js?v=m9c";
-import { checkAccess } from "./access.js?v=m9c";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9c";
-import * as TB from "./table.js?v=m9c";
-import { setMood } from "./mood.js?v=m9c";
-import { PODS, SECRETS, PACK, BRING_BACK, podByKey } from "./pods.js?v=m9c";
+import * as E from "./engine.js?v=m9d";
+import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9d";
+import { drawIcon } from "./font.js?v=m9d";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9d";
+import * as PZ from "./puzzles.js?v=m9d";
+import * as R from "./run.js?v=m9d";
+import * as CH from "./chart.js?v=m9d";
+import * as A from "./audio.js?v=m9d";
+import { checkAccess } from "./access.js?v=m9d";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9d";
+import * as TB from "./table.js?v=m9d";
+import { setMood } from "./mood.js?v=m9d";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey } from "./pods.js?v=m9d";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -125,6 +125,8 @@ function showCardInfo(card, foe) {
   if (card.id === "lamplighter") add("div", "sig", `<span><b>Swallow.</b> Every few turns its lamp takes the costliest card in your hand, while it lives. In the second round, the lights go out.</span>`);
   if (card.id === "matron") add("div", "sig", `<span><b>Tuck in.</b> Every few turns, while she lives, she puts your strongest creature back in your hand, mended. You pay for it again to play it.</span>`);
   if (card.id === "deacon") add("div", "sig", `<span><b>Convert.</b> Every few turns, while he lives, your weakest creature crosses the aisle to fight for MOTHER. If there's no room on her side, he lays hands on it for 2.</span>`);
+  if (card.id === "first") add("div", "sig", `<span><b>Copy.</b> Every few turns, while it lives, it makes a copy of your strongest creature in MOTHER's Deep.</span>`);
+  if (card.id === "motherscore") add("div", "sig", `<span><b>Everything she learned.</b> Every couple of turns, while it lives, she uses one of her keepers' tricks in turn: tuck, convert, the pot, copy. In the second round she vents the air too.</span>`);
   if (card.id === "cook") add("div", "sig", `<span><b>The pot.</b> Every few turns, while she lives, she takes the costliest card in your hand for the pot, and eats it herself: +1 attack, and she heals 2.</span>`);
   if (card.converted) add("div", "mods", "One of yours, until the Deacon called it across.");
   if (card.id === "smoker") add("div", "sig", `<span><b>Erupt.</b> Every few turns, while it lives, a vent bursts open under your strongest creature: 2 damage, and the lane stays hot.</span>`);
@@ -136,7 +138,7 @@ function showCardInfo(card, foe) {
     const row = add("div", "sig", `<span><b>${esc(sg.name)}.</b> ${esc(sg.text)}</span>`);
     row.prepend(sigilIcon(id));
   }
-  if (!(card.sigils || []).length && card.id !== "bubble" && !card.talks && !["dredger", "lamplighter", "smoker", "foreman", "mothershand", "matron", "deacon", "cook"].includes(card.id)) add("div", "none", "No special powers.");
+  if (!(card.sigils || []).length && card.id !== "bubble" && !card.talks && !["dredger", "lamplighter", "smoker", "foreman", "mothershand", "matron", "deacon", "cook", "first", "motherscore"].includes(card.id)) add("div", "none", "No special powers.");
   const mods = [];
   if (card.fused) mods.push(`fused from ${card.fused}`);
   if (card.pressed) mods.push(`pressed ${card.pressed}×`);
@@ -569,6 +571,8 @@ const BOSS_DOWN = {
   lamplighter: "The <b>Lamplighter</b> is down. Its lamp can't take any more of your cards, unless it rises again.",
   matron: "The <b>Matron</b> is down. Nothing will be put back to bed, unless she gets up again.",
   deacon: "The <b>Deacon</b> is down. Nobody else will be called across the aisle, unless he gets up again.",
+  first: "<b>The First</b> is down. No more copies, unless it gets up again.",
+  motherscore: "<b>MOTHER's core</b> is down. Her tricks stop, unless she comes back.",
   cook: "The <b>Cook</b> is down. Nothing more goes in the pot, unless she gets up again.",
   smoker: "The <b>Smoker</b> is down. The floor has stopped opening under you, unless it rises again.",
   foreman: "The <b>Foreman</b> is down. Nothing more will be welded shut, unless it comes back.",
@@ -651,7 +655,7 @@ async function playback(events) {
         await TB.armTo(ev.from, 1, 420);
         await TB.syncBoard(ev.snap.board, view, { ms: 400 });
         if (!said.has("tuck")) { said.add("tuck"); speak(pick(RUN_LINES.tuck)); }
-        ui.detail.innerHTML = `The Matron tucks your <b>${ev.card.name}</b> back into your hand. Hush now. You'll have to pay to play it again.`;
+        ui.detail.innerHTML = `${S.enc.key === "core" ? "MOTHER" : "The Matron"} tucks your <b>${ev.card.name}</b> back into your hand. Hush now. You'll have to pay to play it again.`;
         break;
       case "shock": A.sfx.hit(); W.shake = 0.008; await wait(120); break;
       case "convert":
@@ -660,11 +664,12 @@ async function playback(events) {
         await TB.armTo(ev.from, 1, 420);
         await TB.syncBoard(ev.snap.board, view, { ms: 600 });
         if (!said.has("convert")) { said.add("convert"); speak(pick(RUN_LINES.convert)); }
-        ui.detail.innerHTML = ev.to ? `The Deacon calls your <b>${ev.card.name}</b> across the aisle. It sits down on MOTHER's side.` : `The Deacon lays his hands on your <b>${ev.card.name}</b>.`;
+        const dc = S.enc.key === "core" ? "MOTHER" : "The Deacon";
+        ui.detail.innerHTML = ev.to ? `${dc} calls your <b>${ev.card.name}</b> across the aisle. It sits down on MOTHER's side.` : `${dc} lays ${S.enc.key === "core" ? "her" : "his"} hands on your <b>${ev.card.name}</b>.`;
         break;
       case "pot":
         A.sfx.die(); W.shake = 0.015;
-        if (ev.card) { TB.vanishFromHand(ev.card.uid); ui.detail.innerHTML = `The Cook takes your <b>${ev.card.name}</b> for the pot. She eats well: <b>+1 attack</b> for the Cook.`; if (!said.has("pot")) { said.add("pot"); speak(pick(RUN_LINES.pot)); } }
+        if (ev.card) { TB.vanishFromHand(ev.card.uid); ui.detail.innerHTML = S.enc.key === "core" ? `MOTHER takes your <b>${ev.card.name}</b> for the pot. Her core glows: <b>+1 attack</b>.` : `The Cook takes your <b>${ev.card.name}</b> for the pot. She eats well: <b>+1 attack</b> for the Cook.`; if (!said.has("pot")) { said.add("pot"); speak(pick(RUN_LINES.pot)); } }
         await TB.syncBoard(ev.snap.board, view, { ms: 300 });
         await wait(400);
         break;
@@ -682,12 +687,17 @@ async function playback(events) {
         else speak(pick(RUN_LINES.swallowMiss));
         await wait(500);
         break;
+      case "mirror":
+        A.sfx.echo();
+        await TB.syncBoard(ev.snap.board, view, { ms: 300 });
+        if (!said.has("mirror")) { said.add("mirror"); speak(pick(RUN_LINES.mirror)); ui.detail.innerHTML = `A copy of your <b>${ev.card.name}</b> appears in MOTHER's Deep. A weaker one. For now.`; }
+        break;
       case "mimic":
         A.sfx.echo();
         await TB.armTo(ev.lane, 1, 360);
         await TB.syncBoard(ev.snap.board, view, { ms: 300 });
         if (!said.has("mimic")) { said.add("mimic"); speak(pick(RUN_LINES.mimic)); }
-        ui.detail.innerHTML = `MOTHER copied your <b>${ev.card.name}</b> into her Deep.`;
+        ui.detail.innerHTML = S.enc.key === "first" ? `The First copied your <b>${ev.card.name}</b> into MOTHER's Deep.` : `MOTHER copied your <b>${ev.card.name}</b> into her Deep.`;
         break;
       case "vent":
         A.sfx.hiss?.(); TB.setAir(ev.air);
@@ -745,7 +755,7 @@ async function playback(events) {
       case "stage":
         A.sfx.lose(); W.shake = 0.05; W.lampDim = 0.4;
         setMood(R.actOf(run).key, S.enc.key, 2);
-        speak(RUN_LINES[{ matron: "stage2Matron", deacon: "stage2Deacon", cook: "stage2Cook", lamplighter: "stage2Lamplighter", smoker: "stage2Smoker", foreman: "stage2Foreman", mother: "stage2Mother" }[S.enc.key] || "stage2"], { urgent: true });
+        speak(RUN_LINES[{ first: "stage2First", core: "stage2Core", matron: "stage2Matron", deacon: "stage2Deacon", cook: "stage2Cook", lamplighter: "stage2Lamplighter", smoker: "stage2Smoker", foreman: "stage2Foreman", mother: "stage2Mother" }[S.enc.key] || "stage2"], { urgent: true });
         TB.setBallast("mother", 0);
         await TB.syncBoard(ev.snap.board, view, { ms: 500 });
         await wait(900); W.lampDim = 1;
@@ -817,6 +827,7 @@ function endScreen(won) {
 $("#againBtn").addEventListener("click", () => {
   $("#endScreen").hidden = true;
   if ($("#endScreen").dataset.kind === "hatch") { W.lampDim = 1; return; }
+  if ($("#endScreen").dataset.kind === "ending") { W.lampDim = 1; return enterCorridor(); }
   beginRun(freshRun());
 });
 
@@ -904,7 +915,7 @@ async function runNode(node) {
   R.saveRun(run);
 }
 
-const BOSS_LINES = { matron: "bossMatron", deacon: "bossDeacon", cook: "bossCook", dredger: "boss", lamplighter: "bossLamplighter", smoker: "bossSmoker", foreman: "bossForeman", mother: "bossMother" };
+const BOSS_LINES = { first: "bossFirst", core: "bossCore", matron: "bossMatron", deacon: "bossDeacon", cook: "bossCook", dredger: "boss", lamplighter: "bossLamplighter", smoker: "bossSmoker", foreman: "bossForeman", mother: "bossMother" };
 async function runBattle(node) {
   const enc = R.encounterFor(run, node);
   let lines = node.type === "boss" ? RUN_LINES[BOSS_LINES[enc.key]] : node.type === "elite" ? [pick(RUN_LINES.elite)] : run.won === 0 && !mem.battles ? ["Breathe in. Breathe out. Now: draw."] : [pick(RUN_LINES.battle)];
@@ -928,6 +939,7 @@ async function runBattle(node) {
 
 // An act's boss is down: tell the cabin, then go deeper (or end the run).
 async function bossBeaten(key) {
+  if (run.pod === "core") return coreBeaten();
   if (run.pod) return podCleared(key);
   mem.bosses ||= {};
   const first = !mem.bosses[key];
@@ -975,7 +987,7 @@ function doorStates() {
   let open = false;
   return PODS.map((p) => {
     let state = "sealed";
-    if (c.cleared[p.key]) state = "cleared";
+    if (c.cleared[p.key]) state = p.again ? "again" : "cleared";
     else if (!open && !p.sealed) { state = "open"; open = true; }
     return { num: p.num, short: p.short, key: p.key, state };
   });
@@ -991,14 +1003,14 @@ async function enterCorridor() {
   if (!said.has("corridor")) { said.add("corridor"); speak(mem.corridorSeen ? pick(RUN_LINES.corridorBack) : RUN_LINES.corridorFirst, { urgent: true }); mem.corridorSeen = true; saveMemory(mem); }
   const saved = R.loadPodRun();
   for (;;) {
-    const btns = doors.filter((d) => d.state !== "cleared").map((d) => ({ id: d.key, label: `Pod ${d.num}${d.state === "open" ? (saved?.pod === d.key ? ": carry on" : `: ${d.short}`) : " (sealed)"}`, primary: d.state === "open" }));
+    const btns = doors.filter((d) => d.state !== "cleared").map((d) => ({ id: d.key, label: `Pod ${d.num}${d.state === "open" || d.state === "again" ? (saved?.pod === d.key ? ": carry on" : `: ${d.short}${d.state === "again" ? " (again)" : ""}`) : " (sealed)"}`, primary: d.state === "open" }));
     btns.push({ id: "dive", label: "Back to the dive" });
     const res = await waitFor({ buttons: btns, hint: "The corridor behind the hatch. Choose a door." });
     if (tok !== runToken) return;
     if (res.id === "dive") { CH.hideChart(); return beginRun(R.loadRun() || freshRun(), !!R.loadRun()); }
     const d = doors.find((x) => x.key === res.id), pod = podByKey(res.id);
     ui.detail.innerHTML = pod.door + (d.state === "open" && pod.ruleText ? ` <b>Inside:</b> ${pod.ruleText}` : "");
-    if (d.state !== "open") { A.sfx.creak(); continue; }
+    if (d.state !== "open" && d.state !== "again") { A.sfx.creak(); continue; }
     if (saved?.pod === pod.key) { CH.hideChart(); return beginRun(saved, true); }
     const packed = await packFor(pod);
     if (tok !== runToken) return;
@@ -1071,6 +1083,7 @@ async function stationSecret(node) {
   const ch = sec.choices.find((c) => c.id === res.id);
   run.flags[pod.secret] = ch.id;
   mem.discovered ||= {}; mem.discovered[pod.secret] = ch.id; saveMemory(mem);
+  if (ch.flag) { mem.flags ||= {}; mem.flags[ch.flag] = true; saveMemory(mem); }
   const fx = ch.effect || {};
   if (fx.card) { const sp = R.takeCard(run, fx.card); sp.made = true; A.sfx.take(); }
   if (fx.watch) run.watch = Math.max(0, (run.watch || 0) + fx.watch);
@@ -1107,6 +1120,38 @@ async function podCleared(key) {
   await wait(400);
   return enterCorridor();
 }
+// MOTHER's core is down: the corridor is yours. Choose how it ends.
+async function coreBeaten() {
+  const c = corridor();
+  speak(RUN_LINES.coreDown, { urgent: true });
+  await wait(2400);
+  enterStation(RUN_LINES.endingAsk);
+  const seen = mem.endings || {};
+  const res = await waitFor({ buttons: ENDINGS.map((e, i) => ({ id: e.id, label: e.label + (seen[e.id] ? " (seen)" : ""), primary: i === 0 })), hint: "MOTHER's core is quiet. Every door in the city answers to you now." });
+  const end = ENDINGS.find((e) => e.id === res.id);
+  mem.endings = { ...seen, [end.id]: Date.now() };
+  c.cleared.core = true; mem.hadalDone = true;
+  run.done = "won"; R.clearRun(true); saveMemory(mem);
+  markTrilogy();
+  openLog(false, { kicker: "AN ENDING · " + end.title, pages: end.pages });
+  await new Promise((r) => { const t = setInterval(() => { if ($("#logbook").hidden) { clearInterval(t); r(); } }, 200); });
+  const n = Object.keys(mem.endings).length;
+  $("#endScreen").dataset.kind = "ending";
+  $("#endKicker").textContent = `An ending · ${n} of ${ENDINGS.length} found`;
+  $("#endTitle").textContent = end.title;
+  $("#endText").textContent = n < ENDINGS.length ? "MOTHER's door stays open. You can go back to the core and choose again." : "You've found every ending MOTHER's core can give you. There is still one door in the corridor that isn't hers.";
+  $("#endStats").textContent = "Pod 17 is still sealed. Something on the other side smells of beer and wet carpet.";
+  $("#againBtn").textContent = "Back to the corridor";
+  $("#endScreen").hidden = false;
+}
+// The trilogy: what each game knows about the others (same site, same browser).
+function markTrilogy() {
+  try {
+    const t = JSON.parse(localStorage.getItem("spindecks.trilogy") || "{}") || {};
+    t.hadal = { done: t.hadal?.done || Date.now(), endings: Object.keys(mem.endings || {}) };
+    localStorage.setItem("spindecks.trilogy", JSON.stringify(t));
+  } catch (e) { }
+}
 async function podFailed() {
   run.done = "lost"; R.clearRun(true);
   speak(pick(RUN_LINES.podLost), { urgent: true });
@@ -1116,7 +1161,7 @@ async function podFailed() {
 
 // --- stations ---
 function enterStation(lines) {
-  scene = "event";
+  scene = "event"; ui.detail.innerHTML = "";
   CH.hideChart(); TB.resetCards(); TB.setBattleVisible(false);
   setNav();
   speak(lines, { urgent: true });

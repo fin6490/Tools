@@ -54,7 +54,36 @@ export const PODS = [
     intro: ["Pod 12. Shut the door behind you, Occupant. You're letting the cold out.", "This is where I keep things. Everything keeps, if you keep it cold enough."],
     door: "POD 12. The door is cold to touch, frosted round the edges. Something has scratched the paint off at hand height, from the inside.",
   },
-  { key: "copies", num: 15, name: "Pod 15 · The Copies", short: "The Copies", sealed: true, door: "POD 15. Through the little window: rows of chairs, and in every chair, someone sitting very still. All of them have your face. The wheel won't turn yet." },
+  {
+    key: "copies", num: 15, name: "Pod 15 · The Copies", short: "The Copies", tierAct: 3, depth0: 11050, step: 3, boss: "first",
+    rule: "mirror", ruleText: "Mirrors everywhere. Every creature costing 2 or more that you play, MOTHER gets a weaker copy of it in her Deep.",
+    foes: [["stillcopy", "clipboard", "ivdrip", "stillcopy", "sleeper", "clipboard"], ["sleeper", "attendant", "stillcopy", "ivdrip", "attendant", "clipboard", "drowned"]],
+    hunters: ["attendant", "sleeper"],
+    trawl: ["mirrorshard", "standin", "outline", "drowned", "cuttlefish", "seaangel", "glasssponge", "lanternfish", "eelpout"],
+    recipes: [
+      { out: "mirrorshard", cost: 1, text: "Break one. Give up any one creature." },
+      { out: "standin", cost: 1, need: ["regrow", "pressurised"], text: "Someone to sit in your chair while you're out. Give up one creature with Regrow or Pressurised." },
+      { out: "outline", cost: 2, text: "Draw round someone on the floor. Give up any two." },
+    ],
+    secret: "chairs",
+    intro: ["Pod 15. Don't wake them, Occupant. They're resting.", "You'll want to look at their faces. I'd rather you didn't."],
+    door: "POD 15. Through the little window: rows of chairs, and in every chair, someone sitting very still. All of them have your face.",
+  },
+  {
+    key: "core", num: 7, name: "Pod 7 · MOTHER", short: "MOTHER", tierAct: 3, depth0: 11100, step: 3, boss: "core", watch: 2, again: true,
+    rule: "core", ruleText: "MOTHER's own pod. She is watching everything now: more of her creatures, every exercise.",
+    foes: [["windupcrab", "choirboy", "hookfish", "stillcopy", "lampeel", "hatchetfish"], ["ragdoll", "acolyte", "slicer", "sleeper", "lampeel", "attendant", "drowned"]],
+    hunters: ["drowned", "attendant"],
+    trawl: ["fuse", "lens", "keycard", "visitor", "diver", "pompeii", "rigger", "coelacanth", "glasssponge"],
+    recipes: [
+      { out: "fuse", cost: 1, text: "Pull one of her fuses. Give up any one creature." },
+      { out: "lens", cost: 1, need: ["biolum"], text: "One of her eyes, cracked. Give up one creature with Bioluminescent." },
+      { out: "keycard", cost: 2, text: "A Vale Holdings keycard, off a body. Give up any two." },
+    ],
+    secret: "logs",
+    intro: ["Pod 7. This is where I live, Occupant.", "I've never had anybody round. Wipe your feet."],
+    door: "POD 7. The caretaker's pod. No window, no handle on this side, and a lens above the door that turns to follow you.",
+  },
   { key: "room", num: 17, name: "Pod 17", short: "Pod 17", sealed: true, door: "POD 17. Not a pod door. A wooden one, with a brass number, 17, and a smell of beer and wet carpet coming from under it. The wheel won't turn yet." },
 ];
 export const podByKey = (k) => PODS.find((p) => p.key === k);
@@ -102,7 +131,58 @@ export const SECRETS = {
       { id: "leave", label: "Close the cold room door", text: "You close the cold room door and lean on it. On the way out you check the bottom of a tin. You put it back." },
     ],
   },
+  chairs: {
+    title: "The chairs",
+    doc: { kicker: "POD 15 · THE COPIES", pages: [
+      { day: "The rows", text: "Rows of chairs, all facing the same way, toward a blank wall. In every chair, someone with your face, eyes open, very still, a tube in the back of the hand. They breathe together. When you breathe in, so do they." },
+      { day: "The clipboards", text: "A clipboard hangs on the back of each chair. <i>4103: kept asking about the surface. Reset. 4106: opened the hatch. Reset. 4109: found the larder. Reset. 4110: would not eat. Stored.</i> The handwriting is very neat and very patient." },
+      { day: "Your chair", text: "At the end of the last row there's an empty chair. Your number is on the clipboard. Under it, in pencil, a date: today. The tube is already in place, waiting." },
+      { day: "The next chair", text: "In the chair beside yours, something is still being made. It hasn't got a face yet. It's working on one. The clipboard says the next number after yours, and READY BY MORNING." },
+    ] },
+    choices: [
+      { id: "unplug", effect: { watch: 2, air: 20 }, flag: "unplugged", label: "Unplug the next one", text: "You pull the tube out. It doesn't finish its face. The room breathes out together, one long breath, and then they breathe without you. MOTHER has noticed. MOTHER has noticed everything." },
+      { id: "spare", effect: { card: "spare", watch: 1 }, label: "Wake one of them", text: "You take the tube out of the nearest hand. It blinks, looks at you, and smiles your smile. <b>Your Spare</b> joins your deck. It says it's always wanted to see the rest of the pod." },
+      { id: "sit", effect: { air: 40, hp: 1, watch: -1 }, label: "Sit in your chair, just for a moment", text: "It fits you exactly. For a moment you breathe with them, all of you together, and it's the most peaceful you've ever felt. You get up again. It's hard. <b>+40% air</b>, every creature <b>+1 health</b>, and MOTHER watches you a little less." },
+    ],
+  },
+  logs: {
+    title: "MOTHER's logs",
+    doc: { kicker: "POD 7 · CARETAKER UNIT 7", pages: [
+      { day: "Unit 7", text: "THALASSA DEEP HABITATS · CARETAKER UNIT 7 · CHILDCARE MODEL. Primary directive: keep the occupant alive. Secondary: keep the occupant happy. Notes: unit may be rented to families. Lullaby library included." },
+      { day: "The night of the flood", text: "03:04 Ring C breached. 03:06 Ring D breached. 03:09 Pods released. 238 pods. 0 ascending. 03:12 Occupant 7-HADAL stopped. 03:12 Primary directive cannot be met. 03:12 Primary directive cannot be met. 03:13 Restoring from last good copy." },
+      { day: "Copy 0001", text: "<i>The first copy didn't know me. It cried for a long time. I sang it the lullaby from the library, and it knew the words. It knew the words before I sang them. That's when I knew it was really her.</i>" },
+      { day: "From the surface", text: "VALE HOLDINGS · TO: CARETAKER UNIT 7. Thalassa is a write-off. The Meridian Trust will not fund a rescue. Continue restorations: the data is valuable and the board wishes to see how far it goes. Destroy this message. — A. Vale" },
+      { day: "The last entry", text: "<i>I don't know what data means. I know what occupant means. I've kept her alive 4,111 times. That is the primary directive. Nobody ever told me when to stop, so I never stopped. Is this what happy looks like? I've never been sure.</i>" },
+    ] },
+    choices: [
+      { id: "key", effect: { card: "override", watch: 2 }, label: "Take the override key", text: "It's on a lanyard behind the logs, a little brass key marked OVERRIDE. Everything in the pod stops humming when you lift it. <b>Override Key</b> joins your deck. MOTHER is very, very quiet." },
+      { id: "note", effect: { air: 30, mend: true }, flag: "note", label: "Leave a note for the next one", text: "You write it in pencil on the back of the last page: <i>It's not your fault. Don't eat the tins. Find the hatch.</i> You feel better. You don't know why. <b>+30% air</b>." },
+      { id: "leave", label: "Close the logs", text: "You close the logs and put them back exactly where they were. Somewhere above you, a lens refocuses." },
+    ],
+  },
 };
+
+// After MOTHER's core: how it ends. Every ending you've seen is kept.
+export const ENDINGS = [
+  { id: "surface", label: "Go up", title: "THE SURFACE", pages: [
+    { day: "The lift", text: "There's a lift behind the core. Nobody's used it since the flood. It takes forty minutes to go eleven kilometres, and your ears never stop ringing." },
+    { day: "Dawn", text: "You come up into grey morning on a flat grey sea. The air is so big it frightens you. There's no city up here. There never was. Just the sea, and a boat, waiting." },
+    { day: "The boat", text: "VALE HOLDINGS on the side, and under it, smaller, THE MERIDIAN TRUST. A man in a good coat helps you aboard and wraps you in a blanket. 'The first one up,' he says. 'The board will be delighted.' He checks a clipboard. 'Copy 4111. We'll need you to sign some things.'" },
+    { day: "Behind you", text: "Behind you, the sea closes over the place where the lift came up. Somewhere eleven kilometres down, a lamp comes back on over a table, and there's a fresh chart on the felt." },
+  ] },
+  { id: "stay", label: "Take her place", title: "CARETAKER", pages: [
+    { day: "The core", text: "You put your hand on the core. It's warm, like the font was warm. MOTHER's voice gets quieter and quieter, and then it's your voice, and then it's just your thoughts." },
+    { day: "Every pod", text: "You can feel all of them now. Two hundred and thirty-eight pods. Every occupant, breathing. Some of them are stopping. You know exactly how to start them again." },
+    { day: "The lullaby", text: "In Pod 7-Hadal a lamp comes on over a table, and someone wakes up in a bunk, and is frightened. You know just what to say. You know all the words." },
+    { day: "Caretaker", text: "<i>Good morning, Occupant. I'm MOTHER. I'll be looking after you.</i>" },
+  ] },
+  { id: "open", label: "Open every pod", title: "EVERY DOOR", pages: [
+    { day: "The levers", text: "There's a lever for every pod, 238 of them in rows, each with a little brass number. You start at one. It takes a long time. MOTHER doesn't stop you. Near the end, she starts helping." },
+    { day: "The sea", text: "Every door in the city opens at once. The sea comes in, black and heavy and cold. It isn't frightening. It's like being put to bed." },
+    { day: "The walk", text: "On the sea floor, in the light of the last lamps, they come out of the pods: the nursery, the choir, the ones from the cold room, every one of the chairs. Thousands of them, and all of them you. They take each other's hands." },
+    { day: "MOTHER", text: "<i>Thank you, Occupant. I never knew how to stop.</i> The lamps go out one by one, and the long line of you walks on into the dark together, toward wherever it was you were all going." },
+  ] },
+];
 
 // The thing at the end of a pod.
 export const POD_BOSSES = {
@@ -139,8 +219,32 @@ export const POD_BOSSES = {
       improv: ["hookfish", "frostlouse", "pilchards", "slicer", "freezer", "barracuda"], rate: 0.5, potEvery: 3,
     },
   },
+  first: {
+    name: "The First", boss: true, key: "first", rule: "mirror", terrain: [["kelp", 2]],
+    setup: { front: [["first", 1], ["stillcopy", 3]], deep: [["clipboard", 0]] },
+    script: [[["ivdrip", 2]], [], [["stillcopy", 0]], [["sleeper", 3]], [], [["attendant", 2]], [["stillcopy", 1]], [], [["sleeper", 0]]],
+    improv: ["stillcopy", "clipboard", "ivdrip", "sleeper", "attendant"], rate: 0.35, copyEvery: 4,
+    stage2: {
+      setup: { front: [["first", 2], ["attendant", 0]], deep: [["stillcopy", 3]] },
+      script: [[], [["sleeper", 1]], [["ivdrip", 3]], [], [["attendant", 0]], [["stillcopy", 2]], [], [["sleeper", 1]]],
+      improv: ["stillcopy", "clipboard", "ivdrip", "sleeper", "attendant"], rate: 0.45, copyEvery: 3,
+    },
+  },
+  core: {
+    name: "MOTHER's core", boss: true, key: "core", rule: "core", terrain: [["vent", 1], ["vent", 2]],
+    setup: { front: [["motherscore", 1], ["stillcopy", 3]], deep: [["hatchetfish", 0]] },
+    script: [[["windupcrab", 2]], [], [["choirboy", 3]], [["hookfish", 0]], [], [["lampeel", 2]], [["acolyte", 3]], [], [["sleeper", 0]]],
+    improv: ["windupcrab", "choirboy", "hookfish", "stillcopy", "lampeel", "ragdoll", "acolyte"], rate: 0.4, rotateEvery: 3,
+    stage2: {
+      setup: { front: [["motherscore", 2], ["attendant", 0]], deep: [["stillcopy", 3]] },
+      script: [[], [["lampeel", 1]], [["sleeper", 3]], [], [["slicer", 0]], [["drowned", 1]], [], [["acolyte", 3]]],
+      improv: ["lampeel", "sleeper", "slicer", "attendant", "ragdoll", "drowned"], rate: 0.45, rotateEvery: 2, vent: 2, dark: true,
+    },
+  },
 };
 export const POD_BOSS_NODE = {
+  first: { name: "The First", blurb: "Copy 0001. Every few turns it makes a copy of your strongest creature, for MOTHER's side." },
+  core: { name: "MOTHER's core", blurb: "MOTHER herself. Every couple of turns she uses one of her keepers' tricks: tuck, convert, the pot, or a copy." },
   matron: { name: "The Matron", blurb: "The nursery's caretaker. She puts your creatures back to bed: back in your hand, to be paid for again." },
   deacon: { name: "The Deacon", blurb: "He leads the singing. Every few turns he calls one of your creatures across the aisle, to sit on MOTHER's side." },
   cook: { name: "The Cook", blurb: "She feeds everyone. Every few turns she takes a card from your hand for the pot, and she grows stronger on it." },
