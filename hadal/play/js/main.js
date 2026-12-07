@@ -1,19 +1,19 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9f";
-import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9f";
-import { drawIcon } from "./font.js?v=m9f";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9f";
-import * as PZ from "./puzzles.js?v=m9f";
-import * as R from "./run.js?v=m9f";
-import * as CH from "./chart.js?v=m9f";
-import * as A from "./audio.js?v=m9f";
-import { checkAccess } from "./access.js?v=m9f";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9f";
-import * as TB from "./table.js?v=m9f";
-import { setMood } from "./mood.js?v=m9f";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9f";
-import { buildRoom17 } from "./room17.js?v=m9f";
+import * as E from "./engine.js?v=m9g";
+import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9g";
+import { drawIcon } from "./font.js?v=m9g";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9g";
+import * as PZ from "./puzzles.js?v=m9g";
+import * as R from "./run.js?v=m9g";
+import * as CH from "./chart.js?v=m9g";
+import * as A from "./audio.js?v=m9g";
+import { checkAccess } from "./access.js?v=m9g";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9g";
+import * as TB from "./table.js?v=m9g";
+import { setMood } from "./mood.js?v=m9g";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9g";
+import { buildRoom17 } from "./room17.js?v=m9g";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -1199,7 +1199,7 @@ function thirdDoor() {
     const first = !t.third; t.third ||= { unlocked: Date.now() };
     try { localStorage.setItem("spindecks.trilogy", JSON.stringify(t)); } catch (e) { }
     mem.thirdUnlocked = true; saveMemory(mem);
-    return { open: true, text: `${first ? "Both keys turn. " : ""}<b>The third door is open.</b> Behind it there isn't water. There's light, and air, and somewhere a long way off, the sound of something being built. <i>It isn't finished yet. When it is, it begins here, and only here.</i> <b>You've unlocked the way to the third game.</b>` };
+    return { open: true, text: `${first ? "Both keys turn. " : ""}<b>The third door is open.</b> Behind it there isn't water. There's light, and air, and somewhere a long way off, the sound of something being built. It smells of stale cans and a two-bar fire. <i>You know that room. You've never left it.</i> <b>Go through: it opens into the bedsit, the real one.</b>` };
   }
   return { open: false, text: `<b>A door with two keyholes.</b> One is the shape of this street: ${h ? "it turns" : "it won't turn yet"}. The other is the shape of a room above a bookmaker's, somewhere that isn't underwater, and it won't turn. <i>Somebody has to wake up in that room first.</i>${m ? "" : " <b>(Play The Meridian until you wake in the bedsit.)</b>"}` };
 }
