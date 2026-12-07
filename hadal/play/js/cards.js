@@ -66,6 +66,8 @@ export const CARDS = {
   glasssponge: { name: "Glass Sponge", cost: 2, power: 0, hp: 6, zone: "Abyssal", sigils: ["regrow"], flavour: "A basket of glass, ten thousand years old. Two shrimp live inside it, and never leave." },
   coelacanth: { name: "Coelacanth", cost: 4, power: 3, hp: 5, zone: "Midnight", sigils: ["regrow"], flavour: "Everyone said it was gone. It was only deeper than they looked." },
   seaangel: { name: "Sea Angel", cost: 1, power: 1, hp: 1, zone: "Twilight", sigils: ["siphon"], flavour: "A snail with wings instead of a shell. It flies through the water. It eats other snails." },
+  pompeii: { name: "Pompeii Worm", cost: 2, power: 2, hp: 4, zone: "Abyssal", sigils: ["regrow", "pressurised"], flavour: "Its tail sits in water hot enough to melt tin. Its head sits in water cold enough to freeze. It's comfortable." },
+  rigger: { name: "The Rigger", cost: 4, power: 3, hp: 5, zone: "Machine", sigils: ["electric", "pressurised"], flavour: "Folded up in a crate the Foreman welded shut. It unfolded for you. It follows you now." },
   bilgepump: { name: "Bilge Pump", cost: 1, power: 0, hp: 3, zone: "Machine", sigils: ["pump"], flavour: "Ada's. It still runs, if you know the order." },
   ada: { name: "Ada, Drowned", cost: 2, power: 2, hp: 2, zone: "Drowned", sigils: [], talks: true, flavour: "She was here before you. She is still here." },
 
@@ -106,7 +108,7 @@ export const POOL = {
   rare: ["gulper", "vampsquid", "frilled", "giantsquid", "goblinshark", "coelacanth"],
 };
 // Cards the cabin's secrets add to the trawl once found (puzzles.js).
-export const UNLOCKABLE = { diver: "uncommon", visitor: "rare" };
+export const UNLOCKABLE = { diver: "uncommon", visitor: "rare", pompeii: "uncommon", rigger: "rare" };
 
 // Things salvaged from wrecks: each is used up once, in an exercise.
 export const ITEMS = {

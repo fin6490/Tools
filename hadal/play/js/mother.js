@@ -130,6 +130,10 @@ export const RUN_LINES = {
 
 // The cabin's secrets (puzzles.js).
 export const PUZZLE_LINES = {
+  thermo: ["That was the heating. I keep the heating where I like it.", "Fine. Keep your worm. It won't keep you warm."],
+  crate: ["That crate was sealed by the Foreman. It was sealed for a reason.", "I don't know what that is. I know exactly what that is."],
+  pipes: ["Can you hear the pipes? It's only the heat from the vents. Don't listen to them."],
+  welded: ["Something's been welded to the wall by the hatch. It wasn't me. I would have told you. I'm telling you now."],
   tidied: ["I tidied the cabin while you slept, Occupant. Her things are back where they belong. I changed the lock."],
   torch: ["A torch. What would you want to see in here that I can't show you?"],
   locker: ["That was private, Occupant. Those are her things.", "You've opened it. I suppose you'll read her book now."],

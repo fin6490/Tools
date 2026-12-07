@@ -1,17 +1,17 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m8b";
-import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN } from "./cards.js?v=m8b";
-import { drawIcon } from "./font.js?v=m8b";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m8b";
-import * as PZ from "./puzzles.js?v=m8b";
-import * as R from "./run.js?v=m8b";
-import * as CH from "./chart.js?v=m8b";
-import * as A from "./audio.js?v=m8b";
-import { checkAccess } from "./access.js?v=m8b";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m8b";
-import * as TB from "./table.js?v=m8b";
-import { setMood } from "./mood.js?v=m8b";
+import * as E from "./engine.js?v=m8c";
+import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN } from "./cards.js?v=m8c";
+import { drawIcon } from "./font.js?v=m8c";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m8c";
+import * as PZ from "./puzzles.js?v=m8c";
+import * as R from "./run.js?v=m8c";
+import * as CH from "./chart.js?v=m8c";
+import * as A from "./audio.js?v=m8c";
+import { checkAccess } from "./access.js?v=m8c";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m8c";
+import * as TB from "./table.js?v=m8c";
+import { setMood } from "./mood.js?v=m8c";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -884,7 +884,7 @@ async function bossBeaten(key) {
   run.beat.push(key);
   if (key === "mother") return finishRun(true);
   speak(RUN_LINES[key + "Down"], { urgent: true });
-  const hint = { dredger: ["shaken", "Something in the cabin has changed. Stand up and look around."], lamplighter: ["lightsOutside", "Something has changed outside the porthole."] }[key];
+  const hint = { dredger: ["shaken", "Something in the cabin has changed. Stand up and look around."], lamplighter: ["lightsOutside", "Something has changed outside the porthole."], smoker: ["pipes", "The pipe over the valve wall has started knocking."], foreman: ["welded", "Something has been welded to the wall beside the hatch."] }[key];
   if (first && hint) setTimeout(() => speak(PUZZLE_LINES[hint[0]]), 6000);
   if (first && hint) setTimeout(() => { ui.detail.innerHTML = hint[1]; }, 7000);
   await wait(3200);
