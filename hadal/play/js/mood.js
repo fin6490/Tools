@@ -1,9 +1,9 @@
 // mood.js — how the cabin feels at each depth, and with each boss at the table:
 // the lamp, the fog, the felt, the porthole, the sound, and the little things
 // that happen on their own (a swinging lamp, a rumble, a welding flash).
-import { W } from "./world.js?v=m9d";
-import { T } from "./table.js?v=m9d";
-import * as A from "./audio.js?v=m9d";
+import { W } from "./world.js?v=m9e";
+import { T } from "./table.js?v=m9e";
+import * as A from "./audio.js?v=m9e";
 
 const ACT_MOODS = {
   shelf: { lamp: 0xffb45a, amb: 0x1d3a3a, ambI: 0.55, fog: 0x041214, dens: 0.16, felt: 0xffffff, back: 0x8c2b25, backI: 0.35, base: 1.6, view: "snow", water: 380, hum: 55 },
@@ -16,6 +16,7 @@ const ACT_MOODS = {
   larder: { lamp: 0xd8f0ff, amb: 0x1a2a38, ambI: 0.55, fog: 0x08101a, dens: 0.2, felt: 0xc8e0f0, back: 0x5a90c0, backI: 0.4, base: 1.35, view: "dark", water: 600, hum: 70 },
   copies: { lamp: 0xe8f0f0, amb: 0x202a2a, ambI: 0.5, fog: 0x0a0e0e, dens: 0.18, felt: 0xd8e4e0, back: 0x80a0a0, backI: 0.35, base: 1.3, view: "dark", water: 540, hum: 66 },
   core: { lamp: 0xff8060, amb: 0x2a0e0a, ambI: 0.48, fog: 0x100403, dens: 0.2, felt: 0xf0c0b0, back: 0xff3020, backI: 0.6, base: 1.3, view: "eye", water: 480, hum: 34 },
+  room: { lamp: 0x80e0c0, amb: 0x0a2a24, ambI: 0.55, fog: 0x031a16, dens: 0.2, felt: 0x9ad0b0, back: 0x1a8a5a, backI: 0.5, base: 1.2, view: "dark", water: 300, hum: 40 },
   trench: { lamp: 0xff9070, amb: 0x200a0a, ambI: 0.42, fog: 0x050102, dens: 0.22, felt: 0xe8b8b0, back: 0xc0201a, backI: 0.55, base: 1.35, view: "dark", water: 210, hum: 38 },
 };
 // A boss changes the room on top of its act's mood.
@@ -26,6 +27,7 @@ const BOSS_MOODS = {
   foreman: { view: "sparks", arcs: 1 },
   mother: { view: "eye", lamp: 0xff6a50, backI: 0.9, leds: 1 },
   matron: { lamp: 0xffe0f0, base: 0.9, swing: 1, pulse: 1, back: 0xa06ad0 },
+  bookie: { pulse: 1, back: 0x40e080, backI: 0.7 },
   first: { base: 0.9, pulse: 1, back: 0xc0e0e0 },
   core: { view: "eye", lamp: 0xff6a50, backI: 0.9, leds: 1, pulse: 1 },
   deacon: { lamp: 0xffb050, base: 0.85, pulse: 1, back: 0xd08a30, backI: 0.7 },

@@ -84,7 +84,11 @@ export const PODS = [
     intro: ["Pod 7. This is where I live, Occupant.", "I've never had anybody round. Wipe your feet."],
     door: "POD 7. The caretaker's pod. No window, no handle on this side, and a lens above the door that turns to follow you.",
   },
-  { key: "room", num: 17, name: "Pod 17", short: "Pod 17", sealed: true, door: "POD 17. Not a pod door. A wooden one, with a brass number, 17, and a smell of beer and wet carpet coming from under it. The wheel won't turn yet." },
+  {
+    key: "room", num: 17, name: "Pod 17", short: "Room 17", special: "room17", again: true, tierAct: 3, depth0: 11017, step: 0, boss: "bookie", rule: null,
+    foes: [["slip", "fruitmachine", "pilchards", "clipboard"], ["slip", "fruitmachine", "slicer", "clipboard"]], hunters: ["fruitmachine"], trawl: [], recipes: [],
+    door: "POD 17. Not a pod door. A wooden one, with a brass number, 17, and a smell of beer and wet carpet coming from under it. There's no wheel. There's a handle.",
+  },
 ];
 export const podByKey = (k) => PODS.find((p) => p.key === k);
 
@@ -219,6 +223,17 @@ export const POD_BOSSES = {
       improv: ["hookfish", "frostlouse", "pilchards", "slicer", "freezer", "barracuda"], rate: 0.5, potEvery: 3,
     },
   },
+  bookie: {
+    name: "The Bookie", boss: true, key: "bookie", terrain: [["kelp", 0], ["current", 3, -1]],
+    setup: { front: [["bookie", 1], ["fruitmachine", 2]], deep: [["slip", 3]] },
+    script: [[["slip", 0]], [], [["pilchards", 3]], [["slip", 2]], [], [["fruitmachine", 0]], [["slicer", 3]], [], [["slip", 1]]],
+    improv: ["slip", "fruitmachine", "pilchards", "clipboard", "slicer"], rate: 0.4, potEvery: 3,
+    stage2: {
+      setup: { front: [["bookie", 2], ["slip", 0]], deep: [["fruitmachine", 3]] },
+      script: [[], [["slicer", 1]], [["slip", 3]], [], [["pilchards", 0]], [["slip", 2]], [], [["slicer", 3]]],
+      improv: ["slip", "fruitmachine", "pilchards", "slicer", "clipboard"], rate: 0.45, potEvery: 3,
+    },
+  },
   first: {
     name: "The First", boss: true, key: "first", rule: "mirror", terrain: [["kelp", 2]],
     setup: { front: [["first", 1], ["stillcopy", 3]], deep: [["clipboard", 0]] },
@@ -243,6 +258,7 @@ export const POD_BOSSES = {
   },
 };
 export const POD_BOSS_NODE = {
+  bookie: { name: "The Bookie", blurb: "The man behind the counter, made of betting slips. Every few turns he takes a stake from your hand." },
   first: { name: "The First", blurb: "Copy 0001. Every few turns it makes a copy of your strongest creature, for MOTHER's side." },
   core: { name: "MOTHER's core", blurb: "MOTHER herself. Every couple of turns she uses one of her keepers' tricks: tuck, convert, the pot, or a copy." },
   matron: { name: "The Matron", blurb: "The nursery's caretaker. She puts your creatures back to bed: back in your hand, to be paid for again." },
