@@ -1,8 +1,9 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m9a";
-import { rng } from "./engine.js?v=m9a";
+import { CARDS, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m9b";
+import { rng } from "./engine.js?v=m9b";
+import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=m9b";
 
 export const LANES = 5;          // the chart is five lanes wide
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again
@@ -17,7 +18,9 @@ export const ACTS = [
   { key: "city", name: "The Drowned City", depth0: 4300, step: 150, boss: "foreman" },
   { key: "trench", name: "The Trench", depth0: 6200, step: 380, boss: "mother" },
 ];
-export const depthOf = (run, row = run.row) => ACTS[run.act].depth0 + row * ACTS[run.act].step;
+// A run is either a dive through the acts, or a single pod in the Corridor.
+export const actOf = (run) => (run.pod ? podByKey(run.pod) : ACTS[run.act]);
+export const depthOf = (run, row = run.row) => actOf(run).depth0 + row * actOf(run).step;
 
 export const NODES = {
   start: { name: "Way in", blurb: "Where this part of the chart begins." },
@@ -31,6 +34,8 @@ export const NODES = {
   wreck: { name: "Wreck", blurb: "A sunken pod. Salvage one thing to use in an exercise." },
   air: { name: "Air pocket", blurb: "Rest. Fill a spare tank, or feed a creature." },
   echo: { name: "Echo", blurb: "Something is down there. You won't know what until you go." },
+  bench: { name: "Workbench", blurb: "Make something in this pod's way, out of what you carry. It costs you cards." },
+  secret: { name: "A closed door", blurb: "A room off the pod. Something in there nobody was meant to find." },
   boss: { name: "The Dredger", blurb: "Something is scraping the hull. It wants the cards you love most." },
 };
 export const BOSS_NODE = {
@@ -40,7 +45,7 @@ export const BOSS_NODE = {
   foreman: { name: "The Foreman", blurb: "The machine that built the drowned city. It is still welding things shut." },
   mother: { name: "MOTHER", blurb: "The bottom of the chart. She has been waiting to play you herself." },
 };
-export const nodeInfo = (run, n) => (n.type === "boss" ? BOSS_NODE[ACTS[run.act].boss] : NODES[n.type]);
+export const nodeInfo = (run, n) => (n.type === "boss" ? (run.pod ? POD_BOSS_NODE : BOSS_NODE)[actOf(run).boss] : NODES[n.type]);
 
 // ---------- the deck ----------
 export function spec(run, id, extra = {}) {
@@ -80,8 +85,8 @@ function shuffleR(a, r) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { c
 // have to choose, and a choice can't be taken back. Every chart is different:
 // how long it is, how many routes, how wide they spread, and what it's rich in.
 export const rowsOf = (run) => run.map.rows.length;
-export function makeMap(r, act = 0) {
-  const N = 9 + Math.floor(r() * 4);                 // 9-12 rows, boss included
+export function makeMap(r, act = 0, { pod = null } = {}) {
+  const N = pod ? 9 : 9 + Math.floor(r() * 4);       // 9-12 rows, boss included (a pod is shorter)
   const nPaths = 3 + Math.floor(r() * 3);            // 3-5 routes
   const edges = Array.from({ length: N - 1 }, () => []);
   const add = (row, a, b) => { if (!edges[row].some(([x, y]) => x === a && y === b)) edges[row].push([a, b]); };
@@ -120,14 +125,26 @@ export function makeMap(r, act = 0) {
       const sibs = edges[row - 1].filter(([a, b]) => parents.includes(a) && b !== n.lane).map(([, b]) => rows[row].find((x) => x.lane === b).type).filter(Boolean);
       // never two stops in a row without a fight: after a quiet stop comes an
       // exercise or a hunt, and the row before the last rest is always a fight
-      const mustFight = row === N - 3 || parentTypes.some((t) => !FIGHTS.includes(t));
-      n.type = pickType(r, act, row, N, mid, rich, [...parentTypes.filter((t) => t !== "battle"), ...sibs], mustFight);
+      const mustFight = (!pod && row === N - 3) || parentTypes.some((t) => !FIGHTS.includes(t));
+      if (pod) n.type = row === mid ? "secret" : pickPod(r, row, N, mid, rich, [...parentTypes.filter((t) => t !== "battle"), ...sibs], mustFight || row === mid - 1);
+      else n.type = pickType(r, act, row, N, mid, rich, [...parentTypes.filter((t) => t !== "battle"), ...sibs], mustFight);
     }
   }
   rows.forEach((row, i) => row.forEach((n) => { n.row = i; n.tier = tierOf(act, i <= mid ? 1 : 2); n.seed = Math.floor(r() * 2147483646) + 1; }));
   return { rows, edges, act };
 }
 const FIGHTS = ["battle", "elite", "start"];
+function pickPod(r, row, N, mid, rich, avoid, mustFight) {
+  let weights;
+  if (row === 1 || mustFight) weights = [["battle", 1]];
+  else if (row === N - 2) weights = [["air", 2 * rich.air], ["bench", 1.6], ["trawl", 1.2 * rich.trawl]];
+  else weights = [["battle", 2], ["bench", 2], ["trawl", 1.6 * rich.trawl], ["air", row > mid ? 0.6 * rich.air : 0]];
+  let avail = weights.filter(([t, w]) => w > 0 && !avoid.includes(t));
+  if (!avail.length) avail = weights.filter(([, w]) => w > 0);
+  let x = r() * avail.reduce((a, [, w]) => a + w, 0);
+  for (const [t, w] of avail) { x -= w; if (x <= 0) return t; }
+  return avail[0][0];
+}
 function pickType(r, act, row, N, mid, rich, avoid, mustFight = false) {
   let weights;
   if (row === 1) weights = [["battle", 1]];
@@ -191,6 +208,7 @@ export const RUN_FIRST = {
 };
 
 export function encounterFor(run, node) {
+  if (run.pod) return podEncounter(run, node);
   if (node.type === "boss") return BOSSES[ACTS[run.act].boss];
   if (node.row === 1 && run.act === 0) return RUN_FIRST;
   const r = rng(node.seed);
@@ -204,6 +222,22 @@ export function encounterFor(run, node) {
   const deep = [[pick(), lanes[2]]];
   const script = WAVES[t].map((n) => Array.from({ length: n }, () => [pick(), Math.floor(r() * 4)]));
   return { name: elite ? "The hunt" : `Exercise ${run.won + 1}`, elite, setup: { front, deep }, script, improv: pool, rate: RATE[t], terrain: terrainFor(r, run.act === 0 && node.row <= 2 ? 0 : t) };
+}
+
+// An exercise inside a pod: its own creatures, and its rule.
+function podEncounter(run, node) {
+  const pod = podByKey(run.pod);
+  if (node.type === "boss") return POD_BOSSES[pod.boss];
+  const r = rng(node.seed);
+  const half = node.tier - pod.tierAct * 2, pool = pod.foes[half - 1] || pod.foes[0];
+  const t = node.tier;
+  const pick = () => pool[Math.floor(r() * pool.length)];
+  const lanes = shuffleR([0, 1, 2, 3], r);
+  const front = [[pick(), lanes[0]], ["ballastweight", lanes[1]]];
+  if (half === 2) front.push([pod.hunters[Math.floor(r() * pod.hunters.length)], lanes[3]]);
+  const deep = [[pick(), lanes[2]]];
+  const script = WAVES[t].map((n) => Array.from({ length: n }, () => [pick(), Math.floor(r() * 4)]));
+  return { name: `${pod.short}, exercise ${run.won + 1}`, setup: { front, deep }, script, improv: pool, rate: RATE[t] + (run.watch || 0) * 0.08, rule: pod.rule, terrain: terrainFor(r, t) };
 }
 
 // The sea floor under the table: 0-2 features, dealt fresh for each exercise.
@@ -290,6 +324,7 @@ export const BOSSES = { dredger: DREDGER, lamplighter: LAMPLIGHTER, smoker: SMOK
 // ---------- what the nodes do ----------
 export function trawlOffer(run, node, { rich = false } = {}) {
   const r = rng(node.seed ^ (rich ? 0x77 : 0));
+  if (run.pod) { const pool = [...podByKey(run.pod).trawl]; const out = []; while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]); return out; }
   const rare = rich ? 0.45 : Math.min(0.3, 0.05 + run.act * 0.06 + node.row * 0.01), unc = rich ? 0.55 : Math.min(0.5, 0.3 + run.act * 0.08 + node.row * 0.01);
   const pool = { common: [...POOL.common], uncommon: [...POOL.uncommon], rare: [...POOL.rare] };
   for (const id of run.unlocked || []) if (UNLOCKABLE[id] && !pool[UNLOCKABLE[id]].includes(id)) pool[UNLOCKABLE[id]].push(id);
@@ -394,6 +429,18 @@ export function randomCard(r, tier = "rare", run) {
 
 // ---------- saving ----------
 const KEY = "hadal.run.v2";
-export function saveRun(run) { try { localStorage.setItem(KEY, JSON.stringify(run)); } catch {} }
+export function saveRun(run) { try { localStorage.setItem(run.pod ? POD_KEY : KEY, JSON.stringify(run)); } catch {} }
 export function loadRun() { try { const r = JSON.parse(localStorage.getItem(KEY) || "null"); return r && r.v === 2 && !r.done ? r : null; } catch { return null; } }
-export function clearRun() { try { localStorage.removeItem(KEY); } catch {} }
+export function clearRun(pod = false) { try { localStorage.removeItem(pod ? POD_KEY : KEY); } catch {} }
+
+// ---------- the Corridor ----------
+const POD_KEY = "hadal.pod.v1";
+export function loadPodRun() { try { const r = JSON.parse(localStorage.getItem(POD_KEY) || "null"); return r && r.pod && !r.done ? r : null; } catch { return null; } }
+// A pod run: the cards you packed, a short chart of the pod's own, one spare tank.
+export function newPodRun(podKey, packed, seed = (Date.now() % 2147483647) | 1) {
+  const pod = podByKey(podKey);
+  const run = { v: 2, pod: podKey, seed, nextUid: 1, deck: [], act: pod.tierAct, row: 0, lane: 2, lives: 1, air: 100, won: 0, done: null, visited: [[0, 2]], log: [], items: [], unlocked: [], beat: [], watch: 0, flags: {} };
+  run.deck = packed.map((sp) => ({ ...sp, sigils: [...sp.sigils], uid: run.nextUid++, packed: true, from: sp.uid }));
+  run.map = makeMap(rng(seed ^ 0x90d), pod.tierAct, { pod });
+  return run;
+}

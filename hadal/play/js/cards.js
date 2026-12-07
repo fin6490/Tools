@@ -68,6 +68,10 @@ export const CARDS = {
   seaangel: { name: "Sea Angel", cost: 1, power: 1, hp: 1, zone: "Twilight", sigils: ["siphon"], flavour: "A snail with wings instead of a shell. It flies through the water. It eats other snails." },
   pompeii: { name: "Pompeii Worm", cost: 2, power: 2, hp: 4, zone: "Abyssal", sigils: ["regrow", "pressurised"], flavour: "Its tail sits in water hot enough to melt tin. Its head sits in water cold enough to freeze. It's comfortable." },
   rigger: { name: "The Rigger", cost: 4, power: 3, hp: 5, zone: "Machine", sigils: ["electric", "pressurised"], flavour: "Folded up in a crate the Foreman welded shut. It unfolded for you. It follows you now." },
+  ragdiver: { name: "Rag Diver", cost: 2, power: 2, hp: 3, zone: "Drowned", sigils: ["regrow"], flavour: "A diver sewn from two other things. The stitches show. It doesn't mind." },
+  mobile: { name: "Tin Mobile", cost: 1, power: 1, hp: 2, zone: "Machine", sigils: ["swarm", "biolum"], flavour: "Little tin fish on threads. They turn on their own, though there's no draught down here." },
+  nightlight: { name: "Night-light", cost: 2, power: 0, hp: 3, zone: "Machine", sigils: ["biolum", "pump"], flavour: "A plastic moon. It hums, and the air gets a little better while it does." },
+  child: { name: "The Child", cost: 1, power: 1, hp: 3, zone: "Drowned", sigils: ["regrow", "biolum"], flavour: "Copy number twelve, from cot twelve. It has your eyes. It follows you now." },
   bilgepump: { name: "Bilge Pump", cost: 1, power: 0, hp: 3, zone: "Machine", sigils: ["pump"], flavour: "Ada's. It still runs, if you know the order." },
   ada: { name: "Ada, Drowned", cost: 2, power: 2, hp: 2, zone: "Drowned", sigils: [], talks: true, flavour: "She was here before you. She is still here." },
 
@@ -92,6 +96,11 @@ export const CARDS = {
   tenant: { name: "The Tenant", cost: 3, power: 2, hp: 5, zone: "Drowned", sigils: ["lure"], flavour: "Still at the window of a flat on the third floor of the drowned block. Waving." },
   rivetfish: { name: "Rivet Fish", cost: 1, power: 2, hp: 1, zone: "Machine", sigils: [], flavour: "A fish that swallowed so many rivets it sank. Now it lives on the floor with them." },
   foreman: { name: "The Foreman", short: "Foreman", cost: 0, power: 1, hp: 9, zone: "Machine", sigils: ["pressurised"], flavour: "The rig that built the city on the sea floor. Nobody told it the city was finished." },
+  windupcrab: { name: "Wind-up Crab", short: "Wind-up", cost: 1, power: 2, hp: 2, zone: "Machine", sigils: [], flavour: "Tin, with a key in its back. Something keeps winding it." },
+  ragdoll: { name: "Rag Doll", cost: 2, power: 1, hp: 3, zone: "Drowned", sigils: ["regrow"], flavour: "Button eyes. Sewn up so many times there's more thread than doll." },
+  musicbox: { name: "Music Box", cost: 2, power: 0, hp: 4, zone: "Machine", sigils: ["lure"], flavour: "It plays the lullaby. You know the words. You don't remember learning them." },
+  mobilefoe: { name: "Tin Mobile", short: "Mobile", cost: 1, power: 1, hp: 1, zone: "Machine", sigils: ["swarm"], flavour: "Little tin fish on threads, turning." },
+  matron: { name: "The Matron", short: "Matron", cost: 0, power: 1, hp: 9, zone: "Machine", sigils: ["pressurised"], flavour: "MOTHER's first body. Soft hands, a lamp for a face, and a voice that says hush, hush." },
   occupant: { name: "The Last Occupant", short: "Last Occupant", cost: 4, power: 2, hp: 5, zone: "Drowned", sigils: ["pressurised"], flavour: "Sat in your chair. Played your cards." },
 };
 
