@@ -1,9 +1,9 @@
 // mood.js — how the cabin feels at each depth, and with each boss at the table:
 // the lamp, the fog, the felt, the porthole, the sound, and the little things
 // that happen on their own (a swinging lamp, a rumble, a welding flash).
-import { W } from "./world.js?v=m9b";
-import { T } from "./table.js?v=m9b";
-import * as A from "./audio.js?v=m9b";
+import { W } from "./world.js?v=m9c";
+import { T } from "./table.js?v=m9c";
+import * as A from "./audio.js?v=m9c";
 
 const ACT_MOODS = {
   shelf: { lamp: 0xffb45a, amb: 0x1d3a3a, ambI: 0.55, fog: 0x041214, dens: 0.16, felt: 0xffffff, back: 0x8c2b25, backI: 0.35, base: 1.6, view: "snow", water: 380, hum: 55 },
@@ -12,6 +12,8 @@ const ACT_MOODS = {
   city: { lamp: 0xeed8a0, amb: 0x1a2c20, ambI: 0.5, fog: 0x061008, dens: 0.2, felt: 0xc8e0c0, back: 0x4a6a3a, backI: 0.4, base: 1.45, view: "city", water: 260, hum: 42 },
   // the Corridor's pods: dry, and lit by whatever the occupants had
   nursery: { lamp: 0xf0d8ff, amb: 0x2a2a3e, ambI: 0.5, fog: 0x0c0a14, dens: 0.17, felt: 0xd8d0f0, back: 0x6a5ab0, backI: 0.45, base: 1.25, view: "dark", water: 520, hum: 62 },
+  chapel: { lamp: 0xffc070, amb: 0x2a1e14, ambI: 0.5, fog: 0x0e0904, dens: 0.17, felt: 0xe8d0a8, back: 0xb07a30, backI: 0.5, base: 1.2, view: "dark", water: 560, hum: 58 },
+  larder: { lamp: 0xd8f0ff, amb: 0x1a2a38, ambI: 0.55, fog: 0x08101a, dens: 0.2, felt: 0xc8e0f0, back: 0x5a90c0, backI: 0.4, base: 1.35, view: "dark", water: 600, hum: 70 },
   trench: { lamp: 0xff9070, amb: 0x200a0a, ambI: 0.42, fog: 0x050102, dens: 0.22, felt: 0xe8b8b0, back: 0xc0201a, backI: 0.55, base: 1.35, view: "dark", water: 210, hum: 38 },
 };
 // A boss changes the room on top of its act's mood.
@@ -22,6 +24,8 @@ const BOSS_MOODS = {
   foreman: { view: "sparks", arcs: 1 },
   mother: { view: "eye", lamp: 0xff6a50, backI: 0.9, leds: 1 },
   matron: { lamp: 0xffe0f0, base: 0.9, swing: 1, pulse: 1, back: 0xa06ad0 },
+  deacon: { lamp: 0xffb050, base: 0.85, pulse: 1, back: 0xd08a30, backI: 0.7 },
+  cook: { lamp: 0xe0f4ff, base: 1.1, swing: 1, scrape: 1, back: 0x80c0ff },
 };
 const STAGE2 = {
   dredger: { swing: 2 },
@@ -30,6 +34,8 @@ const STAGE2 = {
   foreman: { arcs: 2 },
   mother: { strobe: 1, lamp: 0xff4030 },
   matron: { base: 0.5, swing: 2 },
+  deacon: { base: 0.5, backI: 1 },
+  cook: { swing: 2, rumble: 1 },
 };
 
 let cur = ACT_MOODS.shelf, from = null, k = 1, timer = 0, swingT = 0, arcT = 0;

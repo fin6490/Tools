@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS } from "./cards.js?v=m9b";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS } from "./cards.js?v=m9c";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -114,6 +114,8 @@ export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK,
   s.bubbles -= 1;
   // Pod 3's rule: everything is small (cheaper, and never sturdier than 3).
   if (enc.rule === "small") for (const c of [...s.deck, ...s.hand]) { if (c.id === "bubble") continue; c.cost = Math.max(0, c.cost - 1); c.hp = Math.min(c.hp, 3); c.maxHp = Math.min(c.maxHp, 3); }
+  // Pod 12's rule: cold store. Everything keeps (+1 health), and nothing heals.
+  if (enc.rule === "cold") for (const c of [...s.deck, ...s.hand]) { if (c.id === "bubble") continue; c.hp++; c.maxHp++; }
   setupMother(s, enc.setup);
   startTurn(s, []);
   return s;
@@ -140,7 +142,7 @@ function startTurn(s, events) {
   const pumps = s.board.player.filter((c) => c && c.sigils && c.sigils.includes("pump")).length;
   s.breath = Math.min(s.turn, BREATH_MAX) + s.carry + pumps;
   // regrowing creatures heal a little every turn
-  for (const sd of ["player", "mother"]) s.board[sd].forEach((c, l) => {
+  if (s.enc.rule !== "cold") for (const sd of ["player", "mother"]) s.board[sd].forEach((c, l) => {
     if (c && has(c, "regrow") && c.hp < c.maxHp) { c.hp++; emit(s, events, { type: "heal", side: sd, lane: l }); }
   });
   if (s.carry) emit(s, events, { type: "carry", amount: s.carry });
@@ -521,6 +523,36 @@ function tuck(s, events) {
   s.hand.push(card);
   emit(s, events, { type: "tuck", from: best, card });
 }
+// The Deacon calls your weakest creature across the aisle, to sit on MOTHER's side.
+// With no room on her side of its lane, he lays hands on it instead.
+function convert(s, events) {
+  let worst = -1;
+  s.board.player.forEach((c, l) => { if (c && c.id !== "bubble" && !c.talks && (worst < 0 || c.power + c.hp < s.board.player[worst].power + s.board.player[worst].hp)) worst = l; });
+  if (worst < 0) { emit(s, events, { type: "convert", from: -1 }); return; }
+  const card = s.board.player[worst];
+  const row = !s.board.mother[worst] ? "mother" : !s.board.deep[worst] ? "deep" : null;
+  if (!row) { emit(s, events, { type: "convert", from: worst, to: null, card }); damage(s, events, "player", worst, 2, "convert"); return; }
+  s.board.player[worst] = null;
+  card.side = "mother"; card.converted = true;
+  s.board[row][worst] = card;
+  s.stats.lost++;
+  emit(s, events, { type: "convert", from: worst, to: row, card });
+}
+// The Cook takes the best card in your hand for the pot, and feeds it to her own.
+function pot(s, events) {
+  let best = -1;
+  s.hand.forEach((c, i) => { if (c.id !== "bubble" && !c.talks && (best < 0 || c.cost > s.hand[best].cost)) best = i; });
+  if (best < 0) { emit(s, events, { type: "pot", card: null }); return; }
+  const [card] = s.hand.splice(best, 1);
+  s.stats.lost++;
+  const cook = s.board.mother.find((c) => c && c.id === "cook"); if (cook) { cook.power++; cook.hp = Math.min(cook.maxHp, cook.hp + 2); }
+  emit(s, events, { type: "pot", card });
+}
+// Pod 9's rule: every third turn the congregation sings, and every creature is mended.
+function hymn(s, events) {
+  for (const sd of ["player", "mother"]) s.board[sd].forEach((c) => { if (c) c.hp = c.maxHp; });
+  emit(s, events, { type: "hymn" });
+}
 // The Foreman: welds a plate over one of your empty lanes for two turns.
 // With nowhere empty to weld, its hammer comes down on your weakest creature.
 function weld(s, events) {
@@ -546,6 +578,9 @@ function queueMother(s, events) {
   if (enc.swallowEvery && alive("lamplighter") && s.motherTurn % enc.swallowEvery === enc.swallowEvery - 1) swallow(s, events);
   if (enc.eruptEvery && alive("smoker") && s.motherTurn % enc.eruptEvery === enc.eruptEvery - 1) erupt(s, events);
   if (enc.tuckEvery && alive("matron") && s.motherTurn % enc.tuckEvery === enc.tuckEvery - 1) tuck(s, events);
+  if (enc.convertEvery && alive("deacon") && s.motherTurn % enc.convertEvery === enc.convertEvery - 1) convert(s, events);
+  if (enc.potEvery && alive("cook") && s.motherTurn % enc.potEvery === enc.potEvery - 1) pot(s, events);
+  if (s.enc.rule === "hymn" && s.motherTurn % 3 === 2) hymn(s, events);
   if (s.welded.some(Boolean)) { s.welded = s.welded.map((n) => Math.max(0, n - 1)); emit(s, events, { type: "cool" }); }
   if (enc.weldEvery && alive("foreman") && s.motherTurn % enc.weldEvery === enc.weldEvery - 1) weld(s, events);
   const hand = alive("mothershand");

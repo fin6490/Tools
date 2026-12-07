@@ -1,18 +1,18 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9b";
-import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9b";
-import { drawIcon } from "./font.js?v=m9b";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9b";
-import * as PZ from "./puzzles.js?v=m9b";
-import * as R from "./run.js?v=m9b";
-import * as CH from "./chart.js?v=m9b";
-import * as A from "./audio.js?v=m9b";
-import { checkAccess } from "./access.js?v=m9b";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9b";
-import * as TB from "./table.js?v=m9b";
-import { setMood } from "./mood.js?v=m9b";
-import { PODS, SECRETS, PACK, BRING_BACK, podByKey } from "./pods.js?v=m9b";
+import * as E from "./engine.js?v=m9c";
+import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9c";
+import { drawIcon } from "./font.js?v=m9c";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9c";
+import * as PZ from "./puzzles.js?v=m9c";
+import * as R from "./run.js?v=m9c";
+import * as CH from "./chart.js?v=m9c";
+import * as A from "./audio.js?v=m9c";
+import { checkAccess } from "./access.js?v=m9c";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9c";
+import * as TB from "./table.js?v=m9c";
+import { setMood } from "./mood.js?v=m9c";
+import { PODS, SECRETS, PACK, BRING_BACK, podByKey } from "./pods.js?v=m9c";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -124,6 +124,9 @@ function showCardInfo(card, foe) {
   if (card.id === "dredger") add("div", "sig", `<span><b>Dredge.</b> Every few turns it drags your strongest creature over to MOTHER's side. Kill the claw and it stops.</span>`);
   if (card.id === "lamplighter") add("div", "sig", `<span><b>Swallow.</b> Every few turns its lamp takes the costliest card in your hand, while it lives. In the second round, the lights go out.</span>`);
   if (card.id === "matron") add("div", "sig", `<span><b>Tuck in.</b> Every few turns, while she lives, she puts your strongest creature back in your hand, mended. You pay for it again to play it.</span>`);
+  if (card.id === "deacon") add("div", "sig", `<span><b>Convert.</b> Every few turns, while he lives, your weakest creature crosses the aisle to fight for MOTHER. If there's no room on her side, he lays hands on it for 2.</span>`);
+  if (card.id === "cook") add("div", "sig", `<span><b>The pot.</b> Every few turns, while she lives, she takes the costliest card in your hand for the pot, and eats it herself: +1 attack, and she heals 2.</span>`);
+  if (card.converted) add("div", "mods", "One of yours, until the Deacon called it across.");
   if (card.id === "smoker") add("div", "sig", `<span><b>Erupt.</b> Every few turns, while it lives, a vent bursts open under your strongest creature: 2 damage, and the lane stays hot.</span>`);
   if (card.id === "foreman") add("div", "sig", `<span><b>Weld.</b> Every few turns, while it lives, it welds one of your empty lanes shut for two turns. If none is empty, it hammers your weakest creature for 2.</span>`);
   if (card.id === "mothershand") add("div", "sig", `<span>While her Hand is on the table: <b>Vent.</b> Every turn she lets some of the cabin's air out. <b>Copy.</b> Every few turns she copies your strongest creature into her Deep${PZ.has("console") ? " (she can't while she's blind)" : ""}.</span>`);
@@ -133,7 +136,7 @@ function showCardInfo(card, foe) {
     const row = add("div", "sig", `<span><b>${esc(sg.name)}.</b> ${esc(sg.text)}</span>`);
     row.prepend(sigilIcon(id));
   }
-  if (!(card.sigils || []).length && card.id !== "bubble" && !card.talks && !["dredger", "lamplighter", "smoker", "foreman", "mothershand", "matron"].includes(card.id)) add("div", "none", "No special powers.");
+  if (!(card.sigils || []).length && card.id !== "bubble" && !card.talks && !["dredger", "lamplighter", "smoker", "foreman", "mothershand", "matron", "deacon", "cook"].includes(card.id)) add("div", "none", "No special powers.");
   const mods = [];
   if (card.fused) mods.push(`fused from ${card.fused}`);
   if (card.pressed) mods.push(`pressed ${card.pressed}×`);
@@ -565,6 +568,8 @@ const BOSS_DOWN = {
   dredger: "The <b>Dredger Claw</b> is down. It can't drag any more of your creatures away, unless it comes back down.",
   lamplighter: "The <b>Lamplighter</b> is down. Its lamp can't take any more of your cards, unless it rises again.",
   matron: "The <b>Matron</b> is down. Nothing will be put back to bed, unless she gets up again.",
+  deacon: "The <b>Deacon</b> is down. Nobody else will be called across the aisle, unless he gets up again.",
+  cook: "The <b>Cook</b> is down. Nothing more goes in the pot, unless she gets up again.",
   smoker: "The <b>Smoker</b> is down. The floor has stopped opening under you, unless it rises again.",
   foreman: "The <b>Foreman</b> is down. Nothing more will be welded shut, unless it comes back.",
   mothershand: "<b>MOTHER's Hand</b> is down. She can't vent the air or copy your creatures while it's gone.",
@@ -649,6 +654,27 @@ async function playback(events) {
         ui.detail.innerHTML = `The Matron tucks your <b>${ev.card.name}</b> back into your hand. Hush now. You'll have to pay to play it again.`;
         break;
       case "shock": A.sfx.hit(); W.shake = 0.008; await wait(120); break;
+      case "convert":
+        if (ev.from < 0) break;
+        A.sfx.echo();
+        await TB.armTo(ev.from, 1, 420);
+        await TB.syncBoard(ev.snap.board, view, { ms: 600 });
+        if (!said.has("convert")) { said.add("convert"); speak(pick(RUN_LINES.convert)); }
+        ui.detail.innerHTML = ev.to ? `The Deacon calls your <b>${ev.card.name}</b> across the aisle. It sits down on MOTHER's side.` : `The Deacon lays his hands on your <b>${ev.card.name}</b>.`;
+        break;
+      case "pot":
+        A.sfx.die(); W.shake = 0.015;
+        if (ev.card) { TB.vanishFromHand(ev.card.uid); ui.detail.innerHTML = `The Cook takes your <b>${ev.card.name}</b> for the pot. She eats well: <b>+1 attack</b> for the Cook.`; if (!said.has("pot")) { said.add("pot"); speak(pick(RUN_LINES.pot)); } }
+        await TB.syncBoard(ev.snap.board, view, { ms: 300 });
+        await wait(400);
+        break;
+      case "hymn":
+        A.sfx.breath();
+        await TB.syncBoard(ev.snap.board, view, { ms: 300 });
+        ui.detail.innerHTML = "The congregation sings. Every creature on the table is mended, hers and yours.";
+        if (!said.has("hymn")) { said.add("hymn"); speak(pick(RUN_LINES.hymn)); }
+        await wait(500);
+        break;
       case "swallow":
         A.sfx.die(); W.shake = 0.02;
         W.port.flash?.();
@@ -719,7 +745,7 @@ async function playback(events) {
       case "stage":
         A.sfx.lose(); W.shake = 0.05; W.lampDim = 0.4;
         setMood(R.actOf(run).key, S.enc.key, 2);
-        speak(RUN_LINES[{ matron: "stage2Matron", lamplighter: "stage2Lamplighter", smoker: "stage2Smoker", foreman: "stage2Foreman", mother: "stage2Mother" }[S.enc.key] || "stage2"], { urgent: true });
+        speak(RUN_LINES[{ matron: "stage2Matron", deacon: "stage2Deacon", cook: "stage2Cook", lamplighter: "stage2Lamplighter", smoker: "stage2Smoker", foreman: "stage2Foreman", mother: "stage2Mother" }[S.enc.key] || "stage2"], { urgent: true });
         TB.setBallast("mother", 0);
         await TB.syncBoard(ev.snap.board, view, { ms: 500 });
         await wait(900); W.lampDim = 1;
@@ -878,7 +904,7 @@ async function runNode(node) {
   R.saveRun(run);
 }
 
-const BOSS_LINES = { matron: "bossMatron", dredger: "boss", lamplighter: "bossLamplighter", smoker: "bossSmoker", foreman: "bossForeman", mother: "bossMother" };
+const BOSS_LINES = { matron: "bossMatron", deacon: "bossDeacon", cook: "bossCook", dredger: "boss", lamplighter: "bossLamplighter", smoker: "bossSmoker", foreman: "bossForeman", mother: "bossMother" };
 async function runBattle(node) {
   const enc = R.encounterFor(run, node);
   let lines = node.type === "boss" ? RUN_LINES[BOSS_LINES[enc.key]] : node.type === "elite" ? [pick(RUN_LINES.elite)] : run.won === 0 && !mem.battles ? ["Breathe in. Breathe out. Now: draw."] : [pick(RUN_LINES.battle)];
@@ -1045,8 +1071,11 @@ async function stationSecret(node) {
   const ch = sec.choices.find((c) => c.id === res.id);
   run.flags[pod.secret] = ch.id;
   mem.discovered ||= {}; mem.discovered[pod.secret] = ch.id; saveMemory(mem);
-  if (ch.id === "wake") { const sp = R.takeCard(run, "child"); sp.made = true; run.watch = (run.watch || 0) + 1; A.sfx.take(); }
-  if (ch.id === "sing") { R.addAir(run, 40); A.sfx.breath(); }
+  const fx = ch.effect || {};
+  if (fx.card) { const sp = R.takeCard(run, fx.card); sp.made = true; A.sfx.take(); }
+  if (fx.watch) run.watch = Math.max(0, (run.watch || 0) + fx.watch);
+  if (fx.hp) for (const sp of run.deck) sp.hp += fx.hp;
+  if (fx.air) { R.addAir(run, fx.air); A.sfx.breath(); }
   ui.detail.innerHTML = ch.text;
   speak(pick(RUN_LINES["secret_" + ch.id] || RUN_LINES.left));
   await wait(900);
