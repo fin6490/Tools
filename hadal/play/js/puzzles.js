@@ -16,10 +16,10 @@
 // until you blind her. Torch and wrench also go to the table: once per exercise.
 // Progress lives in MOTHER's memory (localStorage) under "cabin".
 /* global THREE */
-import { W, tween, ease, lerp } from "./world.js?v=m8b";
-import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m8b";
-import { CARDS } from "./cards.js?v=m8b";
-import { rng } from "./engine.js?v=m8b";
+import { W, tween, ease, lerp } from "./world.js?v=m8c";
+import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m8c";
+import { CARDS } from "./cards.js?v=m8c";
+import { rng } from "./engine.js?v=m8c";
 
 // ---- the answers ----
 // Every save gets its own answers (seeded once, kept in MOTHER's memory), so a
@@ -30,7 +30,7 @@ const TINS = [ // label, its day
 export const VALVE_NAMES = ["red", "brass", "blue", "green"];
 // what in the cabin is each valve's colour (the logbook only speaks of these)
 const VALVE_CLUE = ["the colour of the light over the hatch that never stops blinking", "the colour of her eye", "the colour the porthole throws on the wall", "the colour most of her little lights are"];
-let TIN_START, WALL, SYMS, LOCK_CODE, VALVE_ORDER, LIGHTS_START, HATCH, SIGNAL, LOG_PAGES;
+let TIN_START, WALL, SYMS, LOCK_CODE, VALVE_ORDER, LIGHTS_START, HATCH, SIGNAL, LOG_PAGES, KNOCK, BOLTS;
 const ORD = ["First", "Then", "Then", "Last"];
 function seedAnswers(seed) {
   const r = rng(seed);
@@ -64,6 +64,9 @@ function seedAnswers(seed) {
     { day: "Day 455", text: "The door by the hatch has a keypad. It only listens when she isn't looking. I found the code, and I split it in two so she can't take it from me. Half is with him, in the photograph, under my mattress. Half is outside, with the thing that answers the light." },
     { day: "Day 4??", text: "I've put this book and the wrench in the locker and set the lock to my tallies. Whoever sleeps in my bunk next: you'll need a light to read them. Don't hold your breath for her. — Ada" },
   ];
+  // the deeper secrets, drawn last so the older answers stay the same
+  KNOCK = [0, 0, 0].map(() => 1 + Math.floor(r() * 6));
+  BOLTS = [0, 0, 0, 0].map(() => Math.floor(r() * 4));
 }
 function press(l, i) {
   const r = Math.floor(i / 3), c = i % 3;
@@ -107,13 +110,15 @@ export function initPuzzles(mem, cb) {
   buildPhoto();
   buildSignal();
   buildKeypad();
+  buildThermo();
+  buildCrate();
   restore();
 }
 const done = (k) => !!P.mem.cabin3[k];
 function mark(k) { P.mem.cabin3[k] = true; P.cb.save(); }
 const beaten = (boss) => !!P.mem.bosses?.[boss];
 // Cards the cabin has given up to the trawl.
-export function unlockedCards() { return [done("photo") && "diver", done("signal") && "visitor"].filter(Boolean); }
+export function unlockedCards() { return [done("photo") && "diver", done("signal") && "visitor", done("thermo") && "pompeii", done("crate") && "rigger"].filter(Boolean); }
 export const escaped = () => done("hatch");
 export const tidied = () => P.fresh;
 export const has = (k) => done(k);
@@ -220,18 +225,22 @@ function lightTally(on) {
 // called by main when you arrive at or leave a spot
 export function atSpot(spot) {
   P.spot = spot;
+  showDeeper();
   lightTally(spot === "bunk" && done("torch"));
   showPhoto();
   for (const m of P.sigLights) { m.visible = sigReady(); m.material.opacity = spot === "porthole" && sigReady() ? 0.05 : 0; }
   if (spot === "porthole" && sigReady()) { setTimeout(playSignal, 900); return done("torch") ? "Out in the black, lights. Four of them, around the glass, blinking in a pattern. Then they wait. Tap where they blinked, in the same order, to flash the torch back." : "Out in the black, lights, blinking in a pattern around the glass. If you had a light of your own, you could answer."; }
   if (spot === "porthole" && done("signal")) return `Black water. On the glass, written backwards in the silt from outside: ${HATCH[2]} ${HATCH[3]}.`;
-  if (spot === "hatch") return done("hatch") ? "The hatch stands open." : keypadLive() ? "The pod's only door. Beside it, a keypad. Its screen is lit now that MOTHER can't see it. Four digits." : "The pod's only door. Beside it, a keypad, its screen dark: LOCKED BY CARETAKER. A red light above the hatch blinks once every eleven seconds.";
+  const crate = crateReady() ? " Beside it, under the keypad, welded to the wall: a steel crate, four bolt heads on its face, each with a notch, and a blueprint tacked up over the keypad. Tap a bolt to turn it a quarter; tap the blueprint to read it." : done("crate") ? " The Foreman's crate hangs open beside it, empty." : "";
+  if (spot === "hatch") return (done("hatch") ? "The hatch stands open." : keypadLive() ? "The pod's only door. Beside it, a keypad. Its screen is lit now that MOTHER can't see it. Four digits." : "The pod's only door. Beside it, a keypad, its screen dark: LOCKED BY CARETAKER. A red light above the hatch blinks once every eleven seconds.") + crate;
   if (spot === "bunk") {
     const photo = beaten("dredger") && !done("photo") ? " The Dredger shook something loose: under the edge of the mattress, a photograph, torn into squares and pushed into a little tray. Tap a square beside the gap to slide it." : done("photo") ? " Ada's photograph lies on the mattress, whole again." : "";
     return (done("torch") ? "You shine the torch over the wall above the bunk. Little symbols, scratched in, and under each a tally. Some groups have been crossed out." : "Something is scratched into the wall over the bunk, hundreds of little marks, but it's too dark to make them out.") + photo;
   }
   if (spot === "galley") return done("torch") ? "The tins stand in order now. The drawer under the counter is open." : "Ration tins on the counter. The labels have been peeled off and stuck back on, in the wrong order. Tap a tin, then another, to swap them.";
   if (spot === "locker") return done("locker") ? "Ada's locker, open. A shelf inside." : "A tall steel locker. Four dial wheels on the door, each stamped with a little symbol. Tap a wheel to turn it.";
+  if (spot === "valves" && thermoReady()) { setTimeout(knock, 1200); return "The pipe above the valves is hot to touch, and it knocks: a few knocks, a pause, a few more, a pause, a few more. Then quiet. Under the manifold, a new brass plate with three little dials: THERMOSTAT. Tap the pipe to hear it again; tap a dial to turn it."; }
+  if (spot === "valves" && done("thermo")) return "The pipe is quiet now. Behind the thermostat, a little compartment stands open, warm inside.";
   if (spot === "valves") return done("valves") ? "The pump is running. You can feel it through the floor." : "Four valve wheels: red, brass, blue, green. A gauge above them, needle at zero. Under the manifold, a shut panel stencilled BILGE PUMP.";
   if (spot === "console") return done("console") ? "MOTHER's service panel, every light dark. Her lens is taped over." : done("panel") ? "Nine little lights behind the panel. Each switch flips itself and its neighbours." : "A service panel low on MOTHER's console, held by four bolts.";
   return null;
@@ -508,12 +517,116 @@ function restore() {
   showPhoto();
   if (done("signal")) P.silt.visible = true;
   if (done("hatch")) paintKeyScreen("OPEN");
+  showDeeper();
+}
+
+// ---------- 9. the knocking pipe and the thermostat (after the Smoker) ----------
+const thermoReady = () => beaten("smoker") && !done("thermo");
+function buildThermo() {
+  const V = W.valves; if (!V) return;
+  const g = new THREE.Group(); g.position.set(0.42, -0.5, 0.03); V.add(g);
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.15, 0.02), mat({ color: 0x8a7a52 })));
+  P.thermo = { g, digits: [0, 0, 0], wheels: [] };
+  for (let i = 0; i < 3; i++) {
+    const c = canvas(32, 48), tex = nearest(new THREE.CanvasTexture(c));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.055, 0.0825), new THREE.MeshBasicMaterial({ map: tex, fog: false }));
+    m.position.set(-0.07 + i * 0.07, 0, 0.012); g.add(m);
+    pickable(m, { kind: "puzzle", spot: "valves", what: "thermo", i, label: "A thermostat dial" });
+    P.thermo.wheels.push({ c, tex }); drawThermo(i);
+  }
+  // the pipe that knocks: the manifold's inlet
+  P.pipe = V.children.find((m) => m.geometry?.type === "CylinderGeometry" && m.position.y > 0.9);
+  if (P.pipe) { P.pipe.userData = { kind: "puzzle", spot: "valves", what: "pipe", label: "A hot pipe" }; W.pickables.push(P.pipe); }
+}
+function drawThermo(i) {
+  const { c, tex } = P.thermo.wheels[i], g = c.getContext("2d");
+  g.fillStyle = "#1a1610"; g.fillRect(0, 0, 32, 48);
+  g.fillStyle = "#e8d8a8"; g.font = "bold 26px monospace"; g.textAlign = "center"; g.fillText(String(P.thermo.digits[i]), 16, 33);
+  g.fillStyle = "#c0501a"; g.fillRect(4, 42, 24, 3);
+  tex.needsUpdate = true;
+}
+async function knock() {
+  if (P.knocking || !thermoReady() || P.spot !== "valves") return;
+  P.knocking = true;
+  for (const n of KNOCK) {
+    for (let k = 0; k < n; k++) {
+      if (P.spot !== "valves") break;
+      P.cb.sfx("hit"); if (P.pipe) { P.pipe.position.x += 0.02; setTimeout(() => { P.pipe.position.x -= 0.02; }, 110); }
+      await new Promise((r) => setTimeout(r, 380));
+    }
+    await new Promise((r) => setTimeout(r, 1100));
+  }
+  P.knocking = false;
+}
+
+// ---------- 10. the welded crate and the Foreman's blueprint (after the Foreman) ----------
+const crateReady = () => beaten("foreman") && !done("crate");
+const ARROW = ["↑", "→", "↓", "←"];
+function buildCrate() {
+  const g = new THREE.Group(); g.position.set(-1.92, 0.74, 3.92); g.rotation.y = Math.PI;
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.14), mat({ color: 0x5a5a50 }));
+  box.position.z = -0.03; g.add(box);
+  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.012, 0.15), mat({ color: 0x8a6a3a })); seam.position.set(0, -0.15, -0.03); g.add(seam);
+  P.bolts = []; P.boltAt = [0, 0, 0, 0];
+  for (let i = 0; i < 4; i++) {
+    const b = new THREE.Group(); b.position.set(i % 2 ? 0.08 : -0.08, i < 2 ? 0.08 : -0.08, 0.045);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 6), mat({ color: 0x9a9a90 })); head.rotation.x = Math.PI / 2; b.add(head);
+    const notch = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.045, 0.01), new THREE.MeshBasicMaterial({ color: 0x111111 })); notch.position.set(0, 0.012, 0.012); b.add(notch);
+    g.add(b); P.bolts.push(b);
+    for (const m of [head, notch]) pickable(m, { kind: "puzzle", spot: "hatch", what: "bolt", i, label: "A bolt" });
+  }
+  // the blueprint: the crate as seen from the far side, through the wall
+  const c = canvas(96, 96), bg = c.getContext("2d");
+  bg.fillStyle = "#1c3a6a"; bg.fillRect(0, 0, 96, 96);
+  bg.strokeStyle = "#cfe0ff"; bg.lineWidth = 1; bg.strokeRect(20, 20, 56, 56);
+  bg.fillStyle = "#cfe0ff"; bg.font = "bold 7px monospace"; bg.textAlign = "center";
+  bg.fillText("PHASE TWO · CRATE 7", 48, 10); bg.fillText("SEEN FROM OUTSIDE", 48, 90);
+  bg.font = "bold 18px monospace";
+  for (let i = 0; i < 4; i++) {
+    // seen from the other side of the wall: left and right swap, and so do arrows that point across
+    const x = i % 2 ? 34 : 62, y = i < 2 ? 42 : 68;
+    const d = BOLTS[i], shown = d === 1 ? 3 : d === 3 ? 1 : d;
+    bg.fillText(ARROW[shown], x, y);
+  }
+  const bp = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshBasicMaterial({ map: nearest(new THREE.CanvasTexture(c)), fog: false }));
+  bp.position.set(0, 0.76, 0.0); g.add(bp);
+  pickable(bp, { kind: "puzzle", spot: "hatch", what: "blueprint", label: "A blueprint" });
+  W.scene.add(g); P.crate = g;
+}
+function turnBolts() { P.bolts.forEach((b, i) => { b.rotation.z = -P.boltAt[i] * Math.PI / 2; }); }
+function showDeeper() {
+  if (P.thermo) P.thermo.g.visible = beaten("smoker") || done("thermo");
+  if (P.crate) P.crate.visible = beaten("foreman") || done("crate");
+  if (done("thermo") && P.thermo) P.thermo.digits = [...KNOCK], P.thermo.wheels.forEach((_, i) => drawThermo(i));
+  if (done("crate") && P.bolts) { P.boltAt = [...BOLTS]; turnBolts(); }
 }
 
 // ---------- taps ----------
 export async function pickPuzzle(d) {
   if (P.busy) return;
   const say = P.cb;
+  if (d.what === "pipe") { if (thermoReady()) { say.detail("You put your ear to the pipe."); knock(); } return; }
+  if (d.what === "thermo") {
+    if (done("thermo")) return;
+    P.thermo.digits[d.i] = (P.thermo.digits[d.i] + 1) % 10; drawThermo(d.i); say.sfx("click");
+    if (P.thermo.digits.every((v, i) => v === KNOCK[i])) {
+      mark("thermo"); say.sfx("unlock");
+      say.detail("The dials click into place. The knocking stops, and a little compartment behind the thermostat swings open. Inside, curled in a warm tube, something alive. It's yours now: the <b>Pompeii Worm</b> can come up in the trawl.");
+      say.event("thermo");
+    } else say.detail("The dials read " + P.thermo.digits.join(" ") + ". The pipe ticks.");
+    return;
+  }
+  if (d.what === "blueprint") { say.detail("A Thalassa Housing blueprint, Phase Two. A crate, drawn from outside the pod, looking in. An arrow on each bolt."); return; }
+  if (d.what === "bolt") {
+    if (done("crate")) return;
+    P.boltAt[d.i] = (P.boltAt[d.i] + 1) % 4; turnBolts(); say.sfx("click");
+    if (P.boltAt.every((v, i) => v === BOLTS[i])) {
+      mark("crate"); say.sfx("unlock");
+      say.detail("The last bolt lines up and the weld cracks along the seam. Inside the crate: a welding rig, folded up small, still warm. It unfolds when you touch it. It's yours now: <b>the Rigger</b> can come up in the trawl.");
+      say.event("crate");
+    } else say.detail("The bolts turn. The crate stays shut.");
+    return;
+  }
   // 1. tins
   if (d.what === "tin") {
     if (done("torch")) return;
@@ -715,4 +828,4 @@ export async function pickPuzzle(d) {
 }
 
 // For automated playtests only: the current answers and positions.
-export function testState() { return { HATCH, SIGNAL, LOCK_CODE, VALVE_ORDER, TIN_START, slide: [...P.slide], lights: [...P.lights], tinAt: [...P.tinAt] }; }
+export function testState() { return { KNOCK, BOLTS, HATCH, SIGNAL, LOCK_CODE, VALVE_ORDER, TIN_START, slide: [...P.slide], lights: [...P.lights], tinAt: [...P.tinAt] }; }
