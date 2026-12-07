@@ -3,8 +3,8 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m9f";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m9f";
+import { W, tween, lerp, ease } from "./world.js?v=m9g";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m9g";
 
 export const T = {};
 const TOP = 0.74;               // table top height

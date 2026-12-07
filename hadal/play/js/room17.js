@@ -294,7 +294,7 @@ export function buildRoom17({ copyNo = 4111, onSay, sfx = {} }) {
     if (here === "shop" && facing === 3) e.push({ label: "Back up the stairs", act: () => go("landing", 2) });
     if (here === "shop" && facing === 2) e.push({ label: "Go out into the street", act: () => use("street") });
     if (here === "street" && facing === 2) e.push({ label: "Back into the bookmaker's", act: () => go("shop", 2) });
-    if (here === "street" && facing === 0) e.push({ label: "Walk to the door", act: () => use("third") });
+    if (here === "street" && facing === 0) e.push(state.thirdOpen ? { label: "Go through the door", act: () => through() } : { label: "Walk to the door", act: () => use("third") });
     return e;
   }
   function renderBar() {
@@ -401,12 +401,17 @@ export function buildRoom17({ copyNo = 4111, onSay, sfx = {} }) {
       loop();
     });
   }
+  // the third door doesn't open onto anything new: it opens into the mirror of the room you woke in, the real one
+  function through() {
+    fx("unlock"); say("You step through. The water lets go of you all at once. <i>Somewhere above a bookmaker's, a mirror over a basin goes soft as a held breath.</i>", 4000);
+    setTimeout(() => { location.href = "../../high-roller/play/?vale=1"; }, 2600);
+  }
   function close() { root.style.display = "none"; cancelAnimationFrame(raf); say(""); pad.style.display = "none"; const d = onDone; onDone = null; d?.(); }
 
   return {
     open({ saved, onSave: s, fight: f, gate: gt }) {
       state = saved || {}; onSave = s; fight = f;
-      gate = () => { const r = gt(); say(r.text); if (r.open) fx("unlock"); return ""; };
+      gate = () => { const r = gt(); say(r.text); if (r.open) { fx("unlock"); if (!state.thirdOpen) { state.thirdOpen = true; save(); renderBar(); } } return ""; };
       root.style.display = "block"; resize(); go(state.at || "bedsit", state.at ? 0 : 2); loop();
       if (!state.woke) { state.woke = true; save(); say("You wake up in a bed. Not a bunk: a bed, with a dent in the pillow. A bare bulb. A fridge humming. A television hissing to itself. You know this room. You've never been in it. <b>Tap things to look at them. Turn with the arrows, or swipe.</b>"); }
       return new Promise((r) => { onDone = r; });
