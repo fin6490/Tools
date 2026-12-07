@@ -1,9 +1,9 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m9d";
-import { rng } from "./engine.js?v=m9d";
-import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=m9d";
+import { CARDS, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m9e";
+import { rng } from "./engine.js?v=m9e";
+import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=m9e";
 
 export const LANES = 5;          // the chart is five lanes wide
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again

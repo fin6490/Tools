@@ -1,18 +1,19 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9d";
-import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9d";
-import { drawIcon } from "./font.js?v=m9d";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9d";
-import * as PZ from "./puzzles.js?v=m9d";
-import * as R from "./run.js?v=m9d";
-import * as CH from "./chart.js?v=m9d";
-import * as A from "./audio.js?v=m9d";
-import { checkAccess } from "./access.js?v=m9d";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9d";
-import * as TB from "./table.js?v=m9d";
-import { setMood } from "./mood.js?v=m9d";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey } from "./pods.js?v=m9d";
+import * as E from "./engine.js?v=m9e";
+import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9e";
+import { drawIcon } from "./font.js?v=m9e";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9e";
+import * as PZ from "./puzzles.js?v=m9e";
+import * as R from "./run.js?v=m9e";
+import * as CH from "./chart.js?v=m9e";
+import * as A from "./audio.js?v=m9e";
+import { checkAccess } from "./access.js?v=m9e";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9e";
+import * as TB from "./table.js?v=m9e";
+import { setMood } from "./mood.js?v=m9e";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9e";
+import { buildRoom17 } from "./room17.js?v=m9e";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -125,6 +126,7 @@ function showCardInfo(card, foe) {
   if (card.id === "lamplighter") add("div", "sig", `<span><b>Swallow.</b> Every few turns its lamp takes the costliest card in your hand, while it lives. In the second round, the lights go out.</span>`);
   if (card.id === "matron") add("div", "sig", `<span><b>Tuck in.</b> Every few turns, while she lives, she puts your strongest creature back in your hand, mended. You pay for it again to play it.</span>`);
   if (card.id === "deacon") add("div", "sig", `<span><b>Convert.</b> Every few turns, while he lives, your weakest creature crosses the aisle to fight for MOTHER. If there's no room on her side, he lays hands on it for 2.</span>`);
+  if (card.id === "bookie") add("div", "sig", `<span><b>Stakes.</b> Every few turns, while he lives, he takes the costliest card in your hand as a stake, and gets +1 attack.</span>`);
   if (card.id === "first") add("div", "sig", `<span><b>Copy.</b> Every few turns, while it lives, it makes a copy of your strongest creature in MOTHER's Deep.</span>`);
   if (card.id === "motherscore") add("div", "sig", `<span><b>Everything she learned.</b> Every couple of turns, while it lives, she uses one of her keepers' tricks in turn: tuck, convert, the pot, copy. In the second round she vents the air too.</span>`);
   if (card.id === "cook") add("div", "sig", `<span><b>The pot.</b> Every few turns, while she lives, she takes the costliest card in your hand for the pot, and eats it herself: +1 attack, and she heals 2.</span>`);
@@ -138,7 +140,7 @@ function showCardInfo(card, foe) {
     const row = add("div", "sig", `<span><b>${esc(sg.name)}.</b> ${esc(sg.text)}</span>`);
     row.prepend(sigilIcon(id));
   }
-  if (!(card.sigils || []).length && card.id !== "bubble" && !card.talks && !["dredger", "lamplighter", "smoker", "foreman", "mothershand", "matron", "deacon", "cook", "first", "motherscore"].includes(card.id)) add("div", "none", "No special powers.");
+  if (!(card.sigils || []).length && card.id !== "bubble" && !card.talks && !["dredger", "lamplighter", "smoker", "foreman", "mothershand", "matron", "deacon", "cook", "first", "motherscore", "bookie"].includes(card.id)) add("div", "none", "No special powers.");
   const mods = [];
   if (card.fused) mods.push(`fused from ${card.fused}`);
   if (card.pressed) mods.push(`pressed ${card.pressed}×`);
@@ -571,6 +573,7 @@ const BOSS_DOWN = {
   lamplighter: "The <b>Lamplighter</b> is down. Its lamp can't take any more of your cards, unless it rises again.",
   matron: "The <b>Matron</b> is down. Nothing will be put back to bed, unless she gets up again.",
   deacon: "The <b>Deacon</b> is down. Nobody else will be called across the aisle, unless he gets up again.",
+  bookie: "<b>The Bookie</b> is down. No more stakes from your hand, unless he gets up again.",
   first: "<b>The First</b> is down. No more copies, unless it gets up again.",
   motherscore: "<b>MOTHER's core</b> is down. Her tricks stop, unless she comes back.",
   cook: "The <b>Cook</b> is down. Nothing more goes in the pot, unless she gets up again.",
@@ -669,7 +672,7 @@ async function playback(events) {
         break;
       case "pot":
         A.sfx.die(); W.shake = 0.015;
-        if (ev.card) { TB.vanishFromHand(ev.card.uid); ui.detail.innerHTML = S.enc.key === "core" ? `MOTHER takes your <b>${ev.card.name}</b> for the pot. Her core glows: <b>+1 attack</b>.` : `The Cook takes your <b>${ev.card.name}</b> for the pot. She eats well: <b>+1 attack</b> for the Cook.`; if (!said.has("pot")) { said.add("pot"); speak(pick(RUN_LINES.pot)); } }
+        if (ev.card) { TB.vanishFromHand(ev.card.uid); ui.detail.innerHTML = S.enc.key === "bookie" ? `The Bookie takes your <b>${ev.card.name}</b> as a stake. <b>+1 attack</b> for the house.` : S.enc.key === "core" ? `MOTHER takes your <b>${ev.card.name}</b> for the pot. Her core glows: <b>+1 attack</b>.` : `The Cook takes your <b>${ev.card.name}</b> for the pot. She eats well: <b>+1 attack</b> for the Cook.`; if (!said.has("pot")) { said.add("pot"); speak(pick(RUN_LINES.pot)); } }
         await TB.syncBoard(ev.snap.board, view, { ms: 300 });
         await wait(400);
         break;
@@ -755,7 +758,7 @@ async function playback(events) {
       case "stage":
         A.sfx.lose(); W.shake = 0.05; W.lampDim = 0.4;
         setMood(R.actOf(run).key, S.enc.key, 2);
-        speak(RUN_LINES[{ first: "stage2First", core: "stage2Core", matron: "stage2Matron", deacon: "stage2Deacon", cook: "stage2Cook", lamplighter: "stage2Lamplighter", smoker: "stage2Smoker", foreman: "stage2Foreman", mother: "stage2Mother" }[S.enc.key] || "stage2"], { urgent: true });
+        speak(RUN_LINES[{ bookie: "stage2Bookie", first: "stage2First", core: "stage2Core", matron: "stage2Matron", deacon: "stage2Deacon", cook: "stage2Cook", lamplighter: "stage2Lamplighter", smoker: "stage2Smoker", foreman: "stage2Foreman", mother: "stage2Mother" }[S.enc.key] || "stage2"], { urgent: true });
         TB.setBallast("mother", 0);
         await TB.syncBoard(ev.snap.board, view, { ms: 500 });
         await wait(900); W.lampDim = 1;
@@ -1011,6 +1014,7 @@ async function enterCorridor() {
     const d = doors.find((x) => x.key === res.id), pod = podByKey(res.id);
     ui.detail.innerHTML = pod.door + (d.state === "open" && pod.ruleText ? ` <b>Inside:</b> ${pod.ruleText}` : "");
     if (d.state !== "open" && d.state !== "again") { A.sfx.creak(); continue; }
+    if (pod.special === "room17") { CH.hideChart(); return enterRoom17(); }
     if (saved?.pod === pod.key) { CH.hideChart(); return beginRun(saved, true); }
     const packed = await packFor(pod);
     if (tok !== runToken) return;
@@ -1139,10 +1143,58 @@ async function coreBeaten() {
   $("#endScreen").dataset.kind = "ending";
   $("#endKicker").textContent = `An ending · ${n} of ${ENDINGS.length} found`;
   $("#endTitle").textContent = end.title;
-  $("#endText").textContent = n < ENDINGS.length ? "MOTHER's door stays open. You can go back to the core and choose again." : "You've found every ending MOTHER's core can give you. There is still one door in the corridor that isn't hers.";
-  $("#endStats").textContent = "Pod 17 is still sealed. Something on the other side smells of beer and wet carpet.";
+  $("#endText").textContent = n < ENDINGS.length ? "MOTHER's door stays open. You can go back to the core and choose again." : "You've found every ending MOTHER's core can give you. There's still one door in the corridor that isn't hers.";
+  $("#endStats").textContent = "Down the corridor, the door marked 17 has opened. It isn't a pod door. It smells of beer and wet carpet.";
   $("#againBtn").textContent = "Back to the corridor";
   $("#endScreen").hidden = false;
+}
+// Pod 17: the bedsit over the bookmaker's, eleven kilometres down. First person,
+// in its own canvas over the cabin (room17.js). The counter downstairs is a fight.
+let R17 = null;
+function copyNumber() { if (!mem.copy) { mem.copy = 4111 + (mem.runs || 1); saveMemory(mem); } return mem.copy; }
+async function enterRoom17() {
+  const tok = ++runToken; waiters.length = 0; renderChoices();
+  scene = "event"; S = null; ui.detail.innerHTML = "";
+  TB.resetCards(); TB.setBattleVisible(false); CH.hideChart();
+  setMood("room");
+  R17 ||= buildRoom17({ copyNo: copyNumber(), sfx: { slide: () => A.sfx.slide(), unlock: () => A.sfx.unlock(), creak: () => A.sfx.creak(), take: () => A.sfx.take(), click: () => A.sfx.click(), splash: () => A.sfx.bubble() } });
+  speak(RUN_LINES.room17In, { urgent: true });
+  await R17.open({ saved: mem.room17 || null, onSave: (st) => { mem.room17 = st; saveMemory(mem); }, fight: room17Fight, gate: thirdDoor });
+  if (tok !== runToken) return;
+  return enterCorridor();
+}
+async function room17Fight() {
+  const c = corridor();
+  run = R.newPodRun("room", c.deck);
+  const r = await startBattle(POD_BOSSES.bookie, RUN_LINES.bossBookie);
+  run.done = r === "win" ? "won" : "lost"; R.clearRun(true);
+  if (r === "win") { c.cleared.room = true; saveMemory(mem); }
+  TB.resetCards(); TB.setBattleVisible(false); scene = "event"; S = null; ui.detail.innerHTML = "";
+  setMood("room");
+  return r;
+}
+// The door at the end of the street has two keyholes: this game, and the Meridian's room.
+function trilogy() {
+  let t = {};
+  try { t = JSON.parse(localStorage.getItem("spindecks.trilogy") || "{}") || {}; } catch (e) { }
+  if (!t.meridian?.bedsit) {
+    // saves from before the Meridian kept this flag: look for a room it has already woken up in
+    for (let i = 0; i < 12; i++) {
+      try { const sv = JSON.parse(localStorage.getItem("highroller.slot." + i) || "null"); if (sv && sv.l3 && !sv.demo && sv.stats?.counters?.l2_mirror > 0) { t.meridian = { bedsit: Date.now(), from: "save" }; break; } } catch (e) { }
+    }
+  }
+  return t;
+}
+function thirdDoor() {
+  const t = trilogy();
+  const h = !!(t.hadal?.done || mem.hadalDone), m = !!t.meridian?.bedsit;
+  if (h && m) {
+    const first = !t.third; t.third ||= { unlocked: Date.now() };
+    try { localStorage.setItem("spindecks.trilogy", JSON.stringify(t)); } catch (e) { }
+    mem.thirdUnlocked = true; saveMemory(mem);
+    return { open: true, text: `${first ? "Both keys turn. " : ""}<b>The third door is open.</b> Behind it there isn't water. There's light, and air, and somewhere a long way off, the sound of something being built. <i>It isn't finished yet. When it is, it begins here, and only here.</i> <b>You've unlocked the way to the third game.</b>` };
+  }
+  return { open: false, text: `<b>A door with two keyholes.</b> One is the shape of this street: ${h ? "it turns" : "it won't turn yet"}. The other is the shape of a room above a bookmaker's, somewhere that isn't underwater, and it won't turn. <i>Somebody has to wake up in that room first.</i>${m ? "" : " <b>(Play The Meridian until you wake in the bedsit.)</b>"}` };
 }
 // The trilogy: what each game knows about the others (same site, same browser).
 function markTrilogy() {
@@ -1480,7 +1532,7 @@ new MutationObserver(() => {
 ui.detail.addEventListener("click", () => { ui.detail.classList.remove("show"); A.sfx.slide(); });
 
 // A small hook for automated playtests.
-window.__hadal = { run: () => run, scene: () => scene, pick: (d) => onPick(d), busy: () => busy, waiting: () => !!topWaiter(), S: () => S };
+window.__hadal = { run: () => run, scene: () => scene, pick: (d) => onPick(d), busy: () => busy, waiting: () => !!topWaiter(), S: () => S, room17: () => R17 };
 
 /* ---------- boot ---------- */
 initWorld($("#stage"));
@@ -1532,7 +1584,8 @@ W.lampDim = 0.35;
     const saved = R.loadRun();
     speak(greeting(mem), { urgent: true });
     if (PZ.tidied()) speak(PUZZLE_LINES.tidied);
-    const podSaved = R.loadPodRun();
+    let podSaved = R.loadPodRun();
+    if (podSaved?.pod === "room") { R.clearRun(true); podSaved = null; }
     if (podSaved) beginRun(podSaved, true); else beginRun(saved || freshRun(), !!saved);
     porthole();
   }, { once: true });
