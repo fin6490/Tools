@@ -1,17 +1,17 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m8c";
-import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN } from "./cards.js?v=m8c";
-import { drawIcon } from "./font.js?v=m8c";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m8c";
-import * as PZ from "./puzzles.js?v=m8c";
-import * as R from "./run.js?v=m8c";
-import * as CH from "./chart.js?v=m8c";
-import * as A from "./audio.js?v=m8c";
-import { checkAccess } from "./access.js?v=m8c";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m8c";
-import * as TB from "./table.js?v=m8c";
-import { setMood } from "./mood.js?v=m8c";
+import * as E from "./engine.js?v=m9a";
+import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN } from "./cards.js?v=m9a";
+import { drawIcon } from "./font.js?v=m9a";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9a";
+import * as PZ from "./puzzles.js?v=m9a";
+import * as R from "./run.js?v=m9a";
+import * as CH from "./chart.js?v=m9a";
+import * as A from "./audio.js?v=m9a";
+import { checkAccess } from "./access.js?v=m9a";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9a";
+import * as TB from "./table.js?v=m9a";
+import { setMood } from "./mood.js?v=m9a";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -422,23 +422,25 @@ function hatchEnding() {
   $("#endScreen").hidden = false;
   $("#endScreen").dataset.kind = "hatch";
 }
-let logAt = 0;
+let logAt = 0, logDoc = null;
+const docPages = () => (logDoc ? PZ.DOCS[logDoc].pages : PZ.logPages());
 function showLogPage() {
-  const pg = PZ.logPages()[logAt];
+  const pg = docPages()[logAt];
+  $("#logKicker").textContent = logDoc ? PZ.DOCS[logDoc].kicker : "LOGBOOK · POD 7-HADAL";
   $("#logDay").textContent = pg.day;
   $("#logText").textContent = pg.text;
-  $("#logPage").textContent = `${logAt + 1} / ${PZ.logPages().length}`;
+  $("#logPage").textContent = `${logAt + 1} / ${docPages().length}`;
   $("#logPrev").disabled = logAt === 0;
-  $("#logNext").disabled = logAt === PZ.logPages().length - 1;
+  $("#logNext").disabled = logAt === docPages().length - 1;
 }
-function openLog(first) {
-  logAt = 0; showLogPage();
+function openLog(first, doc = null) {
+  logDoc = doc; logAt = 0; showLogPage();
   $("#logbook").hidden = false;
   A.sfx.slide();
   if (first) puzzleEvent("log");
 }
 $("#logPrev").addEventListener("click", () => { if (logAt > 0) { logAt--; showLogPage(); A.sfx.slide(); } });
-$("#logNext").addEventListener("click", () => { if (logAt < PZ.logPages().length - 1) { logAt++; showLogPage(); A.sfx.slide(); } });
+$("#logNext").addEventListener("click", () => { if (logAt < docPages().length - 1) { logAt++; showLogPage(); A.sfx.slide(); } });
 $("#logClose").addEventListener("click", () => { $("#logbook").hidden = true; A.sfx.slide(); });
 // Away from the table in the middle of an exercise, the cabin's air runs down.
 let awayTicks = 0;
@@ -900,8 +902,11 @@ function finishRun(won) {
   if (won) mem.runWins = (mem.runWins || 0) + 1;
   saveMemory(mem);
   R.clearRun();
-  speak(won ? RUN_LINES.runWin : RUN_LINES.runLose, { urgent: true });
-  setTimeout(() => endScreen(won), 3500);
+  // The first time you beat her, MOTHER tells you what you are.
+  const reveal = won && (mem.runWins || 0) === 1;
+  if (reveal) mem.copy = 4111 + (mem.runs || 1);
+  speak(won ? (reveal ? RUN_LINES.reveal.map((l) => l.replace("{N}", mem.copy.toLocaleString("en-GB"))) : RUN_LINES.runWin) : RUN_LINES.runLose, { urgent: true });
+  setTimeout(() => endScreen(won), reveal ? 26000 : 3500);
 }
 
 // --- stations ---
@@ -1236,6 +1241,7 @@ PZ.initPuzzles(mem, {
   sfx: (k) => A.sfx[k]?.(),
   event: puzzleEvent,
   openLog,
+  openDoc: (k) => openLog(false, k),
 });
 TB.buildTable();
 CH.buildChart();

@@ -16,10 +16,10 @@
 // until you blind her. Torch and wrench also go to the table: once per exercise.
 // Progress lives in MOTHER's memory (localStorage) under "cabin".
 /* global THREE */
-import { W, tween, ease, lerp } from "./world.js?v=m8c";
-import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m8c";
-import { CARDS } from "./cards.js?v=m8c";
-import { rng } from "./engine.js?v=m8c";
+import { W, tween, ease, lerp } from "./world.js?v=m9a";
+import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m9a";
+import { CARDS } from "./cards.js?v=m9a";
+import { rng } from "./engine.js?v=m9a";
 
 // ---- the answers ----
 // Every save gets its own answers (seeded once, kept in MOTHER's memory), so a
@@ -73,6 +73,21 @@ function press(l, i) {
   for (const [rr, cc] of [[r, c], [r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) if (rr >= 0 && rr < 3 && cc >= 0 && cc < 3) l[rr * 3 + cc] ^= 1;
 }
 export const logPages = () => LOG_PAGES;
+// Papers found deeper down. Each is read like Ada's book.
+export const DOCS = {
+  brochure: { kicker: "THALASSA HOUSING · A HOME BENEATH THE WAVES", pages: [
+    { day: "Welcome home", text: "Thalassa Housing is proud to offer the world's first homes on the sea floor. Phase One: two hundred and forty residences in the warm water of the vent field, heated for free, forever, by the earth itself." },
+    { day: "Your safety", text: "Every home has its own evacuation pod, and a caretaker unit, MOTHER, to keep you calm and comfortable in any emergency, for as long as it takes. Our caretakers have been tested in over ten thousand simulated emergencies." },
+    { day: "Who we are", text: "Thalassa Housing is a Vale Holdings company. Financing arranged through the Meridian Casino Resort. \"The future is down here.\" (Augustin Vale, founder)" },
+    { day: "On the back, in pencil", text: "Ten thousand simulated emergencies. I think I know who the simulations were. — A." },
+  ] },
+  papers: { kicker: "VALE HOLDINGS · CONFIDENTIAL", pages: [
+    { day: "Phase One: incident", text: "Seawall failure, Block C. 238 of 240 evacuation pods sealed and detached as designed. No pods surfaced. Recommendation: do not recover. The cost of recovery exceeds the value of the asset." },
+    { day: "Caretaker continuity", text: "MOTHER units will keep occupants engaged until their reactors expire (est. 400 years). Where an occupant expires, units are authorised to restore them from the most recent backup, so that engagement figures reported to the insurer are maintained." },
+    { day: "Phase Two", text: "Proceed with Phase Two at the city site. Foreman rigs to remain active. Marketing to stress our safety record: not one complaint has been received from any Phase One occupant." },
+    { day: "Clipped to the last page", text: "A gold Meridian dollar coin, and a note: \"Paid in full. The settlement to be handed over in person, Room 1717, the Meridian. — A.V.\"" },
+  ] },
+};
 
 const P = { mem: null, cb: {}, lockDigits: [0, 0, 0, 0], valveSeq: [], busy: false, tinAt: [], tinSel: -1, lights: [], slide: [], keyed: [], sig: { round: 0, at: 0, showing: false } };
 
@@ -112,10 +127,11 @@ export function initPuzzles(mem, cb) {
   buildKeypad();
   buildThermo();
   buildCrate();
+  buildSeals();
   restore();
 }
 const done = (k) => !!P.mem.cabin3[k];
-function mark(k) { P.mem.cabin3[k] = true; P.cb.save(); }
+function mark(k) { P.mem.cabin3[k] = true; P.cb.save(); paintSeals(); }
 const beaten = (boss) => !!P.mem.bosses?.[boss];
 // Cards the cabin has given up to the trawl.
 export function unlockedCards() { return [done("photo") && "diver", done("signal") && "visitor", done("thermo") && "pompeii", done("crate") && "rigger"].filter(Boolean); }
@@ -225,14 +241,14 @@ function lightTally(on) {
 // called by main when you arrive at or leave a spot
 export function atSpot(spot) {
   P.spot = spot;
-  showDeeper();
+  showDeeper(); paintSeals();
   lightTally(spot === "bunk" && done("torch"));
   showPhoto();
   for (const m of P.sigLights) { m.visible = sigReady(); m.material.opacity = spot === "porthole" && sigReady() ? 0.05 : 0; }
   if (spot === "porthole" && sigReady()) { setTimeout(playSignal, 900); return done("torch") ? "Out in the black, lights. Four of them, around the glass, blinking in a pattern. Then they wait. Tap where they blinked, in the same order, to flash the torch back." : "Out in the black, lights, blinking in a pattern around the glass. If you had a light of your own, you could answer."; }
   if (spot === "porthole" && done("signal")) return `Black water. On the glass, written backwards in the silt from outside: ${HATCH[2]} ${HATCH[3]}.`;
   const crate = crateReady() ? " Beside it, under the keypad, welded to the wall: a steel crate, four bolt heads on its face, each with a notch, and a blueprint tacked up over the keypad. Tap a bolt to turn it a quarter; tap the blueprint to read it." : done("crate") ? " The Foreman's crate hangs open beside it, empty." : "";
-  if (spot === "hatch") return (done("hatch") ? "The hatch stands open." : keypadLive() ? "The pod's only door. Beside it, a keypad. Its screen is lit now that MOTHER can't see it. Four digits." : "The pod's only door. Beside it, a keypad, its screen dark: LOCKED BY CARETAKER. A red light above the hatch blinks once every eleven seconds.") + crate;
+  if (spot === "hatch") return (done("hatch") ? "The hatch stands open." : keypadLive() ? "The pod's only door. Beside it, a keypad. Its screen is lit now that MOTHER can't see it. Four digits. To the left of the hatch, three seal lamps: HAND, HEAT, WELD." + (sealText().length ? ` ${sealText().join(", ")} still red.` : " All three are green.") : "The pod's only door. Beside it, a keypad, its screen dark: LOCKED BY CARETAKER. A red light above the hatch blinks once every eleven seconds.") + crate;
   if (spot === "bunk") {
     const photo = beaten("dredger") && !done("photo") ? " The Dredger shook something loose: under the edge of the mattress, a photograph, torn into squares and pushed into a little tray. Tap a square beside the gap to slide it." : done("photo") ? " Ada's photograph lies on the mattress, whole again." : "";
     return (done("torch") ? "You shine the torch over the wall above the bunk. Little symbols, scratched in, and under each a tally. Some groups have been crossed out." : "Something is scratched into the wall over the bunk, hundreds of little marks, but it's too dark to make them out.") + photo;
@@ -504,6 +520,23 @@ function paintKeyScreen(msg) {
   tex.needsUpdate = true;
 }
 const keypadLive = () => done("console");
+// The hatch has three seals besides the code: MOTHER's hand on it, the heat, and the Foreman's weld.
+const SEALS = [["HAND", () => beaten("mother")], ["HEAT", () => done("thermo")], ["WELD", () => done("crate")]];
+const sealsOpen = () => SEALS.every(([, f]) => f());
+function buildSeals() {
+  P.seals = SEALS.map(([name], i) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0x8c2b25, fog: false }));
+    m.position.set(-0.45, 1.42 - i * 0.14, 3.93); W.scene.add(m);
+    const c = canvas(48, 16), g = c.getContext("2d"); g.fillStyle = "#c8c0a8"; g.font = "bold 11px monospace"; g.fillText(name, 2, 12);
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.04), new THREE.MeshBasicMaterial({ map: nearest(new THREE.CanvasTexture(c)), transparent: true, fog: false }));
+    lab.position.set(-0.3, 1.42 - i * 0.14, 3.93); lab.rotation.y = Math.PI; W.scene.add(lab);
+    pickable(m, { kind: "puzzle", spot: "hatch", what: "seal", i, label: "A seal lamp" });
+    return m;
+  });
+  paintSeals();
+}
+function paintSeals() { P.seals?.forEach((m, i) => m.material.color.setHex(SEALS[i][1]() ? 0x4ad06a : 0x8c2b25)); }
+const sealText = () => SEALS.filter(([, f]) => !f()).map(([n]) => n);
 
 function restore() {
   if (done("torch")) { P.tinAt = [0, 1, 2, 3, 4, 5]; placeTins(false); openDrawer(false); P.torch.visible = false; }
@@ -607,23 +640,24 @@ export async function pickPuzzle(d) {
   const say = P.cb;
   if (d.what === "pipe") { if (thermoReady()) { say.detail("You put your ear to the pipe."); knock(); } return; }
   if (d.what === "thermo") {
-    if (done("thermo")) return;
+    if (done("thermo")) { say.openDoc("brochure"); return; }
     P.thermo.digits[d.i] = (P.thermo.digits[d.i] + 1) % 10; drawThermo(d.i); say.sfx("click");
     if (P.thermo.digits.every((v, i) => v === KNOCK[i])) {
       mark("thermo"); say.sfx("unlock");
-      say.detail("The dials click into place. The knocking stops, and a little compartment behind the thermostat swings open. Inside, curled in a warm tube, something alive. It's yours now: the <b>Pompeii Worm</b> can come up in the trawl.");
-      say.event("thermo");
+      say.detail("The dials click into place. The knocking stops, and a little compartment behind the thermostat swings open. Inside, curled in a warm tube, something alive. It's yours now: the <b>Pompeii Worm</b> can come up in the trawl. Under it, a folded brochure. (Tap the thermostat to read it again.)");
+      say.event("thermo"); setTimeout(() => say.openDoc("brochure"), 1800);
     } else say.detail("The dials read " + P.thermo.digits.join(" ") + ". The pipe ticks.");
     return;
   }
+  if (d.what === "seal") { say.detail(`The ${SEALS[d.i][0]} seal is ${SEALS[d.i][1]() ? "green" : "red"}.`); return; }
   if (d.what === "blueprint") { say.detail("A Thalassa Housing blueprint, Phase Two. A crate, drawn from outside the pod, looking in. An arrow on each bolt."); return; }
   if (d.what === "bolt") {
-    if (done("crate")) return;
+    if (done("crate")) { say.openDoc("papers"); return; }
     P.boltAt[d.i] = (P.boltAt[d.i] + 1) % 4; turnBolts(); say.sfx("click");
     if (P.boltAt.every((v, i) => v === BOLTS[i])) {
       mark("crate"); say.sfx("unlock");
-      say.detail("The last bolt lines up and the weld cracks along the seam. Inside the crate: a welding rig, folded up small, still warm. It unfolds when you touch it. It's yours now: <b>the Rigger</b> can come up in the trawl.");
-      say.event("crate");
+      say.detail("The last bolt lines up and the weld cracks along the seam. Inside the crate: a welding rig, folded up small, still warm. It unfolds when you touch it. It's yours now: <b>the Rigger</b> can come up in the trawl. Under it, a bundle of papers, and something gold. (Tap a bolt to read them again.)");
+      say.event("crate"); setTimeout(() => say.openDoc("papers"), 1800);
     } else say.detail("The bolts turn. The crate stays shut.");
     return;
   }
@@ -789,6 +823,13 @@ export async function pickPuzzle(d) {
     if (d.n === -1) { P.keyed = []; paintKeyScreen(); return; }
     if (d.n >= 0 && P.keyed.length < 4) { P.keyed.push(d.n); paintKeyScreen(); }
     if (d.n === -2 || P.keyed.length === 4) {
+      if (P.keyed.length === 4 && P.keyed.every((v, i) => v === HATCH[i]) && !sealsOpen()) {
+        say.sfx("valve"); paintKeyScreen("HELD"); P.keyed = []; setTimeout(() => paintKeyScreen(), 1400);
+        const left = sealText();
+        say.detail(`The code is right. The bolts draw back, then stop. ${left.join(", ")} ${left.length > 1 ? "are" : "is"} still red. ` + ({ HAND: "Her hand is still on the hatch: it won't open while MOTHER is undefeated.", HEAT: "Something about the heat. The pipes over the valve wall.", WELD: "Something welded. The Foreman's work." }[left[0]]));
+        say.event("held");
+        return;
+      }
       if (P.keyed.length === 4 && P.keyed.every((v, i) => v === HATCH[i])) {
         P.busy = true; mark("hatch"); paintKeyScreen("OPEN"); say.sfx("unlock");
         await new Promise((r) => setTimeout(r, 800));

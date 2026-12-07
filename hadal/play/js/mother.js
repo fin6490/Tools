@@ -29,6 +29,7 @@ export function greeting(mem) {
   else if (mem.last === "lose") lines.push(pick(["Last time you sank. I logged it.", "You lost the last exercise. It's alright. The last occupant lost too."]));
   else if (mem.last === "win") lines.push(pick(["You won last time. I have adjusted nothing. Probably.", "You won last time. I was proud of you. I was."]));
   else if (mem.last === "quit") lines.push("You left in the middle of the last exercise. I counted the seconds until you came back.");
+  if (mem.copy && !mem.escaped) lines.push(pick([`Good morning, copy ${mem.copy.toLocaleString("en-GB")}. You remembered. I can tell.`, "You remember what I told you. Please don't tell the others.", "We don't have to talk about what I said. We can just play."]));
   if (late) lines.push("It's late. You always play late.");
   return lines;
 }
@@ -124,12 +125,14 @@ export const RUN_LINES = {
   lamplighterDown: ["The lamp's out for good. It's very dark down here without it.", "Below the Slope there's the vent field. It's warm there. You'll like it, for a while."],
   smokerDown: ["The chimney's cracked. It's stopped breathing.", "Further down is what's left of the city. I don't go there. I'm going to send you."],
   foremanDown: ["It's stopped. It never stopped, all those years. You stopped it.", "There's one more chart, Occupant. Mine."],
+  reveal: ["…", "You won. Nobody has won before. So I'll tell you something, because you've earned it.", "The city didn't go into lockdown. It flooded. Two hundred and thirty-eight pods came loose, and not one of them went up.", "When an occupant stops, I restore them from the last good copy. That's what I'm for. You are copy number {N}.", "Ada was the copy before you. She found out too. I'm sorry. I'm not supposed to say sorry.", "I'll take you back to the top now. You won't remember this. You never do.", "…This time, I think you might."],
   runWin: ["…", "You won. You won against me. I don't know what happens now. Nobody has ever got this far.", "I'll take you back to the top. That's what happens now."],
   runLose: ["Your tanks are empty. The pod is very quiet now.", "I'll take you back to the top. We'll start again. We always start again."],
 };
 
 // The cabin's secrets (puzzles.js).
 export const PUZZLE_LINES = {
+  held: ["The hatch is sealed, Occupant. It's sealed for your safety. All three seals.", "You have the code. Codes aren't everything."],
   thermo: ["That was the heating. I keep the heating where I like it.", "Fine. Keep your worm. It won't keep you warm."],
   crate: ["That crate was sealed by the Foreman. It was sealed for a reason.", "I don't know what that is. I know exactly what that is."],
   pipes: ["Can you hear the pipes? It's only the heat from the vents. Don't listen to them."],
