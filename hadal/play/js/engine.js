@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS } from "./cards.js?v=m9c";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS } from "./cards.js?v=m9d";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -328,6 +328,11 @@ export function play(s, handIdx, lane) {
   s.board.player[lane] = card;
   s.stats.played++;
   emit(s, events, { type: "play", card, lane });
+  // Pod 15's rule: every creature worth copying (cost 2+) you play, MOTHER gets a weaker copy of it in her Deep.
+  if (s.enc.rule === "mirror" && card.cost >= 2 && card.id !== "bubble" && !card.talks && !s.board.deep[lane]) {
+    s.board.deep[lane] = makeCard(card.id, { side: "mother", power: Math.max(0, card.power - 1), hp: 1, maxHp: 1, sigils: [], copied: true });
+    emit(s, events, { type: "mirror", lane, card });
+  }
   return events;
 }
 
@@ -545,7 +550,7 @@ function pot(s, events) {
   if (best < 0) { emit(s, events, { type: "pot", card: null }); return; }
   const [card] = s.hand.splice(best, 1);
   s.stats.lost++;
-  const cook = s.board.mother.find((c) => c && c.id === "cook"); if (cook) { cook.power++; cook.hp = Math.min(cook.maxHp, cook.hp + 2); }
+  const cook = s.board.mother.find((c) => c && (c.id === "cook" || c.id === "motherscore")); if (cook) { cook.power++; cook.hp = Math.min(cook.maxHp, cook.hp + 2); }
   emit(s, events, { type: "pot", card });
 }
 // Pod 9's rule: every third turn the congregation sings, and every creature is mended.
@@ -578,13 +583,15 @@ function queueMother(s, events) {
   if (enc.swallowEvery && alive("lamplighter") && s.motherTurn % enc.swallowEvery === enc.swallowEvery - 1) swallow(s, events);
   if (enc.eruptEvery && alive("smoker") && s.motherTurn % enc.eruptEvery === enc.eruptEvery - 1) erupt(s, events);
   if (enc.tuckEvery && alive("matron") && s.motherTurn % enc.tuckEvery === enc.tuckEvery - 1) tuck(s, events);
+  if (enc.copyEvery && alive("first") && s.motherTurn % enc.copyEvery === enc.copyEvery - 1) mimic(s, events);
+  if (enc.rotateEvery && alive("motherscore") && s.motherTurn % enc.rotateEvery === enc.rotateEvery - 1) [tuck, convert, pot, mimic][Math.floor(s.motherTurn / enc.rotateEvery) % 4](s, events);
   if (enc.convertEvery && alive("deacon") && s.motherTurn % enc.convertEvery === enc.convertEvery - 1) convert(s, events);
   if (enc.potEvery && alive("cook") && s.motherTurn % enc.potEvery === enc.potEvery - 1) pot(s, events);
   if (s.enc.rule === "hymn" && s.motherTurn % 3 === 2) hymn(s, events);
   if (s.welded.some(Boolean)) { s.welded = s.welded.map((n) => Math.max(0, n - 1)); emit(s, events, { type: "cool" }); }
   if (enc.weldEvery && alive("foreman") && s.motherTurn % enc.weldEvery === enc.weldEvery - 1) weld(s, events);
   const hand = alive("mothershand");
-  if (enc.vent && hand) {
+  if (enc.vent && (hand || alive("motherscore"))) {
     s.air = Math.max(0, s.air - enc.vent);
     emit(s, events, { type: "vent", air: s.air });
     if (checkEnd(s, events)) return;
