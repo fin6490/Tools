@@ -130,6 +130,11 @@ export const ROUTES = {
     "title": "Maths Pirates — Free Coordinates Treasure Game for the Classroom | SpinDecks",
     "description": "A coordinate-reading treasure game for the whiteboard. Print a unique treasure map for every pirate, then call grid squares at random or by click. Gold and power-ups in a different arrangement on every map. Free, no sign-up, works offline."
   },
+  "xmas": {
+    "slug": "christmas-treasure",
+    "title": "Christmas Treasure — Free Festive Coordinates Game for the Classroom | SpinDecks",
+    "description": "A festive coordinate-reading game for the whiteboard — the Christmas version of Maths Pirates. Print a unique Santa's map for every player, then call grid squares at random or by click. Presents and festive power-ups (snowballs, snow forts, the Grinch-grab) in a different arrangement on every map. Free, no sign-up, works offline."
+  },
   "lobster": {
     "slug": "lobster-pots",
     "title": "Lobster Pots — Free Print-and-Play Classroom Maths Game | SpinDecks",

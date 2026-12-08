@@ -1,22 +1,24 @@
-// pirates.js — Maths Pirates: the classroom pirate coordinates game.
-//  • Team board: a shared grid, teams take turns for gold and power-ups, with
+// pirates.js — the classroom coordinates treasure game, in two festive flavours:
+//   • Maths Pirates  (initPirates)  — gold, treasure maps, "X marks the spot".
+//   • Christmas Treasure (initXmas) — presents, Santa's sleigh, snowballs & snow forts.
+// Both share ONE engine (buildGame) and ONE set of CSS classes; a theme object
+// swaps every label, icon and noun, plus the storage key and panel it mounts on.
+//
+//  • Team board: a shared grid, teams take turns for treasure and power-ups, with
 //    banking, steal/sink/bomb/swap and shield/mirror. Live scores.
-//  • Print & play: print a unique treasure map per pirate (gold values + power-up
-//    icons, a "hands up" marker where you pick a target, tick boxes for held
-//    tokens and boxes for running/banked gold). The board is a coordinate caller
-//    plus two live tools: a Wheel of Names for the random bomb target, and a
-//    5-category wheel + question generator for "answer a question to steal".
+//  • Print & play: a unique map per player, plus a coordinate caller, a Wheel of
+//    Names for the random hit, and a category wheel + question generator.
 // Zero deps beyond the shared Wheel. All original code.
-import { el, shuffle } from "./quizkit.js?v=20261204j";
-import { getState, save } from "./storage.js?v=20261204j";
-import { Wheel, parseEntries } from "./wheel.js?v=20261204j";
-import { SUPPORT } from "./support.js?v=20261204j";
-import * as sound from "./sound.js?v=20261204j";
+import { el, shuffle } from "./quizkit.js?v=20261204k";
+import { getState, save } from "./storage.js?v=20261204k";
+import { Wheel, parseEntries } from "./wheel.js?v=20261204k";
+import { SUPPORT } from "./support.js?v=20261204k";
+import * as sound from "./sound.js?v=20261204k";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 const colLetter = (i) => String.fromCharCode(65 + i);
 
-/* ---------- SVG icons for the power-ups (no emoji; print-friendly) ---------- */
+/* ---------- SVG icons (no emoji; print-friendly, theme via currentColor) ---------- */
 const IC = {
   steal:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12V6a1.4 1.4 0 0 1 2.8 0v5M9.8 11V4.6a1.4 1.4 0 0 1 2.8 0V11M12.6 11V5.4a1.4 1.4 0 0 1 2.8 0V12m0-1a1.4 1.4 0 0 1 2.8 0v3.5A5.5 5.5 0 0 1 12.7 20H11a4 4 0 0 1-3.3-1.8L5 14a1.5 1.5 0 0 1 2.5-1.6L9 14"/></svg>',
   skull:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a7 7 0 0 0-7 7v3l-1 2v1a1 1 0 0 0 1 1h1.5V19a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2H19a1 1 0 0 0 1-1v-1l-1-2v-3a7 7 0 0 0-7-7Z"/><circle cx="9" cy="11" r="1.4" fill="currentColor"/><circle cx="15" cy="11" r="1.4" fill="currentColor"/></svg>',
@@ -30,11 +32,17 @@ const IC = {
   bomb:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="14" r="7"/><path d="M16 9l2.5-2.5M18.5 6.5h2M18.5 6.5v-2"/></svg>',
   bank:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="1.5"/><circle cx="12" cy="12" r="3.2"/><path d="M12 12h2.4"/></svg>',
   hand:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12V4.6a1.3 1.3 0 0 1 2.6 0V11m0-1V3.6a1.3 1.3 0 0 1 2.6 0V11m0-.6a1.3 1.3 0 0 1 2.6 0V15a5 5 0 0 1-10 0v-2"/></svg>',
+  // Festive additions
+  sack:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 4.5c0 1.8 1.2 2.8 3.5 2.8s3.5-1 3.5-2.8M7.5 7.3C5.6 9 4.5 12 4.5 15A5 5 0 0 0 9.5 20h5a5 5 0 0 0 5-5c0-3-1.1-6-3-7.7z"/><path d="M8.5 4.5 11 7m5 0 2.5-2.5"/></svg>',
+  snow:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10"/><path d="M12 5.5 10 7m2-1.5L14 7M12 18.5 10 17m2 1.5L14 17M4.6 9.3 7 9m-2.4-.3L5 11M19.4 9.3 17 9m2.4-.3L19 11M4.6 14.7 7 15m-2.4-.3L5 13M19.4 14.7 17 15m2.4-.3L19 13"/></svg>',
+  snowball: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="13" r="7"/><path d="M4 7l2 1M3 11l2 .2M5 4l1 2"/><circle cx="11" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r=".9" fill="currentColor" stroke="none"/><circle cx="12" cy="15.5" r=".7" fill="currentColor" stroke="none"/></svg>',
+  star:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l2.5 5.6 6.1.6-4.6 4 1.4 6-5.4-3.2L6.1 19.8l1.4-6-4.6-4 6.1-.6z"/></svg>',
+  icicle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14"/><path d="M8 5l1 9-1 5M12 5l1 11-1 4M16 5l1 7-1 4"/></svg>',
 };
 
-// The power-up squares (gold squares are handled separately by value). `hands`
-// marks the ones where the pirate raises a hand to pick a target in class.
-const POW = {
+/* ---------- power-up definitions, per theme ---------- */
+// cls drives the colour (shared CSS); hands marks "raise a hand to pick a target".
+const PIRATE_POW = {
   x2:     { code: "×2",   name: "Double your unbanked gold", cls: "double", hands: false, icon: null },
   bank:   { code: "BANK", name: "Bank your gold — safe from attacks", cls: "bank", hands: false, icon: IC.bank },
   steal:  { code: "STEAL",name: "Steal someone's unbanked gold", cls: "steal", hands: true, icon: IC.steal },
@@ -48,21 +56,36 @@ const POW = {
   mirror: { code: "MIRROR", name: "Mirror — reflects the next attack back", cls: "swap", hands: false, icon: IC.mirror },
   mystic: { code: "BALL", name: "Crystal ball — look at someone's score", cls: "diamond", hands: false, icon: IC.ball },
 };
-// Short labels printed under the icon on the student sheets, so every action
-// square is unmistakable — especially the random BOMB and the QUIZ question.
-const PLAB = { x2: "×2", bank: "BANK", steal: "STEAL", sink: "SINK", bomb: "BOMB", swap: "SWAP", gift: "GIFT", quiz: "QUIZ", choose: "PICK", shield: "SHIELD", mirror: "MIRROR", mystic: "BALL" };
+const XMAS_POW = {
+  x2:     { code: "×2",   name: "Double your undelivered presents", cls: "double", hands: false, icon: null },
+  bank:   { code: "SLEIGH", name: "Load presents onto the sleigh — safe from raids", cls: "bank", hands: false, icon: IC.sack },
+  steal:  { code: "GRAB", name: "Grinch-grab someone's undelivered presents", cls: "steal", hands: true, icon: IC.steal },
+  sink:   { code: "FREEZE", name: "Freeze someone — their undelivered presents melt to 0", cls: "shark", hands: true, icon: IC.snow },
+  bomb:   { code: "SNOWBALL", name: "Snowball fight — a random team loses half their undelivered presents, can't be blocked", cls: "cannon", hands: false, icon: IC.snowball },
+  swap:   { code: "SWAP", name: "Swap total scores with someone", cls: "swap", hands: true, icon: IC.swap },
+  gift:   { code: "GIVE", name: "Give 1000 presents to someone", cls: "chest", hands: true, icon: IC.gift },
+  quiz:   { code: "?",    name: "Quiz — answer a festive question, get it right to grab", cls: "quiz", hands: true, icon: IC.quiz },
+  choose: { code: "PICK", name: "Choose the next square", cls: "gold", hands: false, icon: IC.star },
+  shield: { code: "FORT", name: "Snow fort — blocks the next raid on you", cls: "shield", hands: false, icon: IC.shield },
+  mirror: { code: "ICICLE", name: "Icicle — reflects the next raid back", cls: "swap", hands: false, icon: IC.icicle },
+  mystic: { code: "GLOBE", name: "Snow globe — look at someone's score", cls: "diamond", hands: false, icon: IC.ball },
+};
+const PIRATE_PLAB = { x2: "×2", bank: "BANK", steal: "STEAL", sink: "SINK", bomb: "BOMB", swap: "SWAP", gift: "GIFT", quiz: "QUIZ", choose: "PICK", shield: "SHIELD", mirror: "MIRROR", mystic: "BALL" };
+const XMAS_PLAB   = { x2: "×2", bank: "SLEIGH", steal: "GRAB", sink: "FREEZE", bomb: "SNOWBALL", swap: "SWAP", gift: "GIVE", quiz: "QUIZ", choose: "PICK", shield: "FORT", mirror: "ICICLE", mystic: "GLOBE" };
+
 const SPECIALS = { x2: 2, bank: 3, steal: 2, sink: 1, bomb: 1, swap: 1, gift: 1, quiz: 1, choose: 1, shield: 1, mirror: 1, mystic: 1 };
+const MAP_PER = { x2: 2, bank: 2, steal: 1, sink: 1, bomb: 1, swap: 1, gift: 1, quiz: 1, choose: 1, shield: 1, mirror: 1, mystic: 1 };
 const GOLD_W = [[200, 16], [1000, 12], [3000, 4], [5000, 1]];
 const GW = GOLD_W.reduce((s, g) => s + g[1], 0);
 function goldValue() { let r = rint(GW); for (const [v, w] of GOLD_W) { if (r < w) return v; r -= w; } return 200; }
-function buildBoard(size) {
+function buildCells(size, per) {
   const total = size * size, scale = total / 49, cells = [];
-  for (const k in SPECIALS) { const n = Math.max(1, Math.round(SPECIALS[k] * scale)); for (let i = 0; i < n; i++) cells.push({ kind: k }); }
+  for (const k in per) { const n = Math.max(1, Math.round(per[k] * scale)); for (let i = 0; i < n; i++) cells.push({ kind: k }); }
   while (cells.length < total) cells.push({ kind: "gold", value: goldValue() });
   return shuffle(cells).slice(0, total);
 }
 
-/* ---------- offline general-knowledge fallback bank ---------- */
+/* ---------- offline general-knowledge fallback banks ---------- */
 const CAT_POOL = ["Sport", "Science", "History", "Geography", "Music", "Film & TV", "Animals", "Space", "Food", "Art", "Nature", "Technology", "Books", "Mythology"];
 const BANK = {
   Sport: [["How many players are on a football team on the pitch?", "11"], ["In which sport would you perform a slam dunk?", "Basketball"], ["How many rings are on the Olympic flag?", "Five"], ["What sport is played at Wimbledon?", "Tennis"]],
@@ -74,23 +97,27 @@ const BANK = {
   Animals: [["What is the tallest animal?", "The giraffe"], ["Which animal is known as the king of the jungle?", "The lion"], ["How many legs does a spider have?", "Eight"], ["What is a baby kangaroo called?", "A joey"]],
   Space: [["Which planet is known as the Red Planet?", "Mars"], ["What is the closest star to Earth?", "The Sun"], ["What do we call a person who travels to space?", "An astronaut"], ["Which planet has famous rings?", "Saturn"]],
 };
+const XMAS_CAT_POOL = ["Christmas", "Films", "Food", "Music", "Traditions", "Winter", "Around the World", "Santa", "Reindeer", "Carols"];
+const XMAS_BANK = {
+  Christmas: [["How many reindeer pull Santa's sleigh (not counting Rudolph)?", "Eight"], ["What do people traditionally hang by the fireplace?", "Stockings"], ["What colour is Santa's suit?", "Red"], ["What do we call songs sung at Christmas?", "Carols"]],
+  Films: [["In 'Home Alone', what is the boy's name?", "Kevin"], ["What is the name of the snowman in 'Frozen'?", "Olaf"], ["Who tries to steal Christmas in the Dr. Seuss story?", "The Grinch"], ["In 'Elf', what is Buddy's favourite food group?", "Candy / sugar"]],
+  Food: [["What vegetable is a love-it-or-hate-it Christmas dinner side?", "Brussels sprouts"], ["What spicy biscuit people shape like a person?", "Gingerbread"], ["What fruit is traditionally put in a Christmas stocking?", "An orange"], ["What rich fruit cake is often iced at Christmas?", "Christmas cake"]],
+  Music: [["'Jingle ____' — finish the carol.", "Bells"], ["In 'The Twelve Days of Christmas', what is in a pear tree?", "A partridge"], ["Rudolph had a very shiny what?", "Nose"], ["'Silent ____' — finish the carol.", "Night"]],
+  Traditions: [["What plant do people kiss under at Christmas?", "Mistletoe"], ["What do we call the paper crown holders you pull?", "Crackers"], ["What do you put on top of the Christmas tree?", "A star or angel"], ["What advent item has a door for each day?", "An advent calendar"]],
+  Winter: [["What do you call frozen rain that falls as flakes?", "Snow"], ["What do you build from snow with a carrot nose?", "A snowman"], ["What icy spikes hang from roofs in winter?", "Icicles"], ["How many sides does a snowflake usually have?", "Six"]],
+};
 
-/* ---------- printable per-student map ---------- */
-function buildMap(size) {
-  const total = size * size, cells = [];
-  const per = { x2: 2, bank: 2, steal: 1, sink: 1, bomb: 1, swap: 1, gift: 1, quiz: 1, choose: 1, shield: 1, mirror: 1, mystic: 1 };
-  const scale = total / 49;
-  for (const k in per) { const n = Math.max(1, Math.round(per[k] * scale)); for (let i = 0; i < n; i++) cells.push({ kind: k }); }
-  while (cells.length < total) cells.push({ kind: "gold", value: goldValue() });
-  return shuffle(cells).slice(0, total);
-}
+export function initPirates(root) { buildGame(root, PIRATE_THEME); }
+export function initXmas(root) { buildGame(root, XMAS_THEME); }
 
-export function initPirates(root) {
-  const panel = root.querySelector(".pirates-panel");
+/* ========================= the shared engine ========================= */
+function buildGame(root, T) {
+  const panel = root.querySelector(T.panel);
   if (!panel) return;
+  const POW = T.POW, PLAB = T.PLAB;
   let soundOn = getState().soundOn !== false;
   const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
-  const cfg = () => { const s = getState(); if (!s.pirates) s.pirates = {}; const d = s.pirates; if (!Array.isArray(d.names)) d.names = []; if (typeof d.size !== "number") d.size = 7; if (typeof d.printCount !== "number") d.printCount = 12; if (typeof d.teamCount !== "number") d.teamCount = 4; if (typeof d.bombNames !== "string") d.bombNames = ""; if (typeof d.categories !== "string") d.categories = "Sport\nScience\nHistory\nGeography\nEntertainment"; return d; };
+  const cfg = () => { const s = getState(); if (!s[T.key]) s[T.key] = {}; const d = s[T.key]; if (!Array.isArray(d.names)) d.names = []; if (typeof d.size !== "number") d.size = 7; if (typeof d.printCount !== "number") d.printCount = 12; if (typeof d.teamCount !== "number") d.teamCount = 4; if (typeof d.bombNames !== "string") d.bombNames = ""; if (typeof d.categories !== "string") d.categories = T.categoriesDefault; return d; };
   const teamName = (i) => { const n = cfg().names; return (n[i] && n[i].trim()) ? n[i].trim() : "Team " + (i + 1); };
 
   let g = null, size = 7, called = new Set();
@@ -99,9 +126,9 @@ export function initPirates(root) {
   function renderLobby(flash) {
     panel.innerHTML = "";
     const card = el("div", "pirates-lobby");
-    card.appendChild(el("p", "dojo-eyebrow", "Pirate coordinates"));
-    card.appendChild(el("h2", "dojo-title", "Maths Pirates"));
-    card.appendChild(el("p", "dojo-lede", "Play the pirate game on the board, or print a treasure map for every pirate and run it as the class caller — with a wheel for the random bomb and a general-knowledge wheel for the steal question."));
+    card.appendChild(el("p", "dojo-eyebrow", T.eyebrow));
+    card.appendChild(el("h2", "dojo-title", T.title));
+    card.appendChild(el("p", "dojo-lede", T.lede));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const nRow = el("div", "dojo-field dojo-field-inline");
@@ -133,9 +160,9 @@ export function initPirates(root) {
     card.appendChild(sizeRow);
 
     const btns = el("div", "dojo-editbtns");
-    const play = el("button", "btn primary dojo-begin", "Play on the board");
+    const play = el("button", "btn primary dojo-begin", T.playBtn);
     play.addEventListener("click", () => { cfg().teamCount = +nSel.value; cfg().size = +sizeSel.value; save(); startGame(); });
-    const printBtn = el("button", "btn ghost", "Print maps");
+    const printBtn = el("button", "btn ghost", T.printBtn);
     printBtn.addEventListener("click", () => { cfg().size = +sizeSel.value; save(); renderPrint(); });
     const callBtn = el("button", "btn ghost", "Caller + tools");
     callBtn.addEventListener("click", () => { cfg().size = +sizeSel.value; save(); startCaller(); });
@@ -151,7 +178,7 @@ export function initPirates(root) {
     const grid = el("div", "pirates-legend-grid");
     const goldRow = el("div", "pirates-legend-item");
     goldRow.appendChild(el("span", "pirates-code gold", "200+"));
-    goldRow.appendChild(el("span", "pirates-legend-name", "Gold — 200 / 1000 / 3000 / 5000, added to your unbanked pot"));
+    goldRow.appendChild(el("span", "pirates-legend-name", T.goldLegend));
     grid.appendChild(goldRow);
     Object.values(POW).forEach((it) => {
       const row = el("div", "pirates-legend-item");
@@ -167,7 +194,7 @@ export function initPirates(root) {
   /* ================= TEAM BOARD GAME ================= */
   function startGame() {
     const n = cfg().teamCount || 4; size = cfg().size || 7;
-    g = { teams: Array.from({ length: n }, (_, i) => ({ name: teamName(i), banked: 0, unbanked: 0, shield: false, mirror: false })), turn: 0, board: buildBoard(size), used: new Set(), phase: "pick", pending: null, status: "Team 1, choose a square.", busy: false };
+    g = { teams: Array.from({ length: n }, (_, i) => ({ name: teamName(i), banked: 0, unbanked: 0, shield: false, mirror: false })), turn: 0, board: buildCells(size, SPECIALS), used: new Set(), phase: "pick", pending: null, status: `Team 1, choose a square.`, busy: false };
     renderGame();
   }
   const cur = () => g.teams[g.turn];
@@ -177,7 +204,7 @@ export function initPirates(root) {
     panel.innerHTML = "";
     const wrap = el("div", "pirates-game");
     wrap.appendChild(el("div", "dojo-toprow", `
-      <span class="dojo-set">Maths Pirates</span>
+      <span class="dojo-set">${T.title}</span>
       <span class="dojo-topbtns">
         <button class="icon-btn dojo-icobtn" id="piMute" title="Toggle sound" aria-label="Toggle sound"></button>
         <button class="btn ghost" id="piFinish">Finish</button>
@@ -185,8 +212,8 @@ export function initPirates(root) {
     const sb = el("div", "pirates-teams");
     g.teams.forEach((t, i) => {
       const chip = el("div", "pirates-team" + (i === g.turn && g.phase !== "over" ? " on" : ""));
-      chip.innerHTML = `<span class="pirates-tname">${t.name}${t.shield ? ' <span class="pirates-badge sh">shield</span>' : ""}${t.mirror ? ' <span class="pirates-badge mi">mirror</span>' : ""}</span>
-        <span class="pirates-ttotal">${total(t)}</span><span class="pirates-tsplit">banked ${t.banked} · at risk ${t.unbanked}</span>`;
+      chip.innerHTML = `<span class="pirates-tname">${t.name}${t.shield ? ` <span class="pirates-badge sh">${T.shieldBadge}</span>` : ""}${t.mirror ? ` <span class="pirates-badge mi">${T.mirrorBadge}</span>` : ""}</span>
+        <span class="pirates-ttotal">${total(t)}</span><span class="pirates-tsplit">${T.bankedLbl} ${t.banked} · at risk ${t.unbanked}</span>`;
       sb.appendChild(chip);
     });
     wrap.appendChild(sb);
@@ -223,14 +250,14 @@ export function initPirates(root) {
   function choose(idx) {
     if (g.phase !== "pick" || g.used.has(idx)) return;
     g.used.add(idx); const cell = g.board[idx], t = cur(); fx(sound.tick);
-    if (cell.kind === "gold") { t.unbanked += cell.value; g.status = `${t.name} found ${cell.value} gold!`; fx(sound.beep); return finishTurn(false); }
+    if (cell.kind === "gold") { t.unbanked += cell.value; g.status = `${t.name} found ${cell.value} ${T.unit}!`; fx(sound.beep); return finishTurn(false); }
     switch (cell.kind) {
-      case "x2": t.unbanked *= 2; g.status = `×2! ${t.name}'s unbanked gold is now ${t.unbanked}.`; fx(sound.fanfare); return finishTurn(false);
-      case "bank": { const a = t.unbanked; t.banked += a; t.unbanked = 0; g.status = `${t.name} banked ${a} gold — safe now.`; fx(sound.fanfare); return finishTurn(false); }
-      case "shield": t.shield = true; g.status = `${t.name} takes a Shield.`; return finishTurn(false);
-      case "mirror": t.mirror = true; g.status = `${t.name} takes a Mirror.`; return finishTurn(false);
+      case "x2": t.unbanked *= 2; g.status = `×2! ${t.name}'s ${T.unbanked} ${T.unit} is now ${t.unbanked}.`; fx(sound.fanfare); return finishTurn(false);
+      case "bank": { const a = t.unbanked; t.banked += a; t.unbanked = 0; g.status = `${t.name} ${T.bankVerb} ${a} ${T.unit}${T.bankSuffix} — safe now.`; fx(sound.fanfare); return finishTurn(false); }
+      case "shield": t.shield = true; g.status = `${t.name} takes a ${T.shieldName}.`; return finishTurn(false);
+      case "mirror": t.mirror = true; g.status = `${t.name} takes ${T.mirrorArticle} ${T.mirrorName}.`; return finishTurn(false);
       case "choose": g.status = `${t.name} may choose another square!`; return finishTurn(true);
-      case "mystic": g.status = `${t.name} peers into the Crystal Ball… every score is on show.`; return finishTurn(false);
+      case "mystic": g.status = `${t.name} ${T.mysticVerb} the ${T.mysticName}… every score is on show.`; return finishTurn(false);
       case "bomb": { const others = g.teams.map((_, i) => i).filter((i) => i !== g.turn); const ti = others[rint(others.length)]; resolveTarget("bomb", ti); return; }
       case "gift": startTarget("gift"); break;
       case "steal": startTarget("steal"); break;
@@ -240,8 +267,7 @@ export function initPirates(root) {
     }
     renderGame();
   }
-  const VERB = { gift: "give 1000 gold to", steal: "steal from", sink: "sink", swap: "swap scores with" };
-  function startTarget(action) { g.phase = "target"; g.pending = { action }; g.status = `${cur().name}: choose a team to ${VERB[action]}.`; const ts = validTargets(action); if (ts.length === 1) return resolveTarget(action, ts[0]); }
+  function startTarget(action) { g.phase = "target"; g.pending = { action }; g.status = `${cur().name}: choose a team to ${T.verbs[action]}.`; const ts = validTargets(action); if (ts.length === 1) return resolveTarget(action, ts[0]); }
   function validTargets(action) { return g.teams.map((_, i) => i).filter((i) => action === "gift" ? true : i !== g.turn); }
   function renderTargets(box) {
     box.innerHTML = ""; box.appendChild(el("span", "pirates-awardlbl", g.status));
@@ -249,18 +275,18 @@ export function initPirates(root) {
   }
   function resolveTarget(action, ti) {
     const a = cur(), t = g.teams[ti];
-    if (action === "gift") { t.unbanked += 1000; g.status = `${a.name} gives ${t.name} 1000 gold.`; fx(sound.beep); }
+    if (action === "gift") { t.unbanked += 1000; g.status = `${a.name} gives ${t.name} 1000 ${T.unit}.`; fx(sound.beep); }
     else if (action === "swap") { const ab = a.banked, au = a.unbanked; a.banked = t.banked; a.unbanked = t.unbanked; t.banked = ab; t.unbanked = au; g.status = `${a.name} swaps scores with ${t.name}!`; fx(sound.beep); }
-    else if (action === "bomb") { const loss = Math.floor((t.unbanked || 0) / 2); t.unbanked -= loss; g.status = loss > 0 ? `BOMB! It hits ${t.name} — they lose ${loss} unbanked gold (banked treasure is safe).` : `BOMB! It hits ${t.name} — but they had no unbanked gold to lose.`; fx(sound.buzz); }
-    else if (action === "steal") { if (t.mirror) { t.mirror = false; const amt = a.unbanked; t.unbanked += amt; a.unbanked = 0; g.status = `${t.name}'s Mirror reflects it — ${a.name} loses ${amt} to ${t.name}!`; fx(sound.buzz); } else if (t.shield) { t.shield = false; g.status = `${t.name}'s Shield blocks the steal!`; fx(sound.buzz); } else { const amt = t.unbanked; a.unbanked += amt; t.unbanked = 0; g.status = `${a.name} steals ${amt} gold from ${t.name}!`; fx(sound.fanfare); } }
-    else if (action === "sink") { if (t.mirror) { t.mirror = false; a.unbanked = 0; g.status = `${t.name}'s Mirror reflects it — ${a.name} is sunk instead!`; fx(sound.buzz); } else if (t.shield) { t.shield = false; g.status = `${t.name}'s Shield blocks the sinking!`; fx(sound.buzz); } else { t.unbanked = 0; g.status = `${a.name} sinks ${t.name}!`; fx(sound.buzz); } }
+    else if (action === "bomb") { const loss = Math.floor((t.unbanked || 0) / 2); t.unbanked -= loss; g.status = loss > 0 ? `${T.bombExcl} It ${T.bombHitVerb} ${t.name} — they lose ${loss} ${T.unbanked} ${T.unit} (${T.safeNote}).` : `${T.bombExcl} It ${T.bombHitVerb} ${t.name} — but they had no ${T.unbanked} ${T.unit} to lose.`; fx(sound.buzz); }
+    else if (action === "steal") { if (t.mirror) { t.mirror = false; const amt = a.unbanked; t.unbanked += amt; a.unbanked = 0; g.status = `${t.name}'s ${T.mirrorName} reflects it — ${a.name} loses ${amt} to ${t.name}!`; fx(sound.buzz); } else if (t.shield) { t.shield = false; g.status = `${t.name}'s ${T.shieldName} blocks the ${T.stealWord}!`; fx(sound.buzz); } else { const amt = t.unbanked; a.unbanked += amt; t.unbanked = 0; g.status = `${a.name} ${T.stealVerb} ${amt} ${T.unit} from ${t.name}!`; fx(sound.fanfare); } }
+    else if (action === "sink") { if (t.mirror) { t.mirror = false; a.unbanked = 0; g.status = `${t.name}'s ${T.mirrorName} reflects it — ${a.name} is ${T.sunkWord} instead!`; fx(sound.buzz); } else if (t.shield) { t.shield = false; g.status = `${t.name}'s ${T.shieldName} blocks the ${T.sinkGerund}!`; fx(sound.buzz); } else { t.unbanked = 0; g.status = `${a.name} ${T.sinkVerb} ${t.name}!`; fx(sound.buzz); } }
     g.phase = "pick"; g.pending = null; finishTurn(false);
   }
   function genSum() { const op = ["+", "−", "×"][rint(3)]; let x, y, ans; if (op === "+") { x = 10 + rint(90); y = 10 + rint(90); ans = x + y; } else if (op === "−") { x = 20 + rint(80); y = 1 + rint(x - 1); ans = x - y; } else { x = 2 + rint(11); y = 2 + rint(11); ans = x * y; } const opts = new Set([ans]); while (opts.size < 4) { const d = ans + (rint(11) - 5); if (d >= 0 && d !== ans) opts.add(d); } return { q: `${x} ${op} ${y}`, ans, options: shuffle([...opts]) }; }
-  function startQuiz() { g.phase = "quiz"; g.pending = { q: genSum() }; g.status = `${cur().name}: answer to earn a steal!`; }
+  function startQuiz() { g.phase = "quiz"; g.pending = { q: genSum() }; g.status = `${cur().name}: answer to earn a ${T.stealWord}!`; }
   function renderQuizStep(box) {
     box.innerHTML = ""; box.appendChild(el("span", "pirates-awardlbl", `${cur().name}: ${g.pending.q.q} = ?`));
-    g.pending.q.options.forEach((opt) => { const b = el("button", "btn pirates-qopt", String(opt)); b.addEventListener("click", () => { if (opt === g.pending.q.ans) { fx(sound.beep); g.phase = "pick"; startTarget("steal"); renderGame(); } else { fx(sound.buzz); g.status = `${cur().name} got it wrong — no steal.`; g.phase = "pick"; g.pending = null; finishTurn(false); } }); box.appendChild(b); });
+    g.pending.q.options.forEach((opt) => { const b = el("button", "btn pirates-qopt", String(opt)); b.addEventListener("click", () => { if (opt === g.pending.q.ans) { fx(sound.beep); g.phase = "pick"; startTarget("steal"); renderGame(); } else { fx(sound.buzz); g.status = `${cur().name} got it wrong — no ${T.stealWord}.`; g.phase = "pick"; g.pending = null; finishTurn(false); } }); box.appendChild(b); });
   }
   function finishTurn(goAgain) {
     if (g.used.size >= g.board.length) return renderDone();
@@ -271,12 +297,12 @@ export function initPirates(root) {
   function renderDone() {
     panel.innerHTML = "";
     const card = el("div", "pirates-lobby");
-    card.appendChild(el("h2", "dojo-title", "X marks the spot!"));
+    card.appendChild(el("h2", "dojo-title", T.doneTitle));
     const ranked = g.teams.slice().sort((a, b) => total(b) - total(a)), top = total(ranked[0]);
     const winners = ranked.filter((t) => total(t) === top).map((t) => t.name);
-    card.appendChild(el("p", "dojo-res-name", winners.length > 1 ? winners.join(" & ") + " tie!" : winners[0] + " wins the treasure!"));
+    card.appendChild(el("p", "dojo-res-name", winners.length > 1 ? winners.join(" & ") + " tie!" : T.doneWin(winners[0])));
     const table = el("table", "dojo-lbtable");
-    table.innerHTML = "<thead><tr><th>#</th><th class='l'>Team</th><th>Gold</th></tr></thead>";
+    table.innerHTML = `<thead><tr><th>#</th><th class='l'>Team</th><th>${T.unitCap}</th></tr></thead>`;
     const tb = el("tbody"); ranked.forEach((t, i) => tb.appendChild(el("tr", i === 0 ? "top" : "", `<td>${i + 1}</td><td class='l'>${t.name}</td><td class='dojo-pts'>${total(t)}</td>`)));
     table.appendChild(tb); card.appendChild(table);
     const row = el("div", "dojo-editbtns");
@@ -291,15 +317,15 @@ export function initPirates(root) {
     panel.innerHTML = "";
     panel.appendChild(el("div", "pirates-game", `
       <div class="dojo-toprow">
-        <span class="dojo-set">Pirate caller</span>
+        <span class="dojo-set">${T.callerTitle}</span>
         <span class="dojo-topbtns">
           <button class="icon-btn dojo-icobtn" id="piMute2" title="Toggle sound" aria-label="Toggle sound"></button>
           <button class="btn ghost" id="piBack">Back</button>
         </span>
       </div>
       <div class="pirates-toolbtns">
-        <button class="btn ghost" id="piBomb">Random bomb target</button>
-        <button class="btn ghost" id="piQuiz">Question to steal</button>
+        <button class="btn ghost" id="piBomb">${T.bombTool}</button>
+        <button class="btn ghost" id="piQuiz">${T.quizTool}</button>
       </div>
       <div class="pirates-callbar">
         <button class="btn primary pirates-pick" id="piPick">Pick a random square</button>
@@ -348,13 +374,13 @@ export function initPirates(root) {
     }, 70);
   }
 
-  /* ---------- Random bomb target: embedded Wheel of Names ---------- */
+  /* ---------- Random hit target: embedded Wheel of Names ---------- */
   function renderBombWheel() {
     panel.innerHTML = "";
     panel.appendChild(el("div", "pirates-game", `
-      <div class="dojo-toprow"><span class="dojo-set">Random bomb target</span>
+      <div class="dojo-toprow"><span class="dojo-set">${T.bombTool}</span>
         <span class="dojo-topbtns"><button class="btn ghost" id="pwBack">← Caller</button></span></div>
-      <p class="dojo-hint">Spin to choose who the unblockable bomb lands on.</p>
+      <p class="dojo-hint">${T.bombWheelHint}</p>
       <div class="pirates-wheelwrap"><div class="pirates-wheelinner"><div class="pirates-wpointer" aria-hidden="true"></div><canvas id="pwCanvas" class="pirates-wheelcanvas" width="480" height="480" aria-label="Wheel of names"></canvas></div></div>
       <div class="pirates-callbar"><button class="btn primary" id="pwSpin">Spin</button><span class="pirates-call" id="pwOut" aria-live="polite"></span></div>
       <div class="dojo-field"><label class="dojo-lbl">Names to spin (one per line) — or load a saved wheel</label>
@@ -373,7 +399,7 @@ export function initPirates(root) {
     setNames();
     ta.addEventListener("input", () => { cfg().bombNames = ta.value; save(); setNames(); });
     sel.addEventListener("change", () => { const w = (getState().wheels || []).find((x) => x.id === sel.value); if (w) { ta.value = w.text; cfg().bombNames = w.text; save(); setNames(); } });
-    wheel.onWinner = (label) => { const out = panel.querySelector("#pwOut"); out.textContent = label + " takes the bomb!"; out.style.animation = "none"; void out.offsetWidth; out.style.animation = ""; fx(sound.buzz); };
+    wheel.onWinner = (label) => { const out = panel.querySelector("#pwOut"); out.textContent = T.bombTakes(label); out.style.animation = "none"; void out.offsetWidth; out.style.animation = ""; fx(sound.buzz); };
     panel.querySelector("#pwSpin").addEventListener("click", () => { wheel.soundOn = soundOn; wheel.spin(getState().spinLen || 5); });
   }
 
@@ -382,9 +408,9 @@ export function initPirates(root) {
   function renderQuizWheel() {
     panel.innerHTML = "";
     panel.appendChild(el("div", "pirates-game", `
-      <div class="dojo-toprow"><span class="dojo-set">Question to steal</span>
+      <div class="dojo-toprow"><span class="dojo-set">${T.quizTool}</span>
         <span class="dojo-topbtns"><button class="btn ghost" id="qwBack">← Caller</button></span></div>
-      <p class="dojo-hint">Spin for a category, then get a general-knowledge question. Answer it right to steal.</p>
+      <p class="dojo-hint">${T.quizWheelHint}</p>
       <div class="pirates-wheelwrap"><div class="pirates-wheelinner"><div class="pirates-wpointer" aria-hidden="true"></div><canvas id="qwCanvas" class="pirates-wheelcanvas" width="480" height="480" aria-label="Category wheel"></canvas></div></div>
       <div class="pirates-callbar"><button class="btn primary" id="qwSpin">Spin the categories</button><span class="pirates-call" id="qwCat" aria-live="polite"></span></div>
       <div class="pirates-qbox" id="qwBox"></div>
@@ -398,7 +424,7 @@ export function initPirates(root) {
     const setCats = () => wheel.setSegments(parseEntries(ta.value));
     setCats();
     ta.addEventListener("input", () => { cfg().categories = ta.value; save(); setCats(); });
-    panel.querySelector("#qwRandom").addEventListener("click", () => { ta.value = shuffle(CAT_POOL).slice(0, 5).join("\n"); cfg().categories = ta.value; save(); setCats(); });
+    panel.querySelector("#qwRandom").addEventListener("click", () => { ta.value = shuffle(T.catPool).slice(0, 5).join("\n"); cfg().categories = ta.value; save(); setCats(); });
     wheel.onWinner = (label) => {
       quizCat = label; const c = panel.querySelector("#qwCat"); c.textContent = label; c.style.animation = "none"; void c.offsetWidth; c.style.animation = "";
       const box = panel.querySelector("#qwBox"); box.innerHTML = "";
@@ -411,15 +437,15 @@ export function initPirates(root) {
     if (!SUPPORT.dojoGenerateEndpoint) return null;
     try {
       const headers = { "Content-Type": "application/json" }; if (SUPPORT.dojoGenerateToken) headers["x-dojo-token"] = SUPPORT.dojoGenerateToken;
-      const res = await fetch(SUPPORT.dojoGenerateEndpoint, { method: "POST", headers, body: JSON.stringify({ topic: "General knowledge quiz: " + cat, count: 6 }) });
+      const res = await fetch(SUPPORT.dojoGenerateEndpoint, { method: "POST", headers, body: JSON.stringify({ topic: T.quizTopic + cat, count: 6 }) });
       if (!res.ok) return null; const data = await res.json();
       const qs = (data.questions || []).filter((q) => q && q.q && q.a);
       if (!qs.length) return null; const q = qs[rint(qs.length)]; return { q: String(q.q), a: String(q.a) };
     } catch { return null; }
   }
   function bankQuestion(cat) {
-    const key = Object.keys(BANK).find((k) => k.toLowerCase() === cat.trim().toLowerCase());
-    const list = BANK[key] || BANK[Object.keys(BANK)[rint(Object.keys(BANK).length)]];
+    const key = Object.keys(T.bank).find((k) => k.toLowerCase() === cat.trim().toLowerCase());
+    const list = T.bank[key] || T.bank[Object.keys(T.bank)[rint(Object.keys(T.bank).length)]];
     const [q, a] = list[rint(list.length)]; return { q, a };
   }
   async function loadQuestion(cat, box) {
@@ -451,16 +477,16 @@ export function initPirates(root) {
     const print = el("button", "btn primary", "Print these"); print.addEventListener("click", () => window.print());
     bar.append(back, cntWrap, again, print);
     panel.appendChild(bar);
-    panel.appendChild(el("p", "dojo-hint pirates-noprint", `${count} unique treasure maps (${size} × ${size}). Each pirate gets a different arrangement — print and hand out.`));
+    panel.appendChild(el("p", "dojo-hint pirates-noprint", `${count} unique ${T.mapWord}s (${size} × ${size}). Each player gets a different arrangement — print and hand out.`));
     const wrap = el("div", "pirates-print");
     for (let m = 0; m < count; m++) wrap.appendChild(printMap());
     panel.appendChild(wrap);
   }
   function printMap() {
     const cardEl = el("div", "pirates-printcard");
-    cardEl.appendChild(el("p", "pirates-printtitle", "TREASURE MAP"));
+    cardEl.appendChild(el("p", "pirates-printtitle", T.printTitle));
     cardEl.appendChild(el("p", "pirates-printset", "Name: ________________"));
-    const map = buildMap(size);
+    const map = buildCells(size, MAP_PER);
     const grid = el("div", "pirates-printgrid"); grid.style.gridTemplateColumns = `auto repeat(${size}, minmax(0, 1fr))`;
     grid.appendChild(el("div", "pirates-pcorner"));
     for (let c = 0; c < size; c++) grid.appendChild(el("div", "pirates-phead", colLetter(c)));
@@ -478,14 +504,14 @@ export function initPirates(root) {
     // Rules run down the right of the grid, so the space below is free for working out.
     const leg = el("div", "pirates-plegend");
     leg.appendChild(el("p", "pirates-plegtitle", "The rules"));
-    leg.appendChild(el("span", "pirates-plegitem", `<b class="gold">200+</b> Collect gold`));
+    leg.appendChild(el("span", "pirates-plegitem", `<b class="gold">200+</b> ${T.collect}`));
     Object.values(POW).forEach((it) => { const s = el("span", "pirates-plegitem"); s.innerHTML = `<span class="pirates-pic ${it.cls}">${it.icon || "<b>" + it.code + "</b>"}</span> ${it.name.split(" —")[0].split(" (")[0]}${it.hands ? ' <span class="pirates-pic pirates-plhand">' + IC.hand + "</span>" : ""}`; leg.appendChild(s); });
-    // A Banked box sits under the rules — pirates bank many times, so give them
+    // A Banked box sits under the rules — players bank many times, so give them
     // several lines and a running total rather than a single blank.
     const bank = el("div", "pirates-pbank");
-    bank.innerHTML = `<p class="pirates-pbanklbl">Banked gold (safe)</p>
+    bank.innerHTML = `<p class="pirates-pbanklbl">${T.bankBoxLbl}</p>
       <div class="pirates-pbanklines"></div>
-      <p class="pirates-pbanktot">Total banked <span class="pirates-line"></span></p>`;
+      <p class="pirates-pbanktot">${T.bankBoxTot} <span class="pirates-line"></span></p>`;
     const right = el("div", "pirates-pright");
     right.append(leg, bank);
     const top = el("div", "pirates-ptop");
@@ -495,16 +521,16 @@ export function initPirates(root) {
     const work = el("div", "pirates-pwork");
     work.appendChild(el("p", "pirates-pworklbl", "Working out"));
     cardEl.appendChild(work);
-    // Held tokens + running gold total for the pirate to fill in.
+    // Held tokens + running total for the player to fill in.
     const foot = el("div", "pirates-pfoot");
     foot.innerHTML = `
       <div class="pirates-tokens">
-        <span class="pirates-tok"><span class="pirates-pic">${IC.shield}</span><span class="pirates-box"></span> Shield</span>
-        <span class="pirates-tok"><span class="pirates-pic">${IC.mirror}</span><span class="pirates-box"></span> Mirror</span>
-        <span class="pirates-tok"><span class="pirates-pic">${IC.ball}</span><span class="pirates-box"></span> Crystal ball</span>
+        <span class="pirates-tok"><span class="pirates-pic">${POW.shield.icon}</span><span class="pirates-box"></span> ${T.shieldName}</span>
+        <span class="pirates-tok"><span class="pirates-pic">${POW.mirror.icon}</span><span class="pirates-box"></span> ${T.mirrorName}</span>
+        <span class="pirates-tok"><span class="pirates-pic">${POW.mystic.icon}</span><span class="pirates-box"></span> ${T.mysticName}</span>
       </div>
       <div class="pirates-totals">
-        <span class="pirates-total">Gold total <span class="pirates-line"></span></span>
+        <span class="pirates-total">${T.unitCap} total <span class="pirates-line"></span></span>
       </div>`;
     cardEl.appendChild(foot);
     return cardEl;
@@ -512,3 +538,47 @@ export function initPirates(root) {
 
   renderLobby();
 }
+
+/* ========================= the two themes ========================= */
+const PIRATE_THEME = {
+  key: "pirates", panel: ".pirates-panel",
+  POW: PIRATE_POW, PLAB: PIRATE_PLAB,
+  eyebrow: "Pirate coordinates", title: "Maths Pirates",
+  lede: "Play the pirate game on the board, or print a treasure map for every pirate and run it as the class caller — with a wheel for the random bomb and a general-knowledge wheel for the steal question.",
+  playBtn: "Play on the board", printBtn: "Print maps", callerTitle: "Pirate caller",
+  goldLegend: "Gold — 200 / 1000 / 3000 / 5000, added to your unbanked pot",
+  unit: "gold", unitCap: "Gold", unbanked: "unbanked", bankedLbl: "banked",
+  bankVerb: "banked", bankSuffix: "", bankBoxLbl: "Banked gold (safe)", bankBoxTot: "Total banked",
+  shieldName: "Shield", shieldBadge: "shield", mirrorName: "Mirror", mirrorArticle: "a", mirrorBadge: "mirror",
+  mysticName: "Crystal Ball", mysticVerb: "peers into",
+  stealVerb: "steals", stealWord: "steal", sinkVerb: "sinks", sunkWord: "sunk", sinkGerund: "sinking",
+  bombExcl: "BOMB!", bombHitVerb: "hits", safeNote: "banked treasure is safe",
+  verbs: { gift: "give 1000 gold to", steal: "steal from", sink: "sink", swap: "swap scores with" },
+  doneTitle: "X marks the spot!", doneWin: (w) => `${w} wins the treasure!`,
+  mapWord: "treasure map", printTitle: "TREASURE MAP", collect: "Collect gold",
+  bombTool: "Random bomb target", quizTool: "Question to steal",
+  bombWheelHint: "Spin to choose who the unblockable bomb lands on.", bombTakes: (n) => `${n} takes the bomb!`,
+  quizWheelHint: "Spin for a category, then get a general-knowledge question. Answer it right to steal.",
+  quizTopic: "General knowledge quiz: ", catPool: CAT_POOL, bank: BANK, categoriesDefault: "Sport\nScience\nHistory\nGeography\nEntertainment",
+};
+const XMAS_THEME = {
+  key: "xmas", panel: ".xmas-panel",
+  POW: XMAS_POW, PLAB: XMAS_PLAB,
+  eyebrow: "Christmas coordinates", title: "Christmas Treasure",
+  lede: "A festive twist on Maths Pirates. Play on the board for presents, or print a Santa's map for every player and run it as the class caller — with a wheel for the random snowball and a Christmas quiz wheel for the grab question.",
+  playBtn: "Play on the board", printBtn: "Print maps", callerTitle: "Santa's caller",
+  goldLegend: "Presents — 200 / 1000 / 3000 / 5000, added to your undelivered pile",
+  unit: "presents", unitCap: "Presents", unbanked: "undelivered", bankedLbl: "on sleigh",
+  bankVerb: "loaded", bankSuffix: " onto the sleigh", bankBoxLbl: "Presents on the sleigh (safe)", bankBoxTot: "Total delivered",
+  shieldName: "Snow fort", shieldBadge: "fort", mirrorName: "Icicle", mirrorArticle: "an", mirrorBadge: "icicle",
+  mysticName: "Snow Globe", mysticVerb: "shakes",
+  stealVerb: "grabs", stealWord: "grab", sinkVerb: "freezes", sunkWord: "frozen", sinkGerund: "freeze",
+  bombExcl: "SNOWBALL!", bombHitVerb: "splats", safeNote: "sleigh presents are safe",
+  verbs: { gift: "give 1000 presents to", steal: "grab from", sink: "freeze", swap: "swap scores with" },
+  doneTitle: "Merry Christmas — sacks are counted!", doneWin: (w) => `${w} win the most presents!`,
+  mapWord: "Santa's map", printTitle: "SANTA'S MAP", collect: "Collect presents",
+  bombTool: "Random snowball target", quizTool: "Christmas question to grab",
+  bombWheelHint: "Spin to choose who the unblockable snowball lands on.", bombTakes: (n) => `${n} gets snowballed!`,
+  quizWheelHint: "Spin for a category, then get a Christmas question. Answer it right to grab.",
+  quizTopic: "Christmas and festive quiz for children: ", catPool: XMAS_CAT_POOL, bank: XMAS_BANK, categoriesDefault: "Christmas\nFilms\nFood\nMusic\nTraditions",
+};
