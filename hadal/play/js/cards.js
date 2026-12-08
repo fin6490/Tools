@@ -14,7 +14,38 @@ export const SIGILS = {
   venom: { name: "Venom", glyph: "♆", text: "A creature it damages loses 1 attack." },
   electric: { name: "Electric", glyph: "ϟ", text: "Its attacks also shock the creatures beside the target for 1." },
   regrow: { name: "Regrow", glyph: "❀", text: "Heals 1 at the start of every turn." },
+  barbed: { name: "Barbed", glyph: "✶", text: "Whatever attacks it takes 1 damage back." },
+  twin: { name: "Twin Strike", glyph: "⇉", text: "Attacks twice." },
+  leech: { name: "Leech", glyph: "♥", text: "Heals itself by the damage it deals to a creature." },
+  shoal: { name: "Shoaling", glyph: "≈", text: "The creatures beside it get +1 attack." },
+  molt: { name: "Molt", glyph: "◌", text: "The first time it would die in an exercise, it sheds its skin and lives on with 1 health." },
+  frenzy: { name: "Frenzy", glyph: "‼", text: "Gets +1 attack every time it is hurt and lives (up to +3)." },
+  piercing: { name: "Piercing", glyph: "➶", text: "When it kills a creature, the damage left over goes on into the hull as ballast." },
+  spawner: { name: "Spawning", glyph: "⊛", text: "Every other turn, puts a 1/1 Fry in an empty lane beside it." },
+  devour: { name: "Devour", glyph: "☗", text: "When it kills a creature, it gets +1/+1 for the rest of the exercise." },
+  carapace: { name: "Carapace", glyph: "⬢", text: "The first hit it takes in an exercise does nothing." },
+  buoyant: { name: "Buoyant", glyph: "○", text: "Costs 1 less Breath to play." },
+  bloom: { name: "Bloom", glyph: "✿", text: "When it dies, the creatures beside it get +1/+1." },
 };
+
+// Resonances: two sigils on the same creature that make something more of each other.
+// The engine checks these by key (combo(card, "neurotoxin")).
+export const COMBOS = {
+  neurotoxin: { name: "Neurotoxin", a: "venom", b: "electric", text: "Its shocks carry the venom too: everything it shocks loses 1 attack." },
+  arc: { name: "Arc", a: "electric", b: "piercing", text: "Its shocks deal 2 instead of 1." },
+  urchin: { name: "Urchin", a: "barbed", b: "pressurised", text: "Its barbs deal 2 back instead of 1." },
+  gills: { name: "Gills", a: "pump", b: "siphon", text: "Its pump gives 2 Breath a turn instead of 1." },
+  lazarus: { name: "Lazarus", a: "molt", b: "regrow", text: "When it molts it comes back with half its health, not 1." },
+  shed: { name: "Shed Shell", a: "molt", b: "carapace", text: "When it molts, its carapace grows back." },
+  nursery: { name: "Nursery", a: "spawner", b: "shoal", text: "Its Fry come out 2/2." },
+  apex: { name: "Apex", a: "devour", b: "scavenger", text: "It can scavenge up to +6, not +3." },
+  feeding: { name: "Feeding Frenzy", a: "swarm", b: "scavenger", text: "The two it splits into keep Scavenger." },
+  bloodlust: { name: "Bloodlust", a: "twin", b: "leech", text: "Each of its strikes also gives you +1 Breath next turn." },
+  thornbloom: { name: "Thornbloom", a: "bloom", b: "barbed", text: "When it dies, the creatures beside it also grow barbs (if they have room)." },
+};
+export const combosOf = (sigils = []) => Object.entries(COMBOS).filter(([, c]) => sigils.includes(c.a) && sigils.includes(c.b)).map(([k]) => k);
+// the sigils that would make a resonance with what a creature already has
+export const partnersOf = (sigils = []) => [...new Set(Object.values(COMBOS).flatMap((c) => (sigils.includes(c.a) && !sigils.includes(c.b) ? [c.b] : sigils.includes(c.b) && !sigils.includes(c.a) ? [c.a] : [])))];
 
 export const ZONES = {
   Sunlit: { hue: "#5fa8a0" },
@@ -61,6 +92,21 @@ export const CARDS = {
   goblinshark: { name: "Goblin Shark", cost: 5, power: 4, hp: 4, zone: "Abyssal", sigils: ["electric", "venom"], flavour: "Its jaw comes out of its face to meet you." },
   diver: { name: "The Diver", cost: 3, power: 2, hp: 4, zone: "Drowned", sigils: ["pressurised", "regrow"], flavour: "In Ada's photograph he is smiling. He went out to fix the light. He is still out there, fixing it." },
   visitor: { name: "The Visitor", cost: 5, power: 4, hp: 6, zone: "Abyssal", sigils: ["biolum", "lure"], flavour: "It answered when you signalled. It is still answering." },
+  urchin: { name: "Sea Urchin", cost: 1, power: 0, hp: 3, zone: "Sunlit", sigils: ["barbed"], flavour: "It doesn't attack. It doesn't have to." },
+  mantis: { name: "Mantis Shrimp", cost: 3, power: 2, hp: 2, zone: "Sunlit", sigils: ["twin"], flavour: "It punches so fast the water boils. It can crack the porthole. It has tried." },
+  lamprey: { name: "Lamprey", cost: 2, power: 2, hp: 2, zone: "Twilight", sigils: ["leech"], flavour: "A mouth like a drain cover, all teeth, fastened on." },
+  sardines: { name: "Sardine Shoal", cost: 1, power: 1, hp: 1, zone: "Sunlit", sigils: ["shoal"], flavour: "A thousand fish being one fish. It makes the others brave." },
+  spidercrab: { name: "Spider Crab", cost: 3, power: 2, hp: 4, zone: "Abyssal", sigils: ["molt"], flavour: "Legs as long as you are tall. It climbs out of itself every spring." },
+  bobbit: { name: "Bobbit Worm", cost: 2, power: 2, hp: 2, zone: "Sunlit", sigils: ["frenzy"], flavour: "Two metres of it, in the sand. You only see the jaws." },
+  loosejaw: { name: "Stoplight Loosejaw", cost: 3, power: 3, hp: 2, zone: "Midnight", sigils: ["piercing"], flavour: "Its jaw has no floor. It hunts by a red light nothing else down here can see." },
+  broodocto: { name: "Brooding Octopus", cost: 3, power: 1, hp: 4, zone: "Midnight", sigils: ["spawner"], flavour: "She guards her eggs for four years and doesn't eat. They hatch. She doesn't." },
+  swallower: { name: "Black Swallower", cost: 3, power: 2, hp: 3, zone: "Midnight", sigils: ["devour"], flavour: "It eats fish twice its size. Sometimes it can't digest them in time." },
+  nautilus: { name: "Nautilus", cost: 2, power: 1, hp: 3, zone: "Twilight", sigils: ["carapace"], flavour: "It rises at night and sinks by day, and keeps the gas in its shell just so." },
+  seabutterfly: { name: "Sea Butterfly", cost: 1, power: 1, hp: 1, zone: "Sunlit", sigils: ["buoyant"], flavour: "A snail that learned to fly in water. It costs almost nothing to keep." },
+  anemone: { name: "Sea Anemone", cost: 2, power: 0, hp: 3, zone: "Sunlit", sigils: ["bloom"], flavour: "When it dies it opens, and everything near it eats." },
+  crownthorns: { name: "Crown-of-Thorns", cost: 3, power: 2, hp: 3, zone: "Sunlit", sigils: ["barbed", "venom"], flavour: "It eats the reef from the outside in." },
+  mimic: { name: "Mimic Octopus", cost: 4, power: 3, hp: 3, zone: "Twilight", sigils: ["molt", "regrow"], flavour: "It has been a lionfish, a sea snake and a flatfish today. It is still deciding what to be when it dies." },
+  fry: { name: "Fry", cost: 0, power: 1, hp: 1, zone: "Sunlit", sigils: [], flavour: "A little thing, born on the table." },
   yeticrab: { name: "Yeti Crab", cost: 2, power: 2, hp: 3, zone: "Abyssal", sigils: ["regrow"], flavour: "It farms bacteria in the hair on its arms, and waves them over the vent to feed them." },
   scalyfoot: { name: "Scaly-foot Snail", cost: 3, power: 1, hp: 6, zone: "Abyssal", sigils: ["pressurised"], flavour: "It grows its shell out of iron from the vent water. Nothing else alive does." },
   glasssponge: { name: "Glass Sponge", cost: 2, power: 0, hp: 6, zone: "Abyssal", sigils: ["regrow"], flavour: "A basket of glass, ten thousand years old. Two shrimp live inside it, and never leave." },
@@ -96,7 +142,7 @@ export const CARDS = {
   rustcrab: { name: "Rust Crab", cost: 1, power: 1, hp: 2, zone: "Sunlit", sigils: [], flavour: "Grown over a cabin hinge." },
   barracuda: { name: "Barracuda", cost: 2, power: 3, hp: 1, zone: "Twilight", sigils: [], flavour: "Fast. Fragile. Hungry." },
   moonjelly: { name: "Moon Jelly", cost: 1, power: 1, hp: 1, zone: "Twilight", sigils: ["swarm"], flavour: "It drifts against the porthole at night." },
-  grenadier: { name: "Grenadier", cost: 2, power: 2, hp: 3, zone: "Midnight", sigils: [], flavour: "Its eyes are too large for the dark it lives in." },
+  grenadier: { name: "Grenadier", cost: 2, power: 2, hp: 3, zone: "Midnight", sigils: ["carapace"], flavour: "Its eyes are too large for the dark it lives in." },
   dragonfish: { name: "Dragonfish", cost: 3, power: 3, hp: 2, zone: "Midnight", sigils: ["scavenger"], flavour: "It sees in a red no one else can." },
   dredger: { name: "Dredger Claw", short: "Dredger", cost: 0, power: 1, hp: 6, zone: "Machine", sigils: ["pressurised"], flavour: "It came down on a cable from somewhere above. It is still attached." },
   hatchetfish: { name: "Hatchetfish", cost: 1, power: 1, hp: 2, zone: "Twilight", sigils: ["biolum"], flavour: "Silver, thin as a blade, lit from underneath." },
@@ -110,7 +156,7 @@ export const CARDS = {
   smoker: { name: "The Smoker", short: "Smoker", cost: 0, power: 1, hp: 8, zone: "Abyssal", sigils: ["pressurised"], flavour: "A black chimney taller than the pod. It breathes out water hot enough to melt lead, and it breathes in." },
   drone: { name: "Salvage Drone", short: "Drone", cost: 2, power: 2, hp: 3, zone: "Machine", sigils: ["electric"], flavour: "Thalassa Housing, Maintenance. It is still maintaining." },
   tenant: { name: "The Tenant", cost: 3, power: 2, hp: 5, zone: "Drowned", sigils: ["lure"], flavour: "Still at the window of a flat on the third floor of the drowned block. Waving." },
-  rivetfish: { name: "Rivet Fish", cost: 1, power: 2, hp: 1, zone: "Machine", sigils: [], flavour: "A fish that swallowed so many rivets it sank. Now it lives on the floor with them." },
+  rivetfish: { name: "Rivet Fish", cost: 1, power: 2, hp: 1, zone: "Machine", sigils: ["piercing"], flavour: "A fish that swallowed so many rivets it sank. Now it lives on the floor with them." },
   foreman: { name: "The Foreman", short: "Foreman", cost: 0, power: 1, hp: 9, zone: "Machine", sigils: ["pressurised"], flavour: "The rig that built the city on the sea floor. Nobody told it the city was finished." },
   windupcrab: { name: "Wind-up Crab", short: "Wind-up", cost: 1, power: 2, hp: 2, zone: "Machine", sigils: [], flavour: "Tin, with a key in its back. Something keeps winding it." },
   ragdoll: { name: "Rag Doll", cost: 2, power: 1, hp: 3, zone: "Drowned", sigils: ["regrow"], flavour: "Button eyes. Sewn up so many times there's more thread than doll." },
@@ -125,8 +171,8 @@ export const CARDS = {
   deacon: { name: "The Deacon", short: "Deacon", cost: 0, power: 1, hp: 9, zone: "Drowned", sigils: ["pressurised"], flavour: "He led the night shift on Hab Ring C. Now he leads the singing. He has your hymn number written on his hand." },
   frostlouse: { name: "Frost Louse", short: "Louse", cost: 1, power: 1, hp: 1, zone: "Abyssal", sigils: ["swarm"], flavour: "They live in the frost on the bags. There are always more of them." },
   hookfish: { name: "Meat Hook", short: "Hook", cost: 1, power: 2, hp: 1, zone: "Machine", sigils: [], flavour: "Off the rail in the cold room. Still swinging." },
-  pilchards: { name: "Tinned Pilchards", short: "Pilchards", cost: 1, power: 1, hp: 2, zone: "Machine", sigils: ["pressurised"], flavour: "PROTEIN, RECLAIMED. The lot number is on the bottom. Don't look." },
-  slicer: { name: "Slicer", cost: 2, power: 3, hp: 1, zone: "Machine", sigils: [], flavour: "A bacon slicer with something else's teeth." },
+  pilchards: { name: "Tinned Pilchards", short: "Pilchards", cost: 1, power: 1, hp: 2, zone: "Machine", sigils: ["pressurised", "shoal"], flavour: "PROTEIN, RECLAIMED. The lot number is on the bottom. Don't look." },
+  slicer: { name: "Slicer", cost: 2, power: 3, hp: 1, zone: "Machine", sigils: ["barbed"], flavour: "A bacon slicer with something else's teeth." },
   freezer: { name: "Chest Freezer", short: "Freezer", cost: 2, power: 0, hp: 4, zone: "Machine", sigils: ["lure"], flavour: "Humming. Something inside it is humming along." },
   cook: { name: "The Cook", short: "Cook", cost: 0, power: 1, hp: 9, zone: "Machine", sigils: ["pressurised"], flavour: "MOTHER's kitchen hands, on a rail. A ladle, a cleaver, and a tin opener that never stops." },
   stillcopy: { name: "Still Copy", short: "Copy", cost: 1, power: 1, hp: 2, zone: "Drowned", sigils: [], flavour: "Your face. Eyes open. It hasn't blinked since you came in." },
@@ -150,9 +196,9 @@ export const STARTER_DECK = ["krill", "krill", "lanternfish", "hermit", "cuttlef
 
 // What the trawl can bring up, by rarity.
 export const POOL = {
-  common: ["krill", "lanternfish", "hermit", "cuttlefish", "pufferfish", "hagfish", "tubeworm", "seapig", "combjelly", "blobfish", "barreleye", "seastar", "lionfish", "seaangel"],
-  uncommon: ["moray", "angler", "siphonophore", "isopod", "viperfish", "chimaera", "oarfish", "boxjelly", "electricray", "seacucumber", "dumbo", "yeticrab", "scalyfoot", "glasssponge"],
-  rare: ["gulper", "vampsquid", "frilled", "giantsquid", "goblinshark", "coelacanth"],
+  common: ["krill", "lanternfish", "hermit", "cuttlefish", "pufferfish", "hagfish", "tubeworm", "seapig", "combjelly", "blobfish", "barreleye", "seastar", "lionfish", "seaangel", "urchin", "sardines", "seabutterfly", "anemone", "nautilus"],
+  uncommon: ["moray", "angler", "siphonophore", "isopod", "viperfish", "chimaera", "oarfish", "boxjelly", "electricray", "seacucumber", "dumbo", "yeticrab", "scalyfoot", "glasssponge", "lamprey", "bobbit", "mantis", "spidercrab", "loosejaw", "broodocto", "swallower"],
+  rare: ["gulper", "vampsquid", "frilled", "giantsquid", "goblinshark", "coelacanth", "crownthorns", "mimic"],
 };
 // Cards the cabin's secrets add to the trawl once found (puzzles.js).
 export const UNLOCKABLE = { diver: "uncommon", visitor: "rare", pompeii: "uncommon", rigger: "rare" };

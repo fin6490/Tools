@@ -1,9 +1,9 @@
 // tex.js — every texture in HADAL is painted here on small canvases and shown
 // with nearest-neighbour filtering, so the pod reads as chunky pixel art.
 /* global THREE */
-import { SIGILS, ZONES, CARDS } from "./cards.js?v=m9h";
-import { drawText, drawTextC, drawTextR, drawIcon, iconSize, textWidth, wrap } from "./font.js?v=m9h";
-import { sprite } from "./sprites.js?v=m9h";
+import { SIGILS, ZONES, CARDS, COMBOS, combosOf } from "./cards.js?v=m9i";
+import { drawText, drawTextC, drawTextR, drawIcon, iconSize, textWidth, wrap } from "./font.js?v=m9i";
+import { sprite } from "./sprites.js?v=m9i";
 
 export const CARD_W = 88, CARD_H = 124; // texture pixels
 
@@ -89,7 +89,9 @@ export function paintCard(c, card, { foe = false, hurt = false, boost = 0 } = {}
   const sig = card.sigils || [];
   const sc = sig.length > 2 ? 1 : 2, iw = 9 * sc, gap = 4;
   let sx = w / 2 - (sig.length * iw + (sig.length - 1) * gap) / 2;
-  for (const s of sig) { drawIcon(g, s, Math.round(sx), 79, "#2e261a", sc); sx += iw + gap; }
+  // sigils that resonate with each other are inked in gold
+  const lit = new Set(combosOf(sig).flatMap((k) => [COMBOS[k].a, COMBOS[k].b]));
+  for (const s of sig) { drawIcon(g, s, Math.round(sx), 79, lit.has(s) ? "#a8700c" : "#2e261a", sc); sx += iw + gap; }
   if (!sig.length) { g.fillStyle = "rgba(40,30,20,.18)"; g.fillRect(14, 87, w - 28, 1); }
   // attack and health
   const atk = card.power + boost;
@@ -135,10 +137,15 @@ export function paintRegistry(c, card, { foe = false } = {}) {
   if (card.talks) extra.push([null, "Drowned", "She talks to you while she is on the table."]);
   if (card.id === "dredger") extra.push([null, "Dredge", "Every few turns it drags your strongest creature over to MOTHER's side."]);
   for (const id of sig) if (SIGILS[id]) extra.push([id, SIGILS[id].name, SIGILS[id].text]);
+  for (const k of combosOf(sig)) extra.push([null, `✧ ${COMBOS[k].name}`, COMBOS[k].text]);
   const mods = [];
   if (card.fused) mods.push(`fused from ${card.fused}`);
   if (card.pressed) mods.push(`pressed ${card.pressed}×`);
   if (card.grafted) mods.push(`grafted ${card.grafted}×`);
+  if (card.mutated) mods.push(`mutated ${card.mutated}×`);
+  if (card.moulted) mods.push(`moulted ${card.moulted}×`);
+  if (card.cloned) mods.push("a copy");
+  if (card.mutant) mods.push("a mutant");
   const flav = card.phantom ? "It flickers when you look at it." : card.id === "bubble" ? "" : CARDS[card.id]?.flavour || "";
 
   // lay out at a given size; shrink until it fits
