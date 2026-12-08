@@ -1,9 +1,9 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m9h";
-import { rng } from "./engine.js?v=m9h";
-import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=m9h";
+import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m9i";
+import { rng } from "./engine.js?v=m9i";
+import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=m9i";
 
 export const LANES = 5;          // the chart is five lanes wide
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again
@@ -30,6 +30,9 @@ export const NODES = {
   graft: { name: "Grafting tank", blurb: "Give up one creature. Another takes its sigils." },
   pressure: { name: "Pressure chamber", blurb: "Make a creature stronger. Push it too far and it is crushed." },
   brood: { name: "Brood tank", blurb: "Two of the same creature become one, with both their strength." },
+  mutate: { name: "Mutagen vat", blurb: "Soak a creature in it. Choose one of three new sigils for it to grow." },
+  moult: { name: "Moulting tank", blurb: "A creature sheds a sigil it doesn't want, and comes out bigger for it (+1/+1)." },
+  clone: { name: "Spawning pool", blurb: "Copy a creature, sigils and all. The copy comes out a little smaller." },
   chute: { name: "Disposal chute", blurb: "Throw a creature away. A thinner deck draws its best cards more often." },
   wreck: { name: "Wreck", blurb: "A sunken pod. Salvage one thing to use in an exercise." },
   air: { name: "Air pocket", blurb: "Rest. Fill a spare tank, or feed a creature." },
@@ -55,7 +58,8 @@ export function spec(run, id, extra = {}) {
 // A spec as a card the table can draw.
 export function asCard(sp) {
   const c = CARDS[sp.id];
-  return { ...c, ...sp, maxHp: sp.hp, short: sp.short || c.short, name: sp.name || c.name, cost: sp.cost ?? c.cost, zone: c.zone, sigils: [...sp.sigils] };
+  const cost = sp.cost ?? (sp.sigils.includes("buoyant") ? Math.max(0, c.cost - 1) : c.cost);
+  return { ...c, ...sp, maxHp: sp.hp, short: sp.short || c.short, name: sp.name || c.name, cost, zone: c.zone, sigils: [...sp.sigils] };
 }
 
 // ---------- a new run ----------
@@ -116,7 +120,7 @@ export function makeMap(r, act = 0, { pod = null } = {}) {
   }
   rows[N - 1][0].type = "boss";
   // what this chart is rich (or poor) in
-  const rich = {}; for (const t of ["trawl", "wreck", "echo", "pressure", "graft", "brood", "chute", "air", "elite"]) rich[t] = 0.5 + r() * 1.1;
+  const rich = {}; for (const t of ["trawl", "wreck", "echo", "pressure", "graft", "brood", "chute", "air", "elite", "mutate", "moult", "clone"]) rich[t] = 0.5 + r() * 1.1;
   const mid = Math.floor((N - 1) / 2);
   for (let row = 1; row < N - 1; row++) {
     for (const n of rows[row]) {
@@ -138,7 +142,7 @@ function pickPod(r, row, N, mid, rich, avoid, mustFight) {
   let weights;
   if (row === 1 || mustFight) weights = [["battle", 1]];
   else if (row === N - 2) weights = [["air", 2 * rich.air], ["bench", 1.6], ["trawl", 1.2 * rich.trawl]];
-  else weights = [["battle", 2], ["bench", 2], ["trawl", 1.6 * rich.trawl], ["air", row > mid ? 0.6 * rich.air : 0]];
+  else weights = [["battle", 2], ["bench", 2], ["trawl", 1.6 * rich.trawl], ["mutate", 1.1 * rich.mutate], ["air", row > mid ? 0.6 * rich.air : 0]];
   let avail = weights.filter(([t, w]) => w > 0 && !avoid.includes(t));
   if (!avail.length) avail = weights.filter(([, w]) => w > 0);
   let x = r() * avail.reduce((a, [, w]) => a + w, 0);
@@ -151,7 +155,7 @@ function pickType(r, act, row, N, mid, rich, avoid, mustFight = false) {
   else if (mustFight) weights = [["battle", 3], ["elite", row >= 3 ? 0.5 * rich.elite : 0]];
   else if (row === mid) weights = [["battle", 3], ["elite", rich.elite]];
   else if (row === N - 2) weights = [["air", 2 * rich.air], ["trawl", 1.5 * rich.trawl], ["wreck", 1.2 * rich.wreck]];
-  else weights = [["battle", 3], ["elite", row >= 3 ? rich.elite : 0], ["trawl", 2 * rich.trawl], ["wreck", 1.1 * rich.wreck], ["echo", 1.3 * rich.echo], ["pressure", 0.9 * rich.pressure], ["graft", (act > 0 || row >= 3 ? 0.9 : 0.2) * rich.graft], ["brood", 0.7 * rich.brood], ["chute", 0.6 * rich.chute], ["air", row >= mid ? 0.5 * rich.air : 0]];
+  else weights = [["battle", 3], ["elite", row >= 3 ? rich.elite : 0], ["trawl", 2 * rich.trawl], ["wreck", 1.1 * rich.wreck], ["echo", 1.3 * rich.echo], ["pressure", 0.9 * rich.pressure], ["graft", (act > 0 || row >= 3 ? 0.9 : 0.2) * rich.graft], ["brood", 0.7 * rich.brood], ["chute", 0.6 * rich.chute], ["mutate", 1.8 * rich.mutate], ["moult", (row >= 2 ? 0.7 : 0) * rich.moult], ["clone", (act > 0 || row >= 3 ? 0.6 : 0) * rich.clone], ["air", row >= mid ? 0.5 * rich.air : 0]];
   let avail = weights.filter(([t, w]) => w > 0 && !avoid.includes(t));
   if (!avail.length) avail = weights.filter(([, w]) => w > 0);
   let x = r() * avail.reduce((a, [, w]) => a + w, 0);
@@ -338,7 +342,17 @@ export function trawlOffer(run, node, { rich = false } = {}) {
   }
   return out;
 }
-export function takeCard(run, id) { const sp = spec(run, id); run.deck.push(sp); return sp; }
+export function takeCard(run, id, extraSigil = null) { const sp = spec(run, id); if (extraSigil && !sp.sigils.includes(extraSigil) && sp.sigils.length < MAX_SIGILS) { sp.sigils.push(extraSigil); sp.mutant = 1; } run.deck.push(sp); return sp; }
+// Sometimes the net brings up a mutant: one of the three carries a sigil its kind doesn't
+export function trawlMutant(run, node, ids, { rich = false } = {}) {
+  const r = rng(node.seed ^ 0x6d75);
+  if (r() > (rich ? 0.6 : 0.35)) return null;
+  const i = Math.floor(r() * ids.length), base = CARDS[ids[i]].sigils;
+  if (base.length >= MAX_SIGILS) return null;
+  const partners = partnersOf(base), all = Object.keys(SIGILS).filter((k) => !base.includes(k));
+  const pickFrom = partners.length && r() < 0.5 ? partners : all;
+  return { i, sig: pickFrom[Math.floor(r() * pickFrom.length)] };
+}
 
 export const findSpec = (run, uid) => run.deck.find((s) => s.uid === uid);
 export function removeCard(run, uid) { const i = run.deck.findIndex((s) => s.uid === uid); if (i >= 0) run.deck.splice(i, 1); }
@@ -385,6 +399,45 @@ export function fuse(run, uid) {
   a.fused = (a.fused || 1) + (b.fused || 1);
   removeCard(run, b.uid);
   return a;
+}
+
+// ---------- the mutagen vat: three sigils to choose from ----------
+// Seeded by the stop and the creature, so leaving and coming back offers the same three.
+// One of them will make a resonance with what it already has, if any can.
+export function mutateOffer(run, node, uid) {
+  const sp = findSpec(run, uid); if (!sp) return [];
+  const r = rng((node.seed ^ (uid * 2654435761)) >>> 0 || 1);
+  const all = Object.keys(SIGILS).filter((k) => !sp.sigils.includes(k));
+  const partners = partnersOf(sp.sigils).filter((k) => all.includes(k));
+  const out = [];
+  if (partners.length) out.push(partners[Math.floor(r() * partners.length)]);
+  const rest = shuffleR(all.filter((k) => !out.includes(k)), r);
+  while (out.length < 3 && rest.length) out.push(rest.shift());
+  return shuffleR(out, r);
+}
+// what a sigil would make with the creature's others: the resonance names
+export const wouldMake = (sigils, sig) => Object.entries(COMBOS).filter(([, c]) => (c.a === sig && sigils.includes(c.b)) || (c.b === sig && sigils.includes(c.a))).map(([k]) => k);
+export function mutate(run, uid, sig, drop = null) {
+  const sp = findSpec(run, uid); if (!sp || !SIGILS[sig] || sp.sigils.includes(sig)) return null;
+  if (drop) sp.sigils = sp.sigils.filter((x) => x !== drop);
+  if (sp.sigils.length >= MAX_SIGILS) return null;
+  sp.sigils.push(sig); sp.mutated = (sp.mutated || 0) + 1;
+  return sp;
+}
+// ---------- the moulting tank: shed a sigil, come out bigger ----------
+export function moult(run, uid, sig) {
+  const sp = findSpec(run, uid); if (!sp || !sp.sigils.includes(sig)) return null;
+  sp.sigils = sp.sigils.filter((x) => x !== sig); sp.power += 1; sp.hp += 1; sp.moulted = (sp.moulted || 0) + 1;
+  return sp;
+}
+// ---------- the spawning pool: a copy, a size smaller ----------
+export const canClone = (sp) => !!sp && sp.hp >= 2;
+export function clone(run, uid) {
+  const sp = findSpec(run, uid); if (!canClone(sp)) return null;
+  const { uid: _u, fused, pressed, grafted, fed, mutated, moulted, cloned, ...rest } = sp;
+  const copy = { ...rest, uid: run.nextUid++, sigils: [...sp.sigils], power: Math.max(0, sp.power - 1), hp: Math.max(1, sp.hp - 1), cloned: 1 };
+  run.deck.push(copy);
+  return copy;
 }
 
 // ---------- wrecks: things to salvage ----------

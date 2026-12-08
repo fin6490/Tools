@@ -153,3 +153,22 @@ body[data-scene="corridor"] .run-only { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* resonances, and the codex of sigils */
+.card-info .sig.combo b, #detail .combo b { color: #ffd77a; }
+.card-info .sig.combo { padding-left: 36px; }
+.codex { position: fixed; inset: 0; z-index: 60; background: rgba(2, 8, 9, .82); display: flex; align-items: center; justify-content: center; padding: 14px; }
+.codex[hidden] { display: none; }
+.codex-box { max-width: 720px; max-height: 88vh; overflow: auto; background: #10262a; border: 2px solid #c08a2e; border-radius: 10px; padding: 16px 18px; color: #efe6cc; font: 14px/1.4 system-ui, sans-serif; }
+.codex-box h2 { margin: 0 0 4px; font: 700 20px Georgia, serif; color: #f0c46a; }
+.codex-box h3 { margin: 14px 0 6px; font: 700 15px Georgia, serif; color: #f0c46a; }
+.codex-box p.muted { margin: 0 0 8px; color: #a9b8b2; font-size: 13px; }
+.codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 14px; }
+.codex-row { display: flex; gap: 9px; align-items: flex-start; }
+.codex-row canvas { width: 27px; height: 27px; image-rendering: pixelated; flex: none; background: #d8d0b8; border-radius: 4px; padding: 3px; }
+.codex-row b { color: #f0c46a; }
+.codex-row.combo b { color: #ffd77a; }
+.codex-row .pair { display: flex; gap: 3px; flex: none; }
+.codex-row .pair canvas { width: 22px; height: 22px; }
+.codex-row.found b::after { content: " ✓"; color: #7fd1a0; }
+.codex-close { margin-top: 12px; }

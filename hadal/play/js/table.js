@@ -3,8 +3,8 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m9h";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m9h";
+import { W, tween, lerp, ease } from "./world.js?v=m9i";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m9i";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -345,6 +345,10 @@ function cardRecord(card) {
 function repaint(rec, card, side, board) {
   let boost = 0;
   if (board && card.zone === "Abyssal" && board[side].filter((c) => c && c.zone === "Abyssal").length >= 3) boost = 1;
+  // Frenzy's rage, and +1 from each Shoaling creature beside it
+  boost += card.rage || 0;
+  const at = board && board[side] ? board[side].indexOf(card) : -1;
+  if (at >= 0 && side !== "deep") for (const l of [at - 1, at + 1]) if (board[side][l]?.sigils?.includes("shoal")) boost++;
   const key = [card.name, card.power, card.hp, card.maxHp, card.sigils.join(), boost, side].join("|");
   if (key === rec.key) return;
   rec.key = key;

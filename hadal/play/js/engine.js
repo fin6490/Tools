@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS } from "./cards.js?v=m9h";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS, COMBOS } from "./cards.js?v=m9i";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -57,7 +57,10 @@ let uidCounter = 1;
 export function makeCard(id, extra = {}) {
   const c = CARDS[id];
   if (!c) throw new Error("Unknown card " + id);
-  return { uid: uidCounter++, id, name: c.name, short: c.short, cost: c.cost, power: c.power, hp: c.hp, maxHp: c.hp, zone: c.zone, sigils: [...c.sigils], talks: !!c.talks, ...extra };
+  const card = { uid: uidCounter++, id, name: c.name, short: c.short, cost: c.cost, power: c.power, hp: c.hp, maxHp: c.hp, zone: c.zone, sigils: [...c.sigils], talks: !!c.talks, ...extra };
+  // Buoyant: cheaper to play (worked out here, so the card face shows what you pay)
+  if (card.sigils.includes("buoyant") && !("cost" in extra)) card.cost = Math.max(0, card.cost - 1);
+  return card;
 }
 // A run deck holds specs: an id plus anything changed on the way (stats,
 // grafted sigils, a new name). Strings are plain cards.
@@ -139,11 +142,21 @@ function emit(s, events, ev) { events.push({ ...ev, snap: snap(s) }); }
 
 function startTurn(s, events) {
   // a running bilge pump on your side gives a Breath each turn
-  const pumps = s.board.player.filter((c) => c && c.sigils && c.sigils.includes("pump")).length;
+  const pumps = s.board.player.reduce((n, c) => n + (has(c, "pump") ? (combo(c, "gills") ? 2 : 1) : 0), 0);
   s.breath = Math.min(s.turn, BREATH_MAX) + s.carry + pumps;
   // regrowing creatures heal a little every turn
   if (s.enc.rule !== "cold") for (const sd of ["player", "mother"]) s.board[sd].forEach((c, l) => {
     if (c && has(c, "regrow") && c.hp < c.maxHp) { c.hp++; emit(s, events, { type: "heal", side: sd, lane: l }); }
+  });
+  // Spawning: every other turn, a Fry in an empty lane beside it
+  if (s.turn % 2 === 0) for (const sd of ["player", "mother"]) s.board[sd].forEach((c, l) => {
+    if (!has(c, "spawner")) return;
+    const free = [l - 1, l + 1].filter((x) => x >= 0 && x < LANES && !s.board[sd][x] && !(sd === "player" && s.welded[x]));
+    if (!free.length) return;
+    const at = free[Math.floor(s.r() * free.length)], big = combo(c, "nursery");
+    const fry = makeCard("fry", { side: sd, power: big ? 2 : 1, hp: big ? 2 : 1, maxHp: big ? 2 : 1 });
+    s.board[sd][at] = fry;
+    emit(s, events, { type: "spawn", side: sd, lane: at, card: fry, fry: true });
   });
   if (s.carry) emit(s, events, { type: "carry", amount: s.carry });
   s.carry = 0;
@@ -154,6 +167,8 @@ function startTurn(s, events) {
 // ---------- helpers ----------
 const other = (side) => (side === "player" ? "mother" : "player");
 const has = (card, sig) => !!card && card.sigils.includes(sig);
+// a resonance: both of its sigils on the one creature
+const combo = (card, key) => !!card && card.sigils.includes(COMBOS[key].a) && card.sigils.includes(COMBOS[key].b);
 
 export function powerOf(s, side, card) {
   if (!card) return 0;
@@ -161,7 +176,9 @@ export function powerOf(s, side, card) {
   const abyssal = row.filter((c) => c && c.zone === "Abyssal").length;
   const lane = row.indexOf(card);
   const vent = lane >= 0 && s.terrain?.[lane]?.id === "vent" ? 1 : 0;
-  return card.power + (card.zone === "Abyssal" && abyssal >= 3 ? 1 : 0) + (card.power > 0 ? vent : 0);
+  // Shoaling: +1 attack from each shoaling creature beside it
+  const shoal = lane >= 0 ? [lane - 1, lane + 1].filter((l) => l >= 0 && l < LANES && has(row[l], "shoal")).length : 0;
+  return card.power + (card.zone === "Abyssal" && abyssal >= 3 ? 1 : 0) + (card.power > 0 ? vent : 0) + (card.rage || 0) + shoal;
 }
 const terrainAt = (s, lane, id) => s.terrain?.[lane]?.id === id;
 
@@ -209,8 +226,18 @@ function damage(s, events, side, lane, amount, source) {
   let dmg = amount;
   if (has(card, "pressurised")) dmg = Math.max(0, dmg - 1);
   if (terrainAt(s, lane, "kelp")) dmg = Math.max(0, dmg - 1);
+  // Carapace: the first hit that would hurt it does nothing
+  if (dmg > 0 && has(card, "carapace") && !card.shelled) { card.shelled = true; emit(s, events, { type: "shell", side, lane }); return 0; }
   card.hp -= dmg;
   emit(s, events, { type: "hit", side, lane, amount: dmg, blocked: amount - dmg, source });
+  // Molt: the first death in an exercise is only a skin
+  if (card.hp <= 0 && has(card, "molt") && !card.molted) {
+    card.molted = true; card.hp = combo(card, "lazarus") ? Math.max(1, Math.ceil(card.maxHp / 2)) : 1;
+    if (combo(card, "shed")) card.shelled = false;
+    emit(s, events, { type: "molt", side, lane });
+  }
+  // Frenzy: what doesn't kill it makes it angrier
+  if (dmg > 0 && card.hp > 0 && has(card, "frenzy") && (card.rage || 0) < 3) { card.rage = (card.rage || 0) + 1; emit(s, events, { type: "grow", side, lane, frenzy: true }); }
   if (dmg > 0 && has(card, "ink")) {
     for (const l of [lane - 1, lane + 1]) if (l >= 0 && l < LANES) s.ink[side][l] = true;
     emit(s, events, { type: "ink", side, lane });
@@ -228,13 +255,13 @@ function kill(s, events, side, lane) {
   // Scavengers anywhere on the table feed.
   for (const sd of ["player", "mother"]) {
     s.board[sd].forEach((c, l) => {
-      if (c && has(c, "scavenger") && (c.fed || 0) < 3) { c.fed = (c.fed || 0) + 1; c.power++; c.hp++; c.maxHp++; emit(s, events, { type: "grow", side: sd, lane: l }); }
+      if (c && has(c, "scavenger") && (c.fed || 0) < (combo(c, "apex") ? 6 : 3)) { c.fed = (c.fed || 0) + 1; c.power++; c.hp++; c.maxHp++; emit(s, events, { type: "grow", side: sd, lane: l }); }
     });
   }
   if (has(card, "swarm")) {
     const spawn = (l) => {
       const kid = makeCard(card.id, { side: card.side });
-      kid.sigils = kid.sigils.filter((x) => x !== "swarm");
+      kid.sigils = combo(card, "feeding") ? ["scavenger"] : kid.sigils.filter((x) => x !== "swarm");
       kid.power = 1; kid.hp = 1; kid.maxHp = 1;
       s.board[side][l] = kid;
       emit(s, events, { type: "spawn", side, lane: l, card: kid });
@@ -243,6 +270,15 @@ function kill(s, events, side, lane) {
     const free = [lane - 1, lane + 1].filter((l) => l >= 0 && l < LANES && !s.board[side][l]);
     if (free.length) spawn(free[Math.floor(s.r() * free.length)]);
   }
+  if (has(card, "bloom")) {
+    emit(s, events, { type: "bloom", side, lane });
+    for (const l of [lane - 1, lane + 1]) {
+      const c = l >= 0 && l < LANES ? s.board[side][l] : null; if (!c) continue;
+      c.power++; c.hp++; c.maxHp++;
+      if (combo(card, "thornbloom") && !has(c, "barbed") && c.sigils.length < 3) c.sigils.push("barbed");
+      emit(s, events, { type: "grow", side, lane: l });
+    }
+  }
   if (has(card, "implode")) {
     emit(s, events, { type: "implode", side, lane });
     const targets = [[side, lane - 1], [side, lane + 1], [other(side), lane]];
@@ -250,8 +286,15 @@ function kill(s, events, side, lane) {
   }
 }
 
-// One creature's attack. Lure on the defending side can pull it sideways.
+// One creature's attack: Twin Strike swings twice.
 function attack(s, events, side, lane) {
+  const atk = s.board[side][lane];
+  if (!atk) return;
+  strike(s, events, side, lane);
+  if (has(atk, "twin") && s.board[side][lane] === atk && !s.result) strike(s, events, side, lane);
+}
+// One blow. Lure on the defending side can pull it sideways.
+function strike(s, events, side, lane) {
   const atk = s.board[side][lane];
   if (!atk) return;
   const pow = powerOf(s, side, atk);
@@ -277,19 +320,40 @@ function attack(s, events, side, lane) {
     return;
   }
   if (s.board[def][target]) {
-    const victim = s.board[def][target];
+    const victim = s.board[def][target], before = victim.hp;
     const dealt = damage(s, events, def, target, pow, "attack");
+    const killed = s.board[def][target] !== victim;
     if (dealt > 0 && side === "player" && has(atk, "siphon")) { s.carry++; emit(s, events, { type: "siphon", lane }); }
-    if (dealt > 0 && has(atk, "venom") && s.board[def][target] === victim && victim.power > 0) { victim.power--; emit(s, events, { type: "venom", side: def, lane: target }); }
+    if (dealt > 0 && side === "player" && combo(atk, "bloodlust")) s.carry++;
+    if (dealt > 0 && has(atk, "venom") && !killed && victim.power > 0) { victim.power--; emit(s, events, { type: "venom", side: def, lane: target }); }
+    // Leech: drinks what it spills
+    if (dealt > 0 && has(atk, "leech") && s.board[side][lane] === atk && atk.hp < atk.maxHp) { atk.hp = Math.min(atk.maxHp, atk.hp + dealt); emit(s, events, { type: "heal", side, lane }); }
+    if (killed && has(atk, "devour") && s.board[side][lane] === atk) { atk.power++; atk.hp++; atk.maxHp++; emit(s, events, { type: "grow", side, lane }); }
+    // Piercing: what's left over goes on into the hull
+    if (killed && has(atk, "piercing") && dealt > before) {
+      const into = dealt - before;
+      s.ballast[def] = Math.min(BALLAST_MAX, s.ballast[def] + into);
+      emit(s, events, { type: "ballast", side: def, amount: into, lane: target, pierce: true });
+    }
+    // Barbed: hit it and you bleed
+    if (dealt >= 0 && has(victim, "barbed") && s.board[side][lane] === atk) {
+      emit(s, events, { type: "barb", side: def, lane: target });
+      damage(s, events, side, lane, combo(victim, "urchin") ? 2 : 1, "barb");
+    }
   } else {
     const into = terrainAt(s, target, "sinkhole") ? pow * 2 : pow;
     s.ballast[def] = Math.min(BALLAST_MAX, s.ballast[def] + into);
     emit(s, events, { type: "ballast", side: def, amount: into, lane: target });
     if (side === "player" && has(atk, "siphon")) { s.carry++; emit(s, events, { type: "siphon", lane }); }
+    if (side === "player" && combo(atk, "bloodlust")) s.carry++;
   }
   if (has(atk, "electric")) {
     emit(s, events, { type: "shock", side: def, lane: target });
-    for (const l of [target - 1, target + 1]) if (l >= 0 && l < LANES && s.board[def][l]) damage(s, events, def, l, 1, "shock");
+    for (const l of [target - 1, target + 1]) {
+      const v = l >= 0 && l < LANES ? s.board[def][l] : null; if (!v) continue;
+      damage(s, events, def, l, combo(atk, "arc") ? 2 : 1, "shock");
+      if (combo(atk, "neurotoxin") && s.board[def][l] === v && v.power > 0) { v.power--; emit(s, events, { type: "venom", side: def, lane: l }); }
+    }
   }
 }
 

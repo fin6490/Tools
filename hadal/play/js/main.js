@@ -1,19 +1,19 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9h";
-import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9h";
-import { drawIcon } from "./font.js?v=m9h";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9h";
-import * as PZ from "./puzzles.js?v=m9h";
-import * as R from "./run.js?v=m9h";
-import * as CH from "./chart.js?v=m9h";
-import * as A from "./audio.js?v=m9h";
-import { checkAccess } from "./access.js?v=m9h";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9h";
-import * as TB from "./table.js?v=m9h";
-import { setMood } from "./mood.js?v=m9h";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9h";
-import { buildRoom17 } from "./room17.js?v=m9h";
+import * as E from "./engine.js?v=m9i";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9i";
+import { drawIcon } from "./font.js?v=m9i";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9i";
+import * as PZ from "./puzzles.js?v=m9i";
+import * as R from "./run.js?v=m9i";
+import * as CH from "./chart.js?v=m9i";
+import * as A from "./audio.js?v=m9i";
+import { checkAccess } from "./access.js?v=m9i";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9i";
+import * as TB from "./table.js?v=m9i";
+import { setMood } from "./mood.js?v=m9i";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9i";
+import { buildRoom17 } from "./room17.js?v=m9i";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -140,12 +140,19 @@ function showCardInfo(card, foe) {
     const row = add("div", "sig", `<span><b>${esc(sg.name)}.</b> ${esc(sg.text)}</span>`);
     row.prepend(sigilIcon(id));
   }
+  for (const k of combosOf(card.sigils || [])) add("div", "sig combo", `<span><b>✧ ${esc(COMBOS[k].name)}.</b> ${esc(COMBOS[k].text)} <i>(${esc(SIGILS[COMBOS[k].a].name)} + ${esc(SIGILS[COMBOS[k].b].name)})</i></span>`);
   if (!(card.sigils || []).length && card.id !== "bubble" && !card.talks && !["dredger", "lamplighter", "smoker", "foreman", "mothershand", "matron", "deacon", "cook", "first", "motherscore", "bookie"].includes(card.id)) add("div", "none", "No special powers.");
   const mods = [];
   if (card.fused) mods.push(`fused from ${card.fused}`);
   if (card.pressed) mods.push(`pressed ${card.pressed}×`);
   if (card.grafted) mods.push(`grafted ${card.grafted}×`);
   if (card.fed) mods.push(`fed ${card.fed}×`);
+  if (card.mutated) mods.push(`mutated ${card.mutated}×`);
+  if (card.moulted) mods.push(`moulted ${card.moulted}×`);
+  if (card.cloned) mods.push("copied in the spawning pool");
+  if (card.mutant) mods.push("a mutant from the net");
+  if (card.rage) mods.push(`in a frenzy (+${card.rage} attack)`);
+  if (card.molted) mods.push("already molted once this exercise");
   if (mods.length) add("div", "mods", "This one has been " + mods.join(", ") + ".");
   if (card.flavour && card.id !== "bubble") add("div", "flav", esc(card.flavour));
   el.classList.add("show");
@@ -738,8 +745,13 @@ async function playback(events) {
         if (ev.side === "mother" && BOSS_DOWN[ev.card.id]) ui.detail.innerHTML = BOSS_DOWN[ev.card.id];
         if (ev.card.talks) ada(ADA.die);
         break;
-      case "spawn": case "grow": await TB.syncBoard(ev.snap.board, view, { ms: 200 }); break;
+      case "spawn": case "grow": if (ev.fry) ui.detail.innerHTML = "<b>Spawning.</b> A Fry hatches beside it."; if (ev.frenzy) ui.detail.innerHTML = "<b>Frenzy.</b> Hurting it only makes it angrier."; await TB.syncBoard(ev.snap.board, view, { ms: 200 }); break;
       case "implode": once("implode"); W.shake = 0.02; break;
+      // the newer sigils: a word in the panel, so you can see what fired
+      case "shell": A.sfx.miss(); await TB.hitFx(ev.side, ev.lane); ui.detail.innerHTML = "<b>Carapace.</b> The blow glances off its shell."; await wait(200); break;
+      case "molt": A.sfx.bubble(); await TB.syncBoard(ev.snap.board, view, { ms: 260 }); ui.detail.innerHTML = "<b>Molt.</b> It splits its skin and crawls out, alive."; W.shake = 0.01; await wait(300); break;
+      case "barb": ui.detail.innerHTML = "<b>Barbed.</b> It bleeds for touching it."; break;
+      case "bloom": A.sfx.bubble(); ui.detail.innerHTML = "<b>Bloom.</b> It opens as it dies, and the creatures beside it feed."; await wait(200); break;
       case "siphon": break;
       case "ballast":
         A.sfx.ballast();
@@ -915,10 +927,14 @@ async function runNode(node) {
     case "graft": await stationGraft(node); break;
     case "brood": await stationBrood(node); break;
     case "chute": await stationChute(node); break;
+    case "mutate": await stationMutate(node); break;
+    case "moult": await stationMoult(node); break;
+    case "clone": await stationClone(node); break;
     case "bench": await stationBench(node); break;
     case "secret": await stationSecret(node); break;
   }
   if (run.done) return;
+  noteCombos();
   run.pending = false;
   R.saveRun(run);
 }
@@ -1261,7 +1277,9 @@ async function leaveStation(line) {
 
 async function stationTrawl(node, { rich = false } = {}) {
   enterStation(rich ? ["The net's come up heavy. These are rare, Occupant. Keep one."] : pick(RUN_LINES.trawl));
-  const offer = R.trawlOffer(run, node, { rich }).map((id, i) => R.asCard({ uid: -(i + 1), id, power: CARDS[id].power, hp: CARDS[id].hp, sigils: [...CARDS[id].sigils] }));
+  const ids = R.trawlOffer(run, node, { rich }), mut = R.trawlMutant(run, node, ids, { rich });
+  const offer = ids.map((id, i) => R.asCard({ uid: -(i + 1), id, power: CARDS[id].power, hp: CARDS[id].hp, sigils: [...CARDS[id].sigils, ...(mut && mut.i === i ? [mut.sig] : [])], mutant: mut && mut.i === i ? 1 : 0 }));
+  if (mut) ui.detail.innerHTML = `<b>A mutant.</b> The ${CARDS[ids[mut.i]].name} came up wrong: it has grown ${sigLine(mut.sig)}`;
   await CH.spreadCards(offer, offer.map((c, i) => ({ x: (i - 1) * 0.26, z: 0.04, scale: 1 })), { from: V3(0, TOPY + 0.4, -0.7), stagger: 140 });
   let chosen = null;
   for (;;) {
@@ -1276,7 +1294,7 @@ async function stationTrawl(node, { rich = false } = {}) {
     if (res.id === "take") break;
   }
   const id = offer.find((c) => c.uid === chosen).id;
-  R.takeCard(run, id);
+  R.takeCard(run, id, mut && offer[mut.i].uid === chosen ? mut.sig : null);
   A.sfx.slam();
   await CH.stow(chosen);
   await CH.clearSpread(V3(0, TOPY + 0.3, -0.9));
@@ -1408,6 +1426,102 @@ async function stationChute() {
   return leaveStation();
 }
 
+// ---------- shaping your deck: the vat, the tank, the pool ----------
+const sigLine = (k) => `<b>${SIGILS[k].glyph} ${SIGILS[k].name}.</b> ${SIGILS[k].text}`;
+const comboLine = (k) => `<span class="combo"><b>✧ ${COMBOS[k].name}</b> (${SIGILS[COMBOS[k].a].name} + ${SIGILS[COMBOS[k].b].name}). ${COMBOS[k].text}</span>`;
+const STATION_LINES = {
+  mutate: ["A vat of something green and warm. It smells like the inside of a shell. Put a creature in and it grows what the water tells it to.", "My mutagen. I'd rather you didn't ask where I keep it, Occupant."],
+  moult: ["A moulting tank. A creature goes in, and comes out of its own skin, larger, and without whatever it chose to leave behind.", "Shed something, Occupant. Everything down here does."],
+  clone: ["A spawning pool. Warm, still, full of eggs nobody laid. Put a creature in and something like it comes out.", "Copies, Occupant. I'm very fond of copies."],
+};
+async function stationMutate(node) {
+  enterStation([pick(STATION_LINES.mutate)]);
+  const vat = CH.mark("VAT", 0, -0.36);
+  const cards = deckCards();
+  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.14, zBottom: 0.32 }));
+  ui.detail.innerHTML = "Choose a creature for the vat. It will be offered three sigils, and keeps the one you choose. <i>A sigil that makes a resonance with one it already has is marked ✧.</i>";
+  const res = await pickFromDeck({ hint: "Choose a creature to put in the vat. Hold a card to read it.", buttons: [{ id: "leave", label: "Leave it" }] });
+  if (res.type === "button") return leaveStation(RUN_LINES.left);
+  const uid = res.uid, sp = R.findSpec(run, uid);
+  A.sfx.slide();
+  for (const c of cards) if (c.uid !== uid) CH.stow(c.uid);
+  await CH.moveTo(uid, vat.x, vat.z, 1); CH.clearMarks();
+  await CH.moveTo(uid, 0, -0.06, 1.5);
+  A.sfx.bubble(); await CH.shake(uid, 0.006, 700);
+  const offer = R.mutateOffer(run, node, uid);
+  const desc = (k) => { const mk = R.wouldMake(sp.sigils, k); return sigLine(k) + (mk.length ? "<br>" + mk.map(comboLine).join("<br>") : ""); };
+  ui.detail.innerHTML = offer.map(desc).join("<br>");
+  const full = sp.sigils.length >= R.MAX_SIGILS;
+  const r2 = await waitFor({ buttons: [...offer.map((k) => ({ id: k, label: `${R.wouldMake(sp.sigils, k).length ? "✧ " : ""}${SIGILS[k].glyph} ${SIGILS[k].name}`, primary: R.wouldMake(sp.sigils, k).length > 0 })), { id: "leave", label: "Take it out" }], hint: full ? `It already carries ${R.MAX_SIGILS} sigils: to grow a new one it will have to lose one.` : "Choose the sigil it grows." });
+  if (r2.id === "leave") return leaveStation(RUN_LINES.left);
+  let drop = null;
+  if (full) {
+    ui.detail.innerHTML = `To grow <b>${SIGILS[r2.id].name}</b>, it has to lose one of these:<br>` + sp.sigils.map(sigLine).join("<br>");
+    const r3 = await waitFor({ buttons: [...sp.sigils.map((k) => ({ id: k, label: `Lose ${SIGILS[k].name}` })), { id: "leave", label: "Take it out" }], hint: "Choose the sigil it loses." });
+    if (r3.id === "leave") return leaveStation(RUN_LINES.left);
+    drop = r3.id;
+  }
+  const out = R.mutate(run, uid, r2.id, drop);
+  A.sfx.bubble(); W.shake = 0.01;
+  CH.repaint(uid, R.asCard(out)); A.sfx.win();
+  await CH.glow(uid, [0.7, 1.7, 0.9]);
+  const made = R.wouldMake(out.sigils.filter((k) => k !== r2.id), r2.id);
+  ui.detail.innerHTML = sigLine(r2.id) + (made.length ? "<br>" + made.map(comboLine).join("<br>") : "");
+  speak(made.length ? `${COMBOS[made[0]].name}. Two sigils, singing to each other. I didn't teach it that, Occupant.` : "It grew something. It's still deciding whether it likes it.");
+  await wait(900);
+  return leaveStation();
+}
+async function stationMoult() {
+  enterStation([pick(STATION_LINES.moult)]);
+  const tank = CH.mark("TANK", 0, -0.36);
+  const cards = deckCards();
+  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.14, zBottom: 0.32 }));
+  CH.dim((c) => !R.findSpec(run, c.uid)?.sigils.length);
+  ui.detail.innerHTML = "Choose a creature with a sigil you don't want. It sheds that sigil and comes out <b>+1 attack, +1 health</b>.";
+  const res = await pickFromDeck({ hint: "Choose a creature to moult.", ok: (sp) => sp.sigils.length > 0, buttons: [{ id: "leave", label: "Leave it" }] });
+  if (res.type === "button") return leaveStation(RUN_LINES.left);
+  const uid = res.uid, sp = R.findSpec(run, uid);
+  CH.dim(() => false); A.sfx.slide();
+  for (const c of cards) if (c.uid !== uid) CH.stow(c.uid);
+  await CH.moveTo(uid, tank.x, tank.z, 1); CH.clearMarks();
+  await CH.moveTo(uid, 0, -0.06, 1.5);
+  ui.detail.innerHTML = sp.sigils.map(sigLine).join("<br>");
+  const r2 = await waitFor({ buttons: [...sp.sigils.map((k) => ({ id: k, label: `Shed ${SIGILS[k].name}` })), { id: "leave", label: "Take it out" }], hint: "Choose the sigil it leaves behind." });
+  if (r2.id === "leave") return leaveStation(RUN_LINES.left);
+  const out = R.moult(run, uid, r2.id);
+  A.sfx.creak(); await CH.shake(uid, 0.01, 600);
+  CH.repaint(uid, R.asCard(out)); A.sfx.win();
+  await CH.glow(uid, [1.6, 1.4, 0.8]);
+  speak("It climbs out of its old skin. Bigger. Lighter. It doesn't look back at what it left.");
+  await wait(800);
+  return leaveStation();
+}
+async function stationClone() {
+  enterStation([pick(STATION_LINES.clone)]);
+  const pool = CH.mark("POOL", 0, -0.36);
+  const cards = deckCards();
+  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.14, zBottom: 0.32 }));
+  CH.dim((c) => !R.canClone(R.findSpec(run, c.uid)));
+  ui.detail.innerHTML = "Choose a creature to copy. The copy keeps every sigil, but comes out <b>1 attack and 1 health smaller</b>. (It needs at least 2 health to spare.)";
+  const res = await pickFromDeck({ hint: "Choose a creature to copy.", ok: R.canClone, buttons: [{ id: "leave", label: "Leave it" }] });
+  if (res.type === "button") return leaveStation(RUN_LINES.left);
+  const uid = res.uid;
+  CH.dim(() => false); A.sfx.slide();
+  for (const c of cards) if (c.uid !== uid) CH.stow(c.uid);
+  await CH.moveTo(uid, pool.x, pool.z, 1); CH.clearMarks();
+  const r2 = await waitFor({ buttons: [{ id: "copy", label: "Copy it", primary: true }, { id: "leave", label: "Take it out" }], hint: "Make the copy?" });
+  if (r2.id === "leave") return leaveStation(RUN_LINES.left);
+  const copy = R.clone(run, uid);
+  A.sfx.bubble(); await CH.shake(uid, 0.008, 600);
+  await CH.clearSpread();
+  const pair = [R.asCard(R.findSpec(run, uid)), R.asCard(copy)];
+  await CH.spreadCards(pair, [{ x: -0.16, z: -0.04, scale: 1.2 }, { x: 0.16, z: -0.04, scale: 1.2 }], { stagger: 200 });
+  A.sfx.win(); await CH.glow(copy.uid, [0.8, 1.3, 1.8]);
+  speak("Two of them now. You won't always be able to tell which one came first. Neither will they.");
+  await wait(900);
+  return leaveStation();
+}
+
 // A wreck: salvage one item, to be used up in some later exercise.
 async function stationWreck(node) {
   enterStation([pick(RUN_LINES.wreck)]);
@@ -1529,6 +1643,29 @@ function onTablePick(d) {
 
 $("#voiceBtn").setAttribute("aria-pressed", String(A.isVoiceOn()));
 $("#muteBtn").setAttribute("aria-pressed", String(!A.isMuted()));
+const escH = (t) => String(t).replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]);
+// The codex: every sigil, and every resonance (✓ once you've had one in a deck)
+function openCodex() {
+  let o = document.getElementById("codex");
+  if (!o) { o = document.createElement("div"); o.id = "codex"; o.className = "codex"; document.body.append(o); o.addEventListener("click", (e) => { if (e.target === o || e.target.closest(".codex-close")) o.hidden = true; }); }
+  const found = new Set(mem.combos || []);
+  o.innerHTML = `<div class="codex-box" role="dialog" aria-label="Sigils"><h2>Sigils</h2><p class="muted">What your creatures can carry (up to ${R.MAX_SIGILS} each). Grow them in the mutagen vat, move them in the grafting tank, shed them in the moulting tank.</p><div class="codex-grid" id="cxSig"></div><h3>✧ Resonances</h3><p class="muted">Two sigils on the same creature that make something more of each other. Their icons go gold on the card.</p><div class="codex-grid" id="cxCombo"></div><button type="button" class="btn primary codex-close">Close</button></div>`;
+  const sg = o.querySelector("#cxSig"), cb = o.querySelector("#cxCombo");
+  for (const [k, v] of Object.entries(SIGILS)) { const r = document.createElement("div"); r.className = "codex-row"; r.innerHTML = `<span><b>${escH(v.name)}.</b> ${escH(v.text)}</span>`; r.prepend(sigilIcon(k)); sg.append(r); }
+  for (const [k, v] of Object.entries(COMBOS)) {
+    const r = document.createElement("div"); r.className = "codex-row combo" + (found.has(k) ? " found" : "");
+    r.innerHTML = `<span><b>${escH(v.name)}</b> <i>(${escH(SIGILS[v.a].name)} + ${escH(SIGILS[v.b].name)})</i>. ${escH(v.text)}</span>`;
+    const pair = document.createElement("span"); pair.className = "pair"; pair.append(sigilIcon(v.a), sigilIcon(v.b)); r.prepend(pair); cb.append(r);
+  }
+  o.hidden = false;
+}
+// remember every resonance that has been in your deck
+function noteCombos() {
+  if (!run) return; const had = new Set(mem.combos || []); let n = had.size;
+  for (const sp of run.deck) for (const k of combosOf(sp.sigils)) had.add(k);
+  if (had.size !== n) { mem.combos = [...had]; saveMemory(mem); }
+}
+$("#codexBtn").addEventListener("click", openCodex);
 $("#voiceBtn").addEventListener("click", (e) => e.currentTarget.setAttribute("aria-pressed", String(A.toggleVoice())));
 $("#muteBtn").addEventListener("click", (e) => e.currentTarget.setAttribute("aria-pressed", String(!A.toggleMute())));
 
