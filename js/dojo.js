@@ -4,13 +4,13 @@
 // a bigger power-up set, an on-screen "spin the wheel" picker for the class,
 // and per-class + overall leaderboards. Works for any subject. Zero deps —
 // no KaTeX, a tiny maths renderer instead.
-import { getState, save } from "./storage.js?v=20261204n";
-import { STARTER_PACKS } from "./dojo-packs.js?v=20261204n";
-import { parseEntries } from "./wheel.js?v=20261204n";
-import { SUPPORT } from "./support.js?v=20261204n";
-import { generateSet, fitText } from "./quizkit.js?v=20261204n";
-import * as sound from "./sound.js?v=20261204n";
-import { isPremium, upsell } from "./account.js?v=20261204n";
+import { getState, save } from "./storage.js?v=20261204o";
+import { STARTER_PACKS } from "./dojo-packs.js?v=20261204o";
+import { parseEntries } from "./wheel.js?v=20261204o";
+import { SUPPORT } from "./support.js?v=20261204o";
+import { generateSet, fitText, mathHtml } from "./quizkit.js?v=20261204o";
+import * as sound from "./sound.js?v=20261204o";
+import { isPremium, upsell } from "./account.js?v=20261204o";
 
 /* ---------- crypto randomness ---------- */
 function rint(n) { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; }
@@ -35,20 +35,7 @@ const TIERS = [
 ];
 const tierFor = (pts) => { let t = TIERS[0]; for (const x of TIERS) if ((pts || 0) >= x.min) t = x; return t; };
 
-/* ---------- tiny maths markup renderer (no KaTeX) ---------- */
-function mathHtml(str) {
-  let s = String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g,
-    '<span class="mfrac"><span class="mnum">$1</span><span class="mden">$2</span></span>');
-  s = s.replace(/\\sqrt\{([^{}]*)\}/g, '<span class="msqrt">$1</span>');
-  s = s.replace(/\^\{([^{}]*)\}/g, "<sup>$1</sup>").replace(/_\{([^{}]*)\}/g, "<sub>$1</sub>");
-  s = s.replace(/\^(-?[0-9A-Za-z])/g, "<sup>$1</sup>").replace(/_(-?[0-9A-Za-z])/g, "<sub>$1</sub>");
-  s = s.replace(/\\times/g, "×").replace(/\\div/g, "÷").replace(/\\pm/g, "±")
-       .replace(/\\le\b/g, "≤").replace(/\\ge\b/g, "≥").replace(/\\ne\b/g, "≠")
-       .replace(/\\cdot/g, "·").replace(/\\pi\b/g, "π").replace(/\\theta\b/g, "θ")
-       .replace(/\\deg\b/g, "°").replace(/\\%/g, "%");
-  return s;
-}
+/* ---------- maths markup renderer: the shared quizkit one (no KaTeX) ---------- */
 
 /* ---------- inline SVG icons (no emoji) ---------- */
 const SVG = {

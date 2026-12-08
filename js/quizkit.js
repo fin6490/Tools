@@ -2,9 +2,9 @@
 // Pairs, Class quiz, Grid claim…). They all reuse the question sets that the
 // BT Dojo editor + AI generator produce, plus a tiny maths renderer so fractions
 // and powers show properly. The Dojo keeps its own copies; new games use these.
-import { STARTER_PACKS } from "./dojo-packs.js?v=20261204n";
-import { getState, save } from "./storage.js?v=20261204n";
-import { SUPPORT } from "./support.js?v=20261204n";
+import { STARTER_PACKS } from "./dojo-packs.js?v=20261204o";
+import { getState, save } from "./storage.js?v=20261204o";
+import { SUPPORT } from "./support.js?v=20261204o";
 
 export function rint(n) { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; }
 export function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -28,17 +28,31 @@ export function rosterFromWheel(wheelId, parseEntries) {
   return w ? parseEntries(w.text).map((s) => s.label).filter(Boolean) : [];
 }
 
-// Tiny maths markup renderer (no KaTeX): \frac{a}{b}, x^2, \sqrt{9}, \times etc.
+// Tiny maths markup renderer — the shared one for every game (no KaTeX, so it stays
+// zero-dependency, offline and instant). Understands: fractions \frac{a}{b}; powers
+// x^2 / x^{10}; subscripts a_1; square roots \sqrt{9}, \sqrt(9) or sqrt(9); the
+// symbols \times \div \pm \mp \cdot \pi \theta \Delta \infty \approx \le \ge \ne
+// \degree; and the ASCII shorthands >=, <=, != and ->. Plain text passes straight
+// through, so it's safe to run on any question, answer or prose.
 export function mathHtml(str) {
   let s = String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '<span class="mfrac"><span class="mnum">$1</span><span class="mden">$2</span></span>');
-  s = s.replace(/\\sqrt\{([^{}]*)\}/g, '<span class="msqrt">$1</span>');
+  // fractions: \frac{a}{b} (and \dfrac / \tfrac)
+  s = s.replace(/\\[dt]?frac\s*\{([^{}]*)\}\{([^{}]*)\}/g, '<span class="mfrac"><span class="mnum">$1</span><span class="mden">$2</span></span>');
+  // square roots: \sqrt{..}, \sqrt(..), sqrt(..), or \sqrt 9
+  s = s.replace(/\\?sqrt\s*\{([^{}]*)\}/g, '<span class="msqrt">$1</span>');
+  s = s.replace(/\\?sqrt\s*\(([^()]*)\)/g, '<span class="msqrt">$1</span>');
+  s = s.replace(/\\sqrt\s*(\d+(?:\.\d+)?)/g, '<span class="msqrt">$1</span>');
+  // super / subscripts (braced group, then a single token)
   s = s.replace(/\^\{([^{}]*)\}/g, "<sup>$1</sup>").replace(/_\{([^{}]*)\}/g, "<sub>$1</sub>");
   s = s.replace(/\^(-?[0-9A-Za-z])/g, "<sup>$1</sup>").replace(/_(-?[0-9A-Za-z])/g, "<sub>$1</sub>");
-  s = s.replace(/\\times/g, "×").replace(/\\div/g, "÷").replace(/\\pm/g, "±")
-       .replace(/\\le\b/g, "≤").replace(/\\ge\b/g, "≥").replace(/\\ne\b/g, "≠")
-       .replace(/\\cdot/g, "·").replace(/\\pi\b/g, "π").replace(/\\theta\b/g, "θ")
-       .replace(/\\deg\b/g, "°").replace(/\\%/g, "%");
+  // named symbols
+  s = s.replace(/\\times/g, "×").replace(/\\div/g, "÷").replace(/\\pm/g, "±").replace(/\\mp/g, "∓")
+       .replace(/\\leq?\b/g, "≤").replace(/\\geq?\b/g, "≥").replace(/\\neq?\b/g, "≠").replace(/\\approx\b/g, "≈")
+       .replace(/\\cdot/g, "·").replace(/\\times/g, "×").replace(/\\pi\b/g, "π").replace(/\\theta\b/g, "θ")
+       .replace(/\\Delta\b/g, "Δ").replace(/\\infty\b/g, "∞")
+       .replace(/\\degree\b/g, "°").replace(/\\deg\b/g, "°").replace(/\\to\b/g, "→").replace(/\\%/g, "%");
+  // ASCII shorthands (note < > are already entity-escaped above)
+  s = s.replace(/&lt;=/g, "≤").replace(/&gt;=/g, "≥").replace(/!=/g, "≠").replace(/-&gt;/g, "→");
   return s;
 }
 
