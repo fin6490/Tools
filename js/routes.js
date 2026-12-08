@@ -138,7 +138,7 @@ export const ROUTES = {
   "xquiz": {
     "slug": "christmas-quiz",
     "title": "Christmas Quiz 2026 — Free Multi-Round Quiz for the Classroom & Family | SpinDecks",
-    "description": "A ready-to-run Christmas quiz in several rounds — Christmas trivia, finish-the-lyric, festive emoji films, puzzles, guess the celebrity, pop culture, the year in news and general knowledge. Host it on the whiteboard with big question slides and one-click answers, keep team scores, and print an answer key. The topical rounds refresh with AI so it's always up to date. Free, no sign-up."
+    "description": "A ready-to-run Christmas quiz in ten rounds — Christmas trivia, finish-the-lyric, guess the song, festive emoji films, puzzles, logic & riddles, guess the celebrity, pop culture, the year in news and general knowledge. Host it on the whiteboard with big question slides and one-click answers, swap-and-mark team scores at the end of each round, and print an answer key. Topical rounds refresh with AI so it's always up to date. Free, no sign-up."
   },
   "lobster": {
     "slug": "lobster-pots",
