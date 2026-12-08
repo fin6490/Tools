@@ -15,10 +15,10 @@
 // Questions are either generated locally (guaranteed-correct maths) or written by
 // AI for ANY topic (via the codebreaker-gen Edge Function, answers validated as
 // whole numbers). Zero deps.
-import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261204n";
-import { getState, save } from "./storage.js?v=20261204n";
-import * as sound from "./sound.js?v=20261204n";
-import { codebreakerQuestions } from "./supa.js?v=20261204n";
+import { el, escapeHtml, shuffle, mathHtml } from "./quizkit.js?v=20261204o";
+import { getState, save } from "./storage.js?v=20261204o";
+import * as sound from "./sound.js?v=20261204o";
+import { codebreakerQuestions } from "./supa.js?v=20261204o";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % Math.max(1, n); };
 const rnd = (lo, hi) => lo + rint(hi - lo + 1);
@@ -378,7 +378,7 @@ export function initCodebreaker(root) {
     order.forEach((t) => {
       const cell = el("div", "cb-clue");
       cell.appendChild(el("span", "cb-clue-no", String(t.pos)));
-      cell.appendChild(el("span", "cb-clue-q", escapeHtml(t.q) + " ="));
+      cell.appendChild(el("span", "cb-clue-q", mathHtml(t.q) + " ="));
       if (interactive) {
         const inp = el("input", "cb-in"); inp.type = "text"; inp.inputMode = "numeric"; inp.autocomplete = "off"; inp.setAttribute("aria-label", "answer for clue " + t.pos);
         const letEl = el("span", "cb-clue-let");
@@ -441,7 +441,7 @@ export function initCodebreaker(root) {
       key.appendChild(el("p", "cb-ak-ttl", "Answer key (teacher)"));
       key.appendChild(el("p", "cb-ak-msg", "Message: " + escapeHtml(data.message)));
       const akGrid = el("div", "cb-ak-grid");
-      data.tokens.filter((t) => t.type === "letter").forEach((t) => { const d = el("div", "cb-ak-cell"); d.innerHTML = `<b>${t.pos}.</b> ${escapeHtml(t.q)} = <b>${t.a}</b> → ${t.letter}`; akGrid.appendChild(d); });
+      data.tokens.filter((t) => t.type === "letter").forEach((t) => { const d = el("div", "cb-ak-cell"); d.innerHTML = `<b>${t.pos}.</b> ${mathHtml(t.q)} = <b>${t.a}</b> → ${t.letter}`; akGrid.appendChild(d); });
       key.appendChild(akGrid);
       sheet.appendChild(key);
       keyBtn.addEventListener("click", () => { key.hidden = !key.hidden; keyBtn.textContent = key.hidden ? "Show answers" : "Hide answers"; });

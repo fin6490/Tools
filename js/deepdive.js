@@ -7,11 +7,11 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261204n";
-import { getState, save } from "./storage.js?v=20261204n";
-import * as sound from "./sound.js?v=20261204n";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204n";
-import { topDiveScores, submitDiveScore, diveBriefing, divePack, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261204n";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261204o";
+import { getState, save } from "./storage.js?v=20261204o";
+import * as sound from "./sound.js?v=20261204o";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204o";
+import { topDiveScores, submitDiveScore, diveBriefing, divePack, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261204o";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -767,7 +767,7 @@ export function initDeepDive(root) {
     wrap.appendChild(el("p", "dd-count", `Prompt ${g.i + 1} of ${N_PROMPTS} · ${zoneFor(g.depth).name}`));
     const bar = el("div", "dd-timer"); const fill = el("div", "dd-timer-fill"); bar.appendChild(fill); wrap.appendChild(bar);
     if (p.svg) { const fig = el("div", "dd-figure"); fig.innerHTML = p.svg; wrap.appendChild(fig); }
-    wrap.appendChild(el("div", "dd-prompt", escapeHtml(p.text)));
+    wrap.appendChild(el("div", "dd-prompt", mathHtml(p.text)));
 
     const form = el("div", "dd-inputrow");
     const input = el("input", "dojo-input dd-input"); input.type = "text"; input.autocomplete = "off"; input.placeholder = "Type your answer…"; input.setAttribute("autocapitalize", "off"); input.spellcheck = false;
@@ -808,13 +808,13 @@ export function initDeepDive(root) {
         input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz); return;
       }
       if (tier < 0) {
-        if (p.oneShot) { breakChain(); finish({ answer: raw, tier: -1, gain: 0, prompt: p.text, reveal: p.reveal }, p.reveal ? `<b>Not this time.</b> ${escapeHtml(p.reveal)}` : "Not quite · 0 m", "dim", 2200); fx(sound.buzz); return; }
+        if (p.oneShot) { breakChain(); finish({ answer: raw, tier: -1, gain: 0, prompt: p.text, reveal: p.reveal }, p.reveal ? `<b>Not this time.</b> ${mathHtml(p.reveal)}` : "Not quite · 0 m", "dim", 2200); fx(sound.buzz); return; }
         fb.className = "dd-feedback bad"; fb.textContent = "Not a valid answer — the clock's still running, try another.";
         input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz); return;
       }
       const t = TIERS[tier], { gain, mult } = applyScore(tier);
       const multTxt = mult > 1 ? ` <span class="dd-multtag">🔥×${mult.toFixed(1)}</span>` : "";
-      const revealTxt = p.oneShot && p.reveal ? ` · <span class="muted">${escapeHtml(p.reveal)}</span>` : "";
+      const revealTxt = p.oneShot && p.reveal ? ` · <span class="muted">${mathHtml(p.reveal)}</span>` : "";
       finish({ answer: raw, tier, gain, mult, prompt: p.text, reveal: p.reveal }, `<b class="dd-${t.cls}">${t.name}</b> · +${gain} m${multTxt}${revealTxt}`, t.cls, p.oneShot && p.reveal ? 2200 : undefined);
       fx(tier >= 3 ? sound.fanfare : sound.beep);
     };
@@ -885,7 +885,7 @@ export function initDeepDive(root) {
       const t = r.tier >= 0 ? TIERS[r.tier] : null;
       const gain = r.gain || 0;
       const row = el("div", "dd-brow");
-      row.innerHTML = `<span class="dd-bnum">${i + 1}</span><span class="dd-bq">${escapeHtml(g.prompts[i].text)}</span>`
+      row.innerHTML = `<span class="dd-bnum">${i + 1}</span><span class="dd-bq">${mathHtml(g.prompts[i].text)}</span>`
         + `<span class="dd-ba">${r.answer ? escapeHtml(r.answer) : "<i>—</i>"}</span>`
         + `<span class="dd-bt ${t ? "dd-" + t.cls : "dim"}">${t ? t.name + " · +" + gain + " m" + (r.mult > 1 ? ` ×${r.mult.toFixed(1)}` : "") : "0 m"}</span>`;
       list.appendChild(row);

@@ -4,11 +4,11 @@
 // year in news) that can be refreshed with AI so the quiz updates every year — this
 // is the 2026 edition. Big question slides with a "reveal answer", an optional team
 // scoreboard, and a printable answer key. Zero deps.
-import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261204n";
-import { getState, save } from "./storage.js?v=20261204n";
-import * as sound from "./sound.js?v=20261204n";
-import { quizRound } from "./supa.js?v=20261204n";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204n";
+import { el, escapeHtml, shuffle, mathHtml } from "./quizkit.js?v=20261204o";
+import { getState, save } from "./storage.js?v=20261204o";
+import * as sound from "./sound.js?v=20261204o";
+import { quizRound } from "./supa.js?v=20261204o";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204o";
 
 /* ============================ editions ============================ */
 // Add a new edition each year (e.g. EDITIONS[2027]) — or just refresh the topical
@@ -373,9 +373,9 @@ export function initXQuiz(root) {
         photo.innerHTML = `<img src="${q.img}" alt="Disguised celebrity">${DISGUISE}`;
         card.appendChild(photo);
       } else {
-        card.appendChild(el("p", "xq-q", escapeHtml(q.q)));
+        card.appendChild(el("p", "xq-q", mathHtml(q.q)));
       }
-      const ans = el("p", "xq-a", "Answer: " + escapeHtml(q.a)); ans.hidden = !G.reveal;
+      const ans = el("p", "xq-a", "Answer: " + mathHtml(q.a)); ans.hidden = !G.reveal;
       card.appendChild(ans);
       stage.appendChild(card);
     }
@@ -493,7 +493,7 @@ export function initXQuiz(root) {
       r.questions.forEach((raw) => {
         const q = Array.isArray(raw) ? { q: raw[0], a: raw[1] } : raw;
         const qtext = q.q || (q.img ? "Disguised celebrity photo" : "");
-        const li = el("li"); li.innerHTML = `<span class="xq-pq">${escapeHtml(qtext)}</span> <span class="xq-pa">${escapeHtml(q.a)}</span>`;
+        const li = el("li"); li.innerHTML = `<span class="xq-pq">${mathHtml(qtext)}</span> <span class="xq-pa">${mathHtml(q.a)}</span>`;
         ol.appendChild(li);
       });
       sec.appendChild(ol); sheet.appendChild(sec);
