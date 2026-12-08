@@ -1,19 +1,19 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9g";
-import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9g";
-import { drawIcon } from "./font.js?v=m9g";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9g";
-import * as PZ from "./puzzles.js?v=m9g";
-import * as R from "./run.js?v=m9g";
-import * as CH from "./chart.js?v=m9g";
-import * as A from "./audio.js?v=m9g";
-import { checkAccess } from "./access.js?v=m9g";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9g";
-import * as TB from "./table.js?v=m9g";
-import { setMood } from "./mood.js?v=m9g";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9g";
-import { buildRoom17 } from "./room17.js?v=m9g";
+import * as E from "./engine.js?v=m9h";
+import { CARDS, SIGILS, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9h";
+import { drawIcon } from "./font.js?v=m9h";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9h";
+import * as PZ from "./puzzles.js?v=m9h";
+import * as R from "./run.js?v=m9h";
+import * as CH from "./chart.js?v=m9h";
+import * as A from "./audio.js?v=m9h";
+import { checkAccess } from "./access.js?v=m9h";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9h";
+import * as TB from "./table.js?v=m9h";
+import { setMood } from "./mood.js?v=m9h";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9h";
+import { buildRoom17 } from "./room17.js?v=m9h";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -353,9 +353,13 @@ async function holdBreath() {
 }
 async function endTurn() {
   if (S.phase !== "main") { if (S.phase === "draw") speak("Draw first, Occupant.", { urgent: true }); return; }
+  if (busy) return;
   sel = null; pingMode = false;
+  // locked from the first pull: the lever's swing takes a moment, and every tap in it used to end another turn
+  busy = true; body.classList.add("busy");
   A.sfx.lever();
-  await TB.pullLever();
+  try { await TB.pullLever(); } finally { busy = false; body.classList.remove("busy"); }
+  if (!S || S.phase !== "main" || S.result) return refresh();
   await act(E.endTurn(S));
 }
 
