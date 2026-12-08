@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261204k",
+  token: "20261204l",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -797,6 +797,36 @@ export const TOOLS = [
       ["What are the power-ups?", "Presents (200–5000), Double, Sleigh (bank), Grab (steal), Freeze, Snowball (unblockable, random), Swap, Give 1000, Snow fort (blocks a raid), Icicle (reflects it back), Snow globe, and answer-a-question-to-grab. A legend explains each one."],
       ["Can I print maps?", "Yes — “Print maps” makes a unique Santa's map for every player, and the “Caller” calls squares at random or by click for everyone to check on their own map."],
       ["Is it free and private?", "Completely — no ads, no sign-up, and it works offline once loaded."],
+    ],
+  },
+  {
+    slug: "christmas-quiz",
+    view: "xquiz",
+    nav: "Christmas Quiz",
+    title: "Christmas Quiz 2026 — Free Multi-Round Quiz for the Classroom & Family | SpinDecks",
+    description:
+      "A ready-to-run Christmas quiz in several rounds — Christmas trivia, finish-the-lyric, festive emoji films, puzzles, guess the celebrity, pop culture, the year in news and general knowledge. Host it on the whiteboard with big question slides and one-click answers, keep team scores, and print an answer key. The topical rounds refresh with AI so it's always up to date. Free, no sign-up.",
+    h1: "Christmas Quiz 2026 — the whole-class festive quiz",
+    intro:
+      "A complete Christmas quiz you can run straight from the whiteboard. It comes in rounds — Christmas Crackers, Finish the Lyric, Festive Emoji Films, Christmas Puzzles, Guess the Celebrity, Pop Culture, The Year in News and General Knowledge — with a big question on screen and the answer one click away. Split the room into teams and the scoreboard keeps the running totals; there's a printable answer key for the host too. Two rounds (Pop Culture and The Year in News) can be freshened with AI, so the quiz updates every year — this is the 2026 edition.",
+    steps: [
+      "Add team names if you want to keep score (optional), then press “Start the quiz”.",
+      "Read each question off the screen; hit “Reveal answer” (or the space bar) when teams have answered.",
+      "Use the ← → arrow keys to move between slides and rounds; tap a team's +1/+2/+5 to score.",
+      "Want it bang up to date? On the Pop Culture and News rounds, hit “✨ Freshen” for this year's questions.",
+    ],
+    whoFor: [
+      ["Teachers", "an end-of-term quiz that's ready to go — no prep, big slides, team scoring and a printable answer key."],
+      ["Families", "a living-room Christmas quiz for all ages, with rounds everyone can join in."],
+      ["Youth groups & offices", "a festive quiz night in minutes, refreshed for the current year."],
+    ],
+    faq: [
+      ["What rounds are there?", "Eight: Christmas Crackers (trivia), Finish the Lyric, Festive Emoji Films, Christmas Puzzles (anagrams & riddles), Guess the Celebrity, Pop Culture, The Year in News, and General Knowledge."],
+      ["How does it “update each year”?", "The hand-written rounds stay reliable, and the two topical rounds — Pop Culture and The Year in News — have a “✨ Freshen” button that writes brand-new questions for the current year with AI (and caches them). So the 2026 edition can become the 2027 edition with a click."],
+      ["Can I keep score for teams?", "Yes — add team names on the start screen and a scoreboard appears with quick +1 / +2 / +5 buttons and running totals. At the end it ranks the teams and crowns a winner. Scoring is optional."],
+      ["How do I host it?", "Put it on the whiteboard or a shared screen. Each question shows large; press “Reveal answer” (or Space) for the answer, and the arrow keys move between slides. There's a printable answer key for the quizmaster."],
+      ["Are the AI questions always right?", "The AI rounds are auto-generated and usually spot-on, but give them a quick read before the quiz — the built-in questions are hand-checked."],
+      ["Is it free and private?", "Completely — no ads, no sign-up. The core quiz works offline; the “✨ Freshen” buttons need an internet connection."],
     ],
   },
   {

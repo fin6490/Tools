@@ -72,7 +72,7 @@ ${ld}`;
 const TAB_GROUPS = [
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
-  { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "codebreaker", "pairs", "bingo", "class-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
+  { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
   { label: "Games", slugs: ["countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/high-roller/", nav: "High Roller", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
@@ -199,6 +199,7 @@ function footer() {
     "numberwang": "Numberwang",
     "maths-pirates": "Maths Pirates",
     "christmas-treasure": "Christmas Treasure",
+    "christmas-quiz": "Christmas Quiz",
     "lobster-pots": "Lobster Pots",
     "great-elf-game": "The Great Elf Game",
     "quiz-dash": "Quiz Dash",
@@ -649,6 +650,10 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <!-- CHRISTMAS TREASURE (festive coordinates game; pirates.js builds the screens) -->
   <main class="view view-xmas" data-view-panel="xmas" hidden>
     <section class="panel xmas-panel" aria-label="Christmas Treasure coordinates game"></section>
+  </main>
+  <!-- CHRISTMAS QUIZ (host-run multi-round quiz; xquiz.js builds the screens) -->
+  <main class="view view-xquiz" data-view-panel="xquiz" hidden>
+    <section class="panel xquiz-panel" aria-label="Christmas Quiz"></section>
   </main>
   <!-- LOBSTER POTS (print-and-play business game; lobster.js builds the screens) -->
   <main class="view view-lobster" data-view-panel="lobster" hidden>

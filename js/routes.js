@@ -135,6 +135,11 @@ export const ROUTES = {
     "title": "Christmas Treasure — Free Festive Coordinates Game for the Classroom | SpinDecks",
     "description": "A festive coordinate-reading game for the whiteboard — the Christmas version of Maths Pirates. Print a unique Santa's map for every player, then call grid squares at random or by click. Presents and festive power-ups (snowballs, snow forts, the Grinch-grab) in a different arrangement on every map. Free, no sign-up, works offline."
   },
+  "xquiz": {
+    "slug": "christmas-quiz",
+    "title": "Christmas Quiz 2026 — Free Multi-Round Quiz for the Classroom & Family | SpinDecks",
+    "description": "A ready-to-run Christmas quiz in several rounds — Christmas trivia, finish-the-lyric, festive emoji films, puzzles, guess the celebrity, pop culture, the year in news and general knowledge. Host it on the whiteboard with big question slides and one-click answers, keep team scores, and print an answer key. The topical rounds refresh with AI so it's always up to date. Free, no sign-up."
+  },
   "lobster": {
     "slug": "lobster-pots",
     "title": "Lobster Pots — Free Print-and-Play Classroom Maths Game | SpinDecks",
