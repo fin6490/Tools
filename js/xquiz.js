@@ -4,11 +4,11 @@
 // year in news) that can be refreshed with AI so the quiz updates every year — this
 // is the 2026 edition. Big question slides with a "reveal answer", an optional team
 // scoreboard, and a printable answer key. Zero deps.
-import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261204l";
-import { getState, save } from "./storage.js?v=20261204l";
-import * as sound from "./sound.js?v=20261204l";
-import { quizRound } from "./supa.js?v=20261204l";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204l";
+import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261204m";
+import { getState, save } from "./storage.js?v=20261204m";
+import * as sound from "./sound.js?v=20261204m";
+import { quizRound } from "./supa.js?v=20261204m";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204m";
 
 /* ============================ editions ============================ */
 // Add a new edition each year (e.g. EDITIONS[2027]) — or just refresh the topical
@@ -28,6 +28,11 @@ const EDITIONS = {
         ["Which festive plant do people traditionally kiss under?", "Mistletoe"],
         ["In the song, what did my true love give me on the fifth day of Christmas?", "Five gold rings"],
         ["What is the best-selling Christmas single of all time (a Bing Crosby classic)?", "White Christmas"],
+        ["Harder: What is the first name of Scrooge's late business partner, Mr Marley?", "Jacob"],
+        ["Harder: Which country gives the UK a giant Christmas tree for Trafalgar Square each year, as thanks for WWII?", "Norway"],
+        ["Harder: Besides gold, name one of the two gifts the wise men brought.", "Frankincense or myrrh"],
+        ["Tricky: In the song, what were Frosty the Snowman's eyes made out of?", "Coal (two lumps)"],
+        ["Hardest: In the Nutcracker, the Sugar Plum Fairy dances to a theme played on which bell-like keyboard instrument?", "The celesta"],
       ] },
       { id: "lyric", name: "Finish the Lyric", icon: "🎵", blurb: "We read the line — shout the next word. Christmas songs and carols.", questions: [
         ["\"Rudolph the red-nosed reindeer had a very shiny…\"", "Nose"],
@@ -40,6 +45,18 @@ const EDITIONS = {
         ["\"Frosty the Snowman was a jolly happy …\"", "Soul"],
         ["\"Oh, what fun it is to ride in a one-horse open …\"", "Sleigh"],
         ["\"Feliz Navidad, I wanna wish you a Merry …\"", "Christmas"],
+      ] },
+      { id: "song", name: "Guess the Song", icon: "🎧", blurb: "No music needed — name the Christmas song from the clue.", questions: [
+        ["This Wham! classic is about giving your heart away on Christmas Day — only for it to be given to someone else the very next day.", "Last Christmas"],
+        ["Mariah Carey's festive mega-hit insists she doesn't want a lot for Christmas — there's just one thing she needs.", "All I Want for Christmas Is You"],
+        ["A glam-rock shout-along by Slade that asks if you're hanging up your stocking on the wall.", "Merry Xmas Everybody"],
+        ["A 1984 Band Aid charity single that asks whether 'they' know it's Christmas time at all.", "Do They Know It's Christmas?"],
+        ["A Pogues and Kirsty MacColl duet set in a New York drunk tank on Christmas Eve.", "Fairytale of New York"],
+        ["Chris Rea is stuck in traffic but happily heading home for the holidays in this one.", "Driving Home for Christmas"],
+        ["A rocking song in which a child spots their mother kissing a man in a red suit.", "I Saw Mommy Kissing Santa Claus"],
+        ["Bing Crosby's best-selling song dreams of a snowy festive scene 'just like the ones I used to know'.", "White Christmas"],
+        ["Brenda Lee invites everyone to party in a merry way around a certain decorated tree.", "Rockin' Around the Christmas Tree"],
+        ["A Shakin' Stevens number hoping for a particular colour of Christmas, with snow falling all around.", "Merry Christmas Everyone"],
       ] },
       { id: "emoji", name: "Festive Emoji Films", icon: "🎬", big: true, blurb: "Name the Christmas film from the emoji.", questions: [
         ["🏠👦 (home…)", "Home Alone"],
@@ -63,7 +80,19 @@ const EDITIONS = {
         ["Riddle: What do you call a snowman in the summer?", "A puddle"],
         ["Riddle: What kind of ball doesn't bounce but can hit you on a winter's day?", "A snowball"],
       ] },
-      { id: "celeb", name: "Guess the Celebrity", icon: "⭐", blurb: "\"Who am I?\" — read the clues, name the famous face.", questions: [
+      { id: "logic", name: "Logic & Riddles", icon: "🧠", blurb: "Lateral-thinking riddles and brain-teasers — read them twice!", questions: [
+        ["What has to be broken before you can use it?", "An egg"],
+        ["What gets wetter the more it dries?", "A towel"],
+        ["I'm tall when I'm young and short when I'm old. What am I?", "A candle"],
+        ["What has keys but opens no locks, space but no room, and lets you enter but not go in?", "A keyboard"],
+        ["What is full of holes but still holds water?", "A sponge"],
+        ["A farmer has 17 sheep and all but 9 run away. How many are left?", "Nine"],
+        ["Two fathers and two sons go fishing. Each catches a fish, yet only three fish are caught. How?", "There are only three people — grandfather, father and son"],
+        ["A man looks at a photo and says, 'Brothers and sisters I have none, but this man's father is my father's son.' Who is in the photo?", "His son"],
+        ["Forwards I'm heavy, but backwards I'm not. What word am I?", "Ton (reversed: not)"],
+        ["What comes once in a minute, twice in a moment, but never in a thousand years?", "The letter M"],
+      ] },
+      { id: "celeb", name: "Guess the Celebrity", icon: "⭐", blurb: "\"Who am I?\" — read the clues, name the famous face. Add your own photos to play it with pictures.", questions: [
         ["I'm a British naturalist and broadcaster, the voice of Planet Earth and Blue Planet.", "David Attenborough"],
         ["I'm a US pop superstar; my tours are named after eras and I re-record my albums as 'Taylor's Version'.", "Taylor Swift"],
         ["I'm a singer and businesswoman from Barbados behind the Fenty brand; my hits include 'Umbrella' and 'Diamonds'.", "Rihanna"],
@@ -115,13 +144,39 @@ export function initXQuiz(root) {
   if (!panel) return;
   let soundOn = getState().soundOn !== false;
   const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
-  const cfg = () => { const s = getState(); if (!s.xquiz) s.xquiz = {}; const d = s.xquiz; if (typeof d.year !== "number" || !EDITIONS[d.year]) d.year = LATEST; if (typeof d.teamNames !== "string") d.teamNames = ""; return d; };
+  const cfg = () => { const s = getState(); if (!s.xquiz) s.xquiz = {}; const d = s.xquiz; if (typeof d.year !== "number" || !EDITIONS[d.year]) d.year = LATEST; if (typeof d.teamNames !== "string") d.teamNames = ""; if (!Array.isArray(d.celebPics)) d.celebPics = []; return d; };
   const toast = (m) => { try { let t = document.querySelector("#toast"); if (!t) { t = document.createElement("div"); t.id = "toast"; t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); } t.textContent = m; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 3200); } catch {} };
+
+  // "Guess the Celebrity" photos are the teacher's own uploads (we can't ship famous
+  // faces for copyright). We disguise each with a Santa hat + sunglasses over the top
+  // of the picture; reveal shows the full photo. This overlay markup floats on top.
+  const DISGUISE = `
+    <div class="xq-disguise" aria-hidden="true">
+      <svg class="xq-dhat" viewBox="0 0 120 60"><path d="M6 54c14-10 40-16 54-16s34 3 48 12c4 2 2 8-3 8H9c-5 0-7-2-3-4Z" fill="#d62839"/><path d="M8 50C16 24 40 10 62 10c16 0 30 8 40 22 3 4-1 9-6 7C84 30 72 24 60 24 44 24 26 34 16 54c-2 4-10 2-8-4Z" fill="#e23b4a"/><circle cx="104" cy="18" r="11" fill="#fff"/><path d="M4 50h110v9c0 3-2 5-5 5H9c-3 0-5-2-5-5Z" fill="#fff"/></svg>
+      <svg class="xq-dglasses" viewBox="0 0 200 60"><g fill="#15121c" stroke="#15121c"><rect x="6" y="12" width="78" height="40" rx="12"/><rect x="116" y="12" width="78" height="40" rx="12"/><path d="M84 26c8-6 24-6 32 0" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M6 24 0 20M194 24l6-4" stroke-width="7" stroke-linecap="round"/></g></svg>
+    </div>`;
+
+  // Downscale an uploaded image to a small JPEG dataURL so it fits in localStorage.
+  function downscale(file, max = 640) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+        const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        cv.getContext("2d").drawImage(img, 0, 0, w, h);
+        try { resolve(cv.toDataURL("image/jpeg", 0.82)); } catch (e) { reject(e); }
+      };
+      img.onerror = reject;
+      const fr = new FileReader(); fr.onload = () => { img.src = fr.result; }; fr.onerror = reject; fr.readAsDataURL(file);
+    });
+  }
 
   // Working game state (a fresh deep copy of the edition so AI freshen is per-game).
   let G = null, keyHandler = null;
   const bindKeys = () => { unbindKeys(); keyHandler = (e) => {
     if (!G) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) return; // don't hijack typing (e.g. marking scores)
     if (e.key === "ArrowRight") { e.preventDefault(); next(); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); prev(); }
     else if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (G.phase === "question" && !G.reveal) { G.reveal = true; renderRun(); } else next(); }
@@ -171,10 +226,52 @@ export function initXQuiz(root) {
     const btns = el("div", "dojo-editbtns");
     const start = el("button", "btn primary dojo-begin", "▶ Start the quiz");
     start.addEventListener("click", () => startQuiz());
+    const celebBtn = el("button", "btn ghost", `📷 Celebrity photos${c.celebPics.length ? ` (${c.celebPics.length})` : ""}`);
+    celebBtn.addEventListener("click", () => renderCelebEditor());
     const printBtn = el("button", "btn ghost", "🖨 Print answer key");
     printBtn.addEventListener("click", () => renderPrint());
-    btns.append(start, printBtn); card.appendChild(btns);
-    card.appendChild(el("p", "dojo-hint", "Tip: use ← → arrow keys to move between slides, and Space to reveal the answer. ✨ rounds need an internet connection to freshen."));
+    btns.append(start, celebBtn, printBtn); card.appendChild(btns);
+    card.appendChild(el("p", "dojo-hint", `Tip: use ← → arrow keys to move between slides, and Space to reveal the answer. ${c.celebPics.length ? "The Guess the Celebrity round will use your " + c.celebPics.length + " photo(s)." : "Add your own photos for Guess the Celebrity, or it uses written clues."} ✨ rounds need internet to freshen.`));
+    panel.appendChild(card);
+  }
+
+  /* ===================== Guess the Celebrity — photo editor ===================== */
+  function renderCelebEditor() {
+    unbindKeys(); G = null; panel.innerHTML = "";
+    const c = cfg();
+    const card = el("div", "xq-lobby");
+    card.appendChild(el("p", "dojo-eyebrow", "Guess the Celebrity"));
+    card.appendChild(el("h2", "dojo-title", "📷 Celebrity photos"));
+    card.appendChild(el("p", "dojo-lede", "Add your own celebrity pictures and we'll disguise each one with a Santa hat and sunglasses — reveal shows the full photo. We can't include famous faces ourselves (copyright), so upload images you have the right to use. Head-and-shoulders photos work best, and they're stored only on this device."));
+
+    const up = el("div", "dojo-field");
+    const lab = el("label", "dojo-lbl", "Add photos");
+    const file = el("input", "dojo-input xq-file"); file.type = "file"; file.accept = "image/*"; file.multiple = true;
+    file.addEventListener("change", async () => {
+      const files = [...(file.files || [])]; if (!files.length) return;
+      const room = 20 - c.celebPics.length;
+      if (room <= 0) { toast("That's the maximum of 20 photos."); file.value = ""; return; }
+      for (const f of files.slice(0, room)) { try { const img = await downscale(f); c.celebPics.push({ img, a: "" }); } catch { /* skip */ } }
+      try { save(); } catch { c.celebPics.length && c.celebPics.pop(); toast("Couldn't save — too many or too-large images. Try fewer."); }
+      file.value = ""; renderCelebEditor();
+    });
+    up.append(lab, file); card.appendChild(up);
+
+    if (!c.celebPics.length) card.appendChild(el("p", "dojo-hint", "No photos yet — the round will use written clues until you add some."));
+    const grid = el("div", "xq-celebgrid");
+    c.celebPics.forEach((p, i) => {
+      const cell = el("div", "xq-celebcell");
+      const thumb = el("div", "xq-celebthumb"); thumb.innerHTML = `<img src="${p.img}" alt="">${DISGUISE}`;
+      const name = el("input", "dojo-input xq-celebname"); name.placeholder = "Who is it?"; name.maxLength = 40; name.value = p.a || "";
+      name.addEventListener("input", () => { p.a = name.value; save(); });
+      const del = el("button", "btn ghost xq-celebdel", "Remove"); del.addEventListener("click", () => { c.celebPics.splice(i, 1); save(); renderCelebEditor(); });
+      cell.append(thumb, name, del); grid.appendChild(cell);
+    });
+    card.appendChild(grid);
+
+    const row = el("div", "dojo-editbtns");
+    const done = el("button", "btn primary", "Done"); done.addEventListener("click", () => renderLobby());
+    row.appendChild(done); card.appendChild(row);
     panel.appendChild(card);
   }
 
@@ -182,34 +279,50 @@ export function initXQuiz(root) {
   function startQuiz() {
     const c = cfg(), ed = EDITIONS[c.year];
     const teams = (c.teamNames || "").split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 10).map((name) => ({ name, score: 0 }));
+    const pics = (c.celebPics || []).filter((p) => p && p.img);
     G = {
       year: c.year,
-      rounds: ed.rounds.map((r) => ({ ...r, questions: r.questions.map((q) => Array.isArray(q) ? { q: q[0], a: q[1] } : { ...q }), fresh: false })),
-      teams, ri: 0, qi: 0, phase: "intro", reveal: false, showBoard: teams.length > 0,
+      rounds: ed.rounds.map((r) => {
+        // Celebrity round: use the teacher's disguised photos if any were added.
+        if (r.id === "celeb" && pics.length) {
+          return { ...r, photo: true, blurb: "Name the celebrity behind the hat and glasses.", questions: pics.map((p) => ({ img: p.img, a: p.a || "?" })) };
+        }
+        return { ...r, questions: r.questions.map((q) => Array.isArray(q) ? { q: q[0], a: q[1] } : { ...q }), fresh: false };
+      }),
+      teams, marks: {}, ri: 0, qi: 0, phase: "intro", reveal: false, showBoard: teams.length > 0,
     };
     bindKeys(); renderRun(); fx(sound.beep);
   }
   const round = () => G.rounds[G.ri];
+  // Scores are entered once per round (swap & mark), so a team's total is the sum of
+  // its per-round marks — recomputed, so moving back and forth never double-counts.
+  const teamTotal = (i) => Object.values(G.marks).reduce((s, m) => s + ((m && +m[i]) || 0), 0);
 
+  const advanceRound = () => { if (G.ri < G.rounds.length - 1) { G.ri++; G.phase = "intro"; G.reveal = false; renderRun(); } else renderResults(); };
   function next() {
     if (!G) return;
     if (G.phase === "intro") { G.phase = "question"; G.qi = 0; G.reveal = false; return renderRun(); }
+    if (G.phase === "mark") return advanceRound(); // scores are already captured live
     // question phase
     if (!G.reveal) { G.reveal = true; return renderRun(); }
     if (G.qi < round().questions.length - 1) { G.qi++; G.reveal = false; return renderRun(); }
-    // end of round
-    if (G.ri < G.rounds.length - 1) { G.ri++; G.phase = "intro"; G.reveal = false; return renderRun(); }
-    return renderResults();
+    // end of round → swap & mark (if keeping score), else straight on
+    if (G.teams.length) { G.phase = "mark"; G.marks[G.ri] = G.marks[G.ri] || {}; return renderRun(); }
+    return advanceRound();
   }
   function prev() {
-    if (!G || G.phase === "intro" && G.ri === 0) return;
+    if (!G || (G.phase === "intro" && G.ri === 0)) return;
+    if (G.phase === "mark") { G.phase = "question"; G.qi = round().questions.length - 1; G.reveal = true; return renderRun(); }
     if (G.phase === "question") {
       if (G.reveal) { G.reveal = false; return renderRun(); }
       if (G.qi > 0) { G.qi--; G.reveal = true; return renderRun(); }
       G.phase = "intro"; return renderRun(); // back to this round's intro
     }
-    // intro → previous round's last question
-    G.ri--; G.phase = "question"; G.qi = round().questions.length - 1; G.reveal = true; renderRun();
+    // intro of a later round → back to the previous round (its mark step if scoring)
+    G.ri--;
+    if (G.teams.length) { G.phase = "mark"; G.marks[G.ri] = G.marks[G.ri] || {}; }
+    else { G.phase = "question"; G.qi = round().questions.length - 1; G.reveal = true; }
+    renderRun();
   }
 
   function renderRun() {
@@ -224,14 +337,16 @@ export function initXQuiz(root) {
         <button class="btn ghost" id="xqEnd">Finish</button>
       </span>`;
     wrap.appendChild(bar);
-    wrap.appendChild(el("p", "xq-progress", `Round ${G.ri + 1} of ${G.rounds.length}${G.phase === "question" ? ` · Question ${G.qi + 1} of ${r.questions.length}` : ""}`));
+    wrap.appendChild(el("p", "xq-progress", `Round ${G.ri + 1} of ${G.rounds.length}${G.phase === "question" ? ` · Question ${G.qi + 1} of ${r.questions.length}` : G.phase === "mark" ? " · Swap & mark" : ""}`));
 
-    // scoreboard (toggle)
-    if (G.teams.length && G.showBoard) wrap.appendChild(scoreboard());
+    // standings (read-only toggle) — not during the mark step, which has its own inputs
+    if (G.teams.length && G.showBoard && G.phase !== "mark") wrap.appendChild(scoreboard());
 
     // main slide
     const stage = el("div", "xq-stage");
-    if (G.phase === "intro") {
+    if (G.phase === "mark") {
+      stage.appendChild(markCard());
+    } else if (G.phase === "intro") {
       const card = el("div", "xq-roundintro");
       card.innerHTML = `<span class="xq-introico">${r.icon}</span>
         <p class="xq-introname">Round ${G.ri + 1}</p>
@@ -253,7 +368,13 @@ export function initXQuiz(root) {
       const q = r.questions[G.qi];
       const card = el("div", "xq-qcard" + (r.big ? " xq-big" : ""));
       card.appendChild(el("p", "xq-qnum", `${r.icon} ${escapeHtml(r.name)} — Q${G.qi + 1}`));
-      card.appendChild(el("p", "xq-q", escapeHtml(q.q)));
+      if (q.img) {
+        const photo = el("div", "xq-photo" + (G.reveal ? " revealed" : ""));
+        photo.innerHTML = `<img src="${q.img}" alt="Disguised celebrity">${DISGUISE}`;
+        card.appendChild(photo);
+      } else {
+        card.appendChild(el("p", "xq-q", escapeHtml(q.q)));
+      }
       const ans = el("p", "xq-a", "Answer: " + escapeHtml(q.a)); ans.hidden = !G.reveal;
       card.appendChild(ans);
       stage.appendChild(card);
@@ -267,9 +388,13 @@ export function initXQuiz(root) {
     let fwd;
     if (G.phase === "question" && !G.reveal) { fwd = el("button", "btn primary xq-reveal", "Reveal answer"); fwd.addEventListener("click", () => { G.reveal = true; renderRun(); fx(sound.beep); }); }
     else {
+      const isLastRound = G.ri === G.rounds.length - 1;
       const last = G.phase === "question" && G.qi === r.questions.length - 1;
-      const lastRound = last && G.ri === G.rounds.length - 1;
-      const label = G.phase === "intro" ? "Start round ▶" : lastRound ? "See results ▶" : last ? "Next round ▶" : "Next ›";
+      let label;
+      if (G.phase === "intro") label = "Start round ▶";
+      else if (G.phase === "mark") label = isLastRound ? "See results ▶" : "Next round ▶";
+      else if (last) label = G.teams.length ? "Swap & mark ▶" : (isLastRound ? "See results ▶" : "Next round ▶");
+      else label = "Next ›";
       fwd = el("button", "btn primary", label); fwd.addEventListener("click", next);
     }
     nav.append(back, fwd);
@@ -280,17 +405,39 @@ export function initXQuiz(root) {
     const boardBtn = panel.querySelector("#xqBoard"); if (boardBtn) boardBtn.addEventListener("click", () => { G.showBoard = !G.showBoard; renderRun(); });
   }
 
+  // Read-only running standings (totals only change at the swap & mark step).
   function scoreboard() {
     const box = el("div", "xq-board");
-    G.teams.forEach((t, i) => {
-      const row = el("div", "xq-brow");
+    const ranked = G.teams.map((t, i) => ({ t, i, tot: teamTotal(i) })).sort((a, b) => b.tot - a.tot);
+    ranked.forEach(({ t, tot }) => {
+      const row = el("div", "xq-brow xq-brow-ro");
       const name = el("span", "xq-bname"); name.textContent = t.name;
-      const score = el("span", "xq-bscore"); score.textContent = t.score;
-      const ctrls = el("span", "xq-bctrls");
-      [["−1", -1], ["+1", 1], ["+2", 2], ["+5", 5]].forEach(([lbl, d]) => { const b = el("button", "btn ghost xq-bbtn", lbl); b.addEventListener("click", () => { t.score = Math.max(0, t.score + d); score.textContent = t.score; }); ctrls.appendChild(b); });
-      row.append(name, score, ctrls); box.appendChild(row);
+      const score = el("span", "xq-bscore"); score.textContent = tot;
+      row.append(name, score); box.appendChild(row);
     });
     return box;
+  }
+
+  // Swap & mark: enter each team's score for THIS round once, at the round's end.
+  function markCard() {
+    const r = round(), m = (G.marks[G.ri] = G.marks[G.ri] || {});
+    const card = el("div", "xq-mark");
+    card.appendChild(el("p", "xq-markico", "📝"));
+    card.appendChild(el("h3", "xq-markttl", `Round ${G.ri + 1} · Swap & mark`));
+    card.appendChild(el("p", "xq-markblurb", `Swap answer sheets, mark ${escapeHtml(r.name)} out of ${r.questions.length}, then type each team's score for this round.`));
+    const list = el("div", "xq-markgrid");
+    G.teams.forEach((t, i) => {
+      const row = el("div", "xq-markrow");
+      const name = el("span", "xq-bname"); name.textContent = t.name;
+      const inp = el("input", "dojo-input xq-markinput"); inp.type = "number"; inp.min = "0"; inp.max = String(r.questions.length); inp.inputMode = "numeric"; inp.setAttribute("aria-label", "Round score for " + t.name);
+      inp.value = m[i] != null ? m[i] : "";
+      const tot = el("span", "xq-marktot"); const paint = () => { tot.textContent = "total " + teamTotal(i); };
+      inp.addEventListener("input", () => { const v = Math.max(0, Math.floor(+inp.value || 0)); m[i] = v; paint(); });
+      paint();
+      row.append(name, inp, tot); list.appendChild(row);
+    });
+    card.appendChild(list);
+    return card;
   }
 
   async function freshenRound(btn) {
@@ -309,12 +456,12 @@ export function initXQuiz(root) {
     const card = el("div", "xq-lobby");
     card.appendChild(el("h2", "dojo-title", "🎄 That's a wrap!"));
     if (G.teams.length) {
-      const ranked = G.teams.slice().sort((a, b) => b.score - a.score), top = ranked[0].score;
-      const winners = ranked.filter((t) => t.score === top).map((t) => t.name);
+      const ranked = G.teams.map((t, i) => ({ name: t.name, tot: teamTotal(i) })).sort((a, b) => b.tot - a.tot), top = ranked[0].tot;
+      const winners = ranked.filter((t) => t.tot === top).map((t) => t.name);
       card.appendChild(el("p", "dojo-res-name", top > 0 ? (winners.length > 1 ? winners.join(" & ") + " tie!" : winners[0] + " win!") : "A festive draw!"));
       const table = el("table", "dojo-lbtable");
       table.innerHTML = "<thead><tr><th>#</th><th class='l'>Team</th><th>Score</th></tr></thead>";
-      const tb = el("tbody"); ranked.forEach((t, i) => tb.appendChild(el("tr", i === 0 && top > 0 ? "top" : "", `<td>${i + 1}</td><td class='l'>${escapeHtml(t.name)}</td><td class='dojo-pts'>${t.score}</td>`)));
+      const tb = el("tbody"); ranked.forEach((t, i) => tb.appendChild(el("tr", i === 0 && top > 0 ? "top" : "", `<td>${i + 1}</td><td class='l'>${escapeHtml(t.name)}</td><td class='dojo-pts'>${t.tot}</td>`)));
       table.appendChild(tb); card.appendChild(table);
     } else {
       card.appendChild(el("p", "dojo-res-name", "Merry Christmas! 🎅"));
@@ -345,7 +492,8 @@ export function initXQuiz(root) {
       const ol = el("ol", "xq-print-list");
       r.questions.forEach((raw) => {
         const q = Array.isArray(raw) ? { q: raw[0], a: raw[1] } : raw;
-        const li = el("li"); li.innerHTML = `<span class="xq-pq">${escapeHtml(q.q)}</span> <span class="xq-pa">${escapeHtml(q.a)}</span>`;
+        const qtext = q.q || (q.img ? "Disguised celebrity photo" : "");
+        const li = el("li"); li.innerHTML = `<span class="xq-pq">${escapeHtml(qtext)}</span> <span class="xq-pa">${escapeHtml(q.a)}</span>`;
         ol.appendChild(li);
       });
       sec.appendChild(ol); sheet.appendChild(sec);
