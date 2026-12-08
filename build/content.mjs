@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261204j",
+  token: "20261204k",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -767,6 +767,35 @@ export const TOOLS = [
       ["How do you play the board game?", "Teams take turns choosing a square on the shared grid. Gold goes into your “unbanked” pot, which rivals can steal or sink — until you land a Bank square and make it safe. Highest total when the board is cleared wins."],
       ["What are the power-ups?", "Gold (200–5000), Double, Bank, Steal, Sink, Bomb (unblockable), Swap, Gift 1000, Shield (blocks an attack), Mirror (reflects it back), Mystic Ball, and answer-a-question-to-steal. A legend explains each one."],
       ["Can I still print maps?", "Yes — “Print maps” makes a unique treasure map for every pirate, and the “Coordinate caller” calls squares at random or by click for everyone to check on their own map."],
+      ["Is it free and private?", "Completely — no ads, no sign-up, and it works offline once loaded."],
+    ],
+  },
+  {
+    slug: "christmas-treasure",
+    view: "xmas",
+    nav: "Christmas Treasure",
+    title: "Christmas Treasure — Free Festive Coordinates Game for the Classroom | SpinDecks",
+    description:
+      "A festive coordinate-reading game for the whiteboard — the Christmas version of Maths Pirates. Print a unique Santa's map for every player, then call grid squares at random or by click. Presents and festive power-ups (snowballs, snow forts, the Grinch-grab) in a different arrangement on every map. Free, no sign-up, works offline.",
+    h1: "Christmas Treasure — festive coordinates game",
+    intro:
+      "A Christmas twist on Maths Pirates. Split the class into teams and take turns choosing squares on a shared grid to collect presents and festive power-ups — but load them onto Santa's sleigh before a rival grabs them! Grinch-grab, freeze, snowball, swap, snow fort and icicle keep it tactical, and the scores keep themselves. Prefer the coordinates version? Print a unique Santa's map for every player and call the squares from the board.",
+    steps: [
+      "Set the number of teams (and names), pick a grid size, then “Play on the board”.",
+      "On your team's turn, click a square — or “Pick a random square” — to reveal presents or a power-up.",
+      "Load presents onto the sleigh to keep them safe; use Grab, Freeze, Snowball, Swap and Give on rivals, and hold a Snow fort or Icicle to defend.",
+      "When the board's cleared, the most presents wins. Or use “Print maps” and the “Caller” for the print-and-play version.",
+    ],
+    whoFor: [
+      ["Teachers", "a festive end-of-term team game that rewards a bit of strategy — perfect for the last week before the holidays."],
+      ["Tutors", "practise coordinates and mental addition with a Christmas game everyone wants to win."],
+      ["Anyone", "a tactical festive treasure game for a group."],
+    ],
+    faq: [
+      ["How is this different from Maths Pirates?", "Same tactical coordinates game, reskinned for Christmas: gold becomes presents, banking becomes loading Santa's sleigh, and the power-ups get festive names and icons — the Grinch-grab, Freeze, a random Snowball, a Snow fort shield and an Icicle mirror. The question wheel asks Christmas trivia."],
+      ["How do you play the board game?", "Teams take turns choosing a square on the shared grid. Presents go into your “undelivered” pile, which rivals can grab or freeze — until you land a Sleigh square and make them safe. Most presents when the board is cleared wins."],
+      ["What are the power-ups?", "Presents (200–5000), Double, Sleigh (bank), Grab (steal), Freeze, Snowball (unblockable, random), Swap, Give 1000, Snow fort (blocks a raid), Icicle (reflects it back), Snow globe, and answer-a-question-to-grab. A legend explains each one."],
+      ["Can I print maps?", "Yes — “Print maps” makes a unique Santa's map for every player, and the “Caller” calls squares at random or by click for everyone to check on their own map."],
       ["Is it free and private?", "Completely — no ads, no sign-up, and it works offline once loaded."],
     ],
   },
