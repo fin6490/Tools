@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261204k";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261204l";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -368,6 +368,33 @@ export async function divePack(theme) {
       const tiers = Array.isArray(p.tiers) ? p.tiers.slice(0, 6).map((x) => String(x == null ? "" : x)) : null;
       if (!text || text.length > 110 || !tiers || tiers.length < 6) continue;
       out.push({ text, example: String(p.example || "name one — rarer answers score more").slice(0, 90), tiers, reveal: p.reveal ? String(p.reveal).slice(0, 160) : "" });
+    }
+    return out.length >= 5 ? out : null;
+  } catch { return null; }
+}
+
+// Fresh quiz round for the Christmas Quiz: give a topic + year, get back short
+// question/answer pairs. Generated once per (year, topic) and cached server-side,
+// so the topical rounds (pop culture, news) can be updated each year. Returns an
+// array of { q, a }, or null (AI off / offline / refused) so the UI keeps its seed.
+export async function quizRound(topic, year, count) {
+  const t = String(topic || "").trim();
+  if (!t) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/quiz-round`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ topic: t.slice(0, 60), year: year || new Date().getFullYear(), count: count || 8 }),
+    });
+    if (!res.ok) return null;
+    const d = await res.json();
+    if (!d || !Array.isArray(d.questions)) return null;
+    const out = [];
+    for (const it of d.questions) {
+      if (!it) continue;
+      const q = String(it.q == null ? "" : it.q).trim();
+      const a = String(it.a == null ? "" : it.a).trim();
+      if (q && a && q.length <= 180 && a.length <= 120) out.push({ q, a });
     }
     return out.length >= 5 ? out : null;
   } catch { return null; }
