@@ -7,12 +7,12 @@
 // you go the faster, busier AND harder it gets: speed keeps climbing, hazards pack
 // in and cluster, and the maths questions scale up level by level. Global board.
 // Zero deps, canvas 2D.
-import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261204o";
-import { SUPPORT } from "./support.js?v=20261204o";
-import { getState, save } from "./storage.js?v=20261204o";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204o";
-import { topDashScores, submitDashScore } from "./supa.js?v=20261204o";
-import * as sound from "./sound.js?v=20261204o";
+import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261204p";
+import { SUPPORT } from "./support.js?v=20261204p";
+import { getState, save } from "./storage.js?v=20261204p";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261204p";
+import { topDashScores, submitDashScore } from "./supa.js?v=20261204p";
+import * as sound from "./sound.js?v=20261204p";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 

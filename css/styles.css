@@ -1832,6 +1832,12 @@ a.tab { display: block; }
 .lobster-owed { font-weight: 800; color: #c62f2f; } .lobster-owed.clear { color: #2bbf75; }
 .lobster-ledgeract { display: flex; gap: 4px; justify-content: center; }
 .lobster-minibtn { padding: 2px 8px; font-size: 12px; }
+/* Loan repayments (Biscoes Bank) */
+.lobster-paycell { white-space: nowrap; }
+.lobster-payrow { display: inline-flex; gap: 4px; align-items: center; justify-content: center; }
+.lobster-payinput { width: 72px; text-align: center; }
+.lobster-paidnote { font-size: 11px; color: var(--muted); margin-top: 3px; display: flex; gap: 6px; align-items: center; justify-content: center; }
+.lobster-undopay { padding: 0 6px; font-size: 11px; }
 
 .lobster-numpad { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
 .lobster-numbtn { min-width: 40px; font-size: 18px; font-family: var(--mono); }
