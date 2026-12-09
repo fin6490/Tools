@@ -11,10 +11,10 @@
 //  • Teacher plays along on a live accounts spreadsheet; each pupil fills a
 //    printed sheet. Biggest running total wins.
 // Reuses the lobster-* styling for a consistent print-and-play look. Zero deps.
-import { el, escapeHtml } from "./quizkit.js?v=20261209g";
-import { getState, save } from "./storage.js?v=20261209g";
-import * as sound from "./sound.js?v=20261209g";
-import { burst } from "./confetti.js?v=20261209g";
+import { el, escapeHtml } from "./quizkit.js?v=20261209h";
+import { getState, save } from "./storage.js?v=20261209h";
+import * as sound from "./sound.js?v=20261209h";
+import { burst } from "./confetti.js?v=20261209h";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
@@ -62,11 +62,14 @@ const EVENTS = {
   truth:    { name: "The Moment of Truth", cls: "sally", icon: IC.flag, tag: "Final total",
     rule: "Advent is over! Take off anything still owed to Biscoes Bank. Whoever's running total is biggest wins the Great Elf Game." },
 };
-const EVENT_ORDER = ["mutiny", "tax1", "lottery", "tax2", "mountain", "truck", "drone", "truth"];
-// Two truck visits at the regular price (days 5 & 20); the drone opens with the
-// Pass on the 17th and is timetabled on the 21st.
-const DEFAULT_SCHEDULE = { 5: "truck", 7: "mutiny", 10: "tax1", 12: "lottery", 14: "tax2", 17: "mountain", 20: "truck", 21: "drone", 24: "truth" };
-const SCHED_VER = 2;
+// The drone is a persistent service (opens with the Pass), not a timetabled
+// event, so it isn't offered in the schedule editor.
+const EVENT_ORDER = ["mutiny", "tax1", "lottery", "tax2", "mountain", "truck", "truth"];
+// Two truck visits at the regular price (days 5 & 20). The drone isn't
+// timetabled: its service opens for the rest of the season the moment the
+// Mountain Pass does (see showDroneSlot), so it needs no scheduled day.
+const DEFAULT_SCHEDULE = { 5: "truck", 7: "mutiny", 10: "tax1", 12: "lottery", 14: "tax2", 17: "mountain", 20: "truck", 24: "truth" };
+const SCHED_VER = 3;
 
 /* ---------- random "surprise" cards (teacher draws on demand) ----------
    Festive one-offs that arrive at the END of a day, so they change the NEXT
@@ -312,6 +315,7 @@ export function initElf(root) {
     const weather = el("div", "lobster-weather", ""); weather.id = "elfWeather"; wrap.appendChild(weather);
     const evbox = el("div", "lobster-eventslot"); evbox.id = "elfEventSlot"; wrap.appendChild(evbox);
     const surpriseBox = el("div", "lobster-eventslot"); surpriseBox.id = "elfSurpriseSlot"; wrap.appendChild(surpriseBox);
+    const droneBox = el("div", "lobster-eventslot"); droneBox.id = "elfDroneSlot"; wrap.appendChild(droneBox);
 
     const tableWrap = el("div", "lobster-boardtablewrap");
     const table = el("table", "lobster-boardtable");
@@ -348,7 +352,7 @@ export function initElf(root) {
     panel.querySelector("#elfReset").addEventListener("click", () => { if (confirm("Clear the board and start a fresh game?")) { demo = freshDemo(); persistDemo(); renderBoard(); } });
     panel.querySelector("#elfPhys").addEventListener("change", (e) => { cfg().physicalDice = e.target.checked; save(); });
     panel.querySelector("#elfSurprise").addEventListener("click", drawSurprise);
-    const setDay = () => { panel.querySelector("#elfDay").textContent = `Day ${demo.day} of ${cfg().days}`; panel.querySelector("#elfPrev").disabled = demo.day <= 1; panel.querySelector("#elfNext").disabled = demo.day >= cfg().days; showEventSlot(); showSurpriseSlot(); highlightDay(); refreshBank(); };
+    const setDay = () => { panel.querySelector("#elfDay").textContent = `Day ${demo.day} of ${cfg().days}`; panel.querySelector("#elfPrev").disabled = demo.day <= 1; panel.querySelector("#elfNext").disabled = demo.day >= cfg().days; showEventSlot(); showSurpriseSlot(); showDroneSlot(); highlightDay(); refreshBank(); };
     panel.querySelector("#elfPrev").addEventListener("click", () => { if (demo.day > 1) { demo.day--; persistDemo(); setDay(); } });
     panel.querySelector("#elfNext").addEventListener("click", () => { if (demo.day < cfg().days) { demo.day++; persistDemo(); setDay(); } });
     panel.querySelector("#elfRoll").addEventListener("click", rollWeather);
@@ -509,6 +513,23 @@ export function initElf(root) {
     const r = demo.rows[demo.day - 1];
     if (r && typeof r.surprise === "number") renderSurpriseCard(slot, SURPRISE[r.surprise]);
   }
+  // The Amazon drone service opens with the Mountain Pass and stays open for the
+  // rest of the season. It shows each day from the Pass day onward, once that
+  // day's weather has been rolled (its "first weather").
+  function showDroneSlot() {
+    const slot = panel.querySelector("#elfDroneSlot"); if (!slot) return;
+    slot.innerHTML = "";
+    const open = forestOpen();
+    if (open === Infinity || demo.day < open) return;              // Pass not open yet
+    if (!(demo.rows[demo.day - 1] && demo.rows[demo.day - 1].weather)) return; // wait for the roll
+    const ev = EVENTS.drone;
+    const cardEl = el("div", "lobster-eventcard " + ev.cls);
+    cardEl.innerHTML = `<div class="lobster-evhead"><span class="lobster-evic">${ev.icon}</span>
+        <span class="lobster-evtitles"><span class="lobster-evname">Service open: ${ev.name}</span><span class="lobster-evtag">${ev.tag}</span></span></div>
+      <p class="lobster-evrule">${ev.rule}</p>`;
+    cardEl.appendChild(buyCalc(DRONE_PRICE, "by drone"));
+    slot.appendChild(cardEl);
+  }
   // The 🎁 button: draw (or re-draw) a random surprise for the current day.
   function drawSurprise() {
     const r = demo.rows[demo.day - 1]; if (!r) return;
@@ -561,6 +582,7 @@ export function initElf(root) {
       <span class="lobster-wnote">${sunny ? "Nearby £10 · Faraway £20 · Far Beyond £50 a tree" : "Nearby £10 · Faraway £0 · Far Beyond elves LOST" + lostNote}</span>`;
     fx(sunny ? sound.sunny : sound.storm);
     showEventSlot();
+    showDroneSlot();
     maybeAutoSurprise();
   }
   function rollWeather() {
