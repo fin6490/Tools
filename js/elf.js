@@ -11,9 +11,9 @@
 //  • Teacher plays along on a live accounts spreadsheet; each pupil fills a
 //    printed sheet. Biggest running total wins.
 // Reuses the lobster-* styling for a consistent print-and-play look. Zero deps.
-import { el } from "./quizkit.js?v=20261204p";
-import { getState, save } from "./storage.js?v=20261204p";
-import * as sound from "./sound.js?v=20261204p";
+import { el } from "./quizkit.js?v=20261209a";
+import { getState, save } from "./storage.js?v=20261209a";
+import * as sound from "./sound.js?v=20261209a";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
@@ -51,7 +51,7 @@ const EVENTS = {
   tax2:     { name: "The Tax Man Returns", cls: "insp", icon: IC.tax, tag: "Holiday?", tool: "tax2",
     rule: "Did he call a tax holiday? Roll the die: EVEN = holiday, pay nothing! ODD = pay 20% of your running total (gamblers only). Put any tax in Extras as a minus and take it off your total." },
   mountain: { name: "The Mountain Pass Opens", cls: "stock", icon: IC.mountain, tag: "New forest",
-    rule: "The Big Mountain Pass is complete — from now on you can send elves to the Forest Far Beyond, where trees are worth £50! But beware: if there's a blizzard, every elf you sent there is lost for the rest of the season. (The drone-delivery elf service also opens today.)" },
+    rule: "The Big Mountain Pass is complete! From TOMORROW you can send elves to the Forest Far Beyond, where trees are worth £50. But beware: if there's a blizzard, every elf you sent there is lost for the rest of the season. (The drone-delivery elf service opens then too.)" },
   truck:    { name: "Elves off the Back of a Truck", cls: "dodgy", icon: IC.truck, tag: "£75 each", tool: "truck",
     rule: "A lorry pulls up round the back of the workshop — elves going cheap, no questions asked, £75 a head for the rest of December. One of only two such visits all season. Hire as many as you dare (don't go into debt). Put the cost in Extras as a minus and add the elves to your workforce." },
   drone:    { name: "Amazon Drone Express", cls: "burt", icon: IC.drone, tag: "£150 each", tool: "drone",
@@ -120,6 +120,9 @@ export function initElf(root) {
     for (const [day, ev] of Object.entries(cfg().schedule)) if (ev === "mountain") best = Math.min(best, +day);
     return best;
   };
+  // The Pass event fires at the END of its timetabled day, so the Forest Far
+  // Beyond is only usable from the NEXT day onwards.
+  const forestOpen = () => { const m = mountainDay(); return m === Infinity ? Infinity : m + 1; };
 
   // Bank ledger refresh — hoisted so advancing the day recomputes the interest.
   let refreshBank = () => {};
@@ -227,21 +230,24 @@ export function initElf(root) {
   const persistDemo = () => { cfg().demo = demo; save(); };
 
   function compute() {
-    const open = mountainDay();
+    const open = forestOpen();
     let running = 0;
     return demo.rows.map((r, i) => {
       const day = i + 1;
       const nw = +r.nw || 0, ff = +r.ff || 0, ffb = +r.ffb || 0, extra = +r.extra || 0;
       const sunny = r.weather === "sunny";
       const ffbOpen = day >= open;
-      const eNw = nw * DEST.nw.price;
-      const eFf = sunny ? ff * DEST.ff.price : 0;
-      const eFfb = (ffbOpen && sunny) ? ffb * DEST.ffb.price : 0;
+      // A mutiny the night before can leave the elves on strike: they earn
+      // nothing from the trees today (Extras — tips, refunds — still count).
+      const onStrike = !!r.strike;
+      const eNw = onStrike ? 0 : nw * DEST.nw.price;
+      const eFf = (onStrike || !sunny) ? 0 : ff * DEST.ff.price;
+      const eFfb = (onStrike || !(ffbOpen && sunny)) ? 0 : ffb * DEST.ffb.price;
       // Elves lost to a blizzard in the (open) Forest Far Beyond.
       const ffbLost = (ffbOpen && r.weather === "blizzard") ? ffb : 0;
       const dayTot = eNw + eFf + eFfb + extra;
       running += dayTot;
-      return { eNw, eFf, eFfb, extra, day: dayTot, running, ffbOpen, ffbLost };
+      return { eNw, eFf, eFfb, extra, day: dayTot, running, ffbOpen, ffbLost, onStrike };
     });
   }
 
@@ -278,7 +284,8 @@ export function initElf(root) {
     const cells = [];
     demo.rows.forEach((r, i) => {
       const tr = el("tr"); tr.dataset.row = i;
-      const dCell = el("td", "lobster-bd-day", String(i + 1));
+      const dCell = el("td", "lobster-bd-day");
+      dCell.innerHTML = `<span class="lobster-bd-dnum">${i + 1}</span><span class="lobster-rowfx"></span>`;
       const mk = (key, cls) => { const td = el("td"); const inp = el("input", "lobster-cellinput" + (cls ? " " + cls : "")); inp.type = "number"; inp.min = "0"; inp.value = r[key] || (key === "elves" ? cfg().elves : ""); inp.addEventListener("input", () => { r[key] = key === "extra" ? (+inp.value || 0) : Math.max(0, +inp.value || 0); persistDemo(); recompute(); }); td.appendChild(inp); return { td, inp }; };
       const elvesC = mk("elves"), nwC = mk("nw"), ffC = mk("ff"), ffbC = mk("ffb");
       const wthrCell = el("td", "lobster-bd-weather");
@@ -288,7 +295,7 @@ export function initElf(root) {
       const dayE = el("td", "lobster-bd-total"), runE = el("td", "lobster-bd-bal");
       tr.append(dCell, elvesC.td, nwC.td, ffC.td, ffbC.td, wthrCell, nwE, ffE, ffbE, extraTd, dayE, runE);
       tb.appendChild(tr);
-      cells.push({ tr, ffbInp: ffbC.inp, wthrCell, nwE, ffE, ffbE, dayE, runE });
+      cells.push({ tr, ffbInp: ffbC.inp, wthrCell, nwE, ffE, ffbE, dayE, runE, fxEl: dCell.querySelector(".lobster-rowfx") });
     });
     table.appendChild(tb); tableWrap.appendChild(table); wrap.appendChild(tableWrap);
 
@@ -308,39 +315,79 @@ export function initElf(root) {
     panel.querySelector("#elfRoll").addEventListener("click", rollWeather);
 
     recompute = () => {
-      const open = mountainDay();
+      const open = forestOpen();
       const rows = compute();
       rows.forEach((d, i) => {
         const c = cells[i]; const w = demo.rows[i].weather;
-        // Lock the Far Beyond column until the Mountain Pass opens.
+        // Lock the Far Beyond column until the Mountain Pass opens it (next day).
         const locked = (i + 1) < open;
         c.ffbInp.disabled = locked;
         c.ffbInp.classList.toggle("locked", locked);
-        c.ffbInp.title = locked ? `Opens when the Mountain Pass opens (day ${open === Infinity ? "—" : open})` : "";
+        c.ffbInp.title = locked ? `Opens the day after the Mountain Pass (day ${open === Infinity ? "—" : open})` : "";
         c.wthrCell.innerHTML = w === "sunny" ? `<span class="lobster-wtag lovely">${IC.sun} Sunny</span>` : w === "blizzard" ? `<span class="lobster-wtag storm">${IC.snow} Blizzard</span>` : `<span class="lobster-wtag none">—</span>`;
         c.nwE.textContent = d.eNw ? d.eNw : "";
         c.ffE.textContent = demo.rows[i].weather ? d.eFf : "";
         c.ffbE.innerHTML = !d.ffbOpen ? `<span class="lobster-wtag none">shut</span>` : (d.ffbLost ? `<span class="lobster-bd-lost">0 (−${d.ffbLost} elves!)</span>` : (demo.rows[i].weather ? String(d.eFfb) : ""));
         c.dayE.textContent = d.day;
         c.runE.textContent = d.running; c.runE.classList.toggle("neg", d.running < 0);
+        c.tr.classList.toggle("striking", d.onStrike);
+        // Per-row effect badges — the lasting marks a card leaves on the sheet.
+        const fx = [];
+        if (d.onStrike) fx.push(`<span class="lobster-fxtag fx-strike">⚡ On strike — elves earn £0</span>`);
+        if (open !== Infinity && i + 1 === open) fx.push(`<span class="lobster-fxtag fx-open">🏔 Far Beyond now open</span>`);
+        c.fxEl.innerHTML = fx.join("");
       });
     };
-    function highlightDay() { cells.forEach((c, i) => c.tr.classList.toggle("today", i + 1 === demo.day)); }
+    // Which later rows the CURRENT day's event reaches forward to (so the card
+    // and the sheet rows it changes light up together).
+    function linkedRows(day) {
+      const key = cfg().schedule[day];
+      if (key === "mutiny") return [day + 1, day + 2].filter((d) => d >= 1 && d <= cfg().days).map((d) => d - 1);
+      if (key === "mountain") { const o = day + 1; return o <= cfg().days ? [o - 1] : []; }
+      return [];
+    }
+    function highlightDay() {
+      const linked = new Set(linkedRows(demo.day));
+      cells.forEach((c, i) => {
+        c.tr.classList.toggle("today", i + 1 === demo.day);
+        c.tr.classList.toggle("affected", linked.has(i));
+      });
+    }
     recompute(); setDay();
   }
 
-  // Fire the event timetabled for the current day.
+  // Fire the event timetabled for the current day. Events happen at the END of
+  // the day, so the card only pops up once the weather has been rolled; until
+  // then a small note tells the teacher an event is waiting.
   function showEventSlot() {
     const slot = panel.querySelector("#elfEventSlot"); if (!slot) return;
     slot.innerHTML = "";
     const key = cfg().schedule[demo.day]; if (!key || !EVENTS[key]) return;
     const ev = EVENTS[key];
+    const rolled = !!(demo.rows[demo.day - 1] && demo.rows[demo.day - 1].weather);
+    if (!rolled) {
+      slot.innerHTML = `<div class="lobster-evwait">${IC.dice} Roll the weather to end day ${demo.day} — <b>${ev.name}</b> is waiting.</div>`;
+      return;
+    }
     const ruleText = key === "lottery" ? `Write your company name and a number 2–12. The winning number is two dice added together — match it and share the £${cfg().jackpot} jackpot!` : ev.rule;
     const cardEl = el("div", "lobster-eventcard " + ev.cls);
     cardEl.innerHTML = `<div class="lobster-evhead"><span class="lobster-evic">${ev.icon}</span>
         <span class="lobster-evtitles"><span class="lobster-evname">End of day ${demo.day}: ${ev.name}</span><span class="lobster-evtag">${ev.tag}</span></span></div>
       <p class="lobster-evrule">${ruleText}</p>`;
-    if (ev.tool === "strike") { const b = el("button", "btn ghost", "Roll the strike vote"); b.addEventListener("click", () => drawNumber(cardEl, 6, "Strike vote", "ODD = strike for 2 days (no pay). EVEN = elves carry on.")); cardEl.appendChild(b); }
+    // Spell out which later rows this card reaches on the sheet.
+    const days = cfg().days;
+    const inRange = (d) => d >= 1 && d <= days;
+    if (key === "mutiny") {
+      const a = demo.day + 1, b = demo.day + 2;
+      const txt = inRange(b) ? `days ${a} and ${b}` : inRange(a) ? `day ${a}` : "no later days (the season ends first)";
+      cardEl.innerHTML += `<p class="lobster-evlink">→ A strike would mark ${txt} on the sheet (highlighted) — elves earn £0 there.</p>`;
+    } else if (key === "mountain") {
+      const o = demo.day + 1;
+      cardEl.innerHTML += inRange(o)
+        ? `<p class="lobster-evlink">→ The Forest Far Beyond opens on the sheet from day ${o} (highlighted) — not today.</p>`
+        : `<p class="lobster-evlink">→ The Pass opens too late this season for the Forest Far Beyond to be used.</p>`;
+    }
+    if (ev.tool === "strike") { const b = el("button", "btn ghost", "Roll the strike vote"); b.addEventListener("click", () => strikeVote(cardEl)); cardEl.appendChild(b); }
     if (ev.tool === "tax2") { const b = el("button", "btn ghost", "Roll for a tax holiday"); b.addEventListener("click", () => drawNumber(cardEl, 6, "Tax Man", "EVEN = tax holiday, pay nothing. ODD = pay 20% of your total.")); cardEl.appendChild(b); }
     if (ev.tool === "lotto") { const b = el("button", "btn ghost", "Draw the winning number"); b.addEventListener("click", () => drawTwoDice(cardEl, cfg().jackpot)); cardEl.appendChild(b); }
     if (ev.tool === "tax10") cardEl.appendChild(taxCalc(10));
@@ -412,7 +459,7 @@ export function initElf(root) {
   function applyWeather(die) {
     const sunny = die <= 4;
     const r = demo.rows[demo.day - 1]; r.weather = sunny ? "sunny" : "blizzard"; persistDemo(); recompute();
-    const ffbOpen = demo.day >= mountainDay();
+    const ffbOpen = demo.day >= forestOpen();
     const lostNote = (!sunny && ffbOpen && (+r.ffb || 0) > 0) ? ` — ${+r.ffb} Far Beyond elf${(+r.ffb === 1) ? "" : "s"} lost!` : "";
     const w = panel.querySelector("#elfWeather");
     w.className = "lobster-weather show " + (sunny ? "fair" : "storm");
@@ -421,6 +468,7 @@ export function initElf(root) {
       <span class="lobster-wroll">die: ${die} ${sunny ? "(1–4)" : "(5–6)"}</span>
       <span class="lobster-wnote">${sunny ? "Nearby £10 · Faraway £20 · Far Beyond £50 a tree" : "Nearby £10 · Faraway £0 · Far Beyond elves LOST" + lostNote}</span>`;
     fx(sunny ? sound.sunny : sound.storm);
+    showEventSlot();
     maybeAutoSurprise();
   }
   function rollWeather() {
@@ -444,6 +492,32 @@ export function initElf(root) {
     const btns = el("div", "lobster-numpad");
     for (let i = 1; i <= max; i++) { const b = el("button", "btn ghost lobster-numbtn", String(i)); b.addEventListener("click", () => { slot.innerHTML = ""; cb(i); }); btns.appendChild(b); }
     box.appendChild(btns); slot.appendChild(box);
+  }
+
+  // The mutiny strike vote. On ODD the elves strike for the NEXT TWO days: those
+  // rows are flagged so the sheet recomputes them to £0 and badges them. EVEN
+  // (or a re-roll) clears the flag. Either way the affected rows stay lit.
+  function strikeVote(host) {
+    let holder = host.querySelector(".lobster-drawn"); if (!holder) { holder = el("div", "lobster-drawn"); host.appendChild(holder); }
+    const a = demo.day + 1, b = demo.day + 2, maxDay = cfg().days;
+    const apply = (die) => {
+      const strike = die % 2 === 1;
+      [a, b].forEach((dn) => { const r = demo.rows[dn - 1]; if (r) r.strike = strike; });
+      persistDemo(); recompute();
+      const daysTxt = b <= maxDay ? `days ${a} and ${b}` : a <= maxDay ? `day ${a}` : "no further days (the season ends first)";
+      holder.innerHTML = `<p class="lobster-drawlbl">Strike vote</p><p class="lobster-drawnum">${die}</p>
+        <p class="dojo-hint">${strike ? `⚡ ODD — the elves STRIKE. On ${daysTxt} every elf earns £0 — now marked on the sheet.` : "EVEN — the elves grumble but carry on. No strike; the sheet is clear."}</p>`;
+      fx(sound.fanfare);
+    };
+    if (cfg().physicalDice) {
+      holder.innerHTML = `<p class="lobster-drawlbl">Tap the strike-vote die</p>`;
+      const pad = el("div", "lobster-numpad");
+      for (let i = 1; i <= 6; i++) { const bt = el("button", "btn ghost lobster-numbtn", String(i)); bt.addEventListener("click", () => apply(i)); pad.appendChild(bt); }
+      holder.appendChild(pad); return;
+    }
+    holder.innerHTML = `<p class="lobster-drawlbl">Strike vote</p><p class="lobster-drawnum" id="elfDrawN">…</p>`;
+    const num = holder.querySelector("#elfDrawN");
+    let n = 0; const spin = setInterval(() => { num.textContent = String(1 + rint(6)); fx(sound.tick); if (++n >= 13) { clearInterval(spin); apply(1 + rint(6)); } }, 70);
   }
 
   /* ---------- dice / lottery draws ---------- */
@@ -583,7 +657,7 @@ export function initElf(root) {
 
   function printSheet() {
     const days = cfg().days;
-    const open = mountainDay();
+    const open = forestOpen();
     const cardEl = el("div", "lobster-printcard");
     cardEl.appendChild(el("p", "lobster-printtitle", "THE GREAT ELF GAME"));
     cardEl.appendChild(el("p", "lobster-printset", `Company: ________________   Elves: ${cfg().elves}   ·   Lottery number (2–12): ______`));
@@ -609,7 +683,7 @@ export function initElf(root) {
     const legItems = [
       [IC.sun, "sun", "Sunny (die 1–4): Near £10, Far £20, Beyond £50 a tree"],
       [IC.snow, "storm", "Blizzard (die 5–6): Near £10, Far £0, Beyond elves LOST"],
-      [IC.mountain, "stock", "Forest Far Beyond opens on day " + (open === Infinity ? "—" : open) + " (£50 a tree)"],
+      [IC.mountain, "stock", "Forest Far Beyond opens day " + (open === Infinity ? "—" : open) + " — the day after the Pass (£50 a tree)"],
       [IC.truck, "dodgy", "Buy elves off a truck (£75) ×2, or by drone (£150) once the Pass opens"],
       [IC.tax, "insp", "Tax Man: 10% now or gamble for 20% later"],
       [IC.bank, "cash", "Biscoes Bank: emergency loans at 50% interest a day"],

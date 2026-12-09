@@ -1806,7 +1806,21 @@ a.tab { display: block; }
 .lobster-boardtable th { font-size: 11px; text-transform: uppercase; letter-spacing: .3px; color: var(--muted); border: 1px solid var(--line); padding: 5px 4px; background: var(--panel-2); }
 .lobster-boardtable td { border: 1px solid var(--line); padding: 2px 4px; text-align: center; }
 .lobster-boardtable tr.today td { background: color-mix(in srgb, var(--gold) 18%, transparent); }
+/* Rows a current-day card reaches forward to (strike days, forest opening). */
+.lobster-boardtable tr.affected td { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.lobster-boardtable tr.affected.today td { background: color-mix(in srgb, var(--gold) 22%, transparent); }
+.lobster-boardtable tr.striking td { background: color-mix(in srgb, #c62f2f 13%, transparent); }
 .lobster-bd-day { font-weight: 800; }
+.lobster-bd-dnum { display: block; }
+.lobster-rowfx { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 2px; }
+.lobster-fxtag { font-size: 9px; font-weight: 800; line-height: 1.15; text-transform: uppercase; letter-spacing: .2px; border-radius: 5px; padding: 1px 4px; white-space: normal; max-width: 92px; }
+.lobster-fxtag.fx-strike { color: #c62f2f; background: color-mix(in srgb, #c62f2f 16%, transparent); }
+.lobster-fxtag.fx-open { color: #4f7fd1; background: color-mix(in srgb, #4f7fd1 16%, transparent); }
+/* Card → sheet forward-link line, and the "roll first" waiting note. */
+.lobster-evlink { margin: 0 0 10px; font-size: 13.5px; font-weight: 700; color: var(--accent); line-height: 1.35; }
+.lobster-evwait { max-width: 620px; margin: 8px auto 0; border: 2px dashed var(--line); border-radius: 14px; padding: 12px 14px; color: var(--muted); font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; justify-content: center; text-align: center; }
+.lobster-evwait svg { width: 18px; height: 18px; flex: none; }
+.lobster-evwait b { color: var(--ink); }
 .lobster-bd-bal { font-weight: 800; }
 .lobster-bd-bal.neg { color: #c62f2f; }
 .lobster-cellinput { width: 46px; padding: 3px 2px; text-align: center; font-family: var(--mono); font-weight: 700; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
