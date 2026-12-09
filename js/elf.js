@@ -11,10 +11,10 @@
 //  • Teacher plays along on a live accounts spreadsheet; each pupil fills a
 //    printed sheet. Biggest running total wins.
 // Reuses the lobster-* styling for a consistent print-and-play look. Zero deps.
-import { el, escapeHtml } from "./quizkit.js?v=20261209f";
-import { getState, save } from "./storage.js?v=20261209f";
-import * as sound from "./sound.js?v=20261209f";
-import { burst } from "./confetti.js?v=20261209f";
+import { el, escapeHtml } from "./quizkit.js?v=20261209g";
+import { getState, save } from "./storage.js?v=20261209g";
+import * as sound from "./sound.js?v=20261209g";
+import { burst } from "./confetti.js?v=20261209g";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
@@ -54,7 +54,7 @@ const EVENTS = {
   tax2:     { name: "The Tax Man Returns", cls: "insp", icon: IC.tax, tag: "Holiday?", tool: "tax2",
     rule: "Did he call a tax holiday? Roll the die: EVEN = holiday, pay nothing! ODD = pay 20% of your running total (gamblers only). Put any tax in Extras as a minus and take it off your total." },
   mountain: { name: "The Mountain Pass Opens", cls: "stock", icon: IC.mountain, tag: "New forest",
-    rule: "The Big Mountain Pass is complete! From TOMORROW you can send elves to the Forest Far Beyond, where trees are worth £50. But beware: if there's a blizzard, every elf you sent there is lost for the rest of the season. (The drone-delivery elf service opens then too.)" },
+    rule: "The Big Mountain Pass is open! From TODAY you can send elves to the Forest Far Beyond, where trees are worth £50. But beware: if there's a blizzard, every elf you sent there is lost for the rest of the season. (The drone-delivery elf service opens today too.)" },
   truck:    { name: "Elves off the Back of a Truck", cls: "dodgy", icon: IC.truck, tag: "£75 each", tool: "truck",
     rule: "A lorry pulls up round the back of the workshop — elves going cheap, no questions asked, £75 a head for the rest of December. One of only two such visits all season. Hire as many as you dare (don't go into debt). Put the cost in Extras as a minus and add the elves to your workforce." },
   drone:    { name: "Amazon Drone Express", cls: "burt", icon: IC.drone, tag: "£150 each", tool: "drone",
@@ -129,7 +129,9 @@ export function initElf(root) {
   };
   // The Pass event fires at the END of its timetabled day, so the Forest Far
   // Beyond is only usable from the NEXT day onwards.
-  const forestOpen = () => { const m = mountainDay(); return m === Infinity ? Infinity : m + 1; };
+  // The Mountain Pass opens on the morning of its timetabled day, so the Forest
+  // Far Beyond is usable from that day itself.
+  const forestOpen = () => mountainDay();
   // The surprise-card effect the board should apply to a given day's row, or null.
   // Manual cards (Golden Tree) and opted-out rows apply nothing; dice cards only
   // once their roll has landed (r.sfxHit).
@@ -360,7 +362,7 @@ export function initElf(root) {
         const locked = (i + 1) < open;
         c.ffbInp.disabled = locked;
         c.ffbInp.classList.toggle("locked", locked);
-        c.ffbInp.title = locked ? `Opens the day after the Mountain Pass (day ${open === Infinity ? "—" : open})` : "";
+        c.ffbInp.title = locked ? `Opens when the Mountain Pass opens (day ${open === Infinity ? "—" : open})` : "";
         c.wthrCell.innerHTML = w === "sunny" ? `<span class="lobster-wtag lovely">${IC.sun} Sunny</span>` : w === "blizzard" ? `<span class="lobster-wtag storm">${IC.snow} Blizzard</span>` : `<span class="lobster-wtag none">—</span>`;
         c.nwE.textContent = d.eNw ? d.eNw : "";
         c.ffE.textContent = demo.rows[i].weather ? d.eFf : "";
@@ -381,7 +383,8 @@ export function initElf(root) {
     function linkedRows(day) {
       const key = cfg().schedule[day];
       if (key === "mutiny") return [day + 1, day + 2].filter((d) => d >= 1 && d <= cfg().days).map((d) => d - 1);
-      if (key === "mountain") { const o = day + 1; return o <= cfg().days ? [o - 1] : []; }
+      // Mountain opens the Forest Far Beyond on the day itself (already the
+      // highlighted "today" row), so no forward highlight is needed.
       return [];
     }
     function highlightDay() {
@@ -420,10 +423,7 @@ export function initElf(root) {
       const txt = inRange(b) ? `days ${a} and ${b}` : inRange(a) ? `day ${a}` : "no later days (the season ends first)";
       cardEl.innerHTML += `<p class="lobster-evlink">→ A strike would mark ${txt} on the sheet (highlighted) — elves earn £0 there.</p>`;
     } else if (key === "mountain") {
-      const o = demo.day + 1;
-      cardEl.innerHTML += inRange(o)
-        ? `<p class="lobster-evlink">→ The Forest Far Beyond opens on the sheet from day ${o} (highlighted) — not today.</p>`
-        : `<p class="lobster-evlink">→ The Pass opens too late this season for the Forest Far Beyond to be used.</p>`;
+      cardEl.innerHTML += `<p class="lobster-evlink">→ The Forest Far Beyond is open from today (day ${demo.day}) — its column on the sheet unlocks now.</p>`;
     }
     if (ev.tool === "strike") { const b = el("button", "btn ghost", "Roll the strike vote"); b.addEventListener("click", () => strikeVote(cardEl)); cardEl.appendChild(b); }
     if (ev.tool === "tax2") { const b = el("button", "btn ghost", "Roll for a tax holiday"); b.addEventListener("click", () => drawNumber(cardEl, 6, "Tax Man", "EVEN = tax holiday, pay nothing. ODD = pay 20% of your total.")); cardEl.appendChild(b); }
@@ -916,7 +916,7 @@ export function initElf(root) {
     const legItems = [
       [IC.sun, "sun", "Sunny (die 1–4): Near £10, Far £20, Beyond £50 a tree"],
       [IC.snow, "storm", "Blizzard (die 5–6): Near £10, Far £0, Beyond elves LOST"],
-      [IC.mountain, "stock", "Forest Far Beyond opens day " + (open === Infinity ? "—" : open) + " — the day after the Pass (£50 a tree)"],
+      [IC.mountain, "stock", "Forest Far Beyond opens day " + (open === Infinity ? "—" : open) + " when the Pass opens (£50 a tree)"],
       [IC.truck, "dodgy", "Buy elves off a truck (£75) ×2, or by drone (£150) once the Pass opens"],
       [IC.tax, "insp", "Tax Man: 10% now or gamble for 20% later"],
       [IC.bank, "cash", "Biscoes Bank: emergency loans at 50% interest a day"],
