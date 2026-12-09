@@ -11,10 +11,10 @@
 //  • Teacher plays along on a live accounts spreadsheet; each pupil fills a
 //    printed sheet. Biggest running total wins.
 // Reuses the lobster-* styling for a consistent print-and-play look. Zero deps.
-import { el, escapeHtml } from "./quizkit.js?v=20261209d";
-import { getState, save } from "./storage.js?v=20261209d";
-import * as sound from "./sound.js?v=20261209d";
-import { burst } from "./confetti.js?v=20261209d";
+import { el, escapeHtml } from "./quizkit.js?v=20261209e";
+import { getState, save } from "./storage.js?v=20261209e";
+import * as sound from "./sound.js?v=20261209e";
+import { burst } from "./confetti.js?v=20261209e";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
@@ -69,29 +69,32 @@ const DEFAULT_SCHEDULE = { 5: "truck", 7: "mutiny", 10: "tax1", 12: "lottery", 1
 const SCHED_VER = 2;
 
 /* ---------- random "surprise" cards (teacher draws on demand) ----------
-   Festive one-offs the teacher reads out; classes settle them in the Extras
-   column (or by adjusting elves), so they stay print-and-play friendly. */
+   Festive one-offs that change the current day's takings. The teacher board
+   APPLIES the effect automatically to that day's row (with a toggle to undo),
+   so there's no double-counting; printed paper sheets still settle them in
+   Extras. `effect` describes what the board does; `dice:true` means the effect
+   only lands on an unlucky roll. */
 const SURPRISE = [
-  { name: "Reindeer Delivery Boost", icon: IC.tree, tag: "+£5 a Nearby tree", cls: "lovely",
-    rule: "A reindeer team is running deliveries today — every tree from the Nearby Woods sells for £15 instead of £10. Work out the extra £5 per Nearby tree and add it to Extras." },
-  { name: "Christmas Market Rush", icon: IC.coin, tag: "Faraway +£10", cls: "burt",
-    rule: "The Christmas market is desperate for posh trees — if it's a sunny day, every Faraway Forest tree sells for £30 instead of £20. Add the extra £10 per Faraway tree to Extras." },
-  { name: "Elf Flu", icon: IC.elf, tag: "Half off sick", cls: "dodgy",
-    rule: "A nasty cold sweeps the workshop. Half your elves (rounded down) are off sick TODAY — only the working half earn anything. Recalculate today's takings with half your elves." },
-  { name: "Frostbite", icon: IC.snow, tag: "Roll: lose an elf?", cls: "insp", tool: "d6",
-    rule: "The cold bites. Roll a die: ODD and one of your elves is sent home with frostbite — cross an elf off your workforce. EVEN and everyone's fine." },
-  { name: "Generous Customer", icon: IC.gift, tag: "+£100 tip", cls: "stock",
-    rule: "A kindly customer loves your trees and leaves a £100 tip. Add £100 to Extras." },
-  { name: "Grumpy Return", icon: IC.coin, tag: "−£50 refund", cls: "insp",
-    rule: "A customer brings a wonky tree back for a refund. Take £50 off in Extras (as a minus)." },
-  { name: "Golden Tree", icon: IC.tree, tag: "Teacher picks one", cls: "lott", tool: "wheelhint",
-    rule: "Somewhere in the woods grows a single golden tree worth £200! The teacher picks one company at random (spin a name) — they add £200 to Extras." },
-  { name: "Sugar Rush", icon: IC.elf, tag: "One wood counts double", cls: "lovely",
-    rule: "Mince pies all round — the elves work like mad! Pick ONE wood you used today; its takings count double. Add the doubled amount to Extras." },
-  { name: "Tool Breakdown", icon: IC.dice, tag: "Roll: lose takings?", cls: "insp", tool: "d6",
-    rule: "A saw snaps. Roll a die: 1–2 and today's Faraway Forest takings are lost; 3–6 and a spare is found in time. Adjust in Extras if caught out." },
-  { name: "Snowball Truce", icon: IC.snow, tag: "No work today", cls: "stock",
-    rule: "The whole workshop downs tools for an epic snowball fight. No elves earn today — but there are no costs either. Today's takings are £0." },
+  { id: "reindeer", name: "Reindeer Delivery Boost", icon: IC.tree, tag: "Nearby £15 a tree", cls: "lovely", effect: { nwPrice: 15 },
+    rule: "A reindeer team is running deliveries today — every tree from the Nearby Woods sells for £15 instead of £10. The board works out the extra for you." },
+  { id: "market", name: "Christmas Market Rush", icon: IC.coin, tag: "Faraway £30 (sunny)", cls: "burt", effect: { ffPrice: 30 },
+    rule: "The Christmas market is desperate for posh trees — on a sunny day every Faraway Forest tree sells for £30 instead of £20. The board applies it whenever it's sunny." },
+  { id: "flu", name: "Elf Flu", icon: IC.elf, tag: "Takings halved today", cls: "dodgy", effect: { mult: 0.5 },
+    rule: "A nasty cold sweeps the workshop — half your elves are off sick TODAY, so today's tree takings are halved (rounded down). The board halves them for you." },
+  { id: "frostbite", name: "Frostbite", icon: IC.snow, tag: "Roll: lose an elf?", cls: "insp", dice: true, effect: { frostbite: true },
+    rule: "The cold bites. Roll the die: ODD and one of your elves is sent home with frostbite (the board crosses one off); EVEN and everyone's fine." },
+  { id: "tip", name: "Generous Customer", icon: IC.gift, tag: "+£100 tip", cls: "stock", effect: { extra: 100 },
+    rule: "A kindly customer loves your trees and leaves a £100 tip — the board adds £100 to today's total for you." },
+  { id: "refund", name: "Grumpy Return", icon: IC.coin, tag: "−£50 refund", cls: "insp", effect: { extra: -50 },
+    rule: "A customer brings a wonky tree back for a refund — the board takes £50 off today's total for you." },
+  { id: "golden", name: "Golden Tree", icon: IC.tree, tag: "Teacher picks one", cls: "lott", tool: "wheelhint", effect: { manual: true },
+    rule: "Somewhere in the woods grows a single golden tree worth £200! Spin a name to pick the lucky company, then pop £200 in that company's Extras (it's one company only, so the board leaves this one to you)." },
+  { id: "sugar", name: "Sugar Rush", icon: IC.elf, tag: "Best wood counts double", cls: "lovely", effect: { doubleBest: true },
+    rule: "Mince pies all round — the elves work like mad! Today your best-earning wood counts double. The board doubles it for you." },
+  { id: "tool", name: "Tool Breakdown", icon: IC.dice, tag: "Roll: lose Faraway?", cls: "insp", dice: true, effect: { toolLost: true },
+    rule: "A saw snaps. Roll the die: 1–2 and today's Faraway Forest takings are lost (the board zeroes them); 3–6 and a spare is found in time." },
+  { id: "truce", name: "Snowball Truce", icon: IC.snow, tag: "No takings today", cls: "stock", effect: { zeroWork: true },
+    rule: "The whole workshop downs tools for an epic snowball fight. No trees are sold today — the board sets today's tree takings to £0 (there are no costs either)." },
 ];
 
 export function initElf(root) {
@@ -127,6 +130,16 @@ export function initElf(root) {
   // The Pass event fires at the END of its timetabled day, so the Forest Far
   // Beyond is only usable from the NEXT day onwards.
   const forestOpen = () => { const m = mountainDay(); return m === Infinity ? Infinity : m + 1; };
+  // The surprise-card effect the board should apply to a given day's row, or null.
+  // Manual cards (Golden Tree) and opted-out rows apply nothing; dice cards only
+  // once their roll has landed (r.sfxHit).
+  function surpriseEffect(r) {
+    if (!r || typeof r.surprise !== "number" || r.sfxOff) return null;
+    const card = SURPRISE[r.surprise]; if (!card || !card.effect || card.effect.manual) return null;
+    if (card.dice && !r.sfxHit) return null;
+    return card.effect;
+  }
+  const sfxLabel = (r, sfx) => (sfx && typeof r.surprise === "number") ? SURPRISE[r.surprise].tag : "";
 
   // Bank ledger refresh — hoisted so advancing the day recomputes the interest.
   let refreshBank = () => {};
@@ -246,14 +259,28 @@ export function initElf(root) {
       // A mutiny the night before can leave the elves on strike: they earn
       // nothing from the trees today (Extras — tips, refunds — still count).
       const onStrike = !!r.strike;
-      const eNw = onStrike ? 0 : nw * DEST.nw.price;
-      const eFf = (onStrike || !sunny) ? 0 : ff * DEST.ff.price;
-      const eFfb = (onStrike || !(ffbOpen && sunny)) ? 0 : ffb * DEST.ffb.price;
+      // An active surprise card this day that the board should apply.
+      const sfx = surpriseEffect(r);
+      const nwPrice = (sfx && sfx.nwPrice) ? sfx.nwPrice : DEST.nw.price;
+      const ffPrice = (sfx && sfx.ffPrice) ? sfx.ffPrice : DEST.ff.price;
+      let eNw = onStrike ? 0 : nw * nwPrice;
+      let eFf = (onStrike || !sunny) ? 0 : ff * ffPrice;
+      let eFfb = (onStrike || !(ffbOpen && sunny)) ? 0 : ffb * DEST.ffb.price;
+      let extraTot = extra;
+      if (sfx && !onStrike) {
+        if (sfx.toolLost) eFf = 0;                               // tool breakdown
+        if (sfx.zeroWork) { eNw = 0; eFf = 0; eFfb = 0; }        // snowball truce
+        if (sfx.doubleBest) {                                    // sugar rush — best wood ×2
+          if (eNw >= eFf && eNw >= eFfb) eNw *= 2; else if (eFf >= eFfb) eFf *= 2; else eFfb *= 2;
+        }
+        if (sfx.mult) { eNw = Math.floor(eNw * sfx.mult); eFf = Math.floor(eFf * sfx.mult); eFfb = Math.floor(eFfb * sfx.mult); }
+      }
+      if (sfx && sfx.extra) extraTot += sfx.extra;               // tips / refunds
       // Elves lost to a blizzard in the (open) Forest Far Beyond.
       const ffbLost = (ffbOpen && r.weather === "blizzard") ? ffb : 0;
-      const dayTot = eNw + eFf + eFfb + extra;
+      const dayTot = eNw + eFf + eFfb + extraTot;
       running += dayTot;
-      return { eNw, eFf, eFfb, extra, day: dayTot, running, ffbOpen, ffbLost, onStrike };
+      return { eNw, eFf, eFfb, extra: extraTot, day: dayTot, running, ffbOpen, ffbLost, onStrike, sfxLabel: sfxLabel(r, sfx) };
     });
   }
 
@@ -302,7 +329,7 @@ export function initElf(root) {
       const dayE = el("td", "lobster-bd-total"), runE = el("td", "lobster-bd-bal");
       tr.append(dCell, elvesC.td, nwC.td, ffC.td, ffbC.td, wthrCell, nwE, ffE, ffbE, extraTd, dayE, runE);
       tb.appendChild(tr);
-      cells.push({ tr, ffbInp: ffbC.inp, wthrCell, nwE, ffE, ffbE, dayE, runE, fxEl: dCell.querySelector(".lobster-rowfx") });
+      cells.push({ tr, elvesInp: elvesC.inp, ffbInp: ffbC.inp, wthrCell, nwE, ffE, ffbE, dayE, runE, fxEl: dCell.querySelector(".lobster-rowfx") });
     });
     table.appendChild(tb); tableWrap.appendChild(table); wrap.appendChild(tableWrap);
 
@@ -343,6 +370,7 @@ export function initElf(root) {
         const fx = [];
         if (d.onStrike) fx.push(`<span class="lobster-fxtag fx-strike">⚡ On strike — elves earn £0</span>`);
         if (open !== Infinity && i + 1 === open) fx.push(`<span class="lobster-fxtag fx-open">🏔 Far Beyond now open</span>`);
+        if (d.sfxLabel) fx.push(`<span class="lobster-fxtag fx-surprise">🎁 ${d.sfxLabel}</span>`);
         c.fxEl.innerHTML = fx.join("");
       });
     };
@@ -409,14 +437,56 @@ export function initElf(root) {
   // Build a surprise card (ev) into the surprise slot.
   function renderSurpriseCard(slot, ev) {
     slot.innerHTML = "";
+    const r = demo.rows[demo.day - 1];
     const cardEl = el("div", "lobster-eventcard " + (ev.cls || "lott"));
     cardEl.innerHTML = `<div class="lobster-evhead"><span class="lobster-evic">${ev.icon}</span>
         <span class="lobster-evtitles"><span class="lobster-evname">Surprise! ${ev.name}</span><span class="lobster-evtag">${ev.tag}</span></span></div>
       <p class="lobster-evrule">${ev.rule}</p>`;
-    if (ev.tool === "d6") { const b = el("button", "btn ghost", "Roll the die"); b.addEventListener("click", () => drawNumber(cardEl, 6, "Surprise roll", "Follow the card.")); cardEl.appendChild(b); }
+    if (ev.effect && ev.dice) {
+      // Dice card — the effect only lands on an unlucky roll.
+      if (r && r.sfxHit) {
+        cardEl.appendChild(el("p", "lobster-evlink", ev.id === "frostbite" ? "✓ Frostbite! An elf was crossed off — the board updated this day." : "✓ The saw snapped — the board zeroed this day's Faraway takings."));
+      } else if (r && r.sfxRolled) {
+        cardEl.appendChild(el("p", "lobster-evlink", ev.id === "frostbite" ? "Phew — the elves are fine. Nothing lost." : "A spare was found in time — Faraway takings are safe."));
+      }
+      const b = el("button", "btn ghost", r && r.sfxRolled ? "Roll again" : (ev.id === "frostbite" ? "Roll for frostbite" : "Roll the saw"));
+      b.addEventListener("click", () => surpriseRoll(cardEl, ev, r));
+      cardEl.appendChild(b);
+    } else if (ev.effect && !ev.effect.manual) {
+      // Auto-applying card — show whether it's on, with a toggle to undo.
+      const on = r && !r.sfxOff;
+      const note = el("p", "lobster-evlink", on ? `✓ Applied to day ${demo.day}'s takings on the board.` : "Not applied to the board — the takings are unchanged.");
+      cardEl.appendChild(note);
+      const t = el("button", "btn ghost", on ? "Undo on the board" : "Apply to the board");
+      t.addEventListener("click", () => { if (!r) return; r.sfxOff = on; persistDemo(); recompute(); showSurpriseSlot(); });
+      cardEl.appendChild(t);
+    }
     if (ev.tool === "wheelhint") cardEl.appendChild(el("p", "dojo-hint", "Tip: use the Wheel of Names to pick the lucky company."));
     const again = el("button", "btn ghost", "Draw another"); again.addEventListener("click", drawSurprise); cardEl.appendChild(again);
     slot.appendChild(cardEl);
+  }
+  // Roll a dice surprise (Frostbite / Tool Breakdown) and apply the outcome to
+  // the board: a lost elf, or lost Faraway takings.
+  function surpriseRoll(host, ev, r) {
+    if (!r) return;
+    let holder = host.querySelector(".lobster-drawn"); if (!holder) { holder = el("div", "lobster-drawn"); host.appendChild(holder); }
+    const apply = (die) => {
+      r.sfxRolled = true;
+      const hit = ev.id === "frostbite" ? (die % 2 === 1) : (die <= 2);
+      r.sfxHit = hit;
+      if (ev.id === "frostbite" && hit) r.elves = Math.max(0, (+r.elves || cfg().elves) - 1);
+      persistDemo(); fx(hit ? sound.buzz : sound.fanfare);
+      renderBoard(); // refresh columns, the elves input and the card's rolled state
+    };
+    if (cfg().physicalDice) {
+      holder.innerHTML = `<p class="lobster-drawlbl">Tap the die</p>`;
+      const pad = el("div", "lobster-numpad");
+      for (let i = 1; i <= 6; i++) { const bt = el("button", "btn ghost lobster-numbtn", String(i)); bt.addEventListener("click", () => apply(i)); pad.appendChild(bt); }
+      holder.appendChild(pad); return;
+    }
+    holder.innerHTML = `<p class="lobster-drawlbl">${ev.name}</p><p class="lobster-drawnum" id="elfDrawN">…</p>`;
+    const num = holder.querySelector("#elfDrawN");
+    let n = 0; const spin = setInterval(() => { num.textContent = String(1 + rint(6)); fx(sound.tick); if (++n >= 13) { clearInterval(spin); apply(1 + rint(6)); } }, 70);
   }
   // Show whatever surprise has been drawn/rolled for the current day (persisted
   // per day, so it stays put as you move between days).
@@ -429,15 +499,15 @@ export function initElf(root) {
   // The 🎁 button: draw (or re-draw) a random surprise for the current day.
   function drawSurprise() {
     const r = demo.rows[demo.day - 1]; if (!r) return;
-    r.surprise = rint(SURPRISE.length); persistDemo();
-    showSurpriseSlot(); fx(sound.beep);
+    r.surprise = rint(SURPRISE.length); r.sfxOff = false; r.sfxHit = false; r.sfxRolled = false; persistDemo();
+    showSurpriseSlot(); recompute(); fx(sound.beep);
   }
   // When the weather is rolled, a surprise sometimes turns up on its own
   // (about 1 day in 4). Decided once per day, then it sticks.
   function maybeAutoSurprise() {
     const r = demo.rows[demo.day - 1]; if (!r) return;
-    if (r.surprise === undefined) { r.surprise = rint(100) < 25 ? rint(SURPRISE.length) : null; persistDemo(); }
-    showSurpriseSlot();
+    if (r.surprise === undefined) { r.surprise = rint(100) < 25 ? rint(SURPRISE.length) : null; r.sfxOff = false; r.sfxHit = false; r.sfxRolled = false; persistDemo(); }
+    showSurpriseSlot(); recompute();
     if (typeof r.surprise === "number") fx(sound.beep);
   }
 
