@@ -47,6 +47,7 @@ const DEFAULTS = () => ({
   lobster: { days: 14, startPots: 5, startCash: 0, printCount: 8, physicalDice: false, skillGame: false, lottoPrize: 100, lottoPrizes: {}, schedule: null, schedVer: 2, ledger: [], demo: null, scoreboard: [] },
   elf: { days: 24, elves: 12, printCount: 8, physicalDice: false, jackpot: 1000, schedule: null, schedVer: 2, ledger: [], demo: null },
   dash: { topic: "", best: 0 },
+  clash: { rosterWheelId: null, startPoints: 3, classes: {} },
   deepdive: { best: 0, daily: true, name: "", theme: "" },
   codebreaker: { message: "", title: "Maths Codebreaker", source: "topic", topic: "times", aiTopic: "", diff: "medium" },
   axiom: { players: 2, names: [], target: 30, ineqScore: 3, game: null },

@@ -72,7 +72,7 @@ ${ld}`;
 const TAB_GROUPS = [
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
-  { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
+  { label: "Quiz games", slugs: ["bt-dojo", "class-clash", "reveal-cards", "deep-dive", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
   { label: "Games", slugs: ["countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/high-roller/", nav: "High Roller", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
@@ -203,6 +203,7 @@ function footer() {
     "lobster-pots": "Lobster Pots",
     "great-elf-game": "The Great Elf Game",
     "quiz-dash": "Quiz Dash",
+    "class-clash": "Class Clash",
     "axiom": "Axiom",
   };
   const toolLinks = TOOLS.map((t) => `<a href="/${t.slug}/">${footerLabels[t.slug] || t.nav}</a>`).join("\n        ");
@@ -674,6 +675,10 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <!-- QUIZ DASH (geometry-dash-style AI quiz runner; dash.js builds the screens) -->
   <main class="view view-dash" data-view-panel="dash" hidden>
     <section class="panel dash-panel" aria-label="Quiz Dash AI quiz runner"></section>
+  </main>
+  <!-- CLASS CLASH (classroom gamification arena; clash.js builds the screens) -->
+  <main class="view view-clash" data-view-panel="clash" hidden>
+    <section class="panel clash-panel" aria-label="Class Clash classroom reward arena"></section>
   </main>
   <!-- DEEP DIVE (Krillion-style maths rarity game; deepdive.js builds the screens) -->
   <main class="view view-deepdive" data-view-panel="deepdive" hidden>

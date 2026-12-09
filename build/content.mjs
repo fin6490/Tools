@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261209c",
+  token: "20261209d",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -923,6 +923,36 @@ export const TOOLS = [
       ["Is there a leaderboard?", "Yes — a separate global high-score board for each difficulty (Chill, Normal and Hard), shown as tabs, so you only compete with runs on the same setting. Post with a name of your choice, no account needed. The boards also show on the start screen, and your own personal best at each level you've reached is tracked on your device per difficulty."],
       ["What happens if I get one wrong?", "A wrong answer resets your streak and costs a heart — unless you're holding a shield, which takes the hit instead. Spikes work the same way. Lose all your hearts and the run ends."],
       ["Is it free?", "Yes — free and ad-free, no sign-up. It runs in your browser."],
+    ],
+  },
+  {
+    slug: "class-clash",
+    view: "clash",
+    nav: "Class Clash",
+    title: "Class Clash — Free Classroom Reward & Gamification Game | SpinDecks",
+    description:
+      "Gamify your lessons for free. Award points for great work and behaviour, let each student level up a fantasy hero and buy gear, then end the lesson with a contest — a Race, a Battle or a Treasure Vault — where the stats and items they chose decide who wins. Links to your class name lists. No ads, no sign-up, works offline.",
+    h1: "Class Clash — gamify your classroom",
+    intro:
+      "A fun, flexible way to reward good work and behaviour. Each student has a fantasy hero with five stats — Power, Speed, Magic, Luck and Defence — and a kind (Warrior, Ranger, Mage, Rogue or Knight). Award points at the board for great work, effort, behaviour, helping out and teamwork; students spend those points to level up their hero's stats and buy gear from the shop (swords, winged boots, lucky potions and more). Then, at the end of a lesson, run a contest — a Race, a Battle Arena or a Treasure Vault — and the stats and items each hero invested in change their chances, with random events to keep every outcome a surprise. Winners earn bonus points, so it pays to keep doing well. Pick a class from your saved Wheel of Names lists to play with your real students, and the heroes keep their progress all term.",
+    steps: [
+      "Pick a class from your saved name lists (or add a few ad-hoc heroes) and enter the Great Hall.",
+      "Award points for great work, effort and behaviour — tap a student and choose a reason and amount.",
+      "Students spend points to level up their hero's stats and buy gear from the shop.",
+      "End the lesson with a contest — Race, Battle or Treasure Vault — where their choices decide who wins, with random events along the way.",
+    ],
+    whoFor: [
+      ["Teachers", "a motivating, low-prep reward system — recognise good work and behaviour, and cash it in as an exciting end-of-lesson contest."],
+      ["Tutors", "keep a group invested over weeks as their heroes grow stronger and compete."],
+      ["Clubs", "a light, repeatable team game that rewards taking part."],
+    ],
+    faq: [
+      ["How do students earn points?", "You award them at the board for whatever you value — great work, effort, good behaviour, helping a classmate, teamwork or a bonus. Tap a hero, pick a reason and an amount (+1 to +5), and it's logged instantly, with an undo if you tap the wrong one. There's also a quick “+1 to all”."],
+      ["What do they spend points on?", "Two things: levelling up their hero's five stats (one point each), and buying gear from the shop. Some gear is permanent (a Sword of Might adds Power forever); some is one-use and fires in the next contest (a Luck Potion, a Rally Horn, a Healing Herb, a Rabbit's Foot)."],
+      ["How do the contests work?", "At the end of a lesson you run a contest — the Great Race (Speed and Luck), the Battle Arena (Power and Defence) or the Treasure Vault (Luck and Magic) — or hit “Surprise me”. Each hero's score comes from the stats and items they invested in, plus randomness and one or two random events, so investing wisely matters but there's always a chance for an upset. Winners earn bonus points."],
+      ["Why are the contests different each time?", "Each contest rewards different stats, and there are random events (and the occasional whole-class twist like Double Rewards or Underdog's Day), so a hero built for racing won't automatically win a battle — it pays to invest across the board, and every contest plays out differently."],
+      ["Can I use my own class?", "Yes — make a wheel of your students' names in the Wheel of Names tool, then choose it as the roster here. Each class's heroes keep their points, stats and gear between lessons, stored in your browser."],
+      ["Is it free and private?", "Completely — no ads, no sign-up, and it works offline once loaded. All progress is saved only in your own browser."],
     ],
   },
   {

@@ -165,7 +165,7 @@ body:has(#app[data-greenscreen="true"]) { background: #00ff00 !important; }
 .view { flex: 1; display: grid; gap: 16px; padding: 18px; }
 .view-wheel { grid-template-columns: 320px 1fr 260px; }
 .view-timer, .view-counter, .view-scores, .view-groups, .view-slots, .view-numbers, .view-dice, .view-firstplayer, .view-scorepad, .view-chessclock, .view-bracket { place-items: start center; }
-.view-dojo, .view-reveal, .view-pairs, .view-bingo, .view-classquiz, .view-gridclaim, .view-countdown, .view-axiom, .view-codebreaker, .view-xquiz { grid-template-columns: 1fr; place-items: start stretch; }
+.view-dojo, .view-reveal, .view-pairs, .view-bingo, .view-classquiz, .view-gridclaim, .view-countdown, .view-axiom, .view-codebreaker, .view-xquiz, .view-clash { grid-template-columns: 1fr; place-items: start stretch; }
 
 .panel {
   background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius);
@@ -2666,3 +2666,105 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
   @page { size: A4; margin: 12mm; }
 }
 .hd-feature { border-color: #2f8d9a; background: linear-gradient(135deg, var(--panel), rgba(217, 164, 65, .10) 60%, rgba(47, 141, 154, .16)); }
+
+/* ===================== Class Clash (classroom gamification) ===================== */
+.clash-lobby { max-width: 720px; margin: 0 auto; }
+.clash-scnum { width: 84px; }
+.clash-how { margin-top: 18px; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: var(--panel-2); }
+.clash-howttl { font-weight: 800; margin: 0 0 8px; color: var(--ink); }
+.clash-howlist { margin: 0; padding-left: 20px; color: var(--ink); line-height: 1.5; display: flex; flex-direction: column; gap: 5px; }
+
+.clash-hall { max-width: 1000px; margin: 0 auto; }
+.clash-hallhint { color: var(--muted); font-size: 14px; margin: 4px 0 12px; }
+.clash-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.clash-hero { border: 2px solid var(--line); border-left-width: 6px; border-radius: 14px; padding: 11px 13px; background: var(--panel-2); cursor: pointer; transition: transform .08s, border-color .12s; }
+.clash-hero:hover { transform: translateY(-2px); border-color: var(--accent); }
+.clash-heromain { display: flex; align-items: center; gap: 9px; }
+.clash-avatar { font-size: 26px; line-height: 1; flex: none; }
+.clash-avatar.lg { font-size: 40px; }
+.clash-hero-id { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.clash-hero-name { font-weight: 800; color: var(--ink); font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clash-hero-kind { font-size: 12px; color: var(--muted); }
+.clash-points { font-family: var(--mono); font-weight: 800; font-size: 20px; color: var(--accent); flex: none; }
+.clash-points small { font-size: 10px; color: var(--muted); font-weight: 700; margin-left: 2px; }
+.clash-statline { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 9px; }
+.clash-stat { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 2px; }
+.clash-stat b { color: var(--ink); font-family: var(--mono); font-size: 13px; }
+.clash-gearline { margin-top: 8px; font-size: 17px; display: flex; flex-wrap: wrap; gap: 3px; }
+.clash-gearline .clash-use { opacity: .9; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--gold) 70%, transparent)); }
+/* kind accents */
+.clash-k-warrior { border-left-color: #c0562f; }
+.clash-k-ranger { border-left-color: #2bbf75; }
+.clash-k-mage { border-left-color: #7a5cf0; }
+.clash-k-rogue { border-left-color: #d9a406; }
+.clash-k-knight { border-left-color: #4f7fd1; }
+
+/* hero overlay */
+.clash-overlay { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.55); display: flex; align-items: flex-start; justify-content: center; padding: 24px 14px; overflow-y: auto; }
+.clash-sheet { width: 100%; max-width: 560px; background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 16px 18px 20px; box-shadow: 0 16px 50px rgba(0,0,0,.5); }
+.clash-sheethead { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.clash-sheetid { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.clash-sheetname { font-weight: 800; font-size: 22px; color: var(--ink); }
+.clash-sheetkind { font-size: 12.5px; color: var(--muted); }
+.clash-close { margin-left: auto; font-size: 17px; }
+.clash-secttl { font-weight: 800; color: var(--ink); margin: 16px 0 8px; font-size: 15px; }
+.clash-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.clash-chips .chip { padding: 5px 11px; font-size: 13px; }
+.clash-chips .chip.on { background: var(--gold, #ffcf4d); color: #2b1c00; border-color: var(--gold, #ffcf4d); }
+.clash-awardbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+.clash-amt { font-weight: 800; min-width: 48px; }
+.clash-undo { margin-left: auto; font-size: 12px; }
+.clash-awardnote { color: #2bbf75; font-weight: 700; font-size: 13px; min-height: 18px; margin: 8px 0 0; }
+.clash-levelgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+.clash-levelrow { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--panel-2); }
+.clash-lvlname { font-size: 13px; color: var(--ink); flex: 1 1 auto; }
+.clash-lvlval { font-family: var(--mono); font-weight: 800; color: var(--ink); }
+.clash-lvlbtn { padding: 4px 10px; font-size: 13px; }
+.clash-shop { display: flex; flex-direction: column; gap: 7px; }
+.clash-shopitem { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; background: var(--panel-2); }
+.clash-shopitem.owned { opacity: .6; }
+.clash-shopic { font-size: 22px; flex: none; }
+.clash-shopinfo { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.clash-shopname { font-weight: 700; color: var(--ink); font-size: 14px; }
+.clash-usetag { font-size: 10px; text-transform: uppercase; letter-spacing: .4px; color: var(--gold); border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--line)); border-radius: 5px; padding: 0 4px; margin-left: 4px; }
+.clash-shopdesc { font-size: 12px; color: var(--muted); }
+.clash-buy { flex: none; padding: 5px 12px; font-size: 13px; font-weight: 700; }
+
+/* contest chooser */
+.clash-chooser { max-width: 600px; }
+.clash-choosegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+.clash-choosecard { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; border: 2px solid var(--line); border-radius: 14px; padding: 16px 12px; background: var(--panel-2); cursor: pointer; color: var(--ink); }
+.clash-choosecard:hover { border-color: var(--accent); transform: translateY(-2px); }
+.clash-chooseic { font-size: 34px; }
+.clash-choosename { font-weight: 800; font-size: 16px; }
+.clash-chooseblurb { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.clash-surprise { border-style: dashed; }
+
+/* arena */
+.clash-arena { max-width: 860px; margin: 0 auto; }
+.clash-arenablurb { color: var(--muted); margin: 2px 0 10px; }
+.clash-lessonevent { text-align: center; font-weight: 800; color: #2b1c00; background: var(--gold, #ffcf4d); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; }
+.clash-track { display: flex; flex-direction: column; gap: 7px; }
+.clash-lanerow { display: grid; grid-template-columns: 130px 1fr 54px; align-items: center; gap: 10px; }
+.clash-lanehero { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.clash-lanename { font-weight: 700; color: var(--ink); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clash-lanetrack { position: relative; height: 26px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 13px; overflow: hidden; }
+.clash-lanefill { position: absolute; inset: 0 auto 0 0; width: var(--pct, 0%); background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), var(--accent)); border-radius: 13px; transition: width 1s cubic-bezier(.25,.8,.3,1); display: flex; align-items: center; justify-content: flex-end; }
+.clash-lanerunner { font-size: 18px; margin-right: 2px; }
+.clash-lanescore { font-family: var(--mono); font-weight: 800; color: var(--ink); text-align: right; }
+.clash-lane-battle .clash-lanefill { background: linear-gradient(90deg, #8a2f2f, #d14f4f); }
+.clash-lane-treasure .clash-lanefill { background: linear-gradient(90deg, #9a7a1a, var(--gold, #ffcf4d)); }
+.clash-after { margin-top: 16px; }
+.clash-podium { border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; background: var(--panel-2); animation: clash-fade .4s ease; }
+@keyframes clash-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.clash-champttl { text-align: center; font-weight: 800; font-size: 20px; color: var(--accent); margin: 4px 0 12px; }
+.clash-restable { width: 100%; border-collapse: collapse; }
+.clash-restable th { font-size: 11px; text-transform: uppercase; letter-spacing: .3px; color: var(--muted); border-bottom: 2px solid var(--line); padding: 6px 8px; text-align: right; }
+.clash-restable th.l { text-align: left; }
+.clash-restable td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; font-family: var(--mono); }
+.clash-restable td.l { text-align: left; font-family: inherit; font-weight: 700; color: var(--ink); }
+.clash-rwd { color: #2bbf75; font-weight: 800; }
+.clash-win td { background: color-mix(in srgb, var(--gold) 18%, transparent); font-size: 1.02em; }
+.clash-evrow td { border-bottom: 1px solid var(--line); padding-top: 2px; padding-bottom: 7px; }
+.clash-evrow td.l { font-family: inherit; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+.clash-arenabtns { justify-content: center; margin-top: 14px; }
