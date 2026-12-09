@@ -11,10 +11,10 @@
 //  • Teacher plays along on a live accounts spreadsheet; each pupil fills a
 //    printed sheet. Biggest running total wins.
 // Reuses the lobster-* styling for a consistent print-and-play look. Zero deps.
-import { el, escapeHtml } from "./quizkit.js?v=20261209h";
-import { getState, save } from "./storage.js?v=20261209h";
-import * as sound from "./sound.js?v=20261209h";
-import { burst } from "./confetti.js?v=20261209h";
+import { el, escapeHtml } from "./quizkit.js?v=20261209i";
+import { getState, save } from "./storage.js?v=20261209i";
+import * as sound from "./sound.js?v=20261209i";
+import { burst } from "./confetti.js?v=20261209i";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
@@ -668,8 +668,8 @@ export function initElf(root) {
      is still owed at the end comes off the final running total. */
   // Owed now = the loan compounding 50% a day, with any repayments taken off on the
   // day they were made (so paying it down stops the interest on what you've cleared).
-  const owedOf = (L) => {
-    const cur = demo ? demo.day : (L.dayTaken || 1);
+  const owedOf = (L, asOf) => {
+    const cur = (typeof asOf === "number") ? asOf : (demo ? demo.day : (L.dayTaken || 1));
     const start = L.dayTaken || 1;
     const pays = (L.payments || []).slice().sort((a, b) => (a.day || 0) - (b.day || 0));
     let bal = +L.principal || 0, pi = 0;
@@ -774,10 +774,21 @@ export function initElf(root) {
   // call: pay the elves their wages (£100 each, guaranteed) or gamble — flip a
   // coin, and on tails every elf robs them of £250. Then reveal the winner.
   const lbRows = () => cfg().leaderboard;
+  // Any Biscoes Bank debt still owed by a company of this name (matched to the
+  // ledger), so it carries straight into the Moment of Truth — "take off
+  // anything still owed to Biscoes Bank." Computed live, so paying a loan down
+  // updates the final total.
+  const debtOf = (name) => {
+    const asOf = demo ? demo.day : cfg().days; // value the debt as of now (or the season's end)
+    return (cfg().ledger || [])
+      .filter((L) => (L.name || "").trim().toLowerCase() === (name || "").trim().toLowerCase())
+      .reduce((s, L) => s + owedOf(L, asOf), 0);
+  };
   const lbFinal = (e) => {
-    if (e.choice === "pay") return e.total - (e.elves * WAGE);
-    if (e.choice === "gamble") return e.coin === "tails" ? e.total - (e.elves * STEAL) : e.total;
-    return e.total; // undecided
+    let t = (e.total || 0) - debtOf(e.name);
+    if (e.choice === "pay") t -= e.elves * WAGE;
+    else if (e.choice === "gamble" && e.coin === "tails") t -= e.elves * STEAL;
+    return t;
   };
   function renderFinale() {
     panel.innerHTML = "";
@@ -788,11 +799,15 @@ export function initElf(root) {
         <button class="btn ghost" id="elfFinClear">Clear scores</button>
         <button class="btn ghost" id="elfFinBack">Back to board</button>
       </span>`));
-    wrap.appendChild(el("p", "lobster-finlede", `Advent is over! Enter each company's final running total, then every company makes one last decision: <b>pay the elves their Christmas wages — £${WAGE} per elf, guaranteed</b> — or <b>gamble</b>: flip a coin, and on <b>tails</b> every elf robs them of £${STEAL}! On heads the elves stay loyal and it costs nothing. Decide, flip, and reveal the champion.`));
+    wrap.appendChild(el("p", "lobster-finlede", `Advent is over! Enter each company's final running total — anything still owed to <b>Biscoes Bank</b> is taken off automatically (match the company name) — then every company makes one last decision: <b>pay the elves their Christmas wages — £${WAGE} per elf, guaranteed</b> — or <b>gamble</b>: flip a coin, and on <b>tails</b> every elf robs them of £${STEAL}! On heads the elves stay loyal and it costs nothing. Decide, flip, and reveal the champion.`));
 
-    // Add-a-company form.
+    // Add-a-company form. A datalist of names that owe the bank makes it easy to
+    // carry a loan's debt forward — pick the name and the debt is deducted.
     const form = el("div", "lobster-finform");
-    const nameIn = el("input", "dojo-input lobster-finname"); nameIn.placeholder = "Company name";
+    const bankNames = [...new Set((cfg().ledger || []).map((L) => (L.name || "").trim()).filter(Boolean))];
+    let dl = "";
+    if (bankNames.length) { dl = "elfBankNames"; const dlEl = el("datalist"); dlEl.id = dl; bankNames.forEach((n) => { const o = el("option"); o.value = n; dlEl.appendChild(o); }); wrap.appendChild(dlEl); }
+    const nameIn = el("input", "dojo-input lobster-finname"); nameIn.placeholder = "Company name"; if (dl) nameIn.setAttribute("list", dl);
     const totIn = el("input", "dojo-input lobster-finnum"); totIn.type = "number"; totIn.placeholder = "Final £";
     const elvIn = el("input", "dojo-input lobster-finnum"); elvIn.type = "number"; elvIn.min = "0"; elvIn.placeholder = "Elves"; elvIn.value = cfg().elves;
     const addBtn = el("button", "btn primary", "Add company");
@@ -830,9 +845,10 @@ export function initElf(root) {
     rows.forEach((e, i) => {
       const card = el("div", "lobster-fincard" + (e.choice ? " decided" : ""));
       const wage = e.elves * WAGE, loss = e.elves * STEAL;
+      const debt = debtOf(e.name);
       const head = el("div", "lobster-finhead");
       head.innerHTML = `<span class="lobster-finco">${escapeHtml(e.name)}</span>
-        <span class="lobster-finmeta">final £${e.total} · ${e.elves} ${e.elves === 1 ? "elf" : "elves"}</span>`;
+        <span class="lobster-finmeta">final £${e.total} · ${e.elves} ${e.elves === 1 ? "elf" : "elves"}${debt > 0 ? ` · <span class="lobster-findebt">−£${debt} Biscoes Bank loan</span>` : ""}</span>`;
       const del = el("button", "icon-btn lobster-findel", "✕"); del.title = "Remove"; del.addEventListener("click", () => { rows.splice(i, 1); save(); drawFinale(); });
       head.appendChild(del);
       card.appendChild(head);
@@ -872,19 +888,31 @@ export function initElf(root) {
     const choices = card.querySelector(".lobster-finchoices"); if (choices) choices.remove();
     const finish = (tails) => {
       e.choice = "gamble"; e.coin = tails ? "tails" : "heads"; save();
-      fx(tails ? sound.buzz : sound.fanfare);
       drawFinale();
     };
     if (cfg().physicalDice) {
       stage.innerHTML = `<p class="lobster-drawlbl">Flip a real coin</p>`;
       const pad = el("div", "lobster-numpad");
-      const h = el("button", "btn ghost lobster-numbtn", "Heads"); h.addEventListener("click", () => finish(false));
-      const t = el("button", "btn ghost lobster-numbtn", "Tails"); t.addEventListener("click", () => finish(true));
+      const h = el("button", "btn ghost lobster-numbtn", "Heads"); h.addEventListener("click", () => { fx(sound.fanfare); finish(false); });
+      const t = el("button", "btn ghost lobster-numbtn", "Tails"); t.addEventListener("click", () => { fx(sound.buzz); finish(true); });
       pad.append(h, t); stage.appendChild(pad); return;
     }
-    stage.innerHTML = `<div class="lobster-coin" id="elfCoin">🪙</div>`;
+    stage.innerHTML = `<div class="lobster-coin spinning" id="elfCoin">🪙</div>`;
     const coin = stage.querySelector("#elfCoin");
-    let n = 0; const spin = setInterval(() => { coin.textContent = (n % 2 ? "🪙" : "✨"); fx(sound.tick); if (++n >= 12) { clearInterval(spin); finish(rint(2) === 0); } }, 80);
+    let n = 0; const spin = setInterval(() => {
+      coin.textContent = (n % 2 ? "🪙" : "💫"); fx(sound.tick);
+      if (++n >= 12) {
+        clearInterval(spin);
+        // Land on a clearly different face for each result, so it never looks
+        // like it's "always heads", then settle the card a beat later.
+        const tails = rint(2) === 0;
+        coin.classList.remove("spinning");
+        coin.classList.add(tails ? "tails" : "heads");
+        coin.textContent = tails ? "TAILS" : "HEADS";
+        fx(tails ? sound.buzz : sound.fanfare);
+        setTimeout(() => finish(tails), 900);
+      }
+    }, 80);
   }
 
   // Sort, rank and crown the winner.

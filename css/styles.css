@@ -1857,8 +1857,15 @@ a.tab { display: block; }
 .lobster-finpay { border-color: color-mix(in srgb, #2bbf75 55%, var(--line)); color: #2bbf75; font-weight: 700; }
 .lobster-fingamble { border-color: color-mix(in srgb, #d9a406 60%, var(--line)); color: #d9a406; font-weight: 700; }
 .lobster-coinstage { margin-top: 10px; text-align: center; }
-.lobster-coin { font-size: 48px; line-height: 1; animation: lobster-coinspin .25s linear infinite; }
+.lobster-coin { font-size: 48px; line-height: 1; display: inline-block; }
+.lobster-coin.spinning { animation: lobster-coinspin .25s linear infinite; }
 @keyframes lobster-coinspin { 0% { transform: scaleX(1); } 50% { transform: scaleX(.15); } 100% { transform: scaleX(1); } }
+/* The landed result — unmistakably different for heads vs tails. */
+.lobster-coin.heads, .lobster-coin.tails { font-size: 30px; font-weight: 900; letter-spacing: 1px; padding: 10px 22px; border-radius: 999px; animation: lobster-coinpop .35s cubic-bezier(.2,1.4,.4,1); }
+.lobster-coin.heads { color: #2b1c00; background: var(--gold, #ffcf4d); box-shadow: 0 4px 0 color-mix(in srgb, var(--gold, #ffcf4d) 55%, #000); }
+.lobster-coin.tails { color: #fff; background: #4f7fd1; box-shadow: 0 4px 0 #2f5aa0; }
+@keyframes lobster-coinpop { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.lobster-findebt { color: #c62f2f; font-weight: 700; }
 .lobster-finout { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 8px; }
 .lobster-finoutxt { font-weight: 700; font-size: 14.5px; }
 .lobster-finoutxt.good { color: #2bbf75; } .lobster-finoutxt.bad { color: #c62f2f; } .lobster-finoutxt.pay { color: var(--ink); }
