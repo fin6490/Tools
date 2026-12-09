@@ -4,11 +4,11 @@
 // year in news) that can be refreshed with AI so the quiz updates every year — this
 // is the 2026 edition. Big question slides with a "reveal answer", an optional team
 // scoreboard, and a printable answer key. Zero deps.
-import { el, escapeHtml, shuffle, mathHtml } from "./quizkit.js?v=20261209b";
-import { getState, save } from "./storage.js?v=20261209b";
-import * as sound from "./sound.js?v=20261209b";
-import { quizRound } from "./supa.js?v=20261209b";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261209b";
+import { el, escapeHtml, shuffle, mathHtml } from "./quizkit.js?v=20261209c";
+import { getState, save } from "./storage.js?v=20261209c";
+import * as sound from "./sound.js?v=20261209c";
+import { quizRound } from "./supa.js?v=20261209c";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261209c";
 
 /* ============================ editions ============================ */
 // Add a new edition each year (e.g. EDITIONS[2027]) — or just refresh the topical
@@ -45,6 +45,10 @@ const EDITIONS = {
         ["\"Frosty the Snowman was a jolly happy …\"", "Soul"],
         ["\"Oh, what fun it is to ride in a one-horse open …\"", "Sleigh"],
         ["\"Feliz Navidad, I wanna wish you a Merry …\"", "Christmas"],
+        ["Harder: \"And so this is Christmas, and what have you …\" (John Lennon)", "Done"],
+        ["Harder: \"They're singing Deck the Halls, but it's not like Christmas at …\" (Fairytale of New York)", "All"],
+        ["Tricky: \"Step into Christmas, the admission's …\" (Elton John)", "Free"],
+        ["Hardest: \"Simply having a wonderful Christmas …\" (Paul McCartney)", "Time"],
       ] },
       { id: "song", name: "Guess the Song", icon: "🎧", blurb: "No music needed — name the Christmas song from the clue.", questions: [
         ["This Wham! classic is about giving your heart away on Christmas Day — only for it to be given to someone else the very next day.", "Last Christmas"],
@@ -57,6 +61,10 @@ const EDITIONS = {
         ["Bing Crosby's best-selling song dreams of a snowy festive scene 'just like the ones I used to know'.", "White Christmas"],
         ["Brenda Lee invites everyone to party in a merry way around a certain decorated tree.", "Rockin' Around the Christmas Tree"],
         ["A Shakin' Stevens number hoping for a particular colour of Christmas, with snow falling all around.", "Merry Christmas Everyone"],
+        ["Harder: A Wizzard glam-rock hit wishing it could be a certain festive day every single day.", "I Wish It Could Be Christmas Everyday"],
+        ["Harder: A José Feliciano bilingual favourite that wishes you a Merry Christmas and a happy new year.", "Feliz Navidad"],
+        ["Tricky: A Darlene Love song from the Phil Spector Christmas album, pleading 'Baby please come home'.", "Christmas (Baby Please Come Home)"],
+        ["Hardest: A 1957 Bobby Helms rockabilly tune named after a jingling, dancing festive bell.", "Jingle Bell Rock"],
       ] },
       { id: "emoji", name: "Festive Emoji Films", icon: "🎬", big: true, blurb: "Name the Christmas film from the emoji.", questions: [
         ["🏠👦 (home…)", "Home Alone"],
@@ -69,6 +77,10 @@ const EDITIONS = {
         ["🎅⏰👨‍👦", "The Santa Clause"],
         ["🐸🎄👻👻👻", "The Muppet Christmas Carol"],
         ["👼🔔🏦 (every time one rings…)", "It's a Wonderful Life"],
+        ["Harder: 👻💰🔗🎄 (a miser visited by three ghosts)", "A Christmas Carol"],
+        ["Harder: 💥🏢🎄🔫 (a Christmas party at Nakatomi Plaza)", "Die Hard"],
+        ["Tricky: 🎅👊🧝 (Billy Bob Thornton plays a very bad one)", "Bad Santa"],
+        ["Hardest: 🐾🎁😈🌧️ (a Christmas gift you mustn't feed after midnight)", "Gremlins"],
       ] },
       { id: "puzzle", name: "Christmas Puzzles", icon: "🧩", blurb: "Unscramble the festive anagrams, then a few riddles.", questions: [
         ["Anagram: EDINREER", "Reindeer"],
@@ -79,6 +91,10 @@ const EDITIONS = {
         ["Riddle: I have a trunk but I'm not an elephant, I'm covered in lights with a star on top. What am I?", "A Christmas tree"],
         ["Riddle: What do you call a snowman in the summer?", "A puddle"],
         ["Riddle: What kind of ball doesn't bounce but can hit you on a winter's day?", "A snowball"],
+        ["Harder: Anagram: LISTEN (sparkly stuff you drape on the tree)", "Tinsel"],
+        ["Harder: Anagram: SERPENT (something you unwrap)", "Present"],
+        ["Tricky: Riddle: The more you take, the more you leave behind. What are they?", "Footsteps"],
+        ["Hardest: Riddle: What has a neck but no head, and two arms but no hands?", "A shirt (or jumper)"],
       ] },
       { id: "logic", name: "Logic & Riddles", icon: "🧠", blurb: "Lateral-thinking riddles and brain-teasers — read them twice!", questions: [
         ["What has to be broken before you can use it?", "An egg"],
@@ -91,6 +107,10 @@ const EDITIONS = {
         ["A man looks at a photo and says, 'Brothers and sisters I have none, but this man's father is my father's son.' Who is in the photo?", "His son"],
         ["Forwards I'm heavy, but backwards I'm not. What word am I?", "Ton (reversed: not)"],
         ["What comes once in a minute, twice in a moment, but never in a thousand years?", "The letter M"],
+        ["Harder: A man builds a house with all four walls facing south. A bear wanders past. What colour is it?", "White (it's a polar bear at the North Pole)"],
+        ["Harder: If 5 machines take 5 minutes to make 5 toys, how long for 100 machines to make 100 toys?", "5 minutes"],
+        ["Tricky: A bat and ball cost £1.10 together. The bat costs £1 more than the ball. How much is the ball?", "5p"],
+        ["Hardest: Two ropes each burn in exactly 1 hour, but unevenly. How do you measure 45 minutes?", "Light both ends of one and one end of the other; when the first burns out (30 min) light the second's other end — it finishes 15 min later."],
       ] },
       { id: "celeb", name: "Guess the Celebrity", icon: "⭐", blurb: "\"Who am I?\" — read the clues, name the famous face. Add your own photos to play it with pictures.", questions: [
         ["I'm a British naturalist and broadcaster, the voice of Planet Earth and Blue Planet.", "David Attenborough"],
@@ -101,6 +121,10 @@ const EDITIONS = {
         ["I'm a Swedish climate activist who started a school strike for the climate as a teenager.", "Greta Thunberg"],
         ["I'm a British chef known for campaigns on school dinners and for '30-Minute Meals'.", "Jamie Oliver"],
         ["I'm a billionaire who founded the Virgin group of companies — airlines, music and more.", "Richard Branson"],
+        ["Harder: I'm a theoretical physicist who wrote 'A Brief History of Time' and spoke through a voice synthesiser.", "Stephen Hawking"],
+        ["Harder: I'm an American tennis champion with 23 Grand Slam singles titles.", "Serena Williams"],
+        ["Tricky: I'm a Mexican painter known for bold self-portraits and flowers in my hair.", "Frida Kahlo"],
+        ["Hardest: I was the first person to win Nobel Prizes in two different sciences, for work on radioactivity.", "Marie Curie"],
       ] },
       { id: "popculture", name: "Pop Culture", icon: "📺", ai: { topic: "pop culture and entertainment" }, blurb: "Films, TV, music and games. ✨ Freshen this round so it's bang up to date.", questions: [
         ["Which 2023 blockbuster, directed by Greta Gerwig, was based on a famous doll?", "Barbie"],
@@ -111,6 +135,10 @@ const EDITIONS = {
         ["Which Korean group had global hits with 'Dynamite' and 'Butter'?", "BTS"],
         ["In video games, what is the name of Nintendo's plumber hero?", "Mario"],
         ["Which animated film features the song 'Let It Go'?", "Frozen"],
+        ["Harder: Which 2023 film about the 'father of the atomic bomb' won the Best Picture Oscar?", "Oppenheimer"],
+        ["Harder: In Harry Potter, what is the name of Harry's pet snowy owl?", "Hedwig"],
+        ["Tricky: Which Netflix series features a deadly Korean competition played for a huge cash prize?", "Squid Game"],
+        ["Hardest: Who was the lead singer of Queen, who wrote 'Bohemian Rhapsody'?", "Freddie Mercury"],
       ] },
       { id: "news", name: "The Year in News", icon: "📰", ai: { topic: "the year in news and current events" }, blurb: "Big stories and sport. ✨ Freshen this round for the latest year.", questions: [
         ["Which royal became King of the United Kingdom in 2022?", "King Charles III"],
@@ -121,6 +149,10 @@ const EDITIONS = {
         ["What sporting event is held every four years with Summer and Winter versions?", "The Olympic Games"],
         ["What currency is used across much of Europe?", "The Euro"],
         ["Which two cities in Italy are hosting the 2026 Winter Olympics?", "Milan and Cortina d'Ampezzo"],
+        ["Harder: What does the abbreviation 'NATO' stand for?", "North Atlantic Treaty Organisation"],
+        ["Harder: Which gas, released by burning fossil fuels, is the main driver of climate change?", "Carbon dioxide"],
+        ["Tricky: Which country hosted the 2024 Summer Olympic Games?", "France (Paris)"],
+        ["Hardest: Which 2015 international agreement commits countries to limit global warming to well below 2°C?", "The Paris Agreement"],
       ] },
       { id: "general", name: "General Knowledge", icon: "🧠", blurb: "A classic round to finish — anything goes.", questions: [
         ["What is the capital city of Australia?", "Canberra"],
@@ -133,6 +165,10 @@ const EDITIONS = {
         ["How many strings does a standard violin have?", "Four"],
         ["What is the longest river in the world (by most measures)?", "The Nile"],
         ["In maths, how many degrees are there in a full turn?", "360"],
+        ["Harder: What is the smallest prime number?", "2"],
+        ["Harder: Which country has the largest population in the world?", "India"],
+        ["Tricky: What is the capital city of Canada?", "Ottawa"],
+        ["Hardest: Which is the only metal that is liquid at room temperature?", "Mercury"],
       ] },
     ],
   },
@@ -179,7 +215,7 @@ export function initXQuiz(root) {
     if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) return; // don't hijack typing (e.g. marking scores)
     if (e.key === "ArrowRight") { e.preventDefault(); next(); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); prev(); }
-    else if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (G.phase === "question" && !G.reveal) { G.reveal = true; renderRun(); } else next(); }
+    else if (e.key === " " || e.key === "Enter") { e.preventDefault(); next(); }
   }; document.addEventListener("keydown", keyHandler); };
   const unbindKeys = () => { if (keyHandler) { document.removeEventListener("keydown", keyHandler); keyHandler = null; } };
 
@@ -190,7 +226,7 @@ export function initXQuiz(root) {
     const card = el("div", "xq-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Host it on the whiteboard"));
     card.appendChild(el("h2", "dojo-title", `Christmas Quiz ${c.year}`));
-    card.appendChild(el("p", "dojo-lede", "A ready-to-run Christmas quiz in several rounds — read each question on the big screen and hit reveal for the answer. Keep score for teams if you like. Two rounds (Pop Culture and The Year in News) can be freshened with AI so the quiz is always up to date."));
+    card.appendChild(el("p", "dojo-lede", "A ready-to-run Christmas quiz in several rounds — read the questions on the big screen, then all the answers come up together at the end of each round for swap-and-mark. Keep score for teams if you like. Two rounds (Pop Culture and The Year in News) can be freshened with AI so the quiz is always up to date."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     // Edition / year (only shows a picker if more than one exists).
@@ -231,7 +267,7 @@ export function initXQuiz(root) {
     const printBtn = el("button", "btn ghost", "🖨 Print answer key");
     printBtn.addEventListener("click", () => renderPrint());
     btns.append(start, celebBtn, printBtn); card.appendChild(btns);
-    card.appendChild(el("p", "dojo-hint", `Tip: use ← → arrow keys to move between slides, and Space to reveal the answer. ${c.celebPics.length ? "The Guess the Celebrity round will use your " + c.celebPics.length + " photo(s)." : "Add your own photos for Guess the Celebrity, or it uses written clues."} ✨ rounds need internet to freshen.`));
+    card.appendChild(el("p", "dojo-hint", `Tip: use ← → arrow keys or Space to move between slides. Answers are revealed together at the end of each round. ${c.celebPics.length ? "The Guess the Celebrity round will use your " + c.celebPics.length + " photo(s)." : "Add your own photos for Guess the Celebrity, or it uses written clues."} ✨ rounds need internet to freshen.`));
     panel.appendChild(card);
   }
 
@@ -298,30 +334,25 @@ export function initXQuiz(root) {
   // its per-round marks — recomputed, so moving back and forth never double-counts.
   const teamTotal = (i) => Object.values(G.marks).reduce((s, m) => s + ((m && +m[i]) || 0), 0);
 
-  const advanceRound = () => { if (G.ri < G.rounds.length - 1) { G.ri++; G.phase = "intro"; G.reveal = false; renderRun(); } else renderResults(); };
+  const advanceRound = () => { if (G.ri < G.rounds.length - 1) { G.ri++; G.phase = "intro"; renderRun(); } else renderResults(); };
   function next() {
     if (!G) return;
-    if (G.phase === "intro") { G.phase = "question"; G.qi = 0; G.reveal = false; return renderRun(); }
-    if (G.phase === "mark") return advanceRound(); // scores are already captured live
-    // question phase
-    if (!G.reveal) { G.reveal = true; return renderRun(); }
-    if (G.qi < round().questions.length - 1) { G.qi++; G.reveal = false; return renderRun(); }
-    // end of round → swap & mark (if keeping score), else straight on
-    if (G.teams.length) { G.phase = "mark"; G.marks[G.ri] = G.marks[G.ri] || {}; return renderRun(); }
-    return advanceRound();
+    if (G.phase === "intro") { G.phase = "question"; G.qi = 0; return renderRun(); }
+    if (G.phase === "mark") return advanceRound();
+    // question phase — no answers shown here; walk through the questions, then
+    // reveal every answer together at the end of the round for swap & mark.
+    if (G.qi < round().questions.length - 1) { G.qi++; return renderRun(); }
+    G.phase = "mark"; G.marks[G.ri] = G.marks[G.ri] || {}; return renderRun();
   }
   function prev() {
     if (!G || (G.phase === "intro" && G.ri === 0)) return;
-    if (G.phase === "mark") { G.phase = "question"; G.qi = round().questions.length - 1; G.reveal = true; return renderRun(); }
+    if (G.phase === "mark") { G.phase = "question"; G.qi = round().questions.length - 1; return renderRun(); }
     if (G.phase === "question") {
-      if (G.reveal) { G.reveal = false; return renderRun(); }
-      if (G.qi > 0) { G.qi--; G.reveal = true; return renderRun(); }
+      if (G.qi > 0) { G.qi--; return renderRun(); }
       G.phase = "intro"; return renderRun(); // back to this round's intro
     }
-    // intro of a later round → back to the previous round (its mark step if scoring)
-    G.ri--;
-    if (G.teams.length) { G.phase = "mark"; G.marks[G.ri] = G.marks[G.ri] || {}; }
-    else { G.phase = "question"; G.qi = round().questions.length - 1; G.reveal = true; }
+    // intro of a later round → back to the previous round's answers & mark step
+    G.ri--; G.phase = "mark"; G.marks[G.ri] = G.marks[G.ri] || {};
     renderRun();
   }
 
@@ -337,7 +368,7 @@ export function initXQuiz(root) {
         <button class="btn ghost" id="xqEnd">Finish</button>
       </span>`;
     wrap.appendChild(bar);
-    wrap.appendChild(el("p", "xq-progress", `Round ${G.ri + 1} of ${G.rounds.length}${G.phase === "question" ? ` · Question ${G.qi + 1} of ${r.questions.length}` : G.phase === "mark" ? " · Swap & mark" : ""}`));
+    wrap.appendChild(el("p", "xq-progress", `Round ${G.ri + 1} of ${G.rounds.length}${G.phase === "question" ? ` · Question ${G.qi + 1} of ${r.questions.length}` : G.phase === "mark" ? " · Answers & mark" : ""}`));
 
     // standings (read-only toggle) — not during the mark step, which has its own inputs
     if (G.teams.length && G.showBoard && G.phase !== "mark") wrap.appendChild(scoreboard());
@@ -367,16 +398,16 @@ export function initXQuiz(root) {
     } else {
       const q = r.questions[G.qi];
       const card = el("div", "xq-qcard" + (r.big ? " xq-big" : ""));
-      card.appendChild(el("p", "xq-qnum", `${r.icon} ${escapeHtml(r.name)} — Q${G.qi + 1}`));
+      card.appendChild(el("p", "xq-qnum", `${r.icon} ${escapeHtml(r.name)} — Q${G.qi + 1} of ${r.questions.length}`));
       if (q.img) {
-        const photo = el("div", "xq-photo" + (G.reveal ? " revealed" : ""));
+        // Photos stay disguised through the round; the names are read out at the
+        // end on the Answers & mark slide.
+        const photo = el("div", "xq-photo");
         photo.innerHTML = `<img src="${q.img}" alt="Disguised celebrity">${DISGUISE}`;
         card.appendChild(photo);
       } else {
         card.appendChild(el("p", "xq-q", mathHtml(q.q)));
       }
-      const ans = el("p", "xq-a", "Answer: " + mathHtml(q.a)); ans.hidden = !G.reveal;
-      card.appendChild(ans);
       stage.appendChild(card);
     }
     wrap.appendChild(stage);
@@ -386,14 +417,13 @@ export function initXQuiz(root) {
     const back = el("button", "btn ghost", "‹ Back"); back.addEventListener("click", prev);
     back.disabled = (G.phase === "intro" && G.ri === 0);
     let fwd;
-    if (G.phase === "question" && !G.reveal) { fwd = el("button", "btn primary xq-reveal", "Reveal answer"); fwd.addEventListener("click", () => { G.reveal = true; renderRun(); fx(sound.beep); }); }
-    else {
+    {
       const isLastRound = G.ri === G.rounds.length - 1;
       const last = G.phase === "question" && G.qi === r.questions.length - 1;
       let label;
       if (G.phase === "intro") label = "Start round ▶";
       else if (G.phase === "mark") label = isLastRound ? "See results ▶" : "Next round ▶";
-      else if (last) label = G.teams.length ? "Swap & mark ▶" : (isLastRound ? "See results ▶" : "Next round ▶");
+      else if (last) label = "Answers & mark ▶";
       else label = "Next ›";
       fwd = el("button", "btn primary", label); fwd.addEventListener("click", next);
     }
@@ -421,22 +451,42 @@ export function initXQuiz(root) {
   // Swap & mark: enter each team's score for THIS round once, at the round's end.
   function markCard() {
     const r = round(), m = (G.marks[G.ri] = G.marks[G.ri] || {});
+    const hasTeams = G.teams.length > 0;
     const card = el("div", "xq-mark");
     card.appendChild(el("p", "xq-markico", "📝"));
-    card.appendChild(el("h3", "xq-markttl", `Round ${G.ri + 1} · Swap & mark`));
-    card.appendChild(el("p", "xq-markblurb", `Swap answer sheets, mark ${escapeHtml(r.name)} out of ${r.questions.length}, then type each team's score for this round.`));
-    const list = el("div", "xq-markgrid");
-    G.teams.forEach((t, i) => {
-      const row = el("div", "xq-markrow");
-      const name = el("span", "xq-bname"); name.textContent = t.name;
-      const inp = el("input", "dojo-input xq-markinput"); inp.type = "number"; inp.min = "0"; inp.max = String(r.questions.length); inp.inputMode = "numeric"; inp.setAttribute("aria-label", "Round score for " + t.name);
-      inp.value = m[i] != null ? m[i] : "";
-      const tot = el("span", "xq-marktot"); const paint = () => { tot.textContent = "total " + teamTotal(i); };
-      inp.addEventListener("input", () => { const v = Math.max(0, Math.floor(+inp.value || 0)); m[i] = v; paint(); });
-      paint();
-      row.append(name, inp, tot); list.appendChild(row);
+    card.appendChild(el("h3", "xq-markttl", `Round ${G.ri + 1} · ${escapeHtml(r.name)} — answers`));
+    card.appendChild(el("p", "xq-markblurb", hasTeams
+      ? `Here are all the answers. Swap answer sheets, mark this round out of ${r.questions.length}, then type each team's round score below.`
+      : `Here are all the answers for this round — read them out, then move on when you're ready.`));
+
+    // The full answer key for the round, revealed together.
+    const key = el("ol", "xq-answerkey");
+    r.questions.forEach((q) => {
+      const li = el("li", "xq-akrow");
+      if (q.img) {
+        li.innerHTML = `<span class="xq-akphoto"><img src="${q.img}" alt="Celebrity"></span><span class="xq-aka">${mathHtml(q.a)}</span>`;
+      } else {
+        li.innerHTML = `<span class="xq-akq">${mathHtml(q.q)}</span><span class="xq-aka">${mathHtml(q.a)}</span>`;
+      }
+      key.appendChild(li);
     });
-    card.appendChild(list);
+    card.appendChild(key);
+
+    if (hasTeams) {
+      card.appendChild(el("p", "xq-markscorelbl", `Round score (out of ${r.questions.length})`));
+      const list = el("div", "xq-markgrid");
+      G.teams.forEach((t, i) => {
+        const row = el("div", "xq-markrow");
+        const name = el("span", "xq-bname"); name.textContent = t.name;
+        const inp = el("input", "dojo-input xq-markinput"); inp.type = "number"; inp.min = "0"; inp.max = String(r.questions.length); inp.inputMode = "numeric"; inp.setAttribute("aria-label", "Round score for " + t.name);
+        inp.value = m[i] != null ? m[i] : "";
+        const tot = el("span", "xq-marktot"); const paint = () => { tot.textContent = "total " + teamTotal(i); };
+        inp.addEventListener("input", () => { const v = Math.max(0, Math.floor(+inp.value || 0)); m[i] = v; paint(); });
+        paint();
+        row.append(name, inp, tot); list.appendChild(row);
+      });
+      card.appendChild(list);
+    }
     return card;
   }
 
