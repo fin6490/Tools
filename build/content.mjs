@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261209j",
+  token: "20261209k",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -928,30 +928,31 @@ export const TOOLS = [
   {
     slug: "class-clash",
     view: "clash",
-    nav: "Class Clash",
-    title: "Class Clash — Free Classroom Reward & Gamification Game | SpinDecks",
+    nav: "Reef Rivals",
+    title: "Reef Rivals — Free Classroom Reward & Gamification Game | SpinDecks",
     description:
-      "Gamify your lessons for free. Award points for great work and behaviour, let each student level up a fantasy hero and buy gear, then end the lesson with a contest — a Race, a Battle or a Treasure Vault — where the stats and items they chose decide who wins. Links to your class name lists. No ads, no sign-up, works offline.",
-    h1: "Class Clash — gamify your classroom",
+      "Gamify your lessons for free with an ocean twist. Award points for great work and behaviour, let each student level up a sea creature and buy gear, then end the lesson with a contest — a Current Race, a Reef Rumble or a Shipwreck Dive — where the stats and items they chose decide who wins. Stir up mischief between rivals and climb the Reef Legends hall of fame. Links to your class name lists. No ads, no sign-up, works offline.",
+    h1: "Reef Rivals — gamify your classroom (ocean edition)",
     intro:
-      "A fun, flexible way to reward good work and behaviour. Each student has a fantasy hero with five stats — Power, Speed, Magic, Luck and Defence — and a kind (Warrior, Ranger, Mage, Rogue or Knight). Award points at the board for great work, effort, behaviour, helping out and teamwork; students spend those points to level up their hero's stats and buy gear from the shop (swords, winged boots, lucky potions and more). Then, at the end of a lesson, run a contest — a Race, a Battle Arena or a Treasure Vault — and the stats and items each hero invested in change their chances, with random events to keep every outcome a surprise. Winners earn bonus points, so it pays to keep doing well. Pick a class from your saved Wheel of Names lists to play with your real students, and the heroes keep their progress all term.",
+      "A fun, flexible way to reward good work and behaviour. Each student has a sea creature with five stats — Bite, Speed, Guile, Luck and Armour — and a kind (Shark, Dolphin, Octopus, Crab or Pufferfish). Award points at the board for great work, effort, behaviour, helping out and teamwork; students spend those points to level up their creature's stats and buy gear from the reef market (jagged jaws, swift fins, lucky pearls and more) — or spend them on mischief against a rival, like a crab snatch, an ink cloud or a jellyfish sting. Then, at the end of a lesson, run a contest — a Current Race, a Reef Rumble or a Shipwreck Dive — and the stats and items each creature invested in change their chances, with random events to keep every outcome a surprise. Winners earn bonus points and climb the Reef Legends hall of fame, which tracks wins and streaks all term. Pick a class from your saved Wheel of Names lists to play with your real students; progress is kept between lessons.",
     steps: [
-      "Pick a class from your saved name lists (or add a few ad-hoc heroes) and enter the Great Hall.",
+      "Pick a class from your saved name lists (or add a few ad-hoc creatures) and dive into the reef.",
       "Award points for great work, effort and behaviour — tap a student and choose a reason and amount.",
-      "Students spend points to level up their hero's stats and buy gear from the shop.",
-      "End the lesson with a contest — Race, Battle or Treasure Vault — where their choices decide who wins, with random events along the way.",
+      "Students spend points to level up their creature's stats, buy gear, or cause mischief against a rival.",
+      "End the lesson with a contest — Current Race, Reef Rumble or Shipwreck Dive — where their choices decide who wins, with random events along the way.",
     ],
     whoFor: [
       ["Teachers", "a motivating, low-prep reward system — recognise good work and behaviour, and cash it in as an exciting end-of-lesson contest."],
-      ["Tutors", "keep a group invested over weeks as their heroes grow stronger and compete."],
-      ["Clubs", "a light, repeatable team game that rewards taking part."],
+      ["Tutors", "keep a group invested over weeks as their creatures grow stronger and climb the hall of fame."],
+      ["Clubs", "a light, repeatable game that rewards taking part."],
     ],
     faq: [
-      ["How do students earn points?", "You award them at the board for whatever you value — great work, effort, good behaviour, helping a classmate, teamwork or a bonus. Tap a hero, pick a reason and an amount (+1 to +5), and it's logged instantly, with an undo if you tap the wrong one. There's also a quick “+1 to all”."],
-      ["What do they spend points on?", "Two things: levelling up their hero's five stats (one point each), and buying gear from the shop. Some gear is permanent (a Sword of Might adds Power forever); some is one-use and fires in the next contest (a Luck Potion, a Rally Horn, a Healing Herb, a Rabbit's Foot)."],
-      ["How do the contests work?", "At the end of a lesson you run a contest — the Great Race (Speed and Luck), the Battle Arena (Power and Defence) or the Treasure Vault (Luck and Magic) — or hit “Surprise me”. Each hero's score comes from the stats and items they invested in, plus randomness and one or two random events, so investing wisely matters but there's always a chance for an upset. Winners earn bonus points."],
-      ["Why are the contests different each time?", "Each contest rewards different stats, and there are random events (and the occasional whole-class twist like Double Rewards or Underdog's Day), so a hero built for racing won't automatically win a battle — it pays to invest across the board, and every contest plays out differently."],
-      ["Can I use my own class?", "Yes — make a wheel of your students' names in the Wheel of Names tool, then choose it as the roster here. Each class's heroes keep their points, stats and gear between lessons, stored in your browser."],
+      ["How do students earn points?", "You award them at the board for whatever you value — great work, effort, good behaviour, helping a classmate, teamwork or a bonus. Tap a creature, pick a reason and an amount (+1 to +5), and it's logged instantly, with an undo if you tap the wrong one. There's also a quick “+1 to all”."],
+      ["What do they spend points on?", "Three things: levelling up their creature's five stats (one point each), buying gear from the reef market (permanent boosts like Jagged Jaws, or one-use items like Pearl Dust, a Conch Horn, a Sea Sponge or a Lucky Starfish), and mischief against rivals — pinch points with a Crab Snatch, knock a stat with an Ink Cloud, swap points with a Riptide Swap, or hide in the reef to block the next attack."],
+      ["How do the contests work?", "At the end of a lesson you run a contest — the Current Race (Speed and Luck), the Reef Rumble (Bite and Armour) or the Shipwreck Dive (Luck and Guile) — or hit “Surprise me”. Each creature's score comes from the stats and items they invested in, plus randomness and one or two random events, so investing wisely matters but there's always a chance for an upset. Winners earn bonus points."],
+      ["What is the Reef Legends hall of fame?", "A season-long scoreboard: every contest win is tracked, along with each creature's best win streak and the points they've earned all term, with a champion crowned and a title (from Minnow up to Leviathan). Start a new season any time to reset the standings while keeping everyone's points, stats and gear."],
+      ["Why are the contests different each time?", "Each contest rewards different stats, and there are random events (and the occasional whole-class twist like High Tide or Small Fry's Day), so a creature built for racing won't automatically win a rumble — it pays to invest across the board, and every contest plays out differently."],
+      ["Can I use my own class?", "Yes — make a wheel of your students' names in the Wheel of Names tool, then choose it as the roster here. Each class's creatures keep their points, stats, gear and hall-of-fame record between lessons, stored in your browser."],
       ["Is it free and private?", "Completely — no ads, no sign-up, and it works offline once loaded. All progress is saved only in your own browser."],
     ],
   },
