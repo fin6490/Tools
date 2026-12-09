@@ -11,9 +11,10 @@
 //  • Teacher plays along on a live accounts spreadsheet; each pupil fills a
 //    printed sheet. Biggest running total wins.
 // Reuses the lobster-* styling for a consistent print-and-play look. Zero deps.
-import { el } from "./quizkit.js?v=20261209a";
-import { getState, save } from "./storage.js?v=20261209a";
-import * as sound from "./sound.js?v=20261209a";
+import { el, escapeHtml } from "./quizkit.js?v=20261209b";
+import { getState, save } from "./storage.js?v=20261209b";
+import * as sound from "./sound.js?v=20261209b";
+import { burst } from "./confetti.js?v=20261209b";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
@@ -39,6 +40,8 @@ const IC = {
 const DEST = { nw: { label: "Nearby Woods", price: 10 }, ff: { label: "Faraway Forest", price: 20 }, ffb: { label: "Forest Far Beyond", price: 50 } };
 const TRUCK_PRICE = 75;   // elves off the back of a truck — regular price
 const DRONE_PRICE = 150;  // Amazon drone express — double price, Pass only
+const WAGE = 100;         // final reckoning: safe wage paid per elf
+const STEAL = 250;        // final reckoning: what each elf robs you of if the gamble fails
 
 /* ---------- scheduled event cards (fire at the end of a timetabled day) ---------- */
 const EVENTS = {
@@ -108,6 +111,7 @@ export function initElf(root) {
     if (!d.schedule || typeof d.schedule !== "object") d.schedule = { ...DEFAULT_SCHEDULE };
     if (d.schedVer !== SCHED_VER) { d.schedule = { ...DEFAULT_SCHEDULE }; d.schedVer = SCHED_VER; }
     if (!Array.isArray(d.ledger)) d.ledger = [];
+    if (!Array.isArray(d.leaderboard)) d.leaderboard = [];
     if (!d.demo || typeof d.demo !== "object") d.demo = null;
     return d;
   };
@@ -164,7 +168,9 @@ export function initElf(root) {
     printBtn.addEventListener("click", () => renderPrint());
     const schedBtn = el("button", "btn ghost", "Edit timetable");
     schedBtn.addEventListener("click", () => renderSchedule());
-    btns.append(play, printBtn, schedBtn);
+    const finBtn = el("button", "btn ghost", "🏆 Final scores");
+    finBtn.addEventListener("click", () => renderFinale());
+    btns.append(play, printBtn, schedBtn, finBtn);
     card.appendChild(btns);
     card.appendChild(rulesBox());
     panel.appendChild(card);
@@ -260,6 +266,7 @@ export function initElf(root) {
       <span class="dojo-topbtns">
         <label class="lobster-diceflag"><input type="checkbox" id="elfPhys" ${cfg().physicalDice ? "checked" : ""}> Physical dice</label>
         <button class="icon-btn dojo-icobtn" id="elfMute" title="Toggle sound" aria-label="Toggle sound"></button>
+        <button class="btn ghost" id="elfFinale">🏆 Final scores</button>
         <button class="btn ghost" id="elfReset">Reset</button>
         <button class="btn ghost" id="elfBack">Back</button>
       </span>`));
@@ -306,6 +313,7 @@ export function initElf(root) {
     const mute = panel.querySelector("#elfMute"); mute.textContent = soundOn ? "♪" : "✕";
     mute.addEventListener("click", () => { soundOn = !soundOn; mute.textContent = soundOn ? "♪" : "✕"; });
     panel.querySelector("#elfBack").addEventListener("click", () => renderLobby());
+    panel.querySelector("#elfFinale").addEventListener("click", () => renderFinale());
     panel.querySelector("#elfReset").addEventListener("click", () => { if (confirm("Clear the board and start a fresh game?")) { demo = freshDemo(); persistDemo(); renderBoard(); } });
     panel.querySelector("#elfPhys").addEventListener("change", (e) => { cfg().physicalDice = e.target.checked; save(); });
     panel.querySelector("#elfSurprise").addEventListener("click", drawSurprise);
@@ -394,6 +402,7 @@ export function initElf(root) {
     if (ev.tool === "tax20") cardEl.appendChild(taxCalc(20));
     if (ev.tool === "truck") cardEl.appendChild(buyCalc(TRUCK_PRICE, "off the truck"));
     if (ev.tool === "drone") cardEl.appendChild(buyCalc(DRONE_PRICE, "by drone"));
+    if (key === "truth") { const b = el("button", "btn primary", "🏆 Open the final leaderboard"); b.addEventListener("click", () => renderFinale()); cardEl.appendChild(b); }
     slot.appendChild(cardEl); fx(sound.beep);
   }
 
@@ -653,6 +662,147 @@ export function initElf(root) {
     const wrap = el("div", "lobster-print");
     for (let m = 0; m < count; m++) wrap.appendChild(printSheet());
     panel.appendChild(wrap);
+  }
+
+  /* ================= FINAL RECKONING / LEADERBOARD ================= */
+  // Type in each company's final total, then every company makes one last
+  // call: pay the elves their wages (£100 each, guaranteed) or gamble — flip a
+  // coin, and on tails every elf robs them of £250. Then reveal the winner.
+  const lbRows = () => cfg().leaderboard;
+  const lbFinal = (e) => {
+    if (e.choice === "pay") return e.total - (e.elves * WAGE);
+    if (e.choice === "gamble") return e.coin === "tails" ? e.total - (e.elves * STEAL) : e.total;
+    return e.total; // undecided
+  };
+  function renderFinale() {
+    panel.innerHTML = "";
+    const wrap = el("div", "lobster-game lobster-finale");
+    wrap.appendChild(el("div", "dojo-toprow", `
+      <span class="dojo-set">The Great Elf Game — the Moment of Truth</span>
+      <span class="dojo-topbtns">
+        <button class="btn ghost" id="elfFinClear">Clear scores</button>
+        <button class="btn ghost" id="elfFinBack">Back to board</button>
+      </span>`));
+    wrap.appendChild(el("p", "lobster-finlede", `Advent is over! Enter each company's final running total, then every company makes one last decision: <b>pay the elves their Christmas wages — £${WAGE} per elf, guaranteed</b> — or <b>gamble</b>: flip a coin, and on <b>tails</b> every elf robs them of £${STEAL}! On heads the elves stay loyal and it costs nothing. Decide, flip, and reveal the champion.`));
+
+    // Add-a-company form.
+    const form = el("div", "lobster-finform");
+    const nameIn = el("input", "dojo-input lobster-finname"); nameIn.placeholder = "Company name";
+    const totIn = el("input", "dojo-input lobster-finnum"); totIn.type = "number"; totIn.placeholder = "Final £";
+    const elvIn = el("input", "dojo-input lobster-finnum"); elvIn.type = "number"; elvIn.min = "0"; elvIn.placeholder = "Elves"; elvIn.value = cfg().elves;
+    const addBtn = el("button", "btn primary", "Add company");
+    const addEntry = () => {
+      const name = nameIn.value.trim(); if (!name) { nameIn.focus(); return; }
+      lbRows().push({ name, total: Math.round(+totIn.value || 0), elves: Math.max(0, Math.round(+elvIn.value || 0)), choice: null, coin: null });
+      save(); nameIn.value = ""; totIn.value = ""; elvIn.value = cfg().elves; nameIn.focus();
+      drawFinale(); fx(sound.beep);
+    };
+    addBtn.addEventListener("click", addEntry);
+    [nameIn, totIn, elvIn].forEach((inp) => inp.addEventListener("keydown", (e) => { if (e.key === "Enter") addEntry(); }));
+    form.append(nameIn, totIn, elvIn, addBtn);
+    wrap.appendChild(form);
+
+    const list = el("div", "lobster-finlist"); list.id = "elfFinList"; wrap.appendChild(list);
+    const revealWrap = el("div", "lobster-finrevealwrap");
+    const revealBtn = el("button", "btn primary lobster-finreveal", "🏆 Reveal the winner");
+    revealBtn.addEventListener("click", showPodium);
+    revealWrap.appendChild(revealBtn);
+    wrap.appendChild(revealWrap);
+    const podium = el("div", "lobster-podium"); podium.id = "elfPodium"; wrap.appendChild(podium);
+
+    panel.appendChild(wrap);
+    panel.querySelector("#elfFinBack").addEventListener("click", () => { demo ? renderBoard() : renderLobby(); });
+    panel.querySelector("#elfFinClear").addEventListener("click", () => { if (confirm("Clear all final scores?")) { cfg().leaderboard = []; save(); drawFinale(); } });
+    drawFinale();
+  }
+
+  // Render the list of companies and their decisions.
+  function drawFinale() {
+    const list = panel.querySelector("#elfFinList"); if (!list) return;
+    list.innerHTML = "";
+    const rows = lbRows();
+    if (!rows.length) { list.appendChild(el("p", "dojo-hint", "No companies yet — add each one above with its final total and how many elves it owns.")); return; }
+    rows.forEach((e, i) => {
+      const card = el("div", "lobster-fincard" + (e.choice ? " decided" : ""));
+      const wage = e.elves * WAGE, loss = e.elves * STEAL;
+      const head = el("div", "lobster-finhead");
+      head.innerHTML = `<span class="lobster-finco">${escapeHtml(e.name)}</span>
+        <span class="lobster-finmeta">final £${e.total} · ${e.elves} ${e.elves === 1 ? "elf" : "elves"}</span>`;
+      const del = el("button", "icon-btn lobster-findel", "✕"); del.title = "Remove"; del.addEventListener("click", () => { rows.splice(i, 1); save(); drawFinale(); });
+      head.appendChild(del);
+      card.appendChild(head);
+
+      if (!e.choice) {
+        const choices = el("div", "lobster-finchoices");
+        const payBtn = el("button", "btn ghost lobster-finpay", `💰 Pay wages (−£${wage})`);
+        payBtn.addEventListener("click", () => { e.choice = "pay"; save(); drawFinale(); fx(sound.beep); });
+        const gambBtn = el("button", "btn ghost lobster-fingamble", `🎲 Gamble (lose £${loss} on tails)`);
+        gambBtn.addEventListener("click", () => flipCoin(card, e));
+        choices.append(payBtn, gambBtn);
+        card.appendChild(choices);
+      } else {
+        const out = el("div", "lobster-finout");
+        let txt;
+        if (e.choice === "pay") txt = `💰 Paid the elves £${wage} in wages.`;
+        else if (e.coin === "heads") txt = `🪙 Gambled — HEADS! The elves stayed loyal. Paid nothing.`;
+        else txt = `🪙 Gambled — TAILS! Every elf robbed them — lost £${loss}.`;
+        out.innerHTML = `<span class="lobster-finoutxt ${e.choice === "gamble" ? (e.coin === "tails" ? "bad" : "good") : "pay"}">${txt}</span>
+          <span class="lobster-finfinal">Final total: <b>£${lbFinal(e)}</b></span>`;
+        const redo = el("button", "btn ghost lobster-finredo", "Change decision");
+        redo.addEventListener("click", () => { e.choice = null; e.coin = null; save(); drawFinale(); });
+        out.appendChild(redo);
+        card.appendChild(out);
+      }
+      list.appendChild(card);
+    });
+    const undecided = rows.filter((e) => !e.choice).length;
+    const btn = panel.querySelector(".lobster-finreveal");
+    if (btn) { btn.disabled = rows.length < 2 || undecided > 0; btn.title = undecided > 0 ? `${undecided} still to decide` : (rows.length < 2 ? "Add at least two companies" : ""); }
+  }
+
+  // Animated coin flip for the gamble, then apply the outcome.
+  function flipCoin(card, e) {
+    let stage = card.querySelector(".lobster-coinstage");
+    if (!stage) { stage = el("div", "lobster-coinstage"); card.appendChild(stage); }
+    const choices = card.querySelector(".lobster-finchoices"); if (choices) choices.remove();
+    const finish = (tails) => {
+      e.choice = "gamble"; e.coin = tails ? "tails" : "heads"; save();
+      fx(tails ? sound.buzz : sound.fanfare);
+      drawFinale();
+    };
+    if (cfg().physicalDice) {
+      stage.innerHTML = `<p class="lobster-drawlbl">Flip a real coin</p>`;
+      const pad = el("div", "lobster-numpad");
+      const h = el("button", "btn ghost lobster-numbtn", "Heads"); h.addEventListener("click", () => finish(false));
+      const t = el("button", "btn ghost lobster-numbtn", "Tails"); t.addEventListener("click", () => finish(true));
+      pad.append(h, t); stage.appendChild(pad); return;
+    }
+    stage.innerHTML = `<div class="lobster-coin" id="elfCoin">🪙</div>`;
+    const coin = stage.querySelector("#elfCoin");
+    let n = 0; const spin = setInterval(() => { coin.textContent = (n % 2 ? "🪙" : "✨"); fx(sound.tick); if (++n >= 12) { clearInterval(spin); finish(rint(2) === 0); } }, 80);
+  }
+
+  // Sort, rank and crown the winner.
+  function showPodium() {
+    const podium = panel.querySelector("#elfPodium"); if (!podium) return;
+    const ranked = lbRows().map((e) => ({ ...e, final: lbFinal(e) })).sort((a, b) => b.final - a.final);
+    if (ranked.length < 2) return;
+    podium.innerHTML = `<h3 class="lobster-podtitle">🎄 The Great Elf Game — final standings</h3>`;
+    const medal = ["🥇", "🥈", "🥉"];
+    const tbl = el("table", "lobster-podtable");
+    tbl.innerHTML = `<thead><tr><th>#</th><th>Company</th><th>Last call</th><th>Final £</th></tr></thead>`;
+    const tb = el("tbody");
+    ranked.forEach((e, i) => {
+      const tr = el("tr", i === 0 ? "lobster-podwin" : "");
+      const call = e.choice === "pay" ? `paid £${e.elves * WAGE}` : (e.coin === "tails" ? `gambled, lost £${e.elves * STEAL}` : `gambled, safe`);
+      tr.innerHTML = `<td>${medal[i] || i + 1}</td><td class="lobster-podco">${escapeHtml(e.name)}</td><td class="lobster-podcall">${call}</td><td class="lobster-podnum">£${e.final}</td>`;
+      tb.appendChild(tr);
+    });
+    tbl.appendChild(tb); podium.appendChild(tbl);
+    podium.appendChild(el("p", "lobster-podcrown", `🏆 ${escapeHtml(ranked[0].name)} wins the Great Elf Game with £${ranked[0].final}!`));
+    podium.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    try { burst(200); } catch {}
+    fx(sound.fanfare);
   }
 
   function printSheet() {

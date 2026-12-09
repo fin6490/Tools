@@ -1832,6 +1832,45 @@ a.tab { display: block; }
 .lobster-eventslot { max-width: 620px; margin: 8px auto 0; }
 .lobster-ytlink { display: inline-block; margin-top: 6px; font-weight: 700; font-size: 13px; color: var(--accent); }
 
+/* Final reckoning / leaderboard */
+.lobster-finale { max-width: 760px; margin: 0 auto; }
+.lobster-finlede { color: var(--ink); font-size: 15px; line-height: 1.5; margin: 6px 0 14px; }
+.lobster-finform { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.lobster-finname { flex: 1 1 180px; } .lobster-finnum { width: 96px; flex: 0 0 auto; }
+.lobster-finlist { display: flex; flex-direction: column; gap: 10px; }
+.lobster-fincard { border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--panel-2); }
+.lobster-fincard.decided { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.lobster-finhead { display: flex; align-items: center; gap: 10px; }
+.lobster-finco { font-weight: 800; font-size: 17px; color: var(--ink); }
+.lobster-finmeta { color: var(--muted); font-size: 13px; font-family: var(--mono); }
+.lobster-findel { margin-left: auto; color: var(--muted); font-size: 15px; }
+.lobster-finchoices { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.lobster-finpay { border-color: color-mix(in srgb, #2bbf75 55%, var(--line)); color: #2bbf75; font-weight: 700; }
+.lobster-fingamble { border-color: color-mix(in srgb, #d9a406 60%, var(--line)); color: #d9a406; font-weight: 700; }
+.lobster-coinstage { margin-top: 10px; text-align: center; }
+.lobster-coin { font-size: 48px; line-height: 1; animation: lobster-coinspin .25s linear infinite; }
+@keyframes lobster-coinspin { 0% { transform: scaleX(1); } 50% { transform: scaleX(.15); } 100% { transform: scaleX(1); } }
+.lobster-finout { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 8px; }
+.lobster-finoutxt { font-weight: 700; font-size: 14.5px; }
+.lobster-finoutxt.good { color: #2bbf75; } .lobster-finoutxt.bad { color: #c62f2f; } .lobster-finoutxt.pay { color: var(--ink); }
+.lobster-finfinal { font-family: var(--mono); font-size: 15px; color: var(--ink); }
+.lobster-finfinal b { color: var(--accent); }
+.lobster-finredo { margin-left: auto; font-size: 12px; padding: 4px 10px; }
+.lobster-finrevealwrap { text-align: center; margin: 18px 0 6px; }
+.lobster-finreveal { font-size: 17px; padding: 12px 26px; }
+.lobster-finreveal:disabled { opacity: .5; cursor: not-allowed; }
+.lobster-podium { margin-top: 10px; }
+.lobster-podtitle { text-align: center; font-size: 19px; font-weight: 800; color: var(--ink); margin: 10px 0; }
+.lobster-podtable { width: 100%; border-collapse: collapse; font-size: 15px; }
+.lobster-podtable th { font-size: 11px; text-transform: uppercase; letter-spacing: .3px; color: var(--muted); border-bottom: 2px solid var(--line); padding: 6px 8px; text-align: left; }
+.lobster-podtable td { border-bottom: 1px solid var(--line); padding: 8px; }
+.lobster-podco { font-weight: 800; color: var(--ink); }
+.lobster-podcall { color: var(--muted); font-size: 13px; }
+.lobster-podnum { font-family: var(--mono); font-weight: 800; text-align: right; }
+.lobster-podtable td.lobster-podnum { text-align: right; }
+.lobster-podwin td { background: color-mix(in srgb, var(--gold) 20%, transparent); font-size: 16px; }
+.lobster-podcrown { text-align: center; font-weight: 800; font-size: 18px; color: var(--accent); margin: 14px 0 4px; }
+
 /* Board bank */
 .lobster-bankpanel { margin: 16px 0 0; border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px; background: var(--panel-2); }
 .lobster-bankhead { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--ink); font-size: 17px; margin-bottom: 8px; }
