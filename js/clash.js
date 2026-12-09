@@ -1,96 +1,115 @@
-// clash.js — Class Clash: a classroom gamification arena.
+// clash.js — Reef Rivals: a classroom gamification arena (ocean themed).
 //
 // Students earn points for good work and behaviour (the teacher awards them at
-// the board), spend those points to level up a fantasy hero — five stats plus a
-// shop of gear — and then every so often all the heroes compete in an
-// end-of-lesson contest (a Race, a Battle or a Treasure Vault) where the stats
-// and items they invested in change their odds. Random events keep it unpredictable.
+// the board), spend those points to level up a sea creature — five stats plus a
+// shop of gear — and then every so often all the creatures compete in an
+// end-of-lesson contest (a Current Race, a Reef Rumble or a Shipwreck Dive)
+// where the stats and items they invested in change their odds. Random events,
+// mischief between rivals and a season hall of fame keep it unpredictable.
 //
 // Rosters link to the user's saved Wheel of Names lists, so you can play with
 // your real class. Zero dependencies; everything persists in localStorage.
-import { el, escapeHtml } from "./quizkit.js?v=20261209j";
-import { getState, save } from "./storage.js?v=20261209j";
-import * as sound from "./sound.js?v=20261209j";
-import { burst } from "./confetti.js?v=20261209j";
-import { parseEntries } from "./wheel.js?v=20261209j";
+// (Internal ids — the "clash" slug/view/storage key and stat/contest/item ids —
+// stay stable; only the theming is ocean.)
+import { el, escapeHtml } from "./quizkit.js?v=20261209k";
+import { getState, save } from "./storage.js?v=20261209k";
+import * as sound from "./sound.js?v=20261209k";
+import { burst } from "./confetti.js?v=20261209k";
+import { parseEntries } from "./wheel.js?v=20261209k";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 const pick = (arr) => arr[rint(arr.length)];
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "hero";
 
-/* ---------- heroes ---------- */
+/* ---------- creatures ---------- */
+// Stat ids stay power/speed/magic/luck/defence under the hood; only the names
+// and icons are ocean-flavoured.
 const STATS = [
-  { id: "power", name: "Power", icon: "⚔️" },
+  { id: "power", name: "Bite", icon: "🦷" },
   { id: "speed", name: "Speed", icon: "💨" },
-  { id: "magic", name: "Magic", icon: "✨" },
-  { id: "luck", name: "Luck", icon: "🍀" },
-  { id: "defence", name: "Defence", icon: "🛡️" },
+  { id: "magic", name: "Guile", icon: "🌀" },
+  { id: "luck", name: "Luck", icon: "🐚" },
+  { id: "defence", name: "Armour", icon: "🛡️" },
 ];
 const KINDS = {
-  warrior: { name: "Warrior", emoji: "🪓", bonus: "power" },
-  ranger: { name: "Ranger", emoji: "🏹", bonus: "speed" },
-  mage: { name: "Mage", emoji: "🧙", bonus: "magic" },
-  rogue: { name: "Rogue", emoji: "🗡️", bonus: "luck" },
-  knight: { name: "Knight", emoji: "🛡️", bonus: "defence" },
+  shark: { name: "Shark", emoji: "🦈", bonus: "power" },
+  dolphin: { name: "Dolphin", emoji: "🐬", bonus: "speed" },
+  octopus: { name: "Octopus", emoji: "🐙", bonus: "magic" },
+  crab: { name: "Crab", emoji: "🦀", bonus: "luck" },
+  puffer: { name: "Pufferfish", emoji: "🐡", bonus: "defence" },
 };
 const KIND_IDS = Object.keys(KINDS);
 
-/* ---------- shop ---------- */
-// perm: a permanent piece of gear (one per hero) that adds to a stat.
-// use:  a one-use item, consumed the next time that hero enters a contest.
+/* ---------- reef market ---------- */
+// perm: a permanent piece of gear (one per creature) that adds to a stat.
+// use:  a one-use item, consumed the next time that creature enters a contest.
+// Item ids and effects stay stable so saved gear keeps working.
 const ITEMS = [
-  { id: "sword", name: "Sword of Might", emoji: "🗡️", cost: 5, type: "perm", stat: "power", amt: 3, desc: "+3 Power, forever." },
-  { id: "boots", name: "Winged Boots", emoji: "🥾", cost: 5, type: "perm", stat: "speed", amt: 3, desc: "+3 Speed, forever." },
-  { id: "orb", name: "Arcane Orb", emoji: "🔮", cost: 5, type: "perm", stat: "magic", amt: 3, desc: "+3 Magic, forever." },
-  { id: "clover", name: "Four-leaf Clover", emoji: "🍀", cost: 4, type: "perm", stat: "luck", amt: 2, desc: "+2 Luck, forever." },
-  { id: "armour", name: "Plate Armour", emoji: "🛡️", cost: 5, type: "perm", stat: "defence", amt: 3, desc: "+3 Defence, forever." },
-  { id: "potion", name: "Luck Potion", emoji: "🧪", cost: 3, type: "use", effect: "luck", desc: "One-use: a big luck surge in your next contest." },
-  { id: "horn", name: "Rally Horn", emoji: "📯", cost: 6, type: "use", effect: "rally", desc: "One-use: a boost to every stat for your next contest." },
-  { id: "herb", name: "Healing Herb", emoji: "🌿", cost: 4, type: "use", effect: "shield", desc: "One-use: shrugs off your worst mishap next contest." },
-  { id: "charm", name: "Rabbit's Foot", emoji: "🐇", cost: 5, type: "use", effect: "reroll", desc: "One-use: re-rolls a bad event in your favour next contest." },
+  { id: "sword", name: "Jagged Jaws", emoji: "🦷", cost: 5, type: "perm", stat: "power", amt: 3, desc: "+3 Bite, forever." },
+  { id: "boots", name: "Swift Fins", emoji: "🐟", cost: 5, type: "perm", stat: "speed", amt: 3, desc: "+3 Speed, forever." },
+  { id: "orb", name: "Glowing Lure", emoji: "💡", cost: 5, type: "perm", stat: "magic", amt: 3, desc: "+3 Guile, forever." },
+  { id: "clover", name: "Lucky Pearl", emoji: "🦪", cost: 4, type: "perm", stat: "luck", amt: 2, desc: "+2 Luck, forever." },
+  { id: "armour", name: "Barnacle Shell", emoji: "🐚", cost: 5, type: "perm", stat: "defence", amt: 3, desc: "+3 Armour, forever." },
+  { id: "potion", name: "Pearl Dust", emoji: "✨", cost: 3, type: "use", effect: "luck", desc: "One-use: a big luck surge in your next contest." },
+  { id: "horn", name: "Conch Horn", emoji: "📯", cost: 6, type: "use", effect: "rally", desc: "One-use: a boost to every stat for your next contest." },
+  { id: "herb", name: "Sea Sponge", emoji: "🧽", cost: 4, type: "use", effect: "shield", desc: "One-use: soaks up your worst mishap next contest." },
+  { id: "charm", name: "Lucky Starfish", emoji: "⭐", cost: 5, type: "use", effect: "reroll", desc: "One-use: re-rolls a bad event in your favour next contest." },
 ];
 const itemById = (id) => ITEMS.find((i) => i.id === id);
 
 /* ---------- contests ---------- */
 const CONTESTS = {
   race: {
-    name: "The Great Race", emoji: "🏁", lane: "race",
-    blurb: "A mad dash to the finish line — Speed wins, with a little Luck.",
-    weights: { speed: 3, luck: 1, power: 0.4 }, win: "crosses the line first",
+    name: "The Current Race", emoji: "🌊", lane: "race",
+    blurb: "Ride the current to the finish — Speed wins, with a little Luck.",
+    weights: { speed: 3, luck: 1, power: 0.4 }, win: "rides the current home first",
     events: [
-      { t: "✨ finds a hidden shortcut!", d: 14 }, { t: "💨 catches a second wind!", d: 11 },
-      { t: "🦅 hitches a lift on a giant eagle!", d: 16 }, { t: "🍌 slips on a banana skin!", d: -12 },
-      { t: "🪨 trips over a rock", d: -8 }, { t: "🥾 a bootlace comes undone", d: -7 },
+      { t: "🌊 catches a fast current!", d: 14 }, { t: "💨 kicks into a sprint!", d: 11 },
+      { t: "🐬 rides a dolphin's wake!", d: 16 }, { t: "🪼 gets stung by a jellyfish!", d: -12 },
+      { t: "🪨 bumps into a rock", d: -8 }, { t: "🌿 tangles in the kelp", d: -7 },
     ],
   },
   battle: {
-    name: "Battle Arena", emoji: "⚔️", lane: "battle",
-    blurb: "Last hero standing. Power to strike, Defence to survive.",
-    weights: { power: 2.4, defence: 1.7, luck: 0.6 }, win: "is the last hero standing",
+    name: "Reef Rumble", emoji: "🦈", lane: "battle",
+    blurb: "Last creature in the reef. Bite to strike, Armour to survive.",
+    weights: { power: 2.4, defence: 1.7, luck: 0.6 }, win: "is the last one swimming",
     events: [
-      { t: "💥 lands a critical hit!", d: 15 }, { t: "🔥 unleashes a special move!", d: 13 },
-      { t: "🛡️ blocks a mighty blow", d: 9 }, { t: "😵 drops their guard", d: -12 },
-      { t: "🤕 takes a nasty knock", d: -10 }, { t: "🌀 is knocked off balance", d: -8 },
+      { t: "💥 lands a crunching bite!", d: 15 }, { t: "🌀 unleashes an ink blast!", d: 13 },
+      { t: "🐚 blocks with its shell", d: 9 }, { t: "😵 drops its guard", d: -12 },
+      { t: "🤕 takes a nasty nip", d: -10 }, { t: "🌪️ is swept off balance", d: -8 },
     ],
   },
   treasure: {
-    name: "The Treasure Vault", emoji: "🗝️", lane: "treasure",
-    blurb: "Delve the vault for gold — Luck and Magic light the way.",
-    weights: { luck: 2.4, magic: 1.8, speed: 0.6 }, win: "grabs the golden hoard",
+    name: "Shipwreck Dive", emoji: "🚢", lane: "treasure",
+    blurb: "Dive the wreck for treasure — Luck and Guile light the way.",
+    weights: { luck: 2.4, magic: 1.8, speed: 0.6 }, win: "surfaces with the treasure",
     events: [
-      { t: "💰 stumbles on hidden gold!", d: 15 }, { t: "💎 grabs the biggest gem!", d: 16 },
-      { t: "🗺️ reads the secret map!", d: 12 }, { t: "🕳️ falls into a pit trap", d: -12 },
-      { t: "🧟 wakes a mimic chest!", d: -10 }, { t: "🕸️ gets tangled in cobwebs", d: -7 },
+      { t: "💰 finds a sunken chest!", d: 15 }, { t: "💎 grabs the biggest pearl!", d: 16 },
+      { t: "🗺️ reads the old sea-chart!", d: 12 }, { t: "🕳️ drops into a dark trench!", d: -12 },
+      { t: "🐙 wakes a giant octopus!", d: -10 }, { t: "🪢 gets tangled in old nets", d: -7 },
     ],
   },
 };
 // A sometimes-on twist for the whole contest.
 const LESSON_EVENTS = [
-  { id: "double", t: "🌟 Double Rewards! Every prize counts twice today." },
-  { id: "underdog", t: "🫶 Underdog's Day! The hero in last place gets a big boost." },
-  { id: "wild", t: "🎲 Wild Magic! Fortune swings harder than ever." },
-  { id: "bonus", t: "🏅 Festival of Heroes! Everyone earns a bonus point." },
+  { id: "double", t: "🌊 High Tide! Every prize counts twice today." },
+  { id: "underdog", t: "🐠 Small Fry's Day! The creature in last place gets a big boost." },
+  { id: "wild", t: "🌀 Wild Waters! Fortune swings harder than ever." },
+  { id: "bonus", t: "🫧 Feeding Frenzy! Everyone earns a bonus point." },
 ];
+
+// Creature-vs-creature mischief — spend points to stir up chaos between rivals.
+// target: "rival" (pick one), "random" (a random rival), "self" (protect you).
+// Ids stay stable (used to index the buttons).
+const MISCHIEF = [
+  { id: "pickpocket", emoji: "🦀", name: "Crab Snatch", cost: 2, target: "rival", desc: "Pinch 3 points from a rival (Hiding blocks it)." },
+  { id: "hex", emoji: "🐙", name: "Ink Cloud", cost: 3, target: "rival", desc: "Knock 1 off a rival's best stat (Hiding blocks it)." },
+  { id: "swap", emoji: "🌊", name: "Riptide Swap", cost: 4, target: "rival", desc: "Swap points with a rival (Hiding blocks it)." },
+  { id: "prank", emoji: "🪼", name: "Jellyfish Sting", cost: 1, target: "random", desc: "A random rival loses 2 points — unblockable!" },
+  { id: "ward", emoji: "🪸", name: "Hide in the Reef", cost: 2, target: "self", desc: "Hide — blocks the next bit of mischief against you." },
+];
+// Milestone title for the hall of fame, by contest wins.
+const titleFor = (w) => w >= 10 ? "Leviathan" : w >= 5 ? "Deep Hunter" : w >= 3 ? "Reef Champion" : w >= 1 ? "Reef Fighter" : "Minnow";
 
 export function initClash(root) {
   const panel = root.querySelector(".clash-panel");
@@ -148,15 +167,15 @@ export function initClash(root) {
   function renderLobby(flash) {
     panel.innerHTML = "";
     const card = el("div", "clash-lobby");
-    card.appendChild(el("p", "dojo-eyebrow", "Classroom gamification"));
-    card.appendChild(el("h2", "dojo-title", "⚔️ Class Clash"));
-    card.appendChild(el("p", "dojo-lede", "Turn good work and behaviour into an adventure. Award points at the board, let students level up their hero and buy gear, then end the lesson with a contest — a Race, a Battle or a Treasure Vault — where what they invested in decides who wins. Link a class from your saved Wheel of Names lists to play with your real students."));
+    card.appendChild(el("p", "dojo-eyebrow", "Classroom gamification · ocean"));
+    card.appendChild(el("h2", "dojo-title", "🐙 Reef Rivals"));
+    card.appendChild(el("p", "dojo-lede", "Turn good work and behaviour into an undersea adventure. Award points at the board, let students level up their sea creature and buy gear from the reef market, then end the lesson with a contest — a Current Race, a Reef Rumble or a Shipwreck Dive — where what they invested in decides who wins. Link a class from your saved Wheel of Names lists to play with your real students."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const field = el("div", "dojo-field dojo-field-inline");
     field.appendChild(el("label", "dojo-lbl", "Class roster"));
     const sel = el("select", "dojo-select");
-    const none = el("option"); none.value = ""; none.textContent = "— ad-hoc heroes —"; sel.appendChild(none);
+    const none = el("option"); none.value = ""; none.textContent = "— ad-hoc creatures —"; sel.appendChild(none);
     wheels().forEach((w) => { const o = el("option"); o.value = w.id; o.textContent = `${w.name} (${parseEntries(w.text).length})`; if (w.id === cfg().rosterWheelId) o.selected = true; sel.appendChild(o); });
     sel.addEventListener("change", () => { cfg().rosterWheelId = sel.value || null; save(); renderLobby(); });
     field.appendChild(sel);
@@ -166,20 +185,20 @@ export function initClash(root) {
     spField.appendChild(el("label", "dojo-lbl", "Starting points"));
     const sp = el("input", "dojo-input dojo-select-sm clash-scnum"); sp.type = "number"; sp.min = "0"; sp.max = "50"; sp.value = cfg().startPoints;
     sp.addEventListener("input", () => { cfg().startPoints = Math.max(0, Math.min(50, Math.floor(+sp.value || 0))); save(); });
-    spField.appendChild(sp); spField.appendChild(el("span", "dojo-hint", "given to each new hero"));
+    spField.appendChild(sp); spField.appendChild(el("span", "dojo-hint", "given to each new creature"));
     card.appendChild(spField);
 
     const names = rosterNames();
     card.appendChild(el("p", "dojo-hint", names.length
       ? `${names.length} student${names.length === 1 ? "" : "s"} in this class: ${escapeHtml(names.slice(0, 6).join(", "))}${names.length > 6 ? "…" : ""}`
-      : "No class picked — you can add a few ad-hoc heroes to try it out. To play with your class, make a wheel of their names in the Wheel of Names tool, then pick it here."));
+      : "No class picked — you can add a few ad-hoc creatures to try it out. To play with your class, make a wheel of their names in the Wheel of Names tool, then pick it here."));
 
     const btns = el("div", "dojo-editbtns");
-    const go = el("button", "btn primary dojo-begin", names.length ? "Enter the Great Hall ▶" : "Add heroes & enter ▶");
+    const go = el("button", "btn primary dojo-begin", names.length ? "Dive into the Reef ▶" : "Add creatures & dive in ▶");
     go.addEventListener("click", () => { if (!rosterNames().length) return addAdhoc(); syncChars(); renderHall(); });
     btns.appendChild(go);
     if (!names.length) {
-      const add = el("button", "btn ghost", "Add ad-hoc heroes");
+      const add = el("button", "btn ghost", "Add ad-hoc creatures");
       add.addEventListener("click", addAdhoc);
       btns.appendChild(add);
     }
@@ -190,16 +209,16 @@ export function initClash(root) {
     how.innerHTML = `<p class="clash-howttl">How it works</p>
       <ol class="clash-howlist">
         <li><b>Award points</b> at the board for great work, effort, behaviour and teamwork.</li>
-        <li>Students <b>spend points</b> to raise their hero's five stats and buy gear from the shop.</li>
+        <li>Students <b>spend points</b> to raise their creature's five stats and buy gear from the reef market — or stir up <b>mischief</b> against a rival.</li>
         <li>At the end of the lesson, run a <b>contest</b> — the stats and items they chose change who wins, with random events for drama.</li>
-        <li>Winners earn bonus points, so it pays to keep doing well — and every contest is different.</li>
+        <li>Winners earn bonus points and climb the <b>Reef Legends</b> hall of fame — so it pays to keep doing well, and every contest is different.</li>
       </ol>`;
     card.appendChild(how);
     panel.appendChild(card);
   }
 
   function addAdhoc() {
-    const raw = prompt("Type a few hero names, separated by commas:", "Alex, Sam, Jordan, Riley");
+    const raw = prompt("Type a few creature names, separated by commas:", "Alex, Sam, Jordan, Riley");
     if (!raw) return;
     const st = classStore();
     raw.split(/[,\n]/).map((s) => s.trim()).filter(Boolean).slice(0, 40).forEach((name, i) => {
@@ -213,32 +232,35 @@ export function initClash(root) {
 
   /* ============================ the hall ============================ */
   function renderHall() {
+    normalizeKinds();
     panel.innerHTML = "";
     const wrap = el("div", "clash-hall");
     wrap.appendChild(el("div", "dojo-toprow", `
-      <span class="dojo-set">⚔️ Class Clash — ${escapeHtml(className())}</span>
+      <span class="dojo-set">🐙 Reef Rivals — ${escapeHtml(className())}</span>
       <span class="dojo-topbtns">
-        <button class="btn primary" id="clContest">⚔️ End-of-lesson contest</button>
+        <button class="btn primary" id="clContest">🌊 End-of-lesson contest</button>
+        <button class="btn ghost" id="clFame">🏅 Reef Legends</button>
         <button class="btn ghost" id="clAll">+1 to all</button>
         <button class="btn ghost" id="clBack">Back</button>
       </span>`));
 
     const hs = heroes();
-    if (!hs.length) { wrap.appendChild(el("p", "dojo-hint", "No heroes yet — go back and pick a class or add some names.")); panel.appendChild(wrap); bindHall(wrap); return; }
+    if (!hs.length) { wrap.appendChild(el("p", "dojo-hint", "No creatures yet — go back and pick a class or add some names.")); panel.appendChild(wrap); bindHall(wrap); return; }
 
-    wrap.appendChild(el("p", "clash-hallhint", "Tap a hero to award points, level up stats or visit the shop. Points earned: spend them wisely before the contest!"));
+    wrap.appendChild(el("p", "clash-hallhint", "Tap a creature to award points, level up stats, visit the reef market or cause mischief. Spend them wisely before the contest!"));
     const grid = el("div", "clash-grid");
     hs.forEach((c) => grid.appendChild(heroCard(c)));
     wrap.appendChild(grid);
     panel.appendChild(wrap);
     bindHall(wrap);
   }
-  const className = () => { const w = wheels().find((x) => x.id === cfg().rosterWheelId); return w ? w.name : "ad-hoc heroes"; };
+  const className = () => { const w = wheels().find((x) => x.id === cfg().rosterWheelId); return w ? w.name : "ad-hoc creatures"; };
 
   function bindHall(wrap) {
     const back = wrap.querySelector("#clBack"); if (back) back.addEventListener("click", () => renderLobby());
     const all = wrap.querySelector("#clAll"); if (all) all.addEventListener("click", () => { heroes().forEach((c) => { c.points += 1; c.earned += 1; }); save(); fx(sound.beep); renderHall(); });
     const con = wrap.querySelector("#clContest"); if (con) con.addEventListener("click", chooseContest);
+    const fame = wrap.querySelector("#clFame"); if (fame) fame.addEventListener("click", renderFame);
   }
 
   function heroCard(c) {
@@ -248,7 +270,7 @@ export function initClash(root) {
         <span class="clash-avatar">${KINDS[c.kind].emoji}</span>
         <span class="clash-hero-id">
           <span class="clash-hero-name">${escapeHtml(c.name)}</span>
-          <span class="clash-hero-kind">${KINDS[c.kind].name}${c.wins ? ` · 🏆${c.wins}` : ""}</span>
+          <span class="clash-hero-kind">${KINDS[c.kind].name}${c.wins ? ` · 🏆${c.wins}` : ""}${(c.streak || 0) >= 2 ? ` · 🔥${c.streak}` : ""}${c.ward ? " · 🪸" : ""}</span>
         </span>
         <span class="clash-points" title="Points to spend">${c.points}<small>pts</small></span>
       </div>
@@ -295,7 +317,7 @@ export function initClash(root) {
     sheet.appendChild(sg);
 
     // Shop
-    sheet.appendChild(el("p", "clash-secttl", "🛒 The Hero Shop"));
+    sheet.appendChild(el("p", "clash-secttl", "🛒 The Reef Market"));
     const shop = el("div", "clash-shop");
     ITEMS.forEach((it) => {
       const owned = it.type === "perm" && c.gear.includes(it.id);
@@ -309,6 +331,11 @@ export function initClash(root) {
       row.appendChild(b); shop.appendChild(row);
     });
     sheet.appendChild(shop);
+
+    // Mischief — spend points to mess with rivals.
+    sheet.appendChild(el("p", "clash-secttl", "🐙 Mischief — spend points to cause chaos"));
+    const mArea = el("div", "clash-mischief"); sheet.appendChild(mArea);
+    renderMischief(c, sheet, mArea);
 
     ov.appendChild(sheet);
     ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
@@ -327,6 +354,12 @@ export function initClash(root) {
       row.classList.toggle("owned", owned);
       b.textContent = owned ? "Owned" : `Buy ${it.cost}`; b.disabled = owned || c.points < it.cost;
     });
+    // keep the mischief buttons' affordability in sync
+    const mArea = sheet.querySelector(".clash-mischief");
+    if (mArea && mArea.querySelector(".clash-mbtns")) {
+      const rivals = heroes().filter((h) => h.id !== c.id);
+      mArea.querySelectorAll(".clash-mbtn").forEach((b, i) => { const m = MISCHIEF[i]; b.disabled = c.points < m.cost || (m.target !== "self" && !rivals.length) || (m.id === "ward" && c.ward); });
+    }
   }
 
   function award(c, n, reason, sheet) {
@@ -351,6 +384,47 @@ export function initClash(root) {
     else c.uses.push(it.id);
     c.points -= it.cost; save(); fx(sound.fanfare || sound.beep);
     refreshSheet(c, sheet);
+  }
+
+  /* ---------- mischief (hero vs hero) ---------- */
+  function renderMischief(c, sheet, area, msg) {
+    area.innerHTML = "";
+    const rivals = heroes().filter((h) => h.id !== c.id);
+    const row = el("div", "clash-mbtns");
+    MISCHIEF.forEach((m) => {
+      const b = el("button", "btn ghost clash-mbtn", `${m.emoji} ${m.name} · ${m.cost}`);
+      b.title = m.desc;
+      b.disabled = c.points < m.cost || (m.target !== "self" && !rivals.length) || (m.id === "ward" && c.ward);
+      b.addEventListener("click", () => {
+        if (m.target === "self") { c.points -= m.cost; c.ward = true; save(); fx(sound.beep); refreshSheet(c, sheet); renderMischief(c, sheet, area, `🪸 ${escapeHtml(c.name)} hides in the reef — the next mischief against them bounces off.`); }
+        else if (m.target === "random") { const t = pick(rivals); const loss = Math.min(2, t.points); t.points -= loss; c.points -= m.cost; save(); fx(sound.buzz); refreshSheet(c, sheet); renderMischief(c, sheet, area, `🪼 ${escapeHtml(c.name)} stings ${escapeHtml(t.name)} — they lose ${loss} point${loss === 1 ? "" : "s"}!`); }
+        else pickMischiefTarget(c, m, sheet, area);
+      });
+      row.appendChild(b);
+    });
+    area.appendChild(row);
+    const note = el("p", "clash-mnote"); if (msg) note.innerHTML = msg; area.appendChild(note);
+  }
+  function pickMischiefTarget(c, m, sheet, area) {
+    area.innerHTML = "";
+    area.appendChild(el("p", "clash-mprompt", `${m.emoji} ${m.name}: choose a rival.`));
+    const list = el("div", "clash-mtargets");
+    heroes().filter((h) => h.id !== c.id).forEach((t) => {
+      const b = el("button", "btn ghost clash-mtarget", `${KINDS[t.kind].emoji} ${escapeHtml(t.name)}${t.ward ? " 🪸" : ""}`);
+      b.addEventListener("click", () => { const msg = resolveMischief(c, m, t); save(); refreshSheet(c, sheet); renderMischief(c, sheet, area, msg); });
+      list.appendChild(b);
+    });
+    area.appendChild(list);
+    const cancel = el("button", "btn ghost clash-mcancel", "Cancel"); cancel.addEventListener("click", () => renderMischief(c, sheet, area));
+    area.appendChild(cancel);
+  }
+  function resolveMischief(c, m, t) {
+    c.points = Math.max(0, c.points - m.cost);
+    if (t.ward) { t.ward = false; fx(sound.buzz); return `🪸 ${escapeHtml(t.name)} is hidden in the reef — ${escapeHtml(c.name)}'s ${m.name.toLowerCase()} finds nothing (the points were still spent).`; }
+    if (m.id === "pickpocket") { const amt = Math.min(3, t.points); t.points -= amt; c.points += amt; fx(sound.fanfare); return `🦀 ${escapeHtml(c.name)} pinches ${amt} point${amt === 1 ? "" : "s"} from ${escapeHtml(t.name)}!`; }
+    if (m.id === "hex") { const bestStat = STATS.map((s) => s.id).reduce((a, b) => (t.stats[b] || 0) > (t.stats[a] || 0) ? b : a); let drop = 0; if ((t.stats[bestStat] || 0) > 0) { t.stats[bestStat] -= 1; drop = 1; } fx(sound.buzz); return drop ? `🐙 ${escapeHtml(c.name)} inks ${escapeHtml(t.name)} — their ${STATS.find((s) => s.id === bestStat).name} drops by 1!` : `🐙 ${escapeHtml(c.name)} inks ${escapeHtml(t.name)}, but their stats were already rock bottom.`; }
+    if (m.id === "swap") { const tmp = c.points; c.points = t.points; t.points = tmp; fx(sound.beep); return `🌊 ${escapeHtml(c.name)} rides a riptide and swaps points with ${escapeHtml(t.name)}!`; }
+    return "";
   }
 
   /* ============================ contests ============================ */
@@ -420,7 +494,11 @@ export function initClash(root) {
       p *= mult;
       r.award = p; r.c.points += p; r.c.earned += p;
     });
-    if (results[0]) results[0].c.wins = (results[0].c.wins || 0) + 1;
+    // Wins + win streaks for the hall of fame.
+    results.forEach((r, i) => {
+      if (i === 0) { r.c.wins = (r.c.wins || 0) + 1; r.c.streak = (r.c.streak || 0) + 1; r.c.bestStreak = Math.max(r.c.bestStreak || 0, r.c.streak); }
+      else r.c.streak = 0;
+    });
     save();
     renderContest(type, results, lesson);
   }
@@ -468,7 +546,7 @@ export function initClash(root) {
       pod.innerHTML = `<p class="clash-champttl">🏆 ${escapeHtml(champ.c.name)} ${ct.win}!</p>`;
       const medal = ["🥇", "🥈", "🥉"];
       const tbl = el("table", "clash-restable");
-      tbl.innerHTML = `<thead><tr><th>#</th><th class="l">Hero</th><th>Score</th><th>Reward</th></tr></thead>`;
+      tbl.innerHTML = `<thead><tr><th>#</th><th class="l">Creature</th><th>Score</th><th>Reward</th></tr></thead>`;
       const tb = el("tbody");
       results.forEach((r, i) => {
         const tr = el("tr", i === 0 ? "clash-win" : "");
@@ -485,6 +563,53 @@ export function initClash(root) {
       try { burst(220); } catch {}
       fx(sound.fanfare);
     }, revealDelay);
+  }
+
+  /* ============================ hall of fame (Reef Legends) ============================ */
+  // Keep saved creatures valid after the re-theme: remap any old fantasy kind to
+  // a sea creature, deterministically.
+  function normalizeKinds() {
+    const chars = classStore().chars; let changed = false;
+    Object.values(chars).forEach((c) => { if (!KINDS[c.kind]) { c.kind = KIND_IDS[hashName(c.id || c.name || "x") % KIND_IDS.length]; changed = true; } });
+    if (changed) save();
+  }
+  function renderFame() {
+    normalizeKinds();
+    panel.innerHTML = "";
+    const wrap = el("div", "clash-hall clash-fame");
+    wrap.appendChild(el("div", "dojo-toprow", `
+      <span class="dojo-set">🏅 Reef Legends — ${escapeHtml(className())}</span>
+      <span class="dojo-topbtns">
+        <button class="btn ghost" id="clFameReset">New season</button>
+        <button class="btn ghost" id="clFameBack">Back to the reef</button>
+      </span>`));
+    const hs = heroes();
+    const played = hs.some((c) => (c.contests || 0) > 0 || (c.wins || 0) > 0);
+    if (!played) {
+      wrap.appendChild(el("p", "dojo-hint", "No contests yet this season. Run an end-of-lesson contest and the champions of the reef will appear here — total wins, win streaks and the points they've earned all term."));
+    } else {
+      const ranked = hs.slice().sort((a, b) => (b.wins || 0) - (a.wins || 0) || (b.bestStreak || 0) - (a.bestStreak || 0) || (b.earned || 0) - (a.earned || 0));
+      const champ = ranked[0];
+      wrap.appendChild(el("p", "clash-famecrown", champ && (champ.wins || 0) > 0
+        ? `👑 ${escapeHtml(champ.name)} rules the reef — ${titleFor(champ.wins)} with ${champ.wins} win${champ.wins === 1 ? "" : "s"}!`
+        : "The season is wide open — no wins yet."));
+      const tbl = el("table", "clash-fametable");
+      tbl.innerHTML = `<thead><tr><th>#</th><th class="l">Creature</th><th class="l">Title</th><th>🏆</th><th>🔥 best</th><th>💰 earned</th></tr></thead>`;
+      const tb = el("tbody"); const medal = ["🥇", "🥈", "🥉"];
+      ranked.forEach((c, i) => {
+        const tr = el("tr", i === 0 && (c.wins || 0) > 0 ? "clash-win" : "");
+        tr.innerHTML = `<td>${medal[i] || i + 1}</td><td class="l">${KINDS[c.kind].emoji} ${escapeHtml(c.name)}</td><td class="l clash-fametitle">${titleFor(c.wins || 0)}</td><td>${c.wins || 0}</td><td>${c.bestStreak || 0}</td><td>${c.earned || 0}</td>`;
+        tb.appendChild(tr);
+      });
+      tbl.appendChild(tb); wrap.appendChild(tbl);
+    }
+    panel.appendChild(wrap);
+    wrap.querySelector("#clFameBack").addEventListener("click", renderHall);
+    wrap.querySelector("#clFameReset").addEventListener("click", () => {
+      if (!confirm("Start a new season? This clears wins, streaks and contest counts for every creature — their points, stats and gear are kept.")) return;
+      heroes().forEach((c) => { c.wins = 0; c.streak = 0; c.bestStreak = 0; c.contests = 0; });
+      save(); renderFame();
+    });
   }
 
   renderLobby();

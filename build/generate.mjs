@@ -203,7 +203,7 @@ function footer() {
     "lobster-pots": "Lobster Pots",
     "great-elf-game": "The Great Elf Game",
     "quiz-dash": "Quiz Dash",
-    "class-clash": "Class Clash",
+    "class-clash": "Reef Rivals",
     "axiom": "Axiom",
   };
   const toolLinks = TOOLS.map((t) => `<a href="/${t.slug}/">${footerLabels[t.slug] || t.nav}</a>`).join("\n        ");
@@ -678,7 +678,7 @@ const PANELS = String.raw`  <!-- WHEEL -->
   </main>
   <!-- CLASS CLASH (classroom gamification arena; clash.js builds the screens) -->
   <main class="view view-clash" data-view-panel="clash" hidden>
-    <section class="panel clash-panel" aria-label="Class Clash classroom reward arena"></section>
+    <section class="panel clash-panel" aria-label="Reef Rivals classroom reward arena"></section>
   </main>
   <!-- DEEP DIVE (Krillion-style maths rarity game; deepdive.js builds the screens) -->
   <main class="view view-deepdive" data-view-panel="deepdive" hidden>

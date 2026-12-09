@@ -2705,11 +2705,11 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .clash-gearline { margin-top: 8px; font-size: 17px; display: flex; flex-wrap: wrap; gap: 3px; }
 .clash-gearline .clash-use { opacity: .9; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--gold) 70%, transparent)); }
 /* kind accents */
-.clash-k-warrior { border-left-color: #c0562f; }
-.clash-k-ranger { border-left-color: #2bbf75; }
-.clash-k-mage { border-left-color: #7a5cf0; }
-.clash-k-rogue { border-left-color: #d9a406; }
-.clash-k-knight { border-left-color: #4f7fd1; }
+.clash-k-shark { border-left-color: #4f7fd1; }
+.clash-k-dolphin { border-left-color: #1f9ec2; }
+.clash-k-octopus { border-left-color: #a24fb0; }
+.clash-k-crab { border-left-color: #d9663a; }
+.clash-k-puffer { border-left-color: #d9a406; }
 
 /* hero overlay */
 .clash-overlay { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.55); display: flex; align-items: flex-start; justify-content: center; padding: 24px 14px; overflow-y: auto; }
@@ -2780,3 +2780,25 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .clash-evrow td { border-bottom: 1px solid var(--line); padding-top: 2px; padding-bottom: 7px; }
 .clash-evrow td.l { font-family: inherit; font-weight: 400; color: var(--muted); font-size: 12.5px; }
 .clash-arenabtns { justify-content: center; margin-top: 14px; }
+
+/* Mischief (hero vs hero) */
+.clash-mischief { margin-top: 2px; }
+.clash-mbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+.clash-mbtn { font-size: 13px; padding: 6px 11px; }
+.clash-mnote { min-height: 18px; margin: 8px 0 0; font-weight: 700; font-size: 13.5px; color: var(--accent); }
+.clash-mprompt { font-weight: 700; color: var(--ink); margin: 0 0 8px; }
+.clash-mtargets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.clash-mtarget { font-size: 13px; padding: 6px 11px; }
+.clash-mcancel { font-size: 12px; padding: 4px 10px; }
+
+/* Reef Legends (hall of fame) */
+.clash-fame { max-width: 720px; }
+.clash-famecrown { text-align: center; font-weight: 800; font-size: 18px; color: var(--accent); margin: 10px 0 14px; }
+.clash-fametable { width: 100%; border-collapse: collapse; font-size: 15px; }
+.clash-fametable th { font-size: 11px; text-transform: uppercase; letter-spacing: .3px; color: var(--muted); border-bottom: 2px solid var(--line); padding: 6px 8px; text-align: right; }
+.clash-fametable th.l { text-align: left; }
+.clash-fametable td { padding: 8px; border-bottom: 1px solid var(--line); text-align: right; font-family: var(--mono); }
+.clash-fametable td.l { text-align: left; font-family: inherit; }
+.clash-fametable td.l:nth-child(2) { font-weight: 800; color: var(--ink); }
+.clash-fametitle { color: var(--muted); font-size: 13px; }
+.clash-fametable .clash-win td { background: color-mix(in srgb, var(--gold) 20%, transparent); font-size: 1.02em; }

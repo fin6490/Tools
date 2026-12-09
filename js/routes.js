@@ -157,8 +157,8 @@ export const ROUTES = {
   },
   "clash": {
     "slug": "class-clash",
-    "title": "Class Clash — Free Classroom Reward & Gamification Game | SpinDecks",
-    "description": "Gamify your lessons for free. Award points for great work and behaviour, let each student level up a fantasy hero and buy gear, then end the lesson with a contest — a Race, a Battle or a Treasure Vault — where the stats and items they chose decide who wins. Links to your class name lists. No ads, no sign-up, works offline."
+    "title": "Reef Rivals — Free Classroom Reward & Gamification Game | SpinDecks",
+    "description": "Gamify your lessons for free with an ocean twist. Award points for great work and behaviour, let each student level up a sea creature and buy gear, then end the lesson with a contest — a Current Race, a Reef Rumble or a Shipwreck Dive — where the stats and items they chose decide who wins. Stir up mischief between rivals and climb the Reef Legends hall of fame. Links to your class name lists. No ads, no sign-up, works offline."
   },
   "axiom": {
     "slug": "axiom",
