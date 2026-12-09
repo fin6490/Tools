@@ -11,9 +11,9 @@
 //  • Teacher plays along on a live accounts spreadsheet; each pupil fills a
 //    printed sheet. Biggest running total wins.
 // Reuses the lobster-* styling for a consistent print-and-play look. Zero deps.
-import { el } from "./quizkit.js?v=20261204o";
-import { getState, save } from "./storage.js?v=20261204o";
-import * as sound from "./sound.js?v=20261204o";
+import { el } from "./quizkit.js?v=20261204p";
+import { getState, save } from "./storage.js?v=20261204p";
+import * as sound from "./sound.js?v=20261204p";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
@@ -478,19 +478,28 @@ export function initElf(root) {
      Emergency loans for anyone who kills off all their elves. Interest is 50% a
      day and the debt grows automatically as the board's day advances; whatever
      is still owed at the end comes off the final running total. */
+  // Owed now = the loan compounding 50% a day, with any repayments taken off on the
+  // day they were made (so paying it down stops the interest on what you've cleared).
   const owedOf = (L) => {
     const cur = demo ? demo.day : (L.dayTaken || 1);
-    const days = Math.max(0, cur - (L.dayTaken || 1));
-    return Math.round((+L.principal || 0) * Math.pow(1.5, days));
+    const start = L.dayTaken || 1;
+    const pays = (L.payments || []).slice().sort((a, b) => (a.day || 0) - (b.day || 0));
+    let bal = +L.principal || 0, pi = 0;
+    for (let d = start; d <= cur; d++) {
+      if (d > start) bal *= 1.5;                              // a day passes → +50%
+      while (pi < pays.length && (pays[pi].day || start) <= d) { bal = Math.max(0, bal - (+pays[pi].amount || 0)); pi++; }
+    }
+    return Math.round(Math.max(0, bal));
   };
+  const paidOf = (L) => (L.payments || []).reduce((s, p) => s + (+p.amount || 0), 0);
   function renderBankPanel() {
     const box = el("div", "lobster-bankpanel");
-    box.innerHTML = `<div class="lobster-bankhead"><span class="lobster-ic bank">${IC.bank}</span><span>Biscoes Bank <span class="lobster-banksub">— lost all your elves? Borrow here to buy more. Interest is 50% a day and the debt grows automatically as the days pass; whatever's still owed at the end comes off the final total.</span></span></div>`;
+    box.innerHTML = `<div class="lobster-bankhead"><span class="lobster-ic bank">${IC.bank}</span><span>Biscoes Bank <span class="lobster-banksub">— lost all your elves? Borrow here to buy more. Interest is 50% a day and the debt grows as the days pass. Pay some back any time to stop the interest on what you've cleared; whatever's still owed at the end comes off the final total.</span></span></div>`;
     const form = el("div", "lobster-bankform");
     const nameIn = el("input", "dojo-input lobster-bankname"); nameIn.placeholder = "Company name"; nameIn.maxLength = 24;
     const amtIn = el("input", "dojo-input lobster-bankamt"); amtIn.type = "number"; amtIn.min = "1"; amtIn.placeholder = "£ borrowed";
     const add = el("button", "btn primary", "Lend");
-    const doAdd = () => { const nm = nameIn.value.trim(), amt = Math.max(0, +amtIn.value || 0); if (!nm || !amt) return; cfg().ledger.push({ name: nm, principal: amt, dayTaken: demo ? demo.day : 1 }); save(); nameIn.value = ""; amtIn.value = ""; fx(sound.beep); refreshLedger(); };
+    const doAdd = () => { const nm = nameIn.value.trim(), amt = Math.max(0, +amtIn.value || 0); if (!nm || !amt) return; cfg().ledger.push({ name: nm, principal: amt, dayTaken: demo ? demo.day : 1, payments: [] }); save(); nameIn.value = ""; amtIn.value = ""; fx(sound.beep); refreshLedger(); };
     add.addEventListener("click", doAdd);
     amtIn.addEventListener("keydown", (e) => { if (e.key === "Enter") doAdd(); });
     form.append(nameIn, amtIn, add);
@@ -501,26 +510,48 @@ export function initElf(root) {
       if (!cfg().ledger.length) { list.appendChild(el("p", "dojo-hint", "No loans yet.")); return; }
       const curDay = demo ? demo.day : 1;
       const table = el("table", "lobster-ledgertable");
-      table.innerHTML = `<thead><tr><th class='l'>Company</th><th>Borrowed</th><th>Day taken</th><th>Owed now (day ${curDay})</th><th></th></tr></thead>`;
+      table.innerHTML = `<thead><tr><th class='l'>Company</th><th>Borrowed</th><th>Day taken</th><th>Owed now (day ${curDay})</th><th>Make a payment</th><th></th></tr></thead>`;
       const tbody = el("tbody");
       cfg().ledger.forEach((L, idx) => {
+        if (!Array.isArray(L.payments)) L.payments = [];
         const tr = el("tr");
         const nameTd = el("td", "l", L.name);
         const borrowedTd = el("td");
         const borrowedIn = el("input", "dojo-input lobster-owedinput"); borrowedIn.type = "number"; borrowedIn.min = "0"; borrowedIn.value = L.principal;
-        borrowedIn.addEventListener("input", () => { L.principal = Math.max(0, +borrowedIn.value || 0); save(); owedCell.textContent = "£" + owedOf(L); });
+        borrowedIn.addEventListener("input", () => { L.principal = Math.max(0, +borrowedIn.value || 0); save(); repaint(); });
         borrowedTd.appendChild(borrowedIn);
         const dayTd = el("td");
         const dayIn = el("input", "dojo-input lobster-dayinput"); dayIn.type = "number"; dayIn.min = "1"; dayIn.max = String(cfg().days); dayIn.value = L.dayTaken;
-        dayIn.addEventListener("input", () => { L.dayTaken = Math.min(cfg().days, Math.max(1, +dayIn.value || 1)); save(); owedCell.textContent = "£" + owedOf(L); });
+        dayIn.addEventListener("input", () => { L.dayTaken = Math.min(cfg().days, Math.max(1, +dayIn.value || 1)); save(); repaint(); });
         dayTd.appendChild(dayIn);
         const owedTd = el("td");
-        const owedCell = el("span", "lobster-owed"); owedCell.textContent = "£" + owedOf(L);
-        owedTd.appendChild(owedCell);
+        const owedCell = el("span", "lobster-owed"); owedTd.appendChild(owedCell);
+        // Repay: pay off any amount, any time — it comes off today, so interest only
+        // ever grows on what's still owed.
+        const payTd = el("td", "lobster-paycell");
+        const payRow = el("div", "lobster-payrow");
+        const payIn = el("input", "dojo-input lobster-payinput"); payIn.type = "number"; payIn.min = "1"; payIn.placeholder = "£ pay";
+        const payBtn = el("button", "btn primary lobster-minibtn lobster-paybtn", "Pay");
+        const payAll = el("button", "btn ghost lobster-minibtn", "Clear"); payAll.title = "Pay off everything owed";
+        const doPay = (amt) => { amt = Math.max(0, Math.round(+amt || 0)); if (!amt) return; L.payments.push({ day: demo ? demo.day : (L.dayTaken || 1), amount: amt }); save(); payIn.value = ""; fx(sound.beep); refreshLedger(); };
+        payBtn.addEventListener("click", () => doPay(payIn.value));
+        payIn.addEventListener("keydown", (e) => { if (e.key === "Enter") doPay(payIn.value); });
+        payAll.addEventListener("click", () => doPay(owedOf(L)));
+        payRow.append(payIn, payBtn, payAll);
+        const paidNote = el("div", "lobster-paidnote");
+        payTd.append(payRow, paidNote);
         const actTd = el("td", "lobster-ledgeract");
-        const del = el("button", "btn ghost lobster-minibtn", "✕"); del.title = "Remove"; del.addEventListener("click", () => { cfg().ledger.splice(idx, 1); save(); refreshLedger(); });
+        const del = el("button", "btn ghost lobster-minibtn", "✕"); del.title = "Remove loan"; del.addEventListener("click", () => { cfg().ledger.splice(idx, 1); save(); refreshLedger(); });
         actTd.appendChild(del);
-        tr.append(nameTd, borrowedTd, dayTd, owedTd, actTd);
+        // keep owed + "paid so far / undo" in sync
+        const repaint = () => {
+          const owed = owedOf(L); owedCell.textContent = "£" + owed; owedCell.classList.toggle("clear", owed === 0);
+          const paid = paidOf(L);
+          paidNote.innerHTML = paid > 0 ? `paid £${paid}${owed === 0 ? " · cleared ✓" : ""} ` : "";
+          if (paid > 0) { const undo = el("button", "btn ghost lobster-minibtn lobster-undopay", "undo"); undo.title = "Undo the last payment"; undo.addEventListener("click", () => { L.payments.pop(); save(); refreshLedger(); }); paidNote.appendChild(undo); }
+        };
+        repaint();
+        tr.append(nameTd, borrowedTd, dayTd, owedTd, payTd, actTd);
         tbody.appendChild(tr);
       });
       table.appendChild(tbody); list.appendChild(table);
