@@ -8,11 +8,11 @@
 //
 // Rosters link to the user's saved Wheel of Names lists, so you can play with
 // your real class. Zero dependencies; everything persists in localStorage.
-import { el, escapeHtml } from "./quizkit.js?v=20261209d";
-import { getState, save } from "./storage.js?v=20261209d";
-import * as sound from "./sound.js?v=20261209d";
-import { burst } from "./confetti.js?v=20261209d";
-import { parseEntries } from "./wheel.js?v=20261209d";
+import { el, escapeHtml } from "./quizkit.js?v=20261209e";
+import { getState, save } from "./storage.js?v=20261209e";
+import * as sound from "./sound.js?v=20261209e";
+import { burst } from "./confetti.js?v=20261209e";
+import { parseEntries } from "./wheel.js?v=20261209e";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 const pick = (arr) => arr[rint(arr.length)];
