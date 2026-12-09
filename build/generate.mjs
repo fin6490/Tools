@@ -30,7 +30,7 @@ const SW_REG =
 // theme toggle and the optional Account button.
 const SITE_JS = `<script type="module" src="/js/site.js?v=${SITE.token}"></script>`;
 
-function head({ title, description, canonicalPath, jsonld = [] }) {
+function head({ title, description, canonicalPath, jsonld = [], noindex = false }) {
   const url = SITE.origin + canonicalPath;
   const img = SITE.origin + "/assets/og-image.png?v=4";
   const ld = jsonld.map((o) => `<script type="application/ld+json">\n${JSON.stringify(o, null, 2)}\n</script>`).join("\n");
@@ -38,7 +38,7 @@ function head({ title, description, canonicalPath, jsonld = [] }) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}" />
-<meta name="author" content="SpinDecks" />
+${noindex ? '<meta name="robots" content="noindex, nofollow" />\n' : ""}<meta name="author" content="SpinDecks" />
 <meta name="theme-color" content="#17131d" />
 <link rel="canonical" href="${url}" />
 
@@ -72,7 +72,7 @@ ${ld}`;
 const TAB_GROUPS = [
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
-  { label: "Quiz games", slugs: ["bt-dojo", "class-clash", "reveal-cards", "deep-dive", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
+  { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
   { label: "Games", slugs: ["countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/high-roller/", nav: "High Roller", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
@@ -206,7 +206,7 @@ function footer() {
     "class-clash": "Reef Rivals",
     "axiom": "Axiom",
   };
-  const toolLinks = TOOLS.map((t) => `<a href="/${t.slug}/">${footerLabels[t.slug] || t.nav}</a>`).join("\n        ");
+  const toolLinks = TOOLS.filter((t) => !t.hidden).map((t) => `<a href="/${t.slug}/">${footerLabels[t.slug] || t.nav}</a>`).join("\n        ");
   return `<footer class="site-footer">
     <div class="footer-cols">
       <div class="footer-col">
@@ -814,7 +814,7 @@ function write(path, html) {
 }
 
 function toolPage(t) {
-  const h = head({ title: t.title, description: t.description, canonicalPath: "/" + t.slug + "/", jsonld: toolJsonLd(t) });
+  const h = head({ title: t.title, description: t.description, canonicalPath: "/" + t.slug + "/", jsonld: toolJsonLd(t), noindex: !!t.hidden });
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -835,7 +835,7 @@ ${SW_REG}
 }
 
 function hubPage() {
-  const cards = TOOLS.map((t) => `      <a class="hub-card" href="/${t.slug}/">
+  const cards = TOOLS.filter((t) => !t.hidden).map((t) => `      <a class="hub-card" href="/${t.slug}/">
         <span class="hub-card-title">${t.h1.replace(/ —.*/, "")}</span>
         <span class="hub-card-desc">${t.hubDesc || t.intro.split(". ")[0] + "."}</span>
       </a>`).join("\n");
@@ -1056,7 +1056,7 @@ ${SW_REG}
 /* ---------- sitemap / robots ---------- */
 
 function sitemap() {
-  const urls = ["/", "/high-roller/", "/hadal/", ...TOOLS.flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), "/about/", "/privacy/", "/terms/"];
+  const urls = ["/", "/high-roller/", "/hadal/", ...TOOLS.filter((t) => !t.hidden).flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), "/about/", "/privacy/", "/terms/"];
   const body = urls
     .map((u) => `  <url>\n    <loc>${SITE.origin}${u}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>${u === "/" ? "1.0" : "0.8"}</priority>\n  </url>`)
     .join("\n");

@@ -929,6 +929,10 @@ export const TOOLS = [
     slug: "class-clash",
     view: "clash",
     nav: "Reef Rivals",
+    // Hidden from the site (nav, footer, homepage, sitemap) while it's being
+    // reconsidered. The page still generates at /class-clash/ and all code stays,
+    // so removing this flag brings it fully back.
+    hidden: true,
     title: "Reef Rivals — Free Classroom Reward & Gamification Game | SpinDecks",
     description:
       "Gamify your lessons for free with an ocean twist. Award points for great work and behaviour, let each student level up a sea creature and buy gear, then end the lesson with a contest — a Current Race, a Reef Rumble or a Shipwreck Dive — where the stats and items they chose decide who wins. Stir up mischief between rivals and climb the Reef Legends hall of fame. Links to your class name lists. No ads, no sign-up, works offline.",
