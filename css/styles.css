@@ -1625,11 +1625,19 @@ a.tab { display: block; }
 .xq-bscore { font-family: var(--mono); font-weight: 900; font-size: 1.1rem; min-width: 2ch; text-align: right; }
 
 /* swap & mark step */
-.xq-mark { text-align: center; width: 100%; max-width: 560px; padding: 20px; border: 1px solid var(--line); border-radius: 16px;
+.xq-mark { text-align: center; width: 100%; max-width: 620px; padding: 20px; border: 1px solid var(--line); border-radius: 16px;
   background: radial-gradient(420px 220px at 50% -10%, rgba(42, 157, 92, 0.12), transparent 60%); }
 .xq-markico { font-size: 2.6rem; line-height: 1; margin: 0; }
 .xq-markttl { font-size: clamp(1.3rem, 3.4vw, 1.8rem); margin: 4px 0 6px; }
-.xq-markblurb { color: var(--muted); max-width: 440px; margin: 0 auto 14px; }
+.xq-markblurb { color: var(--muted); max-width: 460px; margin: 0 auto 14px; }
+/* End-of-round answer key (revealed together for swap & mark) */
+.xq-answerkey { text-align: left; margin: 0 0 14px; padding: 0; list-style: none; counter-reset: ak; display: flex; flex-direction: column; gap: 6px; }
+.xq-akrow { counter-increment: ak; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 7px 12px 7px 34px; position: relative; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.xq-akrow::before { content: counter(ak); position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-weight: 800; font-size: .8rem; color: var(--muted); }
+.xq-akq { color: var(--ink); font-size: .92rem; line-height: 1.35; }
+.xq-aka { font-weight: 800; color: #2bbf75; white-space: normal; text-align: right; }
+.xq-akphoto img { height: 48px; width: auto; border-radius: 8px; display: block; }
+.xq-markscorelbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); font-weight: 700; margin: 4px 0 8px; }
 .xq-markgrid { display: flex; flex-direction: column; gap: 8px; text-align: left; }
 .xq-markrow { display: grid; grid-template-columns: 1fr 86px auto; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
 .xq-markinput { text-align: center; font-family: var(--mono); font-weight: 800; font-size: 1.1rem; padding: 6px; }
