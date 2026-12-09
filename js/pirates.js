@@ -9,11 +9,11 @@
 //  • Print & play: a unique map per player, plus a coordinate caller, a Wheel of
 //    Names for the random hit, and a category wheel + question generator.
 // Zero deps beyond the shared Wheel. All original code.
-import { el, shuffle } from "./quizkit.js?v=20261209i";
-import { getState, save } from "./storage.js?v=20261209i";
-import { Wheel, parseEntries } from "./wheel.js?v=20261209i";
-import { SUPPORT } from "./support.js?v=20261209i";
-import * as sound from "./sound.js?v=20261209i";
+import { el, shuffle } from "./quizkit.js?v=20261209j";
+import { getState, save } from "./storage.js?v=20261209j";
+import { Wheel, parseEntries } from "./wheel.js?v=20261209j";
+import { SUPPORT } from "./support.js?v=20261209j";
+import * as sound from "./sound.js?v=20261209j";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 const colLetter = (i) => String.fromCharCode(65 + i);
@@ -38,16 +38,21 @@ const IC = {
   snowball: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="13" r="7"/><path d="M4 7l2 1M3 11l2 .2M5 4l1 2"/><circle cx="11" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r=".9" fill="currentColor" stroke="none"/><circle cx="12" cy="15.5" r=".7" fill="currentColor" stroke="none"/></svg>',
   star:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l2.5 5.6 6.1.6-4.6 4 1.4 6-5.4-3.2L6.1 19.8l1.4-6-4.6-4 6.1-.6z"/></svg>',
   icicle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14"/><path d="M8 5l1 9-1 5M12 5l1 11-1 4M16 5l1 7-1 4"/></svg>',
+  storm:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11a2.5 2.5 0 1 0-2.5-2.5M3 12h15a2.5 2.5 0 1 1-2.5 2.5M3 16h8a2 2 0 1 1-2 2"/></svg>',
+  cycle:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 13-3l2 2M20 15a8 8 0 0 1-13 3l-2-2"/><path d="M19 4v4h-4M5 20v-4h4"/></svg>',
 };
 
 /* ---------- power-up definitions, per theme ---------- */
 // cls drives the colour (shared CSS); hands marks "raise a hand to pick a target".
 const PIRATE_POW = {
   x2:     { code: "×2",   name: "Double your unbanked gold", cls: "double", hands: false, icon: null },
-  bank:   { code: "BANK", name: "Bank your gold — safe from attacks", cls: "bank", hands: false, icon: IC.bank },
+  bank:   { code: "BANK", name: "Bank your gold — safe from steals, bombs & storms (but a Plunder can still reach it)", cls: "bank", hands: false, icon: IC.bank },
   steal:  { code: "STEAL",name: "Steal someone's unbanked gold", cls: "steal", hands: true, icon: IC.steal },
   sink:   { code: "SINK", name: "Sink someone — their unbanked gold goes to 0", cls: "shark", hands: true, icon: IC.skull },
   bomb:   { code: "BOMB", name: "Bomb — a random pirate loses half their unbanked gold, can't be blocked", cls: "cannon", hands: false, icon: IC.bomb },
+  raid:   { code: "PLUNDER", name: "Plunder — raid someone's BANKED gold and steal half of it (a Shield or Mirror can stop it)", cls: "steal", hands: true, icon: IC.bank },
+  storm:  { code: "STORM", name: "Storm — EVERY other pirate's unbanked gold is swept to 0, can't be blocked", cls: "cannon", hands: false, icon: IC.storm },
+  shuffle:{ code: "SWIRL", name: "Whirlpool — every pirate passes their unbanked gold to the next pirate", cls: "swap", hands: false, icon: IC.cycle },
   swap:   { code: "SWAP", name: "Swap total scores with someone", cls: "swap", hands: true, icon: IC.swap },
   gift:   { code: "GIFT", name: "Give 1000 gold to someone", cls: "chest", hands: true, icon: IC.gift },
   quiz:   { code: "?",    name: "Quiz — answer a question, get it right to steal", cls: "quiz", hands: true, icon: IC.quiz },
@@ -58,10 +63,13 @@ const PIRATE_POW = {
 };
 const XMAS_POW = {
   x2:     { code: "×2",   name: "Double your undelivered presents", cls: "double", hands: false, icon: null },
-  bank:   { code: "SLEIGH", name: "Load presents onto the sleigh — safe from raids", cls: "bank", hands: false, icon: IC.sack },
+  bank:   { code: "SLEIGH", name: "Load presents onto the sleigh — safe from grabs, snowballs & blizzards (but a Grinch raid can still reach it)", cls: "bank", hands: false, icon: IC.sack },
   steal:  { code: "GRAB", name: "Grinch-grab someone's undelivered presents", cls: "steal", hands: true, icon: IC.steal },
   sink:   { code: "FREEZE", name: "Freeze someone — their undelivered presents melt to 0", cls: "shark", hands: true, icon: IC.snow },
-  bomb:   { code: "SNOWBALL", name: "Snowball fight — a random team loses half their undelivered presents, can't be blocked", cls: "cannon", hands: false, icon: IC.snowball },
+  bomb:   { code: "SNOWBALL", name: "Snowball fight — a random team loses ALL their undelivered presents (down to zero), can't be blocked", cls: "cannon", hands: false, icon: IC.snowball },
+  raid:   { code: "GRINCH", name: "Grinch raid — raid someone's sleigh and steal half the presents on it (a Fort or Icicle can stop it)", cls: "steal", hands: true, icon: IC.sack },
+  storm:  { code: "BLIZZARD", name: "Blizzard — EVERY other team's undelivered presents melt to 0, can't be blocked", cls: "cannon", hands: false, icon: IC.storm },
+  shuffle:{ code: "MIXUP", name: "Present mix-up — every team passes their undelivered presents to the next team", cls: "swap", hands: false, icon: IC.cycle },
   swap:   { code: "SWAP", name: "Swap total scores with someone", cls: "swap", hands: true, icon: IC.swap },
   gift:   { code: "GIVE", name: "Give 1000 presents to someone", cls: "chest", hands: true, icon: IC.gift },
   quiz:   { code: "?",    name: "Quiz — answer a festive question, get it right to grab", cls: "quiz", hands: true, icon: IC.quiz },
@@ -70,11 +78,11 @@ const XMAS_POW = {
   mirror: { code: "ICICLE", name: "Icicle — reflects the next raid back", cls: "swap", hands: false, icon: IC.icicle },
   mystic: { code: "GLOBE", name: "Snow globe — look at someone's score", cls: "diamond", hands: false, icon: IC.ball },
 };
-const PIRATE_PLAB = { x2: "×2", bank: "BANK", steal: "STEAL", sink: "SINK", bomb: "BOMB", swap: "SWAP", gift: "GIFT", quiz: "QUIZ", choose: "PICK", shield: "SHIELD", mirror: "MIRROR", mystic: "BALL" };
-const XMAS_PLAB   = { x2: "×2", bank: "SLEIGH", steal: "GRAB", sink: "FREEZE", bomb: "SNOWBALL", swap: "SWAP", gift: "GIVE", quiz: "QUIZ", choose: "PICK", shield: "FORT", mirror: "ICICLE", mystic: "GLOBE" };
+const PIRATE_PLAB = { x2: "×2", bank: "BANK", steal: "STEAL", sink: "SINK", bomb: "BOMB", raid: "PLUNDER", storm: "STORM", shuffle: "SWIRL", swap: "SWAP", gift: "GIFT", quiz: "QUIZ", choose: "PICK", shield: "SHIELD", mirror: "MIRROR", mystic: "BALL" };
+const XMAS_PLAB   = { x2: "×2", bank: "SLEIGH", steal: "GRAB", sink: "FREEZE", bomb: "SNOWBALL", raid: "GRINCH", storm: "BLIZZARD", shuffle: "MIX-UP", swap: "SWAP", gift: "GIVE", quiz: "QUIZ", choose: "PICK", shield: "FORT", mirror: "ICICLE", mystic: "GLOBE" };
 
-const SPECIALS = { x2: 2, bank: 3, steal: 2, sink: 1, bomb: 1, swap: 1, gift: 1, quiz: 1, choose: 1, shield: 1, mirror: 1, mystic: 1 };
-const MAP_PER = { x2: 2, bank: 2, steal: 1, sink: 1, bomb: 1, swap: 1, gift: 1, quiz: 1, choose: 1, shield: 1, mirror: 1, mystic: 1 };
+const SPECIALS = { x2: 2, bank: 3, steal: 2, sink: 1, bomb: 1, raid: 1, storm: 1, shuffle: 1, swap: 1, gift: 1, quiz: 1, choose: 1, shield: 1, mirror: 1, mystic: 1 };
+const MAP_PER = { x2: 2, bank: 2, steal: 1, sink: 1, bomb: 1, raid: 1, storm: 1, shuffle: 1, swap: 1, gift: 1, quiz: 1, choose: 1, shield: 1, mirror: 1, mystic: 1 };
 const GOLD_W = [[200, 16], [1000, 12], [3000, 4], [5000, 1]];
 const GW = GOLD_W.reduce((s, g) => s + g[1], 0);
 function goldValue() { let r = rint(GW); for (const [v, w] of GOLD_W) { if (r < w) return v; r -= w; } return 200; }
@@ -168,8 +176,22 @@ function buildGame(root, T) {
     callBtn.addEventListener("click", () => { cfg().size = +sizeSel.value; save(); startCaller(); });
     btns.append(play, printBtn, callBtn);
     card.appendChild(btns);
+    card.appendChild(howToPlay());
     card.appendChild(powLegend());
     panel.appendChild(card);
+  }
+
+  function howToPlay() {
+    const box = el("div", "pirates-howto");
+    box.innerHTML = `<p class="pirates-howttl">How to play</p>
+      <ol class="pirates-howlist">
+        <li>Everyone has a different ${T.mapWord}. On a team's turn, a square is called by its coordinate (e.g. <b>C4</b>) — the teacher's caller picks them at random, or you play on the board.</li>
+        <li>Land on <b>${T.collect.toLowerCase()}</b> (200–5000) and it goes into your <b>${T.unbanked}</b> pile — but that pile can be attacked!</li>
+        <li>Land on <b>${PLAB.bank}</b> to move your ${T.unbanked} pile to <b>${T.bankedLbl}</b> safety. It's safe from most attacks — but a <b>${PLAB.raid}</b> can still raid it for half.</li>
+        <li>Other squares are power-ups: attack a rival (<b>${PLAB.steal}</b>, <b>${PLAB.sink}</b>, <b>${PLAB.raid}</b>), cause chaos for everyone (<b>${PLAB.bomb}</b>, <b>${PLAB.storm}</b>, <b>${PLAB.shuffle}</b>), or defend yourself (<b>${PLAB.shield}</b>, <b>${PLAB.mirror}</b>). Some need you to raise a hand and pick a target.</li>
+        <li>When every square has been called, the biggest <b>total</b> (${T.bankedLbl} + ${T.unbanked}) wins. Bank early, strike late!</li>
+      </ol>`;
+    return box;
   }
 
   function powLegend() {
@@ -259,9 +281,12 @@ function buildGame(root, T) {
       case "choose": g.status = `${t.name} may choose another square!`; return finishTurn(true);
       case "mystic": g.status = `${t.name} ${T.mysticVerb} the ${T.mysticName}… every score is on show.`; return finishTurn(false);
       case "bomb": { const others = g.teams.map((_, i) => i).filter((i) => i !== g.turn); const ti = others[rint(others.length)]; resolveTarget("bomb", ti); return; }
+      case "storm": { let n = 0; g.teams.forEach((tm, i) => { if (i !== g.turn && tm.unbanked > 0) { tm.unbanked = 0; n++; } }); g.status = `${T.stormExcl} ${t.name} ${T.stormVerb} — ${n} team${n === 1 ? "" : "s"} wiped out (${T.safeNote}).`; fx(sound.buzz); return finishTurn(false); }
+      case "shuffle": { const un = g.teams.map((tm) => tm.unbanked); const L = g.teams.length; g.teams.forEach((tm, i) => { tm.unbanked = un[(i - 1 + L) % L]; }); g.status = `${T.shuffleExcl} ${t.name} — ${T.shuffleNote}!`; fx(sound.beep); return finishTurn(false); }
       case "gift": startTarget("gift"); break;
       case "steal": startTarget("steal"); break;
       case "sink": startTarget("sink"); break;
+      case "raid": startTarget("raid"); break;
       case "swap": startTarget("swap"); break;
       case "quiz": startQuiz(); break;
     }
@@ -277,7 +302,8 @@ function buildGame(root, T) {
     const a = cur(), t = g.teams[ti];
     if (action === "gift") { t.unbanked += 1000; g.status = `${a.name} gives ${t.name} 1000 ${T.unit}.`; fx(sound.beep); }
     else if (action === "swap") { const ab = a.banked, au = a.unbanked; a.banked = t.banked; a.unbanked = t.unbanked; t.banked = ab; t.unbanked = au; g.status = `${a.name} swaps scores with ${t.name}!`; fx(sound.beep); }
-    else if (action === "bomb") { const loss = Math.floor((t.unbanked || 0) / 2); t.unbanked -= loss; g.status = loss > 0 ? `${T.bombExcl} It ${T.bombHitVerb} ${t.name} — they lose ${loss} ${T.unbanked} ${T.unit} (${T.safeNote}).` : `${T.bombExcl} It ${T.bombHitVerb} ${t.name} — but they had no ${T.unbanked} ${T.unit} to lose.`; fx(sound.buzz); }
+    else if (action === "bomb") { const had = t.unbanked || 0; const loss = T.bombZero ? had : Math.floor(had / 2); t.unbanked -= loss; g.status = loss > 0 ? `${T.bombExcl} It ${T.bombHitVerb} ${t.name} — they lose ${loss} ${T.unbanked} ${T.unit}${T.bombZero ? " (all of it!)" : ""} (${T.safeNote}).` : `${T.bombExcl} It ${T.bombHitVerb} ${t.name} — but they had no ${T.unbanked} ${T.unit} to lose.`; fx(sound.buzz); }
+    else if (action === "raid") { if (t.mirror) { t.mirror = false; const amt = Math.floor((a.banked || 0) / 2); a.banked -= amt; t.unbanked += amt; g.status = `${t.name}'s ${T.mirrorName} reflects it — ${a.name} loses ${amt} ${T.unit} from their own ${T.bankedLbl}!`; fx(sound.buzz); } else if (t.shield) { t.shield = false; g.status = `${t.name}'s ${T.shieldName} blocks the ${T.raidWord}!`; fx(sound.buzz); } else { const amt = Math.floor((t.banked || 0) / 2); t.banked -= amt; a.unbanked += amt; g.status = amt > 0 ? `${a.name} ${T.raidVerb} ${amt} ${T.unit} from ${t.name}'s ${T.bankedLbl}!` : `${a.name} tries to ${T.raidWord} ${t.name}'s ${T.bankedLbl} — but it was empty.`; fx(sound.fanfare); } }
     else if (action === "steal") { if (t.mirror) { t.mirror = false; const amt = a.unbanked; t.unbanked += amt; a.unbanked = 0; g.status = `${t.name}'s ${T.mirrorName} reflects it — ${a.name} loses ${amt} to ${t.name}!`; fx(sound.buzz); } else if (t.shield) { t.shield = false; g.status = `${t.name}'s ${T.shieldName} blocks the ${T.stealWord}!`; fx(sound.buzz); } else { const amt = t.unbanked; a.unbanked += amt; t.unbanked = 0; g.status = `${a.name} ${T.stealVerb} ${amt} ${T.unit} from ${t.name}!`; fx(sound.fanfare); } }
     else if (action === "sink") { if (t.mirror) { t.mirror = false; a.unbanked = 0; g.status = `${t.name}'s ${T.mirrorName} reflects it — ${a.name} is ${T.sunkWord} instead!`; fx(sound.buzz); } else if (t.shield) { t.shield = false; g.status = `${t.name}'s ${T.shieldName} blocks the ${T.sinkGerund}!`; fx(sound.buzz); } else { t.unbanked = 0; g.status = `${a.name} ${T.sinkVerb} ${t.name}!`; fx(sound.buzz); } }
     g.phase = "pick"; g.pending = null; finishTurn(false);
@@ -504,8 +530,16 @@ function buildGame(root, T) {
     // Rules run down the right of the grid, so the space below is free for working out.
     const leg = el("div", "pirates-plegend");
     leg.appendChild(el("p", "pirates-plegtitle", "The rules"));
-    leg.appendChild(el("span", "pirates-plegitem", `<b class="gold">200+</b> ${T.collect}`));
-    Object.values(POW).forEach((it) => { const s = el("span", "pirates-plegitem"); s.innerHTML = `<span class="pirates-pic ${it.cls}">${it.icon || "<b>" + it.code + "</b>"}</span> ${it.name.split(" —")[0].split(" (")[0]}${it.hands ? ' <span class="pirates-pic pirates-plhand">' + IC.hand + "</span>" : ""}`; leg.appendChild(s); });
+    leg.appendChild(el("span", "pirates-plegitem", `<b class="gold">200+</b> ${T.collect} — add it to your ${T.unbanked} pile.`));
+    // Full descriptions on the sheet, with the on-map label in bold so players
+    // can match a square to its rule.
+    Object.values(POW).forEach((it) => {
+      const s = el("span", "pirates-plegitem");
+      const label = PLAB[Object.keys(POW).find((k) => POW[k] === it)] || it.code;
+      const desc = it.name.includes(" — ") ? it.name.slice(it.name.indexOf(" — ") + 3) : it.name;
+      s.innerHTML = `<span class="pirates-pic ${it.cls}">${it.icon || "<b>" + it.code + "</b>"}</span> <b>${label}</b> — ${desc}${it.hands ? ' <span class="pirates-pic pirates-plhand">' + IC.hand + "</span>" : ""}`;
+      leg.appendChild(s);
+    });
     // A Banked box sits under the rules — players bank many times, so give them
     // several lines and a running total rather than a single blank.
     const bank = el("div", "pirates-pbank");
@@ -552,8 +586,11 @@ const PIRATE_THEME = {
   shieldName: "Shield", shieldBadge: "shield", mirrorName: "Mirror", mirrorArticle: "a", mirrorBadge: "mirror",
   mysticName: "Crystal Ball", mysticVerb: "peers into",
   stealVerb: "steals", stealWord: "steal", sinkVerb: "sinks", sunkWord: "sunk", sinkGerund: "sinking",
-  bombExcl: "BOMB!", bombHitVerb: "hits", safeNote: "banked treasure is safe",
-  verbs: { gift: "give 1000 gold to", steal: "steal from", sink: "sink", swap: "swap scores with" },
+  bombExcl: "BOMB!", bombHitVerb: "hits", safeNote: "banked treasure is safe", bombZero: false,
+  raidVerb: "plunders", raidWord: "plunder",
+  stormExcl: "STORM!", stormVerb: "whips up a storm",
+  shuffleExcl: "WHIRLPOOL!", shuffleNote: "every pirate's unbanked gold passes to the next pirate",
+  verbs: { gift: "give 1000 gold to", steal: "steal from", sink: "sink", raid: "plunder the banked gold of", swap: "swap scores with" },
   doneTitle: "X marks the spot!", doneWin: (w) => `${w} wins the treasure!`,
   mapWord: "treasure map", printTitle: "TREASURE MAP", collect: "Collect gold",
   bombTool: "Random bomb target", quizTool: "Question to steal",
@@ -573,8 +610,11 @@ const XMAS_THEME = {
   shieldName: "Snow fort", shieldBadge: "fort", mirrorName: "Icicle", mirrorArticle: "an", mirrorBadge: "icicle",
   mysticName: "Snow Globe", mysticVerb: "shakes",
   stealVerb: "grabs", stealWord: "grab", sinkVerb: "freezes", sunkWord: "frozen", sinkGerund: "freeze",
-  bombExcl: "SNOWBALL!", bombHitVerb: "splats", safeNote: "sleigh presents are safe",
-  verbs: { gift: "give 1000 presents to", steal: "grab from", sink: "freeze", swap: "swap scores with" },
+  bombExcl: "SNOWBALL!", bombHitVerb: "splats", safeNote: "sleigh presents are safe", bombZero: true,
+  raidVerb: "raids", raidWord: "raid",
+  stormExcl: "BLIZZARD!", stormVerb: "summons a blizzard",
+  shuffleExcl: "PRESENT MIX-UP!", shuffleNote: "every team's undelivered presents pass to the next team",
+  verbs: { gift: "give 1000 presents to", steal: "grab from", sink: "freeze", raid: "raid the sleigh of", swap: "swap scores with" },
   doneTitle: "Merry Christmas — sacks are counted!", doneWin: (w) => `${w} win the most presents!`,
   mapWord: "Santa's map", printTitle: "SANTA'S MAP", collect: "Collect presents",
   bombTool: "Random snowball target", quizTool: "Christmas question to grab",
