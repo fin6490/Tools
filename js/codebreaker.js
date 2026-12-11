@@ -15,10 +15,10 @@
 // Questions are either generated locally (guaranteed-correct maths) or written by
 // AI for ANY topic (via the codebreaker-gen Edge Function, answers validated as
 // whole numbers). Zero deps.
-import { el, escapeHtml, shuffle, mathHtml } from "./quizkit.js?v=20261211h";
-import { getState, save } from "./storage.js?v=20261211h";
-import * as sound from "./sound.js?v=20261211h";
-import { codebreakerQuestions } from "./supa.js?v=20261211h";
+import { el, escapeHtml, shuffle, mathHtml } from "./quizkit.js?v=20261211i";
+import { getState, save } from "./storage.js?v=20261211i";
+import * as sound from "./sound.js?v=20261211i";
+import { codebreakerQuestions } from "./supa.js?v=20261211i";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % Math.max(1, n); };
 const rnd = (lo, hi) => lo + rint(hi - lo + 1);
