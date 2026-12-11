@@ -1,24 +1,24 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9j";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9j";
-import { drawIcon } from "./font.js?v=m9j";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9j";
-import * as PZ from "./puzzles.js?v=m9j";
-import * as R from "./run.js?v=m9j";
-import * as CH from "./chart.js?v=m9j";
-import * as A from "./audio.js?v=m9j";
-import { checkAccess } from "./access.js?v=m9j";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9j";
-import * as TB from "./table.js?v=m9j";
-import { setMood } from "./mood.js?v=m9j";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9j";
-import { buildRoom17 } from "./room17.js?v=m9j";
+import * as E from "./engine.js?v=m9k";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9k";
+import { drawIcon } from "./font.js?v=m9k";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9k";
+import * as PZ from "./puzzles.js?v=m9k";
+import * as R from "./run.js?v=m9k";
+import * as CH from "./chart.js?v=m9k";
+import * as A from "./audio.js?v=m9k";
+import { checkAccess } from "./access.js?v=m9k";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9k";
+import * as TB from "./table.js?v=m9k";
+import { setMood } from "./mood.js?v=m9k";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9k";
+import { buildRoom17 } from "./room17.js?v=m9k";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
 const ui = {
-  torch: $("#torchBtn"), wrench: $("#wrenchBtn"), cardInfo: $("#cardInfo"), motherText: $("#motherText"), adaText: $("#adaText"), hint: $("#hint"), detail: $("#detail"),
+  reel: $("#reelBtn"), omen: $("#omen"), torch: $("#torchBtn"), wrench: $("#wrenchBtn"), cardInfo: $("#cardInfo"), motherText: $("#motherText"), adaText: $("#adaText"), hint: $("#hint"), detail: $("#detail"),
   breath: $("#breath"), air: $("#airPct"), deck: $("#deckN"), bubbles: $("#bubbleN"),
   stand: $("#standBtn"), sit: $("#sitBtn"), left: $("#leftBtn"), right: $("#rightBtn"), back: $("#backBtn"),
   hud: $("#hud"), nav: $("#nav"), flip: $("#flipBtn"), put: $("#putBtn"),
@@ -207,7 +207,7 @@ function hintNow() {
   if (S.phase === "draw") return "Draw: tap your deck, or the Bubble jar.";
   if (pingMode) return "Sonar: tap a lane in the Deep (the far row). 1 Breath.";
   if (sel !== null) return "Tap one of your empty slots to play it. Tap the card again to read it.";
-  return "Play a card, pop a Bubble, or pull the lever to end your turn. Hold any card to read it.";
+  return E.canReel(S) ? `Play a card, pop a Bubble, reel in a card (${E.reelCost(S)} Breath), or pull the lever. Hold any card to read it.` : "Play a card, pop a Bubble, or pull the lever to end your turn. Hold any card to read it.";
 }
 
 function refresh({ cards = true } = {}) {
@@ -225,6 +225,11 @@ function refresh({ cards = true } = {}) {
     b.disabled = !E.canUse(S, t) || busy;
     b.classList.toggle("used", !!S.used[t]);
   }
+  // Reel in: more cards, for Breath
+  ui.reel.hidden = mode !== "seated" || TB.inspecting() || !!S.result;
+  ui.reel.disabled = busy || !E.canReel(S);
+  ui.reel.textContent = `Reel in (${E.reelCost(S)} Breath)`;
+  renderOmens();
   renderItems();
   const targets = sel !== null && mode === "seated" ? [0, 1, 2, 3].filter((l) => E.canPlay(S, sel, l)) : [];
   const pingable = pingMode ? [0, 1, 2, 3].filter((l) => !S.pinged[l]) : [];
@@ -302,7 +307,7 @@ async function onPick(d) {
       if (d.side === "player" && sel !== null && S.welded?.[d.lane]) { ui.detail.innerHTML = TERRAIN_LABELS.weld; return; }
       if (d.side === "deep") return pingMode ? doPing(d.lane) : showDeep(d.lane);
       return;
-    case "deck": return act(E.draw(S, "deck"));
+    case "deck": if (S.phase === "main") return reelIn(true); return act(E.draw(S, "deck"));
     case "bubble": return act(E.draw(S, "bubble"));
     case "hold": return holdBreath();
     case "end": return endTurn();
@@ -389,6 +394,28 @@ function renderItems() {
 }
 
 /* ---------- the scoreboard: who is nearer to sinking ---------- */
+// From the button it reels at once; a tap on the deck asks first (a stray tap shouldn't cost Breath).
+let reelArmed = -1;
+function reelIn(fromDeck = false) {
+  if (!S || busy) return;
+  if (fromDeck && E.canReel(S) && reelArmed !== S.turn) { reelArmed = S.turn; ui.detail.innerHTML = `<b>Reel in.</b> Tap your deck again to pull one more card for <b>${E.reelCost(S)} Breath</b>. Each one after costs 1 more this turn.`; return; }
+  if (!S.deck.length) { ui.detail.innerHTML = "Your deck is empty. Nothing left to reel in."; return; }
+  if (!E.canReel(S)) { ui.detail.innerHTML = `<b>Reel in.</b> Pull one more card from your deck for <b>${E.reelCost(S)} Breath</b> (it costs 1 more each time in a turn). You haven't the Breath.`; return; }
+  sel = null; pingMode = false; reelArmed = -1;
+  if (!said.has("reel")) { said.add("reel"); speak("Greedy. Good. Breath for cards: that's the whole economy down here, Occupant."); }
+  const evs = E.reel(S);
+  ui.detail.innerHTML = `You reel in a card.` + (S.deck.length ? ` The next costs <b>${E.reelCost(S)} Breath</b> this turn.` : " Your deck is empty now.");
+  act(evs);
+}
+function renderOmens() {
+  const list = S && scene === "battle" ? E.omens(S) : [];
+  ui.omen.hidden = !list.length;
+  if (!list.length) return;
+  const when = (n) => (n === 0 ? "<b>when you end this turn</b>" : n === 1 ? "after next turn" : `in ${n + 1} turns`);
+  ui.omen.innerHTML = list.map((o) => `⚠ <b>${o.who}</b> ${o.what}: ${when(o.in)}.`).join("<br>");
+  ui.omen.classList.toggle("now", list.some((o) => o.in === 0));
+}
+ui.reel.addEventListener("click", reelIn);
 function renderScore(b, hit) {
   const max = E.BALLAST_MAX;
   const pips = (el, n) => { el.innerHTML = ""; for (let i = 0; i < max; i++) { const p = document.createElement("i"); if (i < n) p.className = "on"; el.appendChild(p); } };
@@ -426,6 +453,10 @@ function puzzleEvent(k) {
     if (run && !run.done) { if (!run.unlocked.includes(id)) run.unlocked.push(id); run.deck.push(R.spec(run, id)); R.saveRun(run); setNav(); }
     setTimeout(() => { ui.detail.innerHTML += `<br><b>${CARDS[id].name}</b> joins your deck, and from now on the trawl can bring it up.`; }, 200);
   }
+  if (k === "reel") {
+    if (S && !S.result) { S.reelOff = PZ.reelDiscount(); refresh({ cards: false }); }
+    ui.detail.innerHTML = "You take Ada's <b>reel</b>. From now on, reeling in a card at the table costs 1 less Breath.";
+  }
   if (k === "hatch") setTimeout(hatchEnding, 2500);
   if (k === "pump") {
     if (run && !run.done) { run.deck.push(R.spec(run, "bilgepump")); R.saveRun(run); setNav(); }
@@ -445,26 +476,31 @@ function hatchEnding() {
   $("#endScreen").hidden = false;
   $("#endScreen").dataset.kind = "hatch";
 }
-let logAt = 0, logDoc = null;
+let logAt = 0, logDoc = null, grilleOn = false;
 const docOf = () => (typeof logDoc === "string" ? PZ.DOCS[logDoc] : logDoc);
 const docPages = () => (logDoc ? docOf().pages : PZ.logPages());
 function showLogPage() {
   const pg = docPages()[logAt];
   $("#logKicker").textContent = logDoc ? docOf().kicker : "LOGBOOK · POD 7-HADAL";
   $("#logDay").textContent = pg.day;
-  $("#logText").textContent = pg.text;
+  const grille = !logDoc && PZ.has("grille");
+  $("#logGrille").hidden = !grille;
+  $("#logGrille").textContent = grilleOn ? "Lift the grille" : "Lay the grille over";
+  $("#logText").classList.toggle("grilled", grille && grilleOn);
+  if (grille && grilleOn) $("#logText").innerHTML = PZ.grilleView(logAt); else $("#logText").textContent = pg.text;
   $("#logPage").textContent = `${logAt + 1} / ${docPages().length}`;
   $("#logPrev").disabled = logAt === 0;
   $("#logNext").disabled = logAt === docPages().length - 1;
 }
 function openLog(first, doc = null) {
-  logDoc = doc; logAt = 0; showLogPage();
+  logDoc = doc; logAt = 0; grilleOn = false; showLogPage();
   $("#logbook").hidden = false;
   A.sfx.slide();
   if (first) puzzleEvent("log");
 }
 $("#logPrev").addEventListener("click", () => { if (logAt > 0) { logAt--; showLogPage(); A.sfx.slide(); } });
 $("#logNext").addEventListener("click", () => { if (logAt < docPages().length - 1) { logAt++; showLogPage(); A.sfx.slide(); } });
+$("#logGrille").addEventListener("click", () => { grilleOn = !grilleOn; showLogPage(); A.sfx.slide(); if (grilleOn && !said.has("grille")) { said.add("grille"); speak(PUZZLE_LINES.grilleOn); } });
 $("#logClose").addEventListener("click", () => { $("#logbook").hidden = true; A.sfx.slide(); });
 // Away from the table in the middle of an exercise, the cabin's air runs down.
 let awayTicks = 0;
@@ -797,7 +833,7 @@ async function playback(events) {
 /* ---------- battle flow ---------- */
 function startBattle(enc, lines) {
   TB.resetCards();
-  S = E.newBattle({ deck: run.deck, enc, seed: (Math.random() * 2147483646 | 0) + 1, tools: PZ.tools(), watch: PZ.watchLevel(), items: run.items, blind: PZ.has("console"), ballast: run.nextBallast || 0, air: R.airOf(run) });
+  S = E.newBattle({ deck: run.deck, enc, seed: (Math.random() * 2147483646 | 0) + 1, tools: PZ.tools(), watch: PZ.watchLevel(), items: run.items, blind: PZ.has("console"), reel: PZ.reelDiscount(), ballast: run.nextBallast || 0, air: R.airOf(run) });
   if (run.nextBallast) { run.nextBallast = 0; R.saveRun(run); }
   sel = null; pingMode = false; hoverIdx = null;
   body.classList.remove("air-60", "air-40", "air-20");

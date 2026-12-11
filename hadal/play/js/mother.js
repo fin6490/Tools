@@ -211,6 +211,12 @@ export const PUZZLE_LINES = {
   signalWrong: ["Stop flashing that light at the glass, Occupant."],
   signal: ["What did it write? Read it to me. Occupant? Read it to me."],
   hatch: ["Occupant, no. The pressure. The pressure outside that door—", "…"],
+  box1: ["That's her box. She made it from a bunk slat. I let her. It kept her quiet.", "You opened it. I never could. I have no hands, Occupant."],
+  grille: ["A piece of tin with holes in it. How useful."],
+  grilleOn: ["What are you reading? That's just her diary. There's nothing between the lines."],
+  box2: ["She counted me. She shouldn't have counted me."],
+  box3: ["Leave the rest of it, Occupant. Some boxes are for keeping shut."],
+  reel: ["A fishing reel. Down here. She always was funny.", "Reel in all you like. Every card costs breath."],
 };
 export const ADA_PUZZLE = {
   torch: ["Good. You'll need a light for my marks."],
@@ -221,6 +227,9 @@ export const ADA_PUZZLE = {
   console: ["She's blind. I never got that far. Thank you."],
   photo: ["That's him. He went out to fix the light. Half the code is his."],
   signal: ["It answered you. It never answered me."],
+  box1: ["You found my box. She can't open it. She has no hands."],
+  box2: ["Hers was the only count I couldn't cross out."],
+  reel: ["When the deck runs thin, reel it in. It's cheaper now."],
 };
 
 // What you see when you get up and look. Narration, not MOTHER.

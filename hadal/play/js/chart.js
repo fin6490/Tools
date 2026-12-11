@@ -3,10 +3,10 @@
 // The same table is used for the stations on the chart: cards are spread out,
 // lifted, moved into chambers, crushed, grafted and fused here.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m9j";
-import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m9j";
-import { drawIcon, drawText, drawTextC, drawTextR } from "./font.js?v=m9j";
-import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes } from "./run.js?v=m9j";
+import { W, tween, lerp, ease } from "./world.js?v=m9k";
+import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m9k";
+import { drawIcon, drawText, drawTextC, drawTextR } from "./font.js?v=m9k";
+import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes } from "./run.js?v=m9k";
 
 const TOP = 0.74, FZ = -0.04, FS = 1.06;   // the felt: height, centre z, size
 const CW = 0.2, CH = 0.278;

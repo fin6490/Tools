@@ -172,3 +172,14 @@ body[data-scene="corridor"] .run-only { display: none; }
 .codex-row .pair canvas { width: 22px; height: 22px; }
 .codex-row.found b::after { content: " ✓"; color: #7fd1a0; }
 .codex-close { margin-top: 12px; }
+
+/* what a boss is about to do */
+.omen { margin: 5px auto 0; max-width: 560px; padding: 4px 10px; font-size: 12px; color: #f0c8a0; background: rgba(40, 12, 6, .62); border: 1px solid rgba(224, 112, 90, .45); border-radius: 8px; }
+.omen b { color: #ffb08a; }
+.omen.now { border-color: #ff7a5a; color: #ffe0c8; animation: omenpulse 1.4s ease-in-out infinite; }
+@keyframes omenpulse { 50% { background: rgba(90, 20, 8, .75); } }
+body:not([data-scene="battle"]) .omen { display: none; }
+/* Ada's grille, laid over a page: only the holes show */
+.book #logText.grilled { background: repeating-linear-gradient(90deg, rgba(150,112,52,.22) 0 3px, rgba(176,138,62,.16) 3px 6px); border-radius: 4px; }
+.book #logText.grilled .cov { color: rgba(42,34,24,.1); }
+.book #logText.grilled .hole { color: #1b1208; background: #f3e6c0; border-radius: 3px; box-shadow: 0 0 0 1px rgba(90,60,20,.5); padding: 0 1px; }
