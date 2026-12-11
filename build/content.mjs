@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261211i",
+  token: "20261211j",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -520,6 +520,37 @@ export const TOOLS = [
       ["Is there a new puzzle every day?", "Yes — a fresh puzzle each day, the same for everyone, so you can compare with friends or the class. There are also unlimited random practice puzzles whenever you want more."],
       ["Can I share my result?", "Yes — like the original, you get a spoiler-free grid of coloured squares showing the order you found (or missed) the groups, with no numbers or category names given away. Your streak and stats are saved on your device."],
       ["Is it free?", "Completely — no ads, no sign-up, and it works offline once loaded. (Inspired by NYT Connections; this is an independent maths version.)"],
+    ],
+  },
+  {
+    slug: "maths-pips",
+    view: "pips",
+    nav: "Maths Pips",
+    title: "Maths Pips — Free Daily Domino Puzzle with Maths Rules | SpinDecks",
+    description:
+      "A free daily domino-placement puzzle with a maths twist. Drop every domino onto the board so each coloured region hits its rule — a target sum, product or inequality on the dots inside it. New puzzle every day, spoiler-free shareable result. No sign-up.",
+    h1: "Maths Pips — the daily domino puzzle",
+    hubDesc: "A daily domino-placement puzzle: fill the board so every coloured region hits its maths rule — a sum, product or inequality.",
+    intro:
+      "Maths Pips is a free daily puzzle inspired by the New York Times' Pips, built for maths. You're given a set of dominoes and a board split into coloured regions, each stamped with a rule: a target sum (=12), a product (×18) or an inequality (fewer than 10, more than 8) on the dots inside that region. Your job is to place every domino so that each square is covered and every region's rule comes true at once. Pick a domino, turn it to rotate or flip it, and drop it onto the board; tap a placed domino to lift it out again. Regions glow green the moment they're satisfied, so you can feel your way to the solution. There's a fresh puzzle every day (the same for everyone) and unlimited random practice puzzles, plus a spoiler-free result you can share. Every puzzle is generated from a real hidden solution, so the dominoes you're given always fit — it's about finding where.",
+    steps: [
+      "Press Play. Read each coloured region's rule — a sum, product or inequality.",
+      "Pick a domino from the tray and use Turn to rotate or flip it.",
+      "Tap an empty square to drop the domino across it and the next square along.",
+      "Fill the whole board so every region's rule is satisfied, then share your result.",
+    ],
+    whoFor: [
+      ["Students", "a calm daily logic puzzle that sharpens addition, multiplication and number sense."],
+      ["Teachers", "a great starter on sums, products and inequalities — one shared puzzle for the class each day."],
+      ["Anyone", "a satisfying maths twist on dominoes, with a daily streak to keep."],
+    ],
+    faq: [
+      ["How do I play?", "Place all the dominoes on the board so that every square is covered and each coloured region obeys its rule. Pick a domino, press Turn to rotate or flip it, then tap an empty square to drop it across that square and the next. Tap a placed domino to pick it back up."],
+      ["What do the region rules mean?", "Each coloured region shows a rule for the dots inside it: “=N” means they must total exactly N, “×N” means they must multiply to N, “<N” means the total must be under N and “>N” means over N. A region glows green when its rule is met and the region is full."],
+      ["Is every puzzle solvable?", "Yes. Each puzzle is built from a real hidden solution — a valid domino layout — and the rules are read straight off it, so the dominoes you're given always have at least one correct placement. There are no impossible puzzles."],
+      ["Is there a new puzzle every day?", "Yes — a fresh puzzle each day, the same for everyone, plus unlimited random practice puzzles whenever you want more. Your progress on the daily is saved, so you can come back to it."],
+      ["Can I share my result?", "Yes — you get a short spoiler-free summary (how many regions and moves) to share, with no answers given away. Your streak and stats are stored on your device."],
+      ["Is it free?", "Completely — no ads, no sign-up, and it works offline once loaded. (Inspired by NYT Pips; this is an independent maths version.)"],
     ],
   },
   {

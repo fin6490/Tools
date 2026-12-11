@@ -85,6 +85,11 @@ export const ROUTES = {
     "title": "Maths Connections — Free Daily Maths Grouping Puzzle | SpinDecks",
     "description": "A free daily Connections puzzle with a maths twist. Sixteen tiles hide four groups of four — square numbers, primes, multiples of 7, types of triangle and more. Find all four groups in four mistakes. New puzzle every day, spoiler-free shareable result. No sign-up."
   },
+  "pips": {
+    "slug": "maths-pips",
+    "title": "Maths Pips — Free Daily Domino Puzzle with Maths Rules | SpinDecks",
+    "description": "A free daily domino-placement puzzle with a maths twist. Drop every domino onto the board so each coloured region hits its rule — a target sum, product or inequality on the dots inside it. New puzzle every day, spoiler-free shareable result. No sign-up."
+  },
   "codebreaker": {
     "slug": "codebreaker",
     "title": "Maths Codebreaker — Free Worksheet & Quiz Generator | SpinDecks",
