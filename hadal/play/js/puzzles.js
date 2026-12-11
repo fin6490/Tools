@@ -18,10 +18,10 @@
 // deep, which needs the torch, her logbook and her tallies to open.
 // Progress lives in MOTHER's memory (localStorage) under "cabin3".
 /* global THREE */
-import { W, tween, ease, lerp } from "./world.js?v=m9k";
-import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m9k";
-import { CARDS } from "./cards.js?v=m9k";
-import { rng } from "./engine.js?v=m9k";
+import { W, tween, ease, lerp } from "./world.js?v=m9l";
+import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m9l";
+import { CARDS } from "./cards.js?v=m9l";
+import { rng } from "./engine.js?v=m9l";
 
 // ---- the answers ----
 // Every save gets its own answers (seeded once, kept in MOTHER's memory), so a
@@ -406,6 +406,7 @@ async function openPanel(animate) {
 function buildConsole() {
   const g = new THREE.Group();
   g.position.set(-0.5, 1.02, -1.255);   // low on the left of her console face
+  P.consoleG = g;
   const back = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.01), mat({ color: 0x0e1210 }));
   g.add(back);
   P.lightMeshes = [];
@@ -417,7 +418,7 @@ function buildConsole() {
   }
   const cover = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.015), mat({ color: 0x3a4440 }));
   cover.position.z = 0.03; g.add(cover);
-  for (const [x, y] of [[-0.14, 0.14], [0.14, 0.14], [-0.14, -0.14], [0.14, -0.14]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 6), mat({ color: 0x9a9480 })); b.rotation.x = Math.PI / 2; b.position.set(x, y, 0.04); g.add(b); P.bolts ||= []; P.bolts.push(b); }
+  for (const [x, y] of [[-0.14, 0.14], [0.14, 0.14], [-0.14, -0.14], [0.14, -0.14]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 6), mat({ color: 0x9a9480 })); b.rotation.x = Math.PI / 2; b.position.set(x, y, 0.04); g.add(b); P.coverBolts ||= []; P.coverBolts.push(b); }
   pickable(cover, { kind: "puzzle", spot: "console", what: "cover", label: "A service panel, four bolts" });
   P.cover = cover;
   W.scene.add(g);
@@ -430,7 +431,7 @@ function buildConsole() {
 function paintLights() { P.lights.forEach((on, i) => P.lightMeshes[i].material.color.setHex(on ? 0xd9a441 : 0x1a201c)); }
 function openCover(animate) {
   const c = P.cover;
-  const done2 = () => { c.visible = false; P.bolts.forEach((b) => (b.visible = false)); };
+  const done2 = () => { c.visible = false; P.coverBolts.forEach((b) => (b.visible = false)); };
   if (!animate) return done2();
   return tween(700, (k) => { c.position.y = -k * 0.4; c.rotation.z = k * 0.6; }, ease.inOut).then(done2);
 }
@@ -543,7 +544,7 @@ async function playSignal() {
 // ---------- 8. the hatch keypad ----------
 function buildKeypad() {
   const g = new THREE.Group();
-  g.position.set(-1.92, 1.15, 3.95); g.rotation.y = Math.PI;
+  g.position.set(-1.92, 1.15, 3.95); g.rotation.y = Math.PI; P.keypadG = g;
   const plate = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 0.02), mat({ color: 0x2a302c }));
   g.add(plate);
   const sc = canvas(64, 16); P.keyScreen = { c: sc, tex: nearest(new THREE.CanvasTexture(sc)) };
@@ -696,9 +697,10 @@ function drawSymWheel(i) {
 const slatFree = (i) => i === 0 || (!P.slatOut[i - 1] && P.slatOut.slice(0, i - 1).every(Boolean));
 function placeSlats(animate) {
   const jobs = P.slats.map((m, i) => {
-    const to = P.slatOut[i] ? 0.124 : 0.094, from = m.position.z;
-    if (!animate) { m.position.z = to; return null; }
-    return tween(260, (k) => { m.position.z = lerp(from, to, k); }, ease.out);
+    const out = P.slatOut[i], to = out ? 0.13 : 0.094, from = m.position.z, y0 = m.position.y, y1 = out ? 0.075 : 0.06;
+    m.material.color.setHex(out ? 0xa87a4e : 0x6e4c32);
+    if (!animate) { m.position.z = to; m.position.y = y1; return null; }
+    return tween(260, (k) => { m.position.z = lerp(from, to, k); m.position.y = lerp(y0, y1, k); }, ease.out);
   });
   return Promise.all(jobs.filter(Boolean));
 }
@@ -811,7 +813,7 @@ function buildCrate() {
     bg.fillText(ARROW[shown], x, y);
   }
   const bp = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshBasicMaterial({ map: nearest(new THREE.CanvasTexture(c)), fog: false }));
-  bp.position.set(0, 0.76, 0.0); g.add(bp);
+  bp.position.set(0, 0.76, 0.0); g.add(bp); P.blueprint = bp;
   pickable(bp, { kind: "puzzle", spot: "hatch", what: "blueprint", label: "A blueprint" });
   W.scene.add(g); P.crate = g;
 }
@@ -822,6 +824,51 @@ function showDeeper() {
   if (done("thermo") && P.thermo) P.thermo.digits = [...KNOCK], P.thermo.wheels.forEach((_, i) => drawThermo(i));
   if (done("crate") && P.bolts) { P.boltAt = [...BOLTS]; turnBolts(); }
 }
+
+// ---------- close-ups ----------
+// Small puzzles are worked up close: the first tap on one brings the camera
+// in, square on to it. Each is [object, centre and facing in its own frame,
+// how much of it to fit in view]; null object means world coordinates.
+const CLOSE = {
+  box: () => [P.box, [0, 0.08, 0], [0, 0.8, 1], 0.5],
+  photo: () => [P.photo, [0, 0, 0], [0, 0, 1], 0.52],
+  lock: () => [W.locker?.door, [0.25, 1.1, 0], [0, 0, 1], 0.5],
+  keypad: () => [P.keypadG, [0, 0.02, 0], [0, 0, 1], 0.46],
+  crate: () => [P.crate, [0, 0, 0], [0, 0, 1], 0.46],
+  blueprint: () => [P.blueprint, [0, 0, 0], [0, 0, 1], 0.32],
+  thermo: () => [P.thermo?.g, [0, 0, 0], [0, 0, 1], 0.36],
+  console: () => [P.consoleG, [0, 0, 0], [0, 0, 1], 0.46],
+  tins: () => [null, [1.3, 1.04, 3.62], [0, 0.45, -1], 1.0],
+};
+const CLOSE_OF = { slat: "box", box: "box", inner: "box", boxwheel: "box", grille: "box", plate: "box", symwheel: "box", reel: "box",
+  tile: "photo", wheel: "lock", key: "keypad", bolt: "crate", blueprint: "blueprint", thermo: "thermo", light: "console", cover: "console", tin: "tins" };
+// Which close-up a tap belongs to, while there's still something to do there.
+export function closeOf(d) {
+  const c = CLOSE_OF[d.what];
+  if (!c || (c === "lock" && done("locker")) || (c === "tins" && done("torch")) || (c === "console" && done("console")) || (c === "keypad" && done("hatch"))) return null;
+  if (c === "photo" && !(beaten("dredger") || done("photo"))) return null;
+  if (c === "thermo" && !(beaten("smoker") || done("thermo"))) return null;
+  return c;
+}
+export function closePose(name, aspect, fovDeg) {
+  const [obj, c, n, size] = CLOSE[name]();
+  const at = new THREE.Vector3(...c), dir = new THREE.Vector3(...n).normalize();
+  if (obj) { obj.updateMatrixWorld(true); at.applyMatrix4(obj.matrixWorld); dir.transformDirection(obj.matrixWorld); }
+  const vt = Math.tan((fovDeg * Math.PI) / 360), d = (size / 2) / Math.min(vt, vt * aspect);
+  // on a tall screen the words sit at the top: look a little higher, so the puzzle sits lower
+  if (aspect < 1) at.y += size * 0.3;
+  return { pos: at.clone().addScaledVector(dir, d).toArray(), at: at.toArray() };
+}
+const CLOSE_TEXT = {
+  photo: "Ada's photograph, torn into squares. Tap a square beside the gap to slide it.",
+  lock: "Four wheels, each stamped with a symbol. Tap a wheel to turn it.",
+  keypad: "Four digits, then ↵. C clears.",
+  crate: "Four bolts, each with a notch. Tap a bolt to turn it a quarter.",
+  thermo: "Three little dials. Tap a dial to turn it.",
+  console: "Each switch flips itself and the ones beside it: up, down, left and right. Get them all dark.",
+  tins: "Tap a tin, then another, to swap them.",
+};
+export function closeText(name) { return name === "box" ? boxText().trim() : CLOSE_TEXT[name] || null; }
 
 // ---------- taps ----------
 export async function pickPuzzle(d) {
@@ -900,6 +947,7 @@ export async function pickPuzzle(d) {
     if (!done("box2") || done("box3")) return;
     if (!done("torch")) { say.detail("A brass plate, pierced with little holes, like a stencil. Light would go through it, if you had one."); return; }
     P.projecting = true; P.spots.visible = true; lightTally(true); say.sfx("click");
+    say.unzoom?.();
     say.detail("You hold the torch under the box. Light comes up through the holes and lands on the wall over the bunk in little bright spots. Three of Ada's symbols catch them: one spot, two spots, three spots.");
     return;
   }

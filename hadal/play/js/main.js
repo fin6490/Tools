@@ -1,19 +1,19 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9k";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9k";
-import { drawIcon } from "./font.js?v=m9k";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9k";
-import * as PZ from "./puzzles.js?v=m9k";
-import * as R from "./run.js?v=m9k";
-import * as CH from "./chart.js?v=m9k";
-import * as A from "./audio.js?v=m9k";
-import { checkAccess } from "./access.js?v=m9k";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9k";
-import * as TB from "./table.js?v=m9k";
-import { setMood } from "./mood.js?v=m9k";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9k";
-import { buildRoom17 } from "./room17.js?v=m9k";
+import * as E from "./engine.js?v=m9l";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9l";
+import { drawIcon } from "./font.js?v=m9l";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9l";
+import * as PZ from "./puzzles.js?v=m9l";
+import * as R from "./run.js?v=m9l";
+import * as CH from "./chart.js?v=m9l";
+import * as A from "./audio.js?v=m9l";
+import { checkAccess } from "./access.js?v=m9l";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9l";
+import * as TB from "./table.js?v=m9l";
+import { setMood } from "./mood.js?v=m9l";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9l";
+import { buildRoom17 } from "./room17.js?v=m9l";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -38,7 +38,7 @@ let runToken = 0;        // bumped when a different run takes over the table, so
 let curNode = null;
 let battleDone = null;   // resolves when the current exercise is over
 let facing = 0;
-let curSpot = null;
+let curSpot = null, curClose = null;
 const mem = loadMemory();
 
 /* ---------- MOTHER's voice ---------- */
@@ -285,7 +285,7 @@ async function onPick(d) {
     return;
   }
   if (mode === "spot") {
-    if (d?.kind === "puzzle" && d.spot === curSpot) return PZ.pickPuzzle(d);
+    if (d?.kind === "puzzle" && d.spot === curSpot) { const c = PZ.closeOf(d); return c && c !== curClose ? goClose(c) : PZ.pickPuzzle(d); }
     if ((d?.kind === "puzzle" || d?.kind === "spot") && d.spot !== curSpot) return goSpot(d.spot);
     return;
   }
@@ -556,7 +556,7 @@ async function goSpot(spot) {
   if (busy) return;
   const s = spotPose(spot);
   if (!s) return;
-  mode = "spot"; curSpot = spot;
+  mode = "spot"; curSpot = spot; curClose = null;
   facing = Math.max(0, FACINGS.findIndex((f) => f.name === spot));
   setNav();
   A.sfx.step();
@@ -566,8 +566,23 @@ async function goSpot(spot) {
   if (spot === "porthole") W.port.pass();
   if (LINES[spot] && !said.has("spot:" + spot)) { said.add("spot:" + spot); speak(pick(LINES[spot])); }
 }
+// Up close to one small puzzle, square on, so its parts are big enough to tap.
+async function goClose(name) {
+  if (busy || mode !== "spot") return;
+  const p = PZ.closePose(name, W.aspect || 1.5, W.camera.fov);
+  curClose = name; A.sfx.step();
+  busy = true; await moveCamera(p.pos, p.at, 650); busy = false;
+  const t = PZ.closeText(name); if (t) ui.detail.innerHTML = t;
+}
+async function leaveClose() {
+  if (busy || !curClose) return;
+  curClose = null;
+  const s = spotPose(curSpot);
+  busy = true; await moveCamera(s.pos, s.at, 650); busy = false;
+}
 async function backFromSpot() {
   if (busy || mode !== "spot") return;
+  if (curClose) return leaveClose();
   mode = "standing"; curSpot = null; PZ.atSpot(null); setNav();
   A.sfx.step();
   busy = true; await moveCamera(SPOTS.stand.pos, FACINGS[facing].at, 800); busy = false;
@@ -1751,6 +1766,7 @@ PZ.initPuzzles(mem, {
   event: puzzleEvent,
   openLog,
   openDoc: (k) => openLog(false, k),
+  unzoom: () => setTimeout(leaveClose, 300),
 });
 TB.buildTable();
 CH.buildChart();
