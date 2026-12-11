@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261211e";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261211f";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -278,6 +278,9 @@ export async function topDiveScores({ limit = 12, scope = "all", board = "ks3" }
     if (scope === "today") {
       const d = new Date(); const midnight = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())).toISOString();
       q += `&mode=eq.${dailyMode}&created_at=gte.${midnight}`;
+    } else if (scope === "week") {
+      const since = new Date(Date.now() - 7 * 86400000).toISOString();
+      q += `&mode=in.(${allModes.join(",")})&created_at=gte.${since}`;
     } else {
       q += `&mode=in.(${allModes.join(",")})`;
     }
@@ -285,6 +288,26 @@ export async function topDiveScores({ limit = 12, scope = "all", board = "ks3" }
     if (!res.ok) return [];
     return await res.json();
   } catch { return []; }
+}
+
+// Where a depth ranks among a window of dives: returns { pct, total } where pct
+// is the share of dives strictly shallower than `depth` (so a deeper dive beats
+// more). Used for a "deeper than X% of this week's divers" line. Fetches just
+// the depth column (volume is small); returns null offline or with too few dives.
+export async function diveRankPct({ depth, board = "ks3", scope = "week" } = {}) {
+  try {
+    const alevel = board === "alevel";
+    const allModes = alevel ? ["alevel-daily", "alevel-random"] : ["daily", "random"];
+    let q = `select=depth&limit=2000&mode=in.(${allModes.join(",")})`;
+    if (scope === "today") { const d = new Date(); q += `&created_at=gte.${new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())).toISOString()}`; }
+    else if (scope === "week") { q += `&created_at=gte.${new Date(Date.now() - 7 * 86400000).toISOString()}`; }
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/dive_scores?${q}`, { headers: { apikey: SUPABASE_ANON_KEY } });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    if (!Array.isArray(rows) || rows.length < 3) return null;
+    const below = rows.filter((r) => (+r.depth || 0) < depth).length;
+    return { pct: Math.round((below / rows.length) * 100), total: rows.length };
+  } catch { return null; }
 }
 
 // Post a dive to the board. Clamps/sanitises so a bad value can't 400 the user.
@@ -377,6 +400,27 @@ export async function divePack(theme) {
     }
     return out.length >= 5 ? out : null;
   } catch { return null; }
+}
+
+// Grade a free-typed answer on an AI theme dive that the local matcher didn't
+// recognise: is it a genuinely correct answer, and how rare? Returns a tier
+// 0..5, or -1 (wrong / off-topic / AI off / offline). Used only on practice
+// dives, so a play-time model call never touches the deterministic Daily/Random
+// scoring or the shared leaderboard.
+export async function gradeDiveAnswer({ theme, prompt, tiers, answer }) {
+  const a = String(answer || "").trim();
+  if (!a || !prompt) return -1;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/dive-grade`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ theme: String(theme || "").slice(0, 80), prompt: String(prompt).slice(0, 160), tiers: Array.isArray(tiers) ? tiers.slice(0, 6) : [], answer: a.slice(0, 60) }),
+    });
+    if (!res.ok) return -1;
+    const d = await res.json();
+    const t = Number(d && d.tier);
+    return Number.isFinite(t) && t >= 0 && t <= 5 ? Math.round(t) : -1;
+  } catch { return -1; }
 }
 
 // Fresh quiz round for the Christmas Quiz: give a topic + year, get back short

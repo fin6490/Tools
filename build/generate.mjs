@@ -72,7 +72,7 @@ ${ld}`;
 const TAB_GROUPS = [
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
-  { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "a-level-maths", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
+  { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "a-level-maths-krillion", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
   { label: "Games", slugs: ["countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/high-roller/", nav: "High Roller", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
@@ -187,7 +187,7 @@ function footer() {
     "bt-dojo": "The BT Dojo",
     "reveal-cards": "Reveal cards",
     "deep-dive": "Deep Dive",
-    "a-level-maths": "A-level Maths",
+    "a-level-maths-krillion": "A-level Maths Krillion",
     "codebreaker": "Codebreaker",
     "pairs": "Pairs",
     "bingo": "Bingo",

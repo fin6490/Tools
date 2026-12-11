@@ -2472,6 +2472,8 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .dd-submit { margin: 16px 0 0; }
 .dd-substatus { text-align: center; font-weight: 700; margin: 0 0 8px; }
 .dd-substatus.ok { color: #2bbf75; }
+.dd-rank { text-align: center; font-size: .9rem; margin: 0 0 10px; }
+.dd-rank b { color: var(--text, #efe7f7); }
 .dd-submitrow { display: flex; gap: 8px; max-width: 460px; margin: 0 auto 4px; }
 .dd-nameinput { flex: 1; }
 .dd-namerow { align-items: center; }
