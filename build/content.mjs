@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261211b",
+  token: "20261211c",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -456,6 +456,39 @@ export const TOOLS = [
       ["Is there a leaderboard?", "Yes — two, in fact: a Today board for today's daily dive so your class can compete head-to-head, and an all-time board of the deepest dives ever. Post with a name of your choice, no account needed. Between prompts and on the results screen you'll also get niche maths facts and history to read — and our Lobster Pots mascot takes the plunge with you, sinking to your final depth."],
       ["Are there streaks and achievements?", "Yes. Play the daily dive on consecutive days to build a streak, and collect badges for milestones — reaching each ocean zone, landing a top-tier answer, a five-long chain, a clean sweep of all seven prompts, and more. Your best depth, streak and badges are saved on your device, and you can share a dive as a Wordle-style result (your depth plus a coloured square for each prompt). Make a free account to keep your streak and badges safe across devices."],
       ["Is it free and private?", "Completely — no ads, and you can play with no sign-up; your progress stays in your browser. A free account is optional, just to sync your streak and badges across devices. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
+    ],
+  },
+  {
+    slug: "a-level-maths",
+    view: "aleveldive",
+    nav: "A-level Maths",
+    title: "A-level Maths Game — Krillion-Style Revision Challenge | SpinDecks",
+    description:
+      "A free A-level maths game in the style of Krillion. Seven prompts, 25 seconds each — calculus, trig identities, logs, series, proof, mechanics and statistics — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline.",
+    h1: "A-level Maths — the Krillion-style revision game",
+    hubDesc: "The A-level version of Deep Dive: seven prompts on calculus, trig, logs, series, proof, mechanics and stats — the rarer and cleverer your answer, the deeper you dive.",
+    intro:
+      "A fast, addictive A-level maths game in the style of Krillion — the same deep-diving idea as our Deep Dive game, pitched for students and teachers at A-level (ages 16–18). You get seven prompts — “Name a method of integration”, “Name a trigonometric identity”, “Name a type of sequence or series”, “Name a named theorem”, “Make 60”, true-or-false facts (the derivative of eˣ is eˣ?), quick recall (what is the derivative of sin x?) and drawn diagrams (give an angle in radians, read a gradient from a point, sum a polygon's interior angles) — with 25 seconds each. Most prompts have many correct answers, and that's the twist: the obvious ones (substitution, the power rule, the binomial theorem) barely get you wet, while the rare, clever, less-remembered answers — a reduction formula, logarithmic differentiation, de Moivre's theorem — sink you to the trench floor. Deeper almost never means harder-to-say or bigger; it means rarer. Chain good answers for a multiplier that can take you past the trench floor into the Abyss. Your depth is your score, across six rarity tiers from Plankton to One in a krillion. A Daily dive gives a fresh AI theme of the day — the same for everyone — so a class can compare; Random gives seven fresh prompts every time. It has its own A-level leaderboard, separate from the KS2–GCSE Deep Dive.",
+    steps: [
+      "Press Begin descent. Pick Daily (a fresh A-level theme of the day, same for everyone) or Random.",
+      "Read each prompt and type one answer within 25 seconds. On the open prompts a wrong answer isn't punished — the clock just keeps running, so try another. The one-shot facts give you a single guess, then reveal the answer.",
+      "The rarer and less obvious your correct answer, the higher the tier and the deeper you sink. Score on consecutive prompts to build a chain multiplier for even more depth.",
+      "After seven prompts, watch the lobster sink to your final depth, read a maths fact, see the breakdown, and post to the Today or all-time A-level leaderboard — then try to beat it.",
+    ],
+    whoFor: [
+      ["A-level students", "a quick, competitive revision blast across the whole specification — calculus, trig, logs, series, proof, mechanics and stats — where recalling the obscurer method takes you deeper."],
+      ["Teachers", "a brilliant A-level starter or plenary that pushes students past the first obvious method to recall the full toolkit."],
+      ["Anyone", "a moreish daily maths puzzle for anyone who loves (or misses) A-level maths."],
+    ],
+    faq: [
+      ["How is this different from Deep Dive?", "Same game and scoring, different content and leaderboard. Deep Dive is pitched around KS2–GCSE; this A-level version asks about calculus, trigonometric identities, logarithms and exponentials, sequences and series, proof, mechanics and statistics, with its own separate A-level leaderboard so you're compared with other A-level players."],
+      ["How does scoring work?", "Every correct answer scores, but it's placed in one of six rarity tiers — Plankton (10 m) up to One in a krillion (100 m). The more obvious the answer, the shallower the tier; the rarer and cleverer, the deeper. Scoring on consecutive prompts builds a chain multiplier (+10% per link, up to ×2), so stringing rare answers together can take you past the 7000 m trench floor and into the Abyss. Your score is your total depth in metres."],
+      ["How is “rarity” decided?", "From the maths itself — how obvious an answer is for that prompt, worked out in your browser so it's deterministic and fair, no account needed. Deeper rarely means harder to say: for “a method of integration”, substitution and by parts are shallow, a reduction formula dives deep; for “a named theorem”, Pythagoras is Plankton while the Bolzano–Weierstrass theorem is One in a krillion."],
+      ["What kinds of prompt are there?", "A mix across the A-level course: name-one knowledge prompts where niche answers score far higher (a method of integration, a differentiation rule, a trig identity, a type of sequence, a named theorem, a statistical distribution, a mechanics term, a type of function, a method of proof, a graph feature, a statistical measure), insight-number prompts (powers of 2, factorials, Fibonacci terms, perfect powers, primes between 100 and 200, ways to make a target), one-shot facts (true-or-false and quick recall of standard results) and drawn diagrams — give an angle in radians, read a gradient, sum a polygon's interior angles. Every dive is guaranteed a diagram and a fact."],
+      ["What's the Daily dive?", "Everyone who plays on the same day gets the same seven prompts, built from a fresh AI “theme of the day” (methods of integration, trig identities, named theorems…) that changes daily, so it never feels repetitive and a class can compare depths. Random gives seven fresh prompts every time. The built-in prompts work offline; the AI theme of the day needs a connection and falls back to the built-in set if it's offline."],
+      ["Can I dive on any topic?", "Yes — type a theme into the AI theme dive and the Dive-Master writes you a one-off set of seven rarity prompts on it, pitched at A-level. These are practice dives — scored the same way in your browser, but kept off the shared leaderboard since each theme's answers differ."],
+      ["Is there a leaderboard?", "Yes — a Today board for today's daily A-level dive and an all-time board of the deepest A-level dives ever, both separate from the KS2–GCSE Deep Dive. Post with a name of your choice, no account needed."],
+      ["Is it free and private?", "Completely — no ads, and you can play with no sign-up; your progress stays in your browser. It works offline once loaded. (Inspired by the game Krillion; this is an independent A-level maths version.)"],
     ],
   },
   {

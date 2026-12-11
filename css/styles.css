@@ -2381,7 +2381,7 @@ a.tab { display: block; }
 .starter-feature .hub-card-title { color: var(--accent, #3fd0c9); }
 
 /* ===================== Deep Dive (deepdive.js) ===================== */
-.deepdive-panel { width: 100%; }
+.deepdive-panel, .aleveldive-panel { width: 100%; }
 .dd-lobby { max-width: 560px; margin: 2vh auto 0; text-align: center; }
 .dd-lobby .dojo-field { text-align: left; }
 .dd-legend { margin: 18px auto 0; max-width: 420px; display: flex; flex-direction: column; gap: 4px; }

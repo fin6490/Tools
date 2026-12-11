@@ -72,7 +72,7 @@ ${ld}`;
 const TAB_GROUPS = [
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
-  { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
+  { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "a-level-maths", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
   { label: "Games", slugs: ["countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/high-roller/", nav: "High Roller", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
@@ -187,6 +187,7 @@ function footer() {
     "bt-dojo": "The BT Dojo",
     "reveal-cards": "Reveal cards",
     "deep-dive": "Deep Dive",
+    "a-level-maths": "A-level Maths",
     "codebreaker": "Codebreaker",
     "pairs": "Pairs",
     "bingo": "Bingo",
@@ -683,6 +684,10 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <!-- DEEP DIVE (Krillion-style maths rarity game; deepdive.js builds the screens) -->
   <main class="view view-deepdive" data-view-panel="deepdive" hidden>
     <section class="panel deepdive-panel" aria-label="Deep Dive maths rarity game"></section>
+  </main>
+  <!-- A-LEVEL DEEP DIVE (same engine, A-level maths pack; deepdive.js builds the screens) -->
+  <main class="view view-aleveldive" data-view-panel="aleveldive" hidden>
+    <section class="panel aleveldive-panel" aria-label="A-level Deep Dive maths rarity game"></section>
   </main>
   <!-- CODEBREAKER (maths codebreaker worksheet generator; codebreaker.js builds the screens) -->
   <main class="view view-codebreaker" data-view-panel="codebreaker" hidden>
