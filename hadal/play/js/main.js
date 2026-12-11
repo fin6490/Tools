@@ -1,19 +1,19 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9i";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9i";
-import { drawIcon } from "./font.js?v=m9i";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9i";
-import * as PZ from "./puzzles.js?v=m9i";
-import * as R from "./run.js?v=m9i";
-import * as CH from "./chart.js?v=m9i";
-import * as A from "./audio.js?v=m9i";
-import { checkAccess } from "./access.js?v=m9i";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9i";
-import * as TB from "./table.js?v=m9i";
-import { setMood } from "./mood.js?v=m9i";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9i";
-import { buildRoom17 } from "./room17.js?v=m9i";
+import * as E from "./engine.js?v=m9j";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9j";
+import { drawIcon } from "./font.js?v=m9j";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9j";
+import * as PZ from "./puzzles.js?v=m9j";
+import * as R from "./run.js?v=m9j";
+import * as CH from "./chart.js?v=m9j";
+import * as A from "./audio.js?v=m9j";
+import { checkAccess } from "./access.js?v=m9j";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9j";
+import * as TB from "./table.js?v=m9j";
+import { setMood } from "./mood.js?v=m9j";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9j";
+import { buildRoom17 } from "./room17.js?v=m9j";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -247,7 +247,7 @@ function refresh({ cards = true } = {}) {
 
 // Battles are seen from the chair; the chart and stations from leaning over the table.
 function tableView() {
-  const want = scene === "battle" ? "table" : "chart";
+  const want = scene === "battle" ? "table" : scene === "event" ? "deck" : "chart";
   if (W.tableView === want) return;
   W.tableView = want;
   if (mode === "seated") { const p = seatedPose(); moveCamera(p.pos, p.at, 700); }
@@ -1055,7 +1055,7 @@ async function packFor(pod) {
   const c = corridor();
   CH.hideChart();
   const cards = c.deck.map((sp) => R.asCard(sp));
-  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.4, zBottom: 0.32 }));
+  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.52, zBottom: 0.47 }));
   const picked = new Set();
   for (;;) {
     const res = await waitFor({ card: (uid) => uid > 0 && !!CH.spreadRec(uid), buttons: [{ id: "go", label: `Take ${picked.size} in`, primary: picked.size > 0 }, { id: "back", label: "Not yet" }], hint: `Choose up to ${PACK} cards to carry into ${pod.short}. The rest wait out here. (${picked.size}/${PACK})` });
@@ -1089,7 +1089,7 @@ async function stationBench(node) {
   if (run.deck.filter(fits).length < rc.cost || run.deck.length - rc.cost < 1) { ui.detail.innerHTML = "You don't have the right things to give up for that."; await wait(1400); return leaveStation(); }
   await CH.clearSpread();
   const cards = deckCards();
-  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.4, zBottom: 0.32 }));
+  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.52, zBottom: 0.47 }));
   const give = new Set();
   for (;;) {
     const res = await pickFromDeck({ hint: `Choose ${rc.cost} to give up (${give.size}/${rc.cost}). ${rc.text}`, ok: (sp) => fits(sp), buttons: [...(give.size === rc.cost ? [{ id: "ok", label: `Make the ${CARDS[rc.out].name}`, primary: true }] : []), { id: "leave", label: "Make nothing" }] });
@@ -1313,7 +1313,7 @@ async function stationPressure(node) {
   enterStation([...RUN_LINES.pressure, stat === "power" ? "This chamber sharpens teeth. Each push adds 1 attack." : "This chamber hardens shells. Each push adds 2 health."]);
   const cham = CH.mark("PRESSURE", 0, -0.36);
   const cards = deckCards();
-  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.14, zBottom: 0.32 }));
+  await CH.spreadCards(cards, deckGrid(cards.length));
   const res = await pickFromDeck({ hint: `Choose a creature to put in the chamber (${gain} per push).`, buttons: [{ id: "leave", label: "Leave it" }] });
   if (res.type === "button") return leaveStation(RUN_LINES.left);
   const uid = res.uid;
@@ -1342,7 +1342,7 @@ async function stationGraft() {
   enterStation(RUN_LINES.graft);
   const give = CH.mark("GIVES", -0.2, -0.36), take = CH.mark("TAKES", 0.2, -0.36);
   const cards = deckCards();
-  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.14, zBottom: 0.32 }));
+  await CH.spreadCards(cards, deckGrid(cards.length));
   for (;;) {
     CH.dim((c) => !R.canDonate(R.findSpec(run, c.uid)));
     const a = await pickFromDeck({ hint: "Choose a creature to give up. Its sigils go to another. Hold a card to read it.", ok: R.canDonate, buttons: [{ id: "leave", label: "Leave it" }] });
@@ -1380,7 +1380,7 @@ async function stationBrood() {
   enterStation(RUN_LINES.brood);
   const tank = CH.mark("BROOD", 0, -0.36);
   const cards = pairs.flat().map(R.asCard);
-  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.14, zBottom: 0.32 }));
+  await CH.spreadCards(cards, deckGrid(cards.length));
   const res = await pickFromDeck({ hint: "Choose a creature. It and its twin become one.", buttons: [{ id: "leave", label: "Leave it" }] });
   if (res.type === "button") return leaveStation(RUN_LINES.left);
   const a = R.findSpec(run, res.uid);
@@ -1410,7 +1410,7 @@ async function stationChute() {
   if (run.deck.length <= R.MIN_DECK) { enterStation([...RUN_LINES.chute, ...RUN_LINES.chuteMin]); await waitFor({ buttons: [{ id: "ok", label: "Back to the chart", primary: true }], hint: "" }); return leaveStation(); }
   enterStation(RUN_LINES.chute);
   const cards = deckCards();
-  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.4, zBottom: 0.32 }));
+  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.52, zBottom: 0.47 }));
   let chosen = null;
   for (;;) {
     const res = await pickFromDeck({ hint: chosen ? "Tap it again to throw it away, or choose another." : "Choose a creature to throw away, or keep everything.", buttons: chosen ? [{ id: "toss", label: "Throw it away", primary: true }, { id: "leave", label: "Keep everything" }] : [{ id: "leave", label: "Keep everything" }] });
@@ -1426,6 +1426,8 @@ async function stationChute() {
   return leaveStation();
 }
 
+// A station's spread of your deck: on a tall screen it runs on past the felt, so the cards can be bigger.
+const deckGrid = (n, zTop = -0.2) => CH.gridLayout(n, { zTop, zBottom: (W.aspect || 1.5) < 1 ? 0.74 : 0.47 });
 // ---------- shaping your deck: the vat, the tank, the pool ----------
 const sigLine = (k) => `<b>${SIGILS[k].glyph} ${SIGILS[k].name}.</b> ${SIGILS[k].text}`;
 const comboLine = (k) => `<span class="combo"><b>✧ ${COMBOS[k].name}</b> (${SIGILS[COMBOS[k].a].name} + ${SIGILS[COMBOS[k].b].name}). ${COMBOS[k].text}</span>`;
@@ -1438,7 +1440,7 @@ async function stationMutate(node) {
   enterStation([pick(STATION_LINES.mutate)]);
   const vat = CH.mark("VAT", 0, -0.36);
   const cards = deckCards();
-  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.14, zBottom: 0.32 }));
+  await CH.spreadCards(cards, deckGrid(cards.length));
   ui.detail.innerHTML = "Choose a creature for the vat. It will be offered three sigils, and keeps the one you choose. <i>A sigil that makes a resonance with one it already has is marked ✧.</i>";
   const res = await pickFromDeck({ hint: "Choose a creature to put in the vat. Hold a card to read it.", buttons: [{ id: "leave", label: "Leave it" }] });
   if (res.type === "button") return leaveStation(RUN_LINES.left);
@@ -1475,7 +1477,7 @@ async function stationMoult() {
   enterStation([pick(STATION_LINES.moult)]);
   const tank = CH.mark("TANK", 0, -0.36);
   const cards = deckCards();
-  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.14, zBottom: 0.32 }));
+  await CH.spreadCards(cards, deckGrid(cards.length));
   CH.dim((c) => !R.findSpec(run, c.uid)?.sigils.length);
   ui.detail.innerHTML = "Choose a creature with a sigil you don't want. It sheds that sigil and comes out <b>+1 attack, +1 health</b>.";
   const res = await pickFromDeck({ hint: "Choose a creature to moult.", ok: (sp) => sp.sigils.length > 0, buttons: [{ id: "leave", label: "Leave it" }] });
@@ -1500,7 +1502,7 @@ async function stationClone() {
   enterStation([pick(STATION_LINES.clone)]);
   const pool = CH.mark("POOL", 0, -0.36);
   const cards = deckCards();
-  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.14, zBottom: 0.32 }));
+  await CH.spreadCards(cards, deckGrid(cards.length));
   CH.dim((c) => !R.canClone(R.findSpec(run, c.uid)));
   ui.detail.innerHTML = "Choose a creature to copy. The copy keeps every sigil, but comes out <b>1 attack and 1 health smaller</b>. (It needs at least 2 health to spare.)";
   const res = await pickFromDeck({ hint: "Choose a creature to copy.", ok: R.canClone, buttons: [{ id: "leave", label: "Leave it" }] });
@@ -1549,7 +1551,7 @@ async function stationAir() {
 }
 async function feedOne(hint) {
   const cards = deckCards();
-  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.4, zBottom: 0.32 }));
+  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.52, zBottom: 0.47 }));
   const res = await pickFromDeck({ hint });
   const sp = R.feed(run, res.uid);
   CH.repaint(res.uid, R.asCard(sp)); A.sfx.win();
@@ -1580,7 +1582,7 @@ async function stationEcho(node) {
     else { const w = R.weakest(run); R.removeCard(run, w.uid); speak(`Something in the sack took your ${CARDS[w.id].name}.`); }
   } else if (ev.key === "trade" && yes && run.deck.length > R.MIN_DECK) {
     const cards = deckCards();
-    await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.4, zBottom: 0.32 }));
+    await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.52, zBottom: 0.47 }));
     const p = await pickFromDeck({ hint: "Choose a creature to give her." });
     R.removeCard(run, p.uid); A.sfx.creak();
     await CH.destroy(p.uid, "drop");
@@ -1595,7 +1597,7 @@ async function stationEcho(node) {
     else { run.nextBallast = 2; speak("The water's in. You'll start the next exercise heavier."); }
   } else if (ev.key === "blood" && yes && run.deck.length > R.MIN_DECK) {
     const cards = deckCards();
-    await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.4, zBottom: 0.32 }));
+    await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.52, zBottom: 0.47 }));
     const p = await pickFromDeck({ hint: "Choose a creature to feed to it. Another of yours grows stronger." });
     R.removeCard(run, p.uid); await CH.destroy(p.uid, "burn");
     const others = run.deck.filter((x) => x.id !== "bilgepump");

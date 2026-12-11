@@ -2,7 +2,7 @@
 // room, lights, camera spots, tweens and picking. The card table lives in
 // table.js and is added into this scene.
 /* global THREE */
-import { TEX, toTex, portholeView } from "./tex.js?v=m9i";
+import { TEX, toTex, portholeView } from "./tex.js?v=m9j";
 
 export const W = {};
 const tweens = new Set();
@@ -276,7 +276,8 @@ export function buildProps() {
 // ---------- camera spots ----------
 // "table" is seated; "stand" is the middle of the room; the rest are close-ups.
 export const SPOTS = {
-  table: { pos: [0, 1.48, 1.0], at: [0, 0.76, -0.5] },
+  table: { pos: [0, 1.76, 1.04], at: [0, 0.3, -0.52] }, // aimed a little low, so the board sits clear of the hand
+  deck: { pos: [0, 1.66, 0.7], at: [0, 0.7, 0.0] },  // leaning in over a station's spread of cards
   chart: { pos: [0, 1.66, 0.74], at: [0, 0.7, -0.12] },
   stand: { pos: [0, 1.62, 1.7], at: [0, 1.1, -1.2] },
   bunk: { pos: [-1.9, 1.35, 1.8], at: [-3.0, 0.88, 1.8] },
@@ -316,6 +317,7 @@ export function fitLens() {
 const PORTRAIT = {
   chart: { pos: [0, 2.12, 0.86], at: [0, 0.74, -0.02] },
   table: { pos: [0, 2.3, 0.98], at: [0, 0.74, -0.1] },
+  deck: { pos: [0, 1.98, 0.9], at: [0, 0.74, 0.12] },
 };
 function seatedFit(kind = "table") {
   // on a tall screen, lean right over the chart so it fills the view

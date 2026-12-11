@@ -3,10 +3,10 @@
 // The same table is used for the stations on the chart: cards are spread out,
 // lifted, moved into chambers, crushed, grafted and fused here.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m9i";
-import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m9i";
-import { drawIcon, drawText, drawTextC, drawTextR } from "./font.js?v=m9i";
-import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes } from "./run.js?v=m9i";
+import { W, tween, lerp, ease } from "./world.js?v=m9j";
+import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m9j";
+import { drawIcon, drawText, drawTextC, drawTextR } from "./font.js?v=m9j";
+import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes } from "./run.js?v=m9j";
 
 const TOP = 0.74, FZ = -0.04, FS = 1.06;   // the felt: height, centre z, size
 const CW = 0.2, CH = 0.278;
@@ -235,11 +235,15 @@ function cardMesh(card, { foe = false } = {}) {
 }
 
 // Positions for n cards in a grid on the felt, nearest rows to you.
-export function gridLayout(n, { zTop = -0.3, zBottom = 0.44, maxScale = 0.75 } = {}) {
-  const cols = n <= 4 ? Math.max(1, n) : n <= 8 ? 4 : n <= 12 ? 6 : n <= 21 ? 7 : 8;
+export function gridLayout(n, { zTop = -0.3, zBottom = 0.44, maxScale = 0.75, width = 1.02 } = {}) {
+  // as many columns as make the cards biggest in the space there is
+  let cols = 1, scale = 0;
+  for (let c = 1; c <= Math.max(1, n); c++) {
+    const rws = Math.ceil(n / c), sc = Math.min(maxScale, width / (c * CW * 1.08), (zBottom - zTop) / (rws * CH * 1.06));
+    if (sc > scale + 1e-6) { scale = sc; cols = c; }
+  }
   const rows = Math.ceil(n / cols);
-  const scale = Math.min(maxScale, 0.98 / (cols * CW * 1.1), (zBottom - zTop) / (rows * CH * 1.08));
-  const dx = CW * scale * 1.1, dz = CH * scale * 1.08;
+  const dx = CW * scale * 1.08, dz = CH * scale * 1.06;
   const out = [];
   for (let i = 0; i < n; i++) {
     const r = Math.floor(i / cols), c = i % cols;
