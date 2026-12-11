@@ -7,11 +7,12 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261211g";
-import { getState, save } from "./storage.js?v=20261211g";
-import * as sound from "./sound.js?v=20261211g";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211g";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261211g";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261211h";
+import { getState, save } from "./storage.js?v=20261211h";
+import * as sound from "./sound.js?v=20261211h";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211h";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261211h";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261211h";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -877,6 +878,8 @@ function createDive(root, CFG) {
     const pass = el("button", "btn ghost", "Pass");
     form.append(input, dive, pass);
     wrap.appendChild(form);
+    // On-screen maths keyboard for the awkward-to-type symbols (π, √, ², fractions…).
+    mathKeyboard(input, { layout: "full", anchor: form });
     const fb = el("p", "dd-feedback"); wrap.appendChild(fb);
     panel.appendChild(wrap);
 
