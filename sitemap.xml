@@ -96,6 +96,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://spindecks.app/maths-connections/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://spindecks.app/codebreaker/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
