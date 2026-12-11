@@ -6,9 +6,9 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261211o";
-import { getState, save } from "./storage.js?v=20261211o";
-import * as sound from "./sound.js?v=20261211o";
+import { el, escapeHtml } from "./quizkit.js?v=20261211p";
+import { getState, save } from "./storage.js?v=20261211p";
+import * as sound from "./sound.js?v=20261211p";
 
 /* ---------- maths helpers (membership tests) ---------- */
 const isPrime = (n) => { if (!Number.isInteger(n) || n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
