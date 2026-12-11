@@ -839,11 +839,68 @@ ${SW_REG}
 </html>`;
 }
 
+// Hub layout: tools grouped into clear categories with a short one-line blurb
+// each (kept here so the cards stay tight without touching every tool's content).
+const HUB_CATS = [
+  { label: "Maths games", slugs: ["deep-dive", "a-level-maths-krillion", "numberwang", "maths-pirates", "quiz-dash", "axiom"] },
+  { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
+  { label: "Word & puzzle games", slugs: ["lexicon", "hangman", "countdown", "noughts-and-crosses"] },
+  { label: "Classroom pickers", slugs: ["wheel-of-names", "random-team-generator", "first-player-picker", "slot-machine", "dice-roller", "random-number-generator", "tournament-bracket"] },
+  { label: "Scoreboards & timers", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
+  { label: "Seasonal", slugs: ["christmas-quiz", "christmas-treasure", "great-elf-game"] },
+];
+const HUB_BLURB = {
+  "deep-dive": "A Krillion-style maths game — rarer answers dive deeper. Daily puzzle & leaderboard.",
+  "a-level-maths-krillion": "A-level Krillion: name rare answers across calculus, trig, logs, proof & stats.",
+  "numberwang": "A daft, fast maths game show. That's Numberwang!",
+  "maths-pirates": "A pirate maths board game — answer to sail and race for treasure.",
+  "quiz-dash": "Run, jump and answer — an endless maths runner. Beat your distance.",
+  "axiom": "A 2–4 player equation board game — build sums to claim the board.",
+  "bt-dojo": "Beat-the-teacher quiz — question packs on the board, race the clock.",
+  "reveal-cards": "Put questions on the board and reveal answers together — instant starter.",
+  "codebreaker": "Crack a hidden message by solving maths — printable worksheet or online quiz.",
+  "class-quiz": "A quick multiple-choice quiz on the board for the whole class.",
+  "pairs": "A memory pairs game — match questions to their answers. Any topic.",
+  "bingo": "Generate and play maths (or any-topic) bingo cards for the class.",
+  "grid-claim": "Teams claim grid squares by answering — a strategic quiz game.",
+  "lexicon": "A new daily word puzzle — find the hidden words.",
+  "hangman": "Classic hangman with your own words or built-in topic lists.",
+  "countdown": "The Countdown numbers and letters game for the classroom.",
+  "noughts-and-crosses": "Noughts and crosses — answer a question to win each square.",
+  "wheel-of-names": "Spin a wheel of names to pick a winner — fair and random.",
+  "random-team-generator": "Split a class or group into fair, random teams in seconds.",
+  "first-player-picker": "Settle who goes first with a quick tap or spin.",
+  "slot-machine": "A playful slot machine to pick a name or number at random.",
+  "dice-roller": "Roll one or many dice on screen — fast and fair.",
+  "random-number-generator": "Pick random numbers in any range, with a no-repeats option.",
+  "tournament-bracket": "Build a knockout bracket and track winners to the final.",
+  "scorepad": "A shared scorepad for any game — add players, track rounds.",
+  "darts-scoreboard": "Automatic 501/301 darts scoring with checkout hints.",
+  "chess-clock": "A two-player clock for any turn-based game.",
+  "countdown-timer": "A big, clear full-screen countdown timer for lessons.",
+  "tally-counter": "Tap to count — scores, people, anything. Big and simple.",
+  "christmas-quiz": "A ready-to-host Christmas quiz — rounds, scoreboard, printable.",
+  "christmas-treasure": "A festive treasure-hunt board game with maths challenges.",
+  "great-elf-game": "Run a Christmas-tree elf business through advent — biggest total wins.",
+};
 function hubPage() {
-  const cards = TOOLS.filter((t) => !t.hidden).map((t) => `      <a class="hub-card" href="/${t.slug}/">
-        <span class="hub-card-title">${t.h1.replace(/ —.*/, "")}</span>
-        <span class="hub-card-desc">${t.hubDesc || t.intro.split(". ")[0] + "."}</span>
-      </a>`).join("\n");
+  const bySlug = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
+  const hubCard = (slug) => {
+    const t = bySlug[slug];
+    if (!t || t.hidden) return "";
+    const title = t.h1.replace(/ —.*/, "");
+    const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
+    return `        <a class="hub-card" href="/${t.slug}/">
+          <span class="hub-card-title">${title}</span>
+          <span class="hub-card-desc">${desc}</span>
+        </a>`;
+  };
+  const cards = HUB_CATS.map((c) => `      <section class="hub-cat">
+        <h2 class="hub-cat-ttl">${c.label}</h2>
+        <div class="hub-grid">
+${c.slugs.map(hubCard).filter(Boolean).join("\n")}
+        </div>
+      </section>`).join("\n");
   const ld = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -887,7 +944,7 @@ ${simpleHeader()}
     <span class="hub-card-title">Lobster Pots — the fishing game</span>
     <span class="hub-card-desc">Out-fish four rival skippers, then take on the world in the Daily Catch: one go a day, a worldwide leaderboard and a monthly league.</span>
   </a>
-  <div class="hub-grid">
+  <div class="hub-cats">
 ${cards}
   </div>
 </main>

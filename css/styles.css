@@ -695,6 +695,14 @@ a.tab { display: block; }
 .hub-card:active { transform: translateY(3px); box-shadow: 0 0 0 rgba(0,0,0,.35); }
 .hub-card-title { font-family: var(--mono); font-weight: 800; font-size: 17px; color: var(--ink); }
 .hub-card-desc { font-size: 14px; color: var(--muted); line-height: 1.5; }
+.hub-cats { margin-top: 26px; display: flex; flex-direction: column; gap: 30px; }
+.hub-cat { text-align: left; }
+.hub-cat-ttl {
+  font-family: var(--mono); font-weight: 800; font-size: 15px; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--ink-dim, var(--muted)); margin: 0 0 12px;
+  padding-bottom: 8px; border-bottom: 2px solid var(--line);
+}
+.hub-cat .hub-grid { margin-top: 0; }
 .notfound { text-align: center; }
 
 @media (max-width: 640px) {
