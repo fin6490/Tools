@@ -11,10 +11,10 @@
 //  • Teacher plays along on a live accounts spreadsheet; each pupil fills a
 //    printed sheet. Biggest running total wins.
 // Reuses the lobster-* styling for a consistent print-and-play look. Zero deps.
-import { el, escapeHtml } from "./quizkit.js?v=20261211c";
-import { getState, save } from "./storage.js?v=20261211c";
-import * as sound from "./sound.js?v=20261211c";
-import { burst } from "./confetti.js?v=20261211c";
+import { el, escapeHtml } from "./quizkit.js?v=20261211d";
+import { getState, save } from "./storage.js?v=20261211d";
+import * as sound from "./sound.js?v=20261211d";
+import { burst } from "./confetti.js?v=20261211d";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
@@ -312,6 +312,10 @@ export function initElf(root) {
       <button class="btn primary" id="elfRoll">Roll the weather</button>
       <button class="btn ghost" id="elfSurprise" title="Draw a random surprise card">🎁 Surprise card</button>`;
     wrap.appendChild(bar);
+    // Start-of-day announcements (the Mountain Pass opens the Forest Far Beyond
+    // FROM today, so its card must show at the START of the day, before elves
+    // are sent — not bundled with the end-of-day event cards).
+    const startBox = el("div", "lobster-eventslot"); startBox.id = "elfStartSlot"; wrap.appendChild(startBox);
     const weather = el("div", "lobster-weather", ""); weather.id = "elfWeather"; wrap.appendChild(weather);
     const evbox = el("div", "lobster-eventslot"); evbox.id = "elfEventSlot"; wrap.appendChild(evbox);
     const surpriseBox = el("div", "lobster-eventslot"); surpriseBox.id = "elfSurpriseSlot"; wrap.appendChild(surpriseBox);
@@ -352,7 +356,7 @@ export function initElf(root) {
     panel.querySelector("#elfReset").addEventListener("click", () => { if (confirm("Clear the board and start a fresh game?")) { demo = freshDemo(); persistDemo(); renderBoard(); } });
     panel.querySelector("#elfPhys").addEventListener("change", (e) => { cfg().physicalDice = e.target.checked; save(); });
     panel.querySelector("#elfSurprise").addEventListener("click", drawSurprise);
-    const setDay = () => { panel.querySelector("#elfDay").textContent = `Day ${demo.day} of ${cfg().days}`; panel.querySelector("#elfPrev").disabled = demo.day <= 1; panel.querySelector("#elfNext").disabled = demo.day >= cfg().days; showEventSlot(); showSurpriseSlot(); showDroneSlot(); highlightDay(); refreshBank(); };
+    const setDay = () => { panel.querySelector("#elfDay").textContent = `Day ${demo.day} of ${cfg().days}`; panel.querySelector("#elfPrev").disabled = demo.day <= 1; panel.querySelector("#elfNext").disabled = demo.day >= cfg().days; showStartSlot(); showEventSlot(); showSurpriseSlot(); showDroneSlot(); highlightDay(); refreshBank(); };
     panel.querySelector("#elfPrev").addEventListener("click", () => { if (demo.day > 1) { demo.day--; persistDemo(); setDay(); } });
     panel.querySelector("#elfNext").addEventListener("click", () => { if (demo.day < cfg().days) { demo.day++; persistDemo(); setDay(); } });
     panel.querySelector("#elfRoll").addEventListener("click", rollWeather);
@@ -404,10 +408,26 @@ export function initElf(root) {
   // Fire the event timetabled for the current day. Events happen at the END of
   // the day, so the card only pops up once the weather has been rolled; until
   // then a small note tells the teacher an event is waiting.
+  // The Mountain Pass opening is announced at the START of its day (see
+  // showStartSlot), because the Forest Far Beyond is usable from that day — so
+  // it's deliberately excluded from the end-of-day event cards here.
+  function showStartSlot() {
+    const slot = panel.querySelector("#elfStartSlot"); if (!slot) return;
+    slot.innerHTML = "";
+    if (cfg().schedule[demo.day] !== "mountain") return;
+    const ev = EVENTS.mountain;
+    const cardEl = el("div", "lobster-eventcard " + ev.cls);
+    cardEl.innerHTML = `<div class="lobster-evhead"><span class="lobster-evic">${ev.icon}</span>
+        <span class="lobster-evtitles"><span class="lobster-evname">Start of day ${demo.day}: ${ev.name}</span><span class="lobster-evtag">${ev.tag}</span></span></div>
+      <p class="lobster-evrule">${ev.rule}</p>
+      <p class="lobster-evlink">→ The Forest Far Beyond is open from today (day ${demo.day}) — its column on the sheet is unlocked now, so you can send elves there before you roll the weather.</p>`;
+    slot.appendChild(cardEl);
+  }
+
   function showEventSlot() {
     const slot = panel.querySelector("#elfEventSlot"); if (!slot) return;
     slot.innerHTML = "";
-    const key = cfg().schedule[demo.day]; if (!key || !EVENTS[key]) return;
+    const key = cfg().schedule[demo.day]; if (!key || !EVENTS[key] || key === "mountain") return;
     const ev = EVENTS[key];
     const rolled = !!(demo.rows[demo.day - 1] && demo.rows[demo.day - 1].weather);
     if (!rolled) {
@@ -426,8 +446,6 @@ export function initElf(root) {
       const a = demo.day + 1, b = demo.day + 2;
       const txt = inRange(b) ? `days ${a} and ${b}` : inRange(a) ? `day ${a}` : "no later days (the season ends first)";
       cardEl.innerHTML += `<p class="lobster-evlink">→ A strike would mark ${txt} on the sheet (highlighted) — elves earn £0 there.</p>`;
-    } else if (key === "mountain") {
-      cardEl.innerHTML += `<p class="lobster-evlink">→ The Forest Far Beyond is open from today (day ${demo.day}) — its column on the sheet unlocks now.</p>`;
     }
     if (ev.tool === "strike") { const b = el("button", "btn ghost", "Roll the strike vote"); b.addEventListener("click", () => strikeVote(cardEl)); cardEl.appendChild(b); }
     if (ev.tool === "tax2") { const b = el("button", "btn ghost", "Roll for a tax holiday"); b.addEventListener("click", () => drawNumber(cardEl, 6, "Tax Man", "EVEN = tax holiday, pay nothing. ODD = pay 20% of your total.")); cardEl.appendChild(b); }
