@@ -7,12 +7,12 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261211l";
-import { getState, save } from "./storage.js?v=20261211l";
-import * as sound from "./sound.js?v=20261211l";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211l";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261211l";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261211l";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261211m";
+import { getState, save } from "./storage.js?v=20261211m";
+import * as sound from "./sound.js?v=20261211m";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211m";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261211m";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261211m";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -162,10 +162,13 @@ const gcdN = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = 
 const SYMBOLS = { "α": "alpha", "β": "beta", "γ": "gamma", "δ": "delta", "ε": "epsilon", "ζ": "zeta", "η": "eta", "θ": "theta", "ϑ": "theta", "ι": "iota", "κ": "kappa", "λ": "lambda", "μ": "mu", "ν": "nu", "ξ": "xi", "ο": "omicron", "π": "pi", "ϖ": "pi", "ρ": "rho", "σ": "sigma", "ς": "sigma", "τ": "tau", "υ": "upsilon", "φ": "phi", "ϕ": "phi", "χ": "chi", "ψ": "psi", "ω": "omega", "∞": "infinity", "√": "root" };
 const SYM_RE = new RegExp("[" + Object.keys(SYMBOLS).join("") + "]", "g");
 const normA = (s) => String(s).trim().toLowerCase()
-  .replace(SYM_RE, (m) => SYMBOLS[m] || m)  // π → pi, etc.
+  .replace(SYM_RE, (m) => SYMBOLS[m] || m)  // π → pi, √ → root, etc.
+  .replace(/\bsquare root of\b/g, "root")   // "square root of 6" → "root 6"
+  .replace(/\bsqrt\b/g, "root")             // "sqrt 6" → "root 6"
   .replace(/['’`]/g, "")          // drop apostrophes: "fermat's" ↔ "fermats"
   .replace(/[-_/]+/g, " ")          // hyphens/slashes → space: "right-angled" ↔ "right angled"
   .replace(/[.,!?;:]+/g, "")        // drop sentence punctuation anywhere
+  .replace(/\broot\s*(\d)/g, "root $1")   // "root6" / "√6" → "root 6" (match the banks)
   .replace(/\s+/g, " ").trim();
 const stripArticles = (s) => s.replace(/^(?:the|a|an)\s+/, "");
 // Order- and plural-insensitive "same answer" test (both already normA'd).
