@@ -610,6 +610,14 @@ a.tab { display: block; }
   font-size: 18px; color: var(--ink); margin: 26px 0 10px; text-transform: none; letter-spacing: 0;
 }
 .tool-copy .tool-intro { font-size: 17px; color: var(--ink-dim); margin: 0 0 16px; }
+.tool-related { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 16px; }
+.tool-related h2 { margin: 0 0 12px; }
+.tool-related ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.tool-related a {
+  display: inline-block; text-decoration: none; font-family: var(--mono); font-weight: 700; font-size: 14px;
+  color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px;
+}
+.tool-related a:hover { border-color: var(--accent); }
 /* the single quiet toggle that hides the detailed copy by default */
 .tool-more { border-top: 1px solid var(--line); }
 .tool-more > summary {

@@ -772,6 +772,9 @@ function toolCopy(t) {
   // Keep the heading and a one-line intro visible; tuck the detail (steps,
   // who-it's-for, FAQ) behind one quiet toggle so the tool itself stays the
   // focus. All the copy stays in the DOM for search engines.
+  const related = relatedFor(t.slug)
+    .map((s) => `<li><a href="/${s}/">${TOOL_BY_SLUG[s].nav || TOOL_BY_SLUG[s].h1.replace(/ —.*/, "")}</a></li>`)
+    .join("\n          ");
   return `<section class="tool-copy">
       <h1>${t.h1}</h1>
       <p class="tool-intro">${t.intro}</p>
@@ -792,18 +795,38 @@ function toolCopy(t) {
           </div>
         </div>
       </details>
+      <nav class="tool-related" aria-label="More games and tools">
+        <h2>More tools to try</h2>
+        <ul>
+          ${related}
+        </ul>
+      </nav>
     </section>`;
 }
 
+// Internal links to related tools — same hub category first (padded with other
+// maths games). Keeps every tool page linked into the site rather than a dead end.
+function relatedFor(slug) {
+  const grp = HUB_CATS.find((c) => c.slugs.includes(slug));
+  let sl = grp ? grp.slugs.filter((s) => s !== slug) : [];
+  if (sl.length < 4) sl = sl.concat(HUB_CATS[0].slugs.filter((s) => s !== slug && !sl.includes(s)));
+  return sl.filter((s) => TOOL_BY_SLUG[s] && !TOOL_BY_SLUG[s].hidden).slice(0, 6);
+}
+
 function toolJsonLd(t) {
+  const grp = HUB_CATS.find((c) => c.slugs.includes(t.slug));
+  const isUtility = grp && (grp.label === "Classroom pickers" || grp.label === "Scoreboards & timers");
   const app = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
     name: t.h1,
+    description: t.description,
     url: `${SITE.origin}/${t.slug}/`,
-    applicationCategory: "UtilitiesApplication",
+    applicationCategory: isUtility ? "UtilitiesApplication" : "GameApplication",
     operatingSystem: "Any",
     browserRequirements: "Requires JavaScript",
+    inLanguage: "en-GB",
+    isAccessibleForFree: true,
     offers: { "@type": "Offer", price: "0", priceCurrency: "GBP" },
     publisher: { "@type": "Organization", name: "SpinDecks", url: SITE.origin + "/" },
   };
@@ -816,7 +839,15 @@ function toolJsonLd(t) {
       acceptedAnswer: { "@type": "Answer", text: a.replace(/<[^>]+>/g, "") },
     })),
   };
-  return [app, faq];
+  const breadcrumb = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "SpinDecks", item: SITE.origin + "/" },
+      { "@type": "ListItem", position: 2, name: t.nav || t.h1.replace(/ —.*/, ""), item: `${SITE.origin}/${t.slug}/` },
+    ],
+  };
+  return [app, faq, breadcrumb];
 }
 
 /* ---------- page assembly ---------- */
@@ -1129,10 +1160,19 @@ ${SW_REG}
 
 /* ---------- sitemap / robots ---------- */
 
+// Pages with a fresh daily puzzle — crawl them daily, rank them a touch higher.
+const DAILY_SLUGS = new Set(["deep-dive", "a-level-maths-krillion", "maths-connections", "maths-pips", "lexicon"]);
 function sitemap() {
+  const lastmod = new Date().toISOString().slice(0, 10);
   const urls = ["/", "/high-roller/", "/hadal/", ...TOOLS.filter((t) => !t.hidden).flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), "/about/", "/privacy/", "/terms/"];
   const body = urls
-    .map((u) => `  <url>\n    <loc>${SITE.origin}${u}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>${u === "/" ? "1.0" : "0.8"}</priority>\n  </url>`)
+    .map((u) => {
+      const slug = u.replace(/^\/|\/$/g, "");
+      const daily = DAILY_SLUGS.has(slug);
+      const changefreq = u === "/" ? "daily" : daily ? "daily" : "weekly";
+      const priority = u === "/" ? "1.0" : daily ? "0.9" : "0.8";
+      return `  <url>\n    <loc>${SITE.origin}${u}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
+    })
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>`;
 }
