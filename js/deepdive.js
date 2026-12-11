@@ -7,11 +7,11 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261211d";
-import { getState, save } from "./storage.js?v=20261211d";
-import * as sound from "./sound.js?v=20261211d";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211d";
-import { topDiveScores, submitDiveScore, divePack, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261211d";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261211e";
+import { getState, save } from "./storage.js?v=20261211e";
+import * as sound from "./sound.js?v=20261211e";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211e";
+import { topDiveScores, submitDiveScore, divePack, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261211e";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -224,13 +224,32 @@ function tierScorer(groups) {
     return bestTier;
   };
 }
-const L = (text, example, groups, extra = {}) => () => ({ text, example, score: tierScorer(groups), ...extra });
+// Title-case a bank answer for display ("reduction formula" → "Reduction formula").
+const prettyAns = (s) => { s = String(s).trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
+// A representative deep answer to reveal when a prompt is missed — teaches the
+// player a rare answer they could have given. Prefers a "Deep cut"/"Rare" tier
+// (impressive but learnable) over the very rarest, and never the shallowest.
+function deepFromGroups(groups) {
+  const byTier = new Map();
+  groups.forEach(([t, words]) => { const first = String(words).split(",")[0].trim(); if (first && !byTier.has(t)) byTier.set(t, first); });
+  if (!byTier.size) return "";
+  for (const t of [4, 3, 5, 2, 1, 0]) if (byTier.has(t)) return `💡 You could've said <b>${escapeHtml(prettyAns(byTier.get(t)))}</b> — ${TIERS[t] ? TIERS[t].name : "deeper"}`;
+  return "";
+}
+// Same idea for the numeric factories that score from a value→tier Map.
+function deepFromMap(m) {
+  const byTier = new Map();
+  for (const [val, t] of m) if (!byTier.has(t)) byTier.set(t, val);
+  for (const t of [4, 3, 5, 2, 1, 0]) if (byTier.has(t)) return `💡 You could've said <b>${escapeHtml(String(byTier.get(t)))}</b> — ${TIERS[t] ? TIERS[t].name : "deeper"}`;
+  return "";
+}
+const L = (text, example, groups, extra = {}) => () => ({ text, example, score: tierScorer(groups), deep: deepFromGroups(groups), ...extra });
 
 // Turn an AI theme-pack prompt ({ text, example, tiers:[csv×6], reveal? }) into the
 // same prompt shape the dive engine plays, scored locally by the shared tier scorer.
 function aiPrompt(p) {
   const groups = (p.tiers || []).slice(0, 6).map((csv, i) => [i, csv]);
-  return { text: String(p.text || "Name one"), example: p.example || "name one — rarer answers score more", score: tierScorer(groups), reveal: p.reveal || "" };
+  return { text: String(p.text || "Name one"), example: p.example || "name one — rarer answers score more", score: tierScorer(groups), deep: deepFromGroups(groups), reveal: p.reveal || "" };
 }
 
 /* ---------- SVG diagram helpers (theme-aware via currentColor) ---------- */
@@ -441,7 +460,9 @@ const FACTORIES = [
   ])),
   // ===== Insight-based numbers — the clever answer is NOT the biggest one =====
   F("num", (rng) => { const N = pick(rng, [16, 18, 20, 24, 28, 30, 36, 40, 42, 48, 60]); const facs = factorsOf(N);
+    const dfac = facs.filter((f) => ![1, 2, 3, 5, 10, N, N / 2].includes(f)).sort((a, b) => Math.abs(a - Math.sqrt(N)) - Math.abs(b - Math.sqrt(N)))[0];
     return { text: `Name a factor of ${N}`, example: `divides exactly into ${N} — the factors people forget run deepest`,
+      deep: dfac ? `💡 You could've said <b>${dfac}</b> — a factor people forget` : "",
       score(raw) { const n = numOf(raw); if (!Number.isInteger(n) || n < 1 || N % n !== 0) return -1;
         if (n === 1 || n === 2) return 0;
         if (n === N || n === N / 2) return 1;
@@ -452,30 +473,32 @@ const FACTORIES = [
       } }; }),
   F("num", (rng) => { const N = pick(rng, [12, 16, 20, 24, 36, 40, 48, 100]);
     return { text: `Make ${N} — type a calculation that equals ${N}`, example: "cleverer sums sink deeper: 2 × 3 × 4 beats 50 − 2",
+      deep: `💡 A longer product (e.g. with × and several steps) sinks deeper than a plain sum`,
       score(raw) { const v = evalExpr(raw); if (v === null || Math.abs(v - N) > 1e-9) return -1; const c = opCount(raw); let t = c <= 1 ? 0 : c === 2 ? 2 : c === 3 ? 3 : c === 4 ? 4 : 5; if (/[*/×÷]/.test(String(raw))) t = Math.min(5, t + 1); return t; } }; }),
   F("num", () => ({ text: "Name a Pythagorean triple — whole numbers where a² + b² = c²", example: "3, 4, 5 is the famous one; the rarer triples go deeper",
+    deep: "💡 You could've said a primitive like <b>5, 12, 13</b> — Deep cut",
     score(raw) { const parts = String(raw).split(/[\s,]+/).map(Number).filter((x) => Number.isInteger(x) && x > 0); if (parts.length !== 3) return -1; const s = parts.slice().sort((x, y) => x - y); const [a, b, c] = s; if (a * a + b * b !== c * c) return -1; const g = gcdN(a, gcdN(b, c)); if (a / g === 3 && b / g === 4 && c / g === 5) return g === 1 ? 0 : 1; return Math.min(5, 2 + Math.round(Math.min(1, (c / g - 13) / 30) * 3)); } })),
   F("num", () => { const m = new Map([[4, 0], [16, 1], [36, 2], [64, 4]]);
-    return { text: "Name a number that is both square and even (under 100)", example: "e.g. 4, 16…",
+    return { text: "Name a number that is both square and even (under 100)", example: "e.g. 4, 16…", deep: deepFromMap(m),
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[1, 1], [64, 3], [729, 5]]);
-    return { text: "Name a number that is both a square and a cube (under 1000)", example: "trickier than it looks — e.g. 1, 64…",
+    return { text: "Name a number that is both a square and a cube (under 1000)", example: "trickier than it looks — e.g. 1, 64…", deep: deepFromMap(m),
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[12, 0], [24, 1], [36, 2], [48, 2], [60, 3], [72, 3], [84, 4], [96, 5]]);
-    return { text: "Name a number that is a multiple of both 3 and 4 (under 100)", example: "e.g. 12, 24…",
+    return { text: "Name a number that is a multiple of both 3 and 4 (under 100)", example: "e.g. 12, 24…", deep: deepFromMap(m),
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[4, 0], [9, 1], [25, 2], [49, 3], [121, 4], [169, 5]]);
-    return { text: "Name a number with exactly three factors", example: "they're the squares of primes — e.g. 4, 9…",
+    return { text: "Name a number with exactly three factors", example: "they're the squares of primes — e.g. 4, 9…", deep: deepFromMap(m),
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[1, 0], [3, 0], [6, 1], [10, 1], [15, 2], [21, 2], [28, 3], [36, 3], [45, 4], [55, 5], [66, 5]]);
-    return { text: "Name a triangular number", example: "1, 3, 6, 10… (dots that stack into a triangle)",
+    return { text: "Name a triangular number", example: "1, 3, 6, 10… (dots that stack into a triangle)", deep: deepFromMap(m),
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", (rng) => { const K = pick(rng, [6, 8, 12, 18]); const vals = []; for (let n = 10; n <= 99; n++) { const t = Math.floor(n / 10), u = n % 10; if (t * u === K) vals.push(n); }
     const m = new Map(vals.map((v, i) => [v, Math.min(5, 1 + Math.round((i / Math.max(1, vals.length - 1)) * 4))]));
-    return { text: `Name a 2-digit number whose digits multiply to ${K}`, example: `e.g. for 6: 16, 23, 32…`,
+    return { text: `Name a 2-digit number whose digits multiply to ${K}`, example: `e.g. for 6: 16, 23, 32…`, deep: deepFromMap(m),
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[2, 0], [3, 0], [5, 0], [7, 1], [11, 1], [13, 2], [17, 2], [19, 2], [23, 3], [29, 3], [31, 3], [37, 4], [41, 4], [43, 4], [47, 4], [53, 5], [59, 5], [61, 5], [67, 5], [71, 5], [73, 5], [79, 5], [83, 5], [89, 5], [97, 5]]);
-    return { text: "Name a two-digit prime number", example: "11, 13, 17… the awkward ones go deeper",
+    return { text: "Name a two-digit prime number", example: "11, 13, 17… the awkward ones go deeper", deep: deepFromMap(m),
       score(raw) { const n = numOf(raw); if (!isPrime(n) || n < 10 || n > 99) return -1; return m.has(n) ? m.get(n) : 5; } }; }),
   // ===== Maths facts — one guess, no second try =====
   F("fact", (rng) => { const [q, ans, reveal] = pick(rng, TF);
@@ -964,6 +987,13 @@ function createDive(root, CFG) {
       row.innerHTML = `<span class="dd-bnum">${i + 1}</span><span class="dd-bq">${mathHtml(g.prompts[i].text)}</span>`
         + `<span class="dd-ba">${r.answer ? escapeHtml(r.answer) : "<i>—</i>"}</span>`
         + `<span class="dd-bt ${t ? "dd-" + t.cls : "dim"}">${t ? t.name + " · +" + gain + " m" + (r.mult > 1 ? ` ×${r.mult.toFixed(1)}` : "") : "0 m"}</span>`;
+      // On a missed/passed prompt, reveal a deeper answer they could have given
+      // (the exact answer on one-shot prompts) — turns a miss into a learning moment.
+      if (r.tier < 0) {
+        const p = g.prompts[i];
+        const hint = p.reveal ? `💡 ${mathHtml(p.reveal)}` : (p.deep || "");
+        if (hint) { const h = el("p", "dd-bmiss"); h.innerHTML = hint; row.appendChild(h); }
+      }
       list.appendChild(row);
     });
     wrap.appendChild(list);
@@ -1209,24 +1239,25 @@ const ALEVEL_FACTORIES = [
   ])),
   // ===== Insight numbers — the clever answer is NOT the biggest one =====
   F("num", () => { const m = new Map([[2, 0], [4, 0], [8, 1], [16, 1], [32, 2], [64, 2], [128, 3], [256, 4], [512, 5], [1024, 5]]);
-    return { text: "Name a power of 2", example: "2, 4, 8, 16… the bigger ones sink deeper",
+    return { text: "Name a power of 2", example: "2, 4, 8, 16… the bigger ones sink deeper", deep: deepFromMap(m),
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[1, 0], [2, 0], [6, 1], [24, 2], [120, 3], [720, 4], [5040, 5]]);
-    return { text: "Name a factorial value (n! for some whole n)", example: "1, 2, 6, 24… (n! = n×(n−1)×…×1)",
+    return { text: "Name a factorial value (n! for some whole n)", example: "1, 2, 6, 24… (n! = n×(n−1)×…×1)", deep: deepFromMap(m),
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const fib = [2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233]; const m = new Map(fib.map((v, i) => [v, Math.min(5, Math.floor(i / 2))]));
-    return { text: "Name a term of the Fibonacci sequence (above 1)", example: "2, 3, 5, 8, 13… later terms go deeper",
+    return { text: "Name a term of the Fibonacci sequence (above 1)", example: "2, 3, 5, 8, 13… later terms go deeper", deep: deepFromMap(m),
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { // perfect powers a^b (b≥2) up to 400
     const m = new Map();
     for (let a = 2; a <= 20; a++) for (let b = 2, v = a * a; v <= 400; b++, v = Math.pow(a, b)) { const e = Math.round(b); const tier = e === 2 ? (v <= 36 ? 1 : v <= 144 ? 2 : 3) : e === 3 ? 3 : 4; if (!m.has(v) || tier < m.get(v)) m.set(v, Math.max(1, tier)); }
-    return { text: "Name a perfect power under 400 (a square, cube, …)", example: "4, 8, 9, 27, 64… higher powers sink deeper",
+    return { text: "Name a perfect power under 400 (a square, cube, …)", example: "4, 8, 9, 27, 64… higher powers sink deeper", deep: deepFromMap(m),
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const primes = [101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199];
     const m = new Map(primes.map((p, i) => [p, Math.min(5, 1 + Math.floor(i / 4))]));
-    return { text: "Name a prime number between 100 and 200", example: "101, 103, 107… the later ones go deeper",
+    return { text: "Name a prime number between 100 and 200", example: "101, 103, 107… the later ones go deeper", deep: deepFromMap(m),
       score(raw) { const n = numOf(raw); if (!isPrime(n) || n <= 100 || n >= 200) return -1; return m.has(n) ? m.get(n) : 5; } }; }),
   F("num", () => ({ text: "Make 60 — type a calculation that equals 60", example: "cleverer sums sink deeper: 3 × 4 × 5 beats 60 + 0",
+    deep: `💡 A longer product (e.g. with × and several steps) sinks deeper than a plain sum`,
     score(raw) { const v = evalExpr(raw); if (v === null || Math.abs(v - 60) > 1e-9) return -1; const c = (String(raw).match(/[-+*/×÷]/g) || []).length; let t = c <= 1 ? 0 : c === 2 ? 2 : c === 3 ? 3 : c === 4 ? 4 : 5; if (/[*/×÷]/.test(String(raw))) t = Math.min(5, t + 1); return t; } })),
   // ===== One-shot facts — no second try =====
   F("fact", (rng) => { const [q, ans, reveal] = pick(rng, ALEVEL_TF);
