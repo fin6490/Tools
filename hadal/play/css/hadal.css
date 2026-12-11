@@ -139,6 +139,17 @@ body[data-scene="corridor"] .run-only { display: none; }
   .detail { top: 17%; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: 92vw; }
   .nav { flex-direction: column-reverse; align-items: flex-start; gap: 4px; }
   .nav .btn.tool { min-height: 0; font-size: 11px; padding: 5px 9px; }
+  /* at the table, the buttons and gauges share one low strip, so the hand above them stays clear */
+  body[data-mode="seated"][data-scene="battle"] .nav { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 4px; max-width: calc(100vw - 150px); }
+  body[data-mode="seated"][data-scene="battle"] .nav .btn { min-height: 0; font-size: 11px; padding: 6px 8px; }
+  body[data-mode="seated"][data-scene="battle"] .hud { flex-direction: row; align-items: center; gap: 8px; padding: 5px 8px; }
+  body[data-mode="seated"][data-scene="battle"] .hud .pips i { width: 9px; height: 9px; }
+}
+#reelBtn .short { display: none; }
+@media (max-width: 640px) and (min-height: 521px) {
+  body[data-mode="seated"][data-scene="battle"] .nav .long { display: none; }
+  body[data-mode="seated"][data-scene="battle"] #reelBtn .short { display: inline; }
+  body[data-mode="seated"][data-scene="battle"] .hud .gauge:first-child .glabel { display: none; }
 }
 @media (max-height: 520px) {
   .mother { top: 26px; }
