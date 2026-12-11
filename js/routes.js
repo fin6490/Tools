@@ -80,6 +80,11 @@ export const ROUTES = {
     "title": "A-level Maths Krillion — Krillion-Style A-level Revision Game | SpinDecks",
     "description": "A-level Maths Krillion — a free Krillion-style A-level maths game. Seven prompts, 25 seconds each — calculus, trig identities, logs, series, proof, mechanics and statistics — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline."
   },
+  "connections": {
+    "slug": "maths-connections",
+    "title": "Maths Connections — Free Daily Maths Grouping Puzzle | SpinDecks",
+    "description": "A free daily Connections puzzle with a maths twist. Sixteen tiles hide four groups of four — square numbers, primes, multiples of 7, types of triangle and more. Find all four groups in four mistakes. New puzzle every day, spoiler-free shareable result. No sign-up."
+  },
   "codebreaker": {
     "slug": "codebreaker",
     "title": "Maths Codebreaker — Free Worksheet & Quiz Generator | SpinDecks",
