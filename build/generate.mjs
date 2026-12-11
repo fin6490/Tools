@@ -73,7 +73,7 @@ const TAB_GROUPS = [
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "a-level-maths-krillion", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
-  { label: "Games", slugs: ["maths-connections", "countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/high-roller/", nav: "High Roller", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
+  { label: "Games", slugs: ["maths-connections", "maths-pips", "countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/high-roller/", nav: "High Roller", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
 
@@ -189,6 +189,7 @@ function footer() {
     "deep-dive": "Deep Dive",
     "a-level-maths-krillion": "A-level Maths Krillion",
     "maths-connections": "Maths Connections",
+    "maths-pips": "Maths Pips",
     "codebreaker": "Codebreaker",
     "pairs": "Pairs",
     "bingo": "Bingo",
@@ -694,6 +695,10 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <main class="view view-connections" data-view-panel="connections" hidden>
     <section class="panel connections-panel" aria-label="Maths Connections daily puzzle"></section>
   </main>
+  <!-- MATHS PIPS (daily NYT-style domino-placement puzzle; pips.js builds the screens) -->
+  <main class="view view-pips" data-view-panel="pips" hidden>
+    <section class="panel pips-panel" aria-label="Maths Pips daily domino puzzle"></section>
+  </main>
   <!-- CODEBREAKER (maths codebreaker worksheet generator; codebreaker.js builds the screens) -->
   <main class="view view-codebreaker" data-view-panel="codebreaker" hidden>
     <section class="panel codebreaker-panel" aria-label="Maths Codebreaker worksheet generator"></section>
@@ -847,7 +852,7 @@ ${SW_REG}
 // Hub layout: tools grouped into clear categories with a short one-line blurb
 // each (kept here so the cards stay tight without touching every tool's content).
 const HUB_CATS = [
-  { label: "Maths games", slugs: ["deep-dive", "a-level-maths-krillion", "maths-connections", "numberwang", "maths-pirates", "quiz-dash", "axiom"] },
+  { label: "Maths games", slugs: ["deep-dive", "a-level-maths-krillion", "maths-connections", "maths-pips", "numberwang", "maths-pirates", "quiz-dash", "axiom"] },
   { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
   { label: "Word & puzzle games", slugs: ["lexicon", "hangman", "countdown", "noughts-and-crosses"] },
   { label: "Classroom pickers", slugs: ["wheel-of-names", "random-team-generator", "first-player-picker", "slot-machine", "dice-roller", "random-number-generator", "tournament-bracket"] },
@@ -858,6 +863,7 @@ const HUB_BLURB = {
   "deep-dive": "A Krillion-style maths game — rarer answers dive deeper. Daily puzzle & leaderboard.",
   "a-level-maths-krillion": "A-level Krillion: name rare answers across calculus, trig, logs, proof & stats.",
   "maths-connections": "Daily grouping puzzle — sort 16 tiles into 4 hidden maths groups in 4 mistakes.",
+  "maths-pips": "Daily domino puzzle — fill the board so each region hits its sum, product or inequality.",
   "numberwang": "A daft, fast maths game show. That's Numberwang!",
   "maths-pirates": "A pirate maths board game — answer to sail and race for treasure.",
   "quiz-dash": "Run, jump and answer — an endless maths runner. Beat your distance.",

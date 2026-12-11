@@ -23,7 +23,7 @@
 <meta name="twitter:description" content="A slot-reel style random picker. Feed it your own list and let the reels decide. Free, ad-free and offline — a fun alternative to a spinning wheel." />
 <meta name="twitter:image" content="https://spindecks.app/assets/og-image.png?v=4" />
 
-<link rel="stylesheet" href="/css/styles.css?v=20261211i" />
+<link rel="stylesheet" href="/css/styles.css?v=20261211j" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='.6' y='.6' width='30.8' height='30.8' rx='7' fill='%231b0f12'/%3E%3Cg transform='rotate(-27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%233fd0c9' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Cg transform='rotate(27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ffcf4d' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ff5b52' stroke='%23150c0e' stroke-width='.9'/%3E%3Ccircle cx='16' cy='12.4' r='1.5' fill='%232b0b09'/%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
@@ -150,6 +150,7 @@
         <summary class="navgroup-btn">Games<svg class="navgroup-chev" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
         <div class="navgroup-menu">
           <a class="tab" data-view-btn="connections" href="/maths-connections/">Maths Connections</a>
+          <a class="tab" data-view-btn="pips" href="/maths-pips/">Maths Pips</a>
           <a class="tab" data-view-btn="countdown" href="/countdown/">Countdown</a>
           <a class="tab" data-view-btn="hangman" href="/hangman/">Hangman</a>
           <a class="tab" data-view-btn="noughts" href="/noughts-and-crosses/">Noughts &amp; crosses</a>
@@ -636,6 +637,10 @@
   <main class="view view-connections" data-view-panel="connections" hidden>
     <section class="panel connections-panel" aria-label="Maths Connections daily puzzle"></section>
   </main>
+  <!-- MATHS PIPS (daily NYT-style domino-placement puzzle; pips.js builds the screens) -->
+  <main class="view view-pips" data-view-panel="pips" hidden>
+    <section class="panel pips-panel" aria-label="Maths Pips daily domino puzzle"></section>
+  </main>
   <!-- CODEBREAKER (maths codebreaker worksheet generator; codebreaker.js builds the screens) -->
   <main class="view view-codebreaker" data-view-panel="codebreaker" hidden>
     <section class="panel codebreaker-panel" aria-label="Maths Codebreaker worksheet generator"></section>
@@ -762,6 +767,7 @@
         <a href="/deep-dive/">Deep Dive</a>
         <a href="/a-level-maths-krillion/">A-level Maths Krillion</a>
         <a href="/maths-connections/">Maths Connections</a>
+        <a href="/maths-pips/">Maths Pips</a>
         <a href="/codebreaker/">Codebreaker</a>
         <a href="/pairs/">Pairs</a>
         <a href="/bingo/">Bingo</a>
@@ -803,8 +809,8 @@
     </div>
     <p class="footer-legal muted">© 2026 SpinDecks · no ads · no accounts · your data stays in your browser</p>
   </footer>
-  <script type="module" src="/js/suggest.js?v=20261211i"></script>
-<script type="module" src="/js/app.js?v=20261211i"></script>
+  <script type="module" src="/js/suggest.js?v=20261211j"></script>
+<script type="module" src="/js/app.js?v=20261211j"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
 </body>
 </html>
