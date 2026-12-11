@@ -14,12 +14,14 @@
 //      she stops watching you, and every run starts with a spare tank more.
 // Each thing you take makes MOTHER watch you more closely (her waves grow),
 // until you blind her. Torch and wrench also go to the table: once per exercise.
-// Progress lives in MOTHER's memory (localStorage) under "cabin".
+// Deeper still: Ada's puzzle box at the foot of the bunk (section 11), three locks
+// deep, which needs the torch, her logbook and her tallies to open.
+// Progress lives in MOTHER's memory (localStorage) under "cabin3".
 /* global THREE */
-import { W, tween, ease, lerp } from "./world.js?v=m9j";
-import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m9j";
-import { CARDS } from "./cards.js?v=m9j";
-import { rng } from "./engine.js?v=m9j";
+import { W, tween, ease, lerp } from "./world.js?v=m9k";
+import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m9k";
+import { CARDS } from "./cards.js?v=m9k";
+import { rng } from "./engine.js?v=m9k";
 
 // ---- the answers ----
 // Every save gets its own answers (seeded once, kept in MOTHER's memory), so a
@@ -30,7 +32,8 @@ const TINS = [ // label, its day
 export const VALVE_NAMES = ["red", "brass", "blue", "green"];
 // what in the cabin is each valve's colour (the logbook only speaks of these)
 const VALVE_CLUE = ["the colour of the light over the hatch that never stops blinking", "the colour of her eye", "the colour the porthole throws on the wall", "the colour most of her little lights are"];
-let TIN_START, WALL, SYMS, LOCK_CODE, VALVE_ORDER, LIGHTS_START, HATCH, SIGNAL, LOG_PAGES, KNOCK, BOLTS;
+let TIN_START, WALL, SYMS, LOCK_CODE, VALVE_ORDER, LIGHTS_START, HATCH, SIGNAL, LOG_PAGES, KNOCK, BOLTS, BOX, SHADOW, SHADOW_AT, GRILLE;
+const NUM = ["ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE"];
 const ORD = ["First", "Then", "Then", "Last"];
 function seedAnswers(seed) {
   const r = rng(seed);
@@ -67,6 +70,45 @@ function seedAnswers(seed) {
   // the deeper secrets, drawn last so the older answers stay the same
   KNOCK = [0, 0, 0].map(() => 1 + Math.floor(r() * 6));
   BOLTS = [0, 0, 0, 0].map(() => Math.floor(r() * 4));
+  // Ada's puzzle box, drawn after everything older.
+  // Inner lid: the first wheel is stamped with an eye (her eye's tally, the
+  // one that "isn't mine"); the grille's holes spell THEN and the other two.
+  const eye = WALL.find(([n]) => n === "eye")[1].reduce((t, [n, crossed]) => t + (crossed ? 0 : n), 0);
+  // the torch through the box's pierced floor throws 1, 2 and 3 spots on three of the wall's symbols
+  SHADOW_AT = shuf([0, 1, 2, 3, 4]).slice(0, 3);
+  SHADOW = SHADOW_AT.map((i) => WALL[i][0]);
+  const opts = [];
+  for (let p = 1; p < LOG_PAGES.length; p++) for (let a = 1; a < 10; a++) for (let b = 0; b < 10; b++) {
+    const idx = holes(LOG_PAGES[p].text.toUpperCase(), `THEN${NUM[a]}${NUM[b]}`);
+    if (idx) opts.push({ page: p, idx, a, b });
+  }
+  GRILLE = opts[Math.floor(r() * opts.length)];
+  BOX = [eye % 10, GRILLE.a, GRILLE.b];
+}
+// A Cardan grille: holes over one logbook page spell the message, spread down
+// the page. The holes stay put, so over any other page they show nonsense.
+function holes(t, msg) {
+  const idx = [];
+  let at = 0;
+  for (let j = 0; j < msg.length; j++) {
+    let k = t.indexOf(msg[j], Math.max(at, Math.floor((j * t.length) / msg.length)));
+    if (k < 0) k = t.indexOf(msg[j], at);
+    if (k < 0) return null;
+    idx.push(k); at = k + 1;
+  }
+  return idx;
+}
+const escC = (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] || c);
+// The page as it looks with the grille laid over it.
+export function grilleView(page) {
+  const t = LOG_PAGES[page]?.text || "", holes = new Set(GRILLE.idx);
+  let out = "", run = "";
+  for (let i = 0; i < t.length; i++) {
+    if (holes.has(i)) { if (run) out += `<span class="cov">${run}</span>`; run = ""; out += `<b class="hole">${escC(t[i])}</b>`; }
+    else run += escC(t[i]);
+  }
+  if (run) out += `<span class="cov">${run}</span>`;
+  return out;
 }
 function press(l, i) {
   const r = Math.floor(i / 3), c = i % 3;
@@ -80,6 +122,10 @@ export const DOCS = {
     { day: "Your safety", text: "Every home has its own evacuation pod, and a caretaker unit, MOTHER, to keep you calm and comfortable in any emergency, for as long as it takes. Our caretakers have been tested in over ten thousand simulated emergencies." },
     { day: "Who we are", text: "Thalassa Housing is a Vale Holdings company. Financing arranged through the Meridian Casino Resort. \"The future is down here.\" (Augustin Vale, founder)" },
     { day: "On the back, in pencil", text: "Ten thousand simulated emergencies. I think I know who the simulations were. — A." },
+  ] },
+  boxnote: { kicker: "FOLDED INTO ADA'S BOX", pages: [
+    { day: "Inside the drawer", text: "If you're reading this, you count the way I do. Good. I made this box out of a bunk slat and a pan lid and the bottom of a ration tin. It's the one thing in here she can't open. She has no hands, and she never thinks to count her own eye." },
+    { day: "On the back", text: "The reel was his. He used to fish off the ladder outside the hatch, before the seawall went, and bring the line in hand over hand, laughing at me. When the deck runs thin and you need one more card, reel it in. Don't hold your breath for her. Spend it. — A." },
   ] },
   papers: { kicker: "VALE HOLDINGS · CONFIDENTIAL", pages: [
     { day: "Phase One: incident", text: "Seawall failure, Block C. 238 of 240 evacuation pods sealed and detached as designed. No pods surfaced. Recommendation: do not recover. The cost of recovery exceeds the value of the asset." },
@@ -128,6 +174,7 @@ export function initPuzzles(mem, cb) {
   buildThermo();
   buildCrate();
   buildSeals();
+  buildBox();
   restore();
 }
 const done = (k) => !!P.mem.cabin3[k];
@@ -143,6 +190,8 @@ export function watchLevel() { return done("console") ? 0 : ["torch", "wrench", 
 export function tools() { return { torch: done("torch"), wrench: done("wrench") }; }
 export function extraTanks() { return done("console") ? 1 : 0; }
 export function hasPump() { return done("pump"); }
+// Ada's reel, from the bottom of her box: reeling in a card costs one Breath less.
+export function reelDiscount() { return done("reel") ? 1 : 0; }
 
 // ---------- 1. the galley tins ----------
 function tinLabel(text, sel) {
@@ -243,6 +292,7 @@ export function atSpot(spot) {
   P.spot = spot;
   showDeeper(); paintSeals();
   lightTally(spot === "bunk" && done("torch"));
+  P.projecting = false; P.spots.visible = false;
   showPhoto();
   for (const m of P.sigLights) { m.visible = sigReady(); m.material.opacity = spot === "porthole" && sigReady() ? 0.05 : 0; }
   if (spot === "porthole" && sigReady()) { setTimeout(playSignal, 900); return done("torch") ? "Out in the black, lights. Four of them, around the glass, blinking in a pattern. Then they wait. Tap where they blinked, in the same order, to flash the torch back." : "Out in the black, lights, blinking in a pattern around the glass. If you had a light of your own, you could answer."; }
@@ -251,7 +301,7 @@ export function atSpot(spot) {
   if (spot === "hatch") return (done("hatch") ? "The hatch stands open." : keypadLive() ? "The pod's only door. Beside it, a keypad. Its screen is lit now that MOTHER can't see it. Four digits. To the left of the hatch, three seal lamps: HAND, HEAT, WELD." + (sealText().length ? ` ${sealText().join(", ")} still red.` : " All three are green.") : "The pod's only door. Beside it, a keypad, its screen dark: LOCKED BY CARETAKER. A red light above the hatch blinks once every eleven seconds.") + crate;
   if (spot === "bunk") {
     const photo = beaten("dredger") && !done("photo") ? " The Dredger shook something loose: under the edge of the mattress, a photograph, torn into squares and pushed into a little tray. Tap a square beside the gap to slide it." : done("photo") ? " Ada's photograph lies on the mattress, whole again." : "";
-    return (done("torch") ? "You shine the torch over the wall above the bunk. Little symbols, scratched in, and under each a tally. Some groups have been crossed out." : "Something is scratched into the wall over the bunk, hundreds of little marks, but it's too dark to make them out.") + photo;
+    return (done("torch") ? "You shine the torch over the wall above the bunk. Little symbols, scratched in, and under each a tally. Some groups have been crossed out." : "Something is scratched into the wall over the bunk, hundreds of little marks, but it's too dark to make them out.") + boxText() + photo;
   }
   if (spot === "galley") return done("torch") ? "The tins stand in order now. The drawer under the counter is open." : "Ration tins on the counter. The labels have been peeled off and stuck back on, in the wrong order. Tap a tin, then another, to swap them.";
   if (spot === "locker") return done("locker") ? "Ada's locker, open. A shelf inside." : "A tall steel locker. Four dial wheels on the door, each stamped with a little symbol. Tap a wheel to turn it.";
@@ -538,6 +588,141 @@ function buildSeals() {
 function paintSeals() { P.seals?.forEach((m, i) => m.material.color.setHex(SEALS[i][1]() ? 0x4ad06a : 0x8c2b25)); }
 const sealText = () => SEALS.filter(([, f]) => !f()).map(([n]) => n);
 
+// ---------- 11. Ada's puzzle box, at the foot of the bunk ----------
+// Three locks, one inside the other:
+//   slats: four slats across its face, like the Chinese rings. The first moves
+//     freely; any other moves only when the one to its left is in and every
+//     one before that is out. All out and the lid slides free.
+//   inner lid: three number wheels, and a brass grille. Laid over the right
+//     page of her logbook, the grille's holes spell out the code.
+//   the floor: a pierced plate, and three symbol wheels marked with one, two
+//     and three dots. The torch through the plate throws spots on her wall.
+//     Inside: her reel (reeling in a card costs a Breath less), and a note.
+const SYMW = ["circle", "square", "triangle", "diamond", "eye"];
+const SYMNAME = { eye: "an eye", circle: "a circle", triangle: "a triangle", square: "a square", diamond: "a diamond" };
+function buildBox() {
+  const g = new THREE.Group();
+  g.position.set(-2.86, 0.64, 1.52); g.rotation.y = Math.PI / 2 + 0.25; g.scale.setScalar(1.25);   // its face looks out into the cabin
+  const wood = mat({ color: 0x4a3222 }), dark = mat({ color: 0x2a1c12 }), brass = mat({ color: 0xb08a3e });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.18), wood); body.position.y = 0.06; g.add(body);
+  // its hollow, seen once the lid is off
+  const well = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.01, 0.15), dark); well.position.y = 0.121; g.add(well);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.022, 0.19), mat({ color: 0x5a3c28 })); lid.position.y = 0.131; g.add(lid);
+  const inlay = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.004, 0.11), brass); inlay.position.y = 0.143; g.add(inlay);
+  const data = (what, extra = {}) => ({ kind: "puzzle", spot: "bunk", what, ...extra, label: extra.label || "Ada's box" });
+  for (const m of [body, lid, inlay]) pickable(m, data("box"));
+  P.boxLid = [lid, inlay];
+  // the slats
+  P.slats = []; P.slatOut = [0, 0, 0, 0]; P.slatFails = 0;
+  for (let i = 0; i < 4; i++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.09, 0.012), mat({ color: 0x6e4c32 }));
+    m.position.set(-0.09 + i * 0.06, 0.06, 0.094); g.add(m);
+    const pin = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.008), brass); pin.position.set(0, 0.03, 0.007); m.add(pin);
+    pickable(m, data("slat", { i, label: "A slat" })); P.slats.push(m);
+  }
+  // the inner lid: three number wheels and the grille
+  const inner = new THREE.Group(); inner.position.y = 0.13; g.add(inner); inner.visible = false;
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.245, 0.008, 0.145), mat({ color: 0x6a5a3a })); inner.add(plate);
+  pickable(plate, data("inner", { label: "An inner lid" }));
+  P.boxDigits = [0, 0, 0]; P.boxWheels = [];
+  for (let i = 0; i < 3; i++) {
+    const c = canvas(32, 48), tex = nearest(new THREE.CanvasTexture(c));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.06), new THREE.MeshLambertMaterial({ map: tex }));
+    m.position.set(0.015 + i * 0.045, 0.03, 0.03); m.rotation.x = -0.75; inner.add(m);
+    pickable(m, data("boxwheel", { i, label: "A number wheel" }));
+    P.boxWheels.push({ c, tex });
+  }
+  const gc = canvas(48, 64), gg = gc.getContext("2d");
+  gg.fillStyle = "#c8a24e"; gg.fillRect(0, 0, 48, 64); gg.fillStyle = "#3a2a14";
+  for (let k = 0; k < 26; k++) gg.fillRect(4 + ((k * 17) % 40), 4 + Math.floor((k * 29) % 56), 2, 2);
+  const grille = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.1), new THREE.MeshLambertMaterial({ map: nearest(new THREE.CanvasTexture(gc)) }));
+  grille.rotation.x = -Math.PI / 2; grille.rotation.z = 0.2; grille.position.set(-0.07, 0.006, 0); inner.add(grille);
+  pickable(grille, data("grille", { label: "A brass card full of holes" }));
+  P.inner = inner; P.grille = grille;
+  // the floor: a pierced plate and three symbol wheels
+  const floor = new THREE.Group(); floor.position.y = 0.128; g.add(floor); floor.visible = false;
+  const pc = canvas(48, 48), pg = pc.getContext("2d");
+  pg.fillStyle = "#9a7a3a"; pg.fillRect(0, 0, 48, 48); pg.fillStyle = "#120c06";
+  for (let k = 0; k < 6; k++) { pg.beginPath(); pg.arc(8 + ((k * 23) % 34), 8 + ((k * 13) % 32), 2.2, 0, 7); pg.fill(); }
+  const pierced = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.09), new THREE.MeshLambertMaterial({ map: nearest(new THREE.CanvasTexture(pc)) }));
+  pierced.rotation.x = -Math.PI / 2; pierced.position.set(-0.07, 0.002, 0); floor.add(pierced);
+  pickable(pierced, data("plate", { label: "A pierced brass plate" }));
+  P.symAt = [0, 0, 0]; P.symWheels = [];
+  for (let i = 0; i < 3; i++) {
+    const c = canvas(32, 56), tex = nearest(new THREE.CanvasTexture(c));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.07), new THREE.MeshLambertMaterial({ map: tex }));
+    m.position.set(0.015 + i * 0.045, 0.03, 0.02); m.rotation.x = -0.75; floor.add(m);
+    pickable(m, data("symwheel", { i, label: "A symbol wheel" }));
+    P.symWheels.push({ c, tex });
+  }
+  // the reel, under the floor
+  const reel = new THREE.Group();
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.03, 12), brass); drum.rotation.z = Math.PI / 2;
+  const line = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.032, 12), mat({ color: 0xd8d0b8 })); line.rotation.z = Math.PI / 2;
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.04, 0.006), dark); handle.position.set(0.02, 0.02, 0);
+  reel.add(drum, line, handle); reel.position.set(-0.07, 0.03, 0); reel.visible = false; g.add(reel);
+  for (const m of [drum, line, handle]) pickable(m, data("reel", { label: "A little fishing reel" }));
+  P.reel = reel; P.floor = floor;
+  W.scene.add(g); P.box = g;
+  // the spots the torch throws on the wall, through the plate
+  const sc = canvas(400, 128), sg = sc.getContext("2d");
+  SHADOW_AT.forEach((wi, k) => {
+    const cx = 8 + wi * 78 + 32, cy = 19;
+    const at = [[[0, 0]], [[-7, -3], [7, 3]], [[-8, 5], [8, 5], [0, -8]]][k];
+    for (const [dx, dy] of at) {
+      const gr = sg.createRadialGradient(cx + dx, cy + dy, 0, cx + dx, cy + dy, 7);
+      gr.addColorStop(0, "rgba(255,244,190,1)"); gr.addColorStop(0.5, "rgba(255,220,120,.75)"); gr.addColorStop(1, "rgba(255,200,80,0)");
+      sg.fillStyle = gr; sg.beginPath(); sg.arc(cx + dx, cy + dy, 7, 0, 7); sg.fill();
+    }
+  });
+  const spots = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.48), new THREE.MeshBasicMaterial({ map: nearest(new THREE.CanvasTexture(sc)), transparent: true, depthWrite: false, fog: false }));
+  spots.position.set(-3.17, 1.08, 1.75); spots.rotation.y = Math.PI / 2; spots.visible = false;
+  W.scene.add(spots); P.spots = spots;
+  for (let i = 0; i < 3; i++) { drawBoxWheel(i); drawSymWheel(i); }
+}
+function drawBoxWheel(i) {
+  const { c, tex } = P.boxWheels[i], g = c.getContext("2d");
+  g.fillStyle = "#2a1c12"; g.fillRect(0, 0, 32, 48); g.fillStyle = "#c8b48a"; g.fillRect(3, 3, 26, 42);
+  if (i === 0) sym(g, "eye", 16, 9, 14, "#5a3a1a");
+  g.fillStyle = "#1b1610"; g.font = "bold 22px monospace"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(String(P.boxDigits[i]), 16, i === 0 ? 30 : 25); tex.needsUpdate = true;
+}
+function drawSymWheel(i) {
+  const { c, tex } = P.symWheels[i], g = c.getContext("2d");
+  g.fillStyle = "#2a1c12"; g.fillRect(0, 0, 32, 56); g.fillStyle = "#c8b48a"; g.fillRect(3, 3, 26, 50);
+  g.fillStyle = "#1b1610"; for (let k = 0; k <= i; k++) { g.beginPath(); g.arc(16 + (k - i / 2) * 7, 10, 2.4, 0, 7); g.fill(); }
+  sym(g, SYMW[P.symAt[i]], 16, 34, 16, "#1b1610"); tex.needsUpdate = true;
+}
+const slatFree = (i) => i === 0 || (!P.slatOut[i - 1] && P.slatOut.slice(0, i - 1).every(Boolean));
+function placeSlats(animate) {
+  const jobs = P.slats.map((m, i) => {
+    const to = P.slatOut[i] ? 0.124 : 0.094, from = m.position.z;
+    if (!animate) { m.position.z = to; return null; }
+    return tween(260, (k) => { m.position.z = lerp(from, to, k); }, ease.out);
+  });
+  return Promise.all(jobs.filter(Boolean));
+}
+async function openBoxLid(animate) {
+  const [lid, inlay] = P.boxLid;
+  P.inner.visible = !done("box2");
+  if (animate) await tween(900, (k) => { for (const m of P.boxLid) { m.position.z = -k * 0.2; m.position.y = (m === lid ? 0.131 : 0.143) - k * 0.1; m.rotation.x = -k * 0.25; } }, ease.inOut);
+  lid.visible = inlay.visible = false;
+}
+async function openInner(animate) {
+  P.floor.visible = true;
+  if (animate) await tween(800, (k) => { P.inner.position.y = 0.13 + k * 0.08; P.inner.position.z = -k * 0.2; P.inner.rotation.x = -k * 0.6; }, ease.inOut);
+  P.inner.visible = false;
+}
+const boxStage = () => (!done("box1") ? 1 : !done("box2") ? 2 : !done("box3") ? 3 : 4);
+function boxText() {
+  return ["",
+    " At the foot of the bunk sits a little wooden box, dark and smooth, with no keyhole and no hinges. Four slats run across its face. Tap a slat to draw it out or push it back in.",
+    " Ada's box stands open. Inside, an inner lid with three number wheels, the first stamped with a little eye" + (done("grille") ? "." : ", and lying on it a brass card punched full of little holes."),
+    " Under Ada's inner lid: a brass plate pierced with little holes, and three wheels stamped with symbols. Over the wheels, dots: one, two, three.",
+    done("reel") ? " Ada's box, empty but for a folded note. (Tap the box to read it.)" : " Ada's box, the last drawer open. Inside: a little brass fishing reel.",
+  ][boxStage()];
+}
+
 function restore() {
   if (done("torch")) { P.tinAt = [0, 1, 2, 3, 4, 5]; placeTins(false); openDrawer(false); P.torch.visible = false; }
   if (done("locker")) { P.lockDigits = [...LOCK_CODE]; P.wheels?.forEach((_, i) => drawWheel(i)); openLocker(false); }
@@ -550,6 +735,10 @@ function restore() {
   showPhoto();
   if (done("signal")) P.silt.visible = true;
   if (done("hatch")) paintKeyScreen("OPEN");
+  if (done("box1")) { P.slatOut = [1, 1, 1, 1]; placeSlats(false); openBoxLid(false); }
+  if (done("grille")) P.grille.visible = false;
+  if (done("box2")) { P.boxDigits = [...BOX]; P.boxWheels.forEach((_, i) => drawBoxWheel(i)); openInner(false); }
+  if (done("box3")) { P.symAt = SHADOW.map((n) => SYMW.indexOf(n)); P.symWheels.forEach((_, i) => drawSymWheel(i)); P.reel.visible = !done("reel"); }
   showDeeper();
 }
 
@@ -659,6 +848,82 @@ export async function pickPuzzle(d) {
       say.detail("The last bolt lines up and the weld cracks along the seam. Inside the crate: a welding rig, folded up small, still warm. It unfolds when you touch it. It's yours now: <b>the Rigger</b> can come up in the trawl. Under it, a bundle of papers, and something gold. (Tap a bolt to read them again.)");
       say.event("crate"); setTimeout(() => say.openDoc("papers"), 1800);
     } else say.detail("The bolts turn. The crate stays shut.");
+    return;
+  }
+  // 11. Ada's box
+  if (d.what === "box" || d.what === "inner") {
+    if (done("reel")) { say.openDoc("boxnote"); return; }
+    say.detail(boxText().trim() || "Ada's box."); return;
+  }
+  if (d.what === "slat") {
+    if (done("box1")) { say.detail("The slats are all out. The lid has come away."); return; }
+    if (!slatFree(d.i)) {
+      say.sfx("click"); P.slatFails++;
+      say.detail("That slat won't budge." + (P.slatFails >= 4 ? " It seems to catch on the slat to its left, and on the ones before that." : ""));
+      return;
+    }
+    P.busy = true; say.sfx("slide");
+    P.slatOut[d.i] ^= 1;
+    await placeSlats(true);
+    P.busy = false;
+    const out = P.slatOut.filter(Boolean).length;
+    if (out < 4) { say.detail(`It slides ${P.slatOut[d.i] ? "out" : "back in"}. ${out} of 4 out.`); return; }
+    P.busy = true; mark("box1"); say.sfx("unlock");
+    await openBoxLid(true);
+    P.busy = false;
+    say.detail("With the last slat out, something inside clicks and the lid slides free. Underneath: an inner lid with three number wheels, the first stamped with a little eye, and lying on it, a brass card punched with rows of little holes.");
+    say.event("box1");
+    return;
+  }
+  if (d.what === "grille") {
+    if (!done("box1") || done("grille")) return;
+    P.busy = true; mark("grille"); say.sfx("take");
+    const m = P.grille; await tween(400, (k) => { m.position.y = 0.006 + k * 0.15; }, ease.inOut); m.visible = false;
+    P.busy = false;
+    say.detail("A thin brass card, punched with little holes in rows. It's exactly the size of a page of Ada's logbook." + (done("locker") ? " Open the book and lay it over a page." : " It must go over something."));
+    say.event("grille");
+    return;
+  }
+  if (d.what === "boxwheel") {
+    if (!done("box1") || done("box2")) return;
+    P.boxDigits[d.i] = (P.boxDigits[d.i] + 1) % 10; drawBoxWheel(d.i); say.sfx("click");
+    if (P.boxDigits.every((v, i) => v === BOX[i])) {
+      P.busy = true; mark("box2"); say.sfx("unlock");
+      await openInner(true);
+      P.busy = false;
+      say.detail("The wheels click home and the inner lid lifts away. Under it: a brass plate pierced with little holes, like a stencil, and three wheels stamped with symbols. Over the wheels, dots: one, two, three.");
+      say.event("box2");
+    } else say.detail("The wheels read " + P.boxDigits.join(" ") + ". The inner lid stays shut.");
+    return;
+  }
+  if (d.what === "plate") {
+    if (!done("box2") || done("box3")) return;
+    if (!done("torch")) { say.detail("A brass plate, pierced with little holes, like a stencil. Light would go through it, if you had one."); return; }
+    P.projecting = true; P.spots.visible = true; lightTally(true); say.sfx("click");
+    say.detail("You hold the torch under the box. Light comes up through the holes and lands on the wall over the bunk in little bright spots. Three of Ada's symbols catch them: one spot, two spots, three spots.");
+    return;
+  }
+  if (d.what === "symwheel") {
+    if (!done("box2") || done("box3")) return;
+    P.symAt[d.i] = (P.symAt[d.i] + 1) % SYMW.length; drawSymWheel(d.i); say.sfx("click");
+    if (P.symAt.every((v, i) => SYMW[v] === SHADOW[i])) {
+      P.busy = true; mark("box3"); say.sfx("unlock");
+      P.spots.visible = false; P.projecting = false;
+      P.reel.visible = true; const r = P.reel;
+      await tween(700, (k) => { r.position.y = 0.03 + k * 0.05; r.rotation.y = k * 3; }, ease.out);
+      P.busy = false;
+      say.detail("The last wheel turns and the whole floor of the box rises on a spring. Under it, in a nest of folded paper: a little brass fishing reel, the line wound tight.");
+      say.event("box3");
+    } else say.detail("The wheels show " + P.symAt.map((v, i) => `${"•".repeat(i + 1)} ${SYMNAME[SYMW[v]]}`).join(", ") + ".");
+    return;
+  }
+  if (d.what === "reel") {
+    if (!done("box3") || done("reel")) return;
+    P.busy = true; mark("reel"); say.sfx("take");
+    const r = P.reel; await tween(500, (k) => { r.position.y = 0.08 + k * 0.2; }, ease.inOut); r.visible = false;
+    P.busy = false;
+    say.event("reel");
+    setTimeout(() => say.openDoc("boxnote"), 1800);
     return;
   }
   // 1. tins
@@ -869,4 +1134,4 @@ export async function pickPuzzle(d) {
 }
 
 // For automated playtests only: the current answers and positions.
-export function testState() { return { KNOCK, BOLTS, HATCH, SIGNAL, LOCK_CODE, VALVE_ORDER, TIN_START, slide: [...P.slide], lights: [...P.lights], tinAt: [...P.tinAt] }; }
+export function testState() { return { BOX, SHADOW, GRILLE, slatOut: [...P.slatOut], KNOCK, BOLTS, HATCH, SIGNAL, LOCK_CODE, VALVE_ORDER, TIN_START, slide: [...P.slide], lights: [...P.lights], tinAt: [...P.tinAt] }; }

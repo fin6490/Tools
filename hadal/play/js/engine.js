@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS, COMBOS } from "./cards.js?v=m9j";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS, COMBOS } from "./cards.js?v=m9k";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -81,7 +81,7 @@ export const FIRST_EXERCISE = { setup: SETUP, script: SCRIPT, improv: IMPROV };
 // she sends one more creature down with every wave.
 // items: things salvaged from wrecks (cards.js ITEMS), each used up once.
 // blind: MOTHER's lens is taped over, so she can't copy your creatures.
-export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK, enc = FIRST_EXERCISE, tools = {}, watch = 0, items = [], blind = false, ballast = 0, air = 100 } = {}) {
+export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK, enc = FIRST_EXERCISE, tools = {}, watch = 0, items = [], blind = false, ballast = 0, air = 100, reel = 0 } = {}) {
   const r = rng(seed);
   const s = {
     seed, r,
@@ -103,7 +103,7 @@ export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK,
     ink: { player: Array(LANES).fill(false), mother: Array(LANES).fill(false) },
     motherTurn: 0,
     stats: { held: 0, pings: 0, pops: 0, kills: 0, lost: 0, played: 0 },
-    tools: { torch: !!tools.torch, wrench: !!tools.wrench }, used: {}, watch,
+    tools: { torch: !!tools.torch, wrench: !!tools.wrench }, used: {}, watch, reelOff: reel,
     items: [...items], spent: [], blind,
     terrain: Array(LANES).fill(null),
     welded: Array(LANES).fill(0),
@@ -161,6 +161,7 @@ function startTurn(s, events) {
   if (s.carry) emit(s, events, { type: "carry", amount: s.carry });
   s.carry = 0;
   s.pinged = Array(LANES).fill(false);
+  s.reeled = 0;
   s.phase = s.deck.length || s.bubbles ? "draw" : "main";
 }
 
@@ -375,6 +376,48 @@ export function draw(s, source) {
   s.phase = "main";
   emit(s, events, { type: "draw", source, card });
   return events;
+}
+
+// Reel in: spend Breath to pull one more card from your deck mid-turn.
+// 2 Breath, then 3, then 4 in the same turn.
+export const reelCost = (s) => Math.max(1, 2 + (s.reeled || 0) - (s.reelOff || 0));
+export const canReel = (s) => s.phase === "main" && !s.result && s.deck.length > 0 && s.breath >= reelCost(s);
+export function reel(s) {
+  const events = [];
+  if (!canReel(s)) return events;
+  s.breath -= reelCost(s); s.reeled = (s.reeled || 0) + 1; s.stats.reeled = (s.stats.reeled || 0) + 1;
+  const card = s.deck.pop();
+  s.hand.push(card);
+  emit(s, events, { type: "draw", source: "reel", card });
+  return events;
+}
+
+// What each boss is about to do, and how many of your turns until it does (0 = when you end this one).
+const OMEN_TEXT = {
+  dredger: ["The Dredger", "drags your strongest creature over to MOTHER's side"],
+  lamplighter: ["The Lamplighter", "swallows the costliest card in your hand"],
+  smoker: ["The Smoker", "bursts a vent under your strongest creature (2 damage)"],
+  matron: ["The Matron", "tucks your strongest creature back into your hand"],
+  first: ["The First", "copies your strongest creature into MOTHER's Deep"],
+  deacon: ["The Deacon", "calls your weakest creature across to MOTHER's side"],
+  cook: ["The Cook", "takes the costliest card in your hand for the pot"],
+  bookie: ["The Bookie", "takes the costliest card in your hand as a stake"],
+  foreman: ["The Foreman", "welds one of your empty lanes shut for two turns (or hammers your weakest creature)"],
+};
+const ROTATE = ["tucks your strongest creature back into your hand", "calls your weakest creature across to her side", "takes the costliest card in your hand for the pot", "copies your strongest creature into her Deep"];
+export function omens(s) {
+  if (!s || s.result) return [];
+  const enc = encNow(s), out = [];
+  const alive = (id) => s.board.mother.some((c) => c && c.id === id && !c.dredged);
+  const until = (n) => (n - 1 - (s.motherTurn % n) + n) % n;
+  const add = (every, id, what = OMEN_TEXT[id][1], who = OMEN_TEXT[id][0]) => { if (every && alive(id)) out.push({ id, who, what, in: until(every) }); };
+  add(enc.dredgeEvery, "dredger"); add(enc.swallowEvery, "lamplighter"); add(enc.eruptEvery, "smoker"); add(enc.tuckEvery, "matron");
+  add(enc.copyEvery, "first"); add(enc.convertEvery, "deacon"); add(enc.weldEvery, "foreman");
+  if (enc.potEvery) { add(enc.potEvery, "cook"); add(enc.potEvery, "bookie"); }
+  if (enc.rotateEvery && alive("motherscore")) { const t = s.motherTurn + until(enc.rotateEvery); out.push({ id: "motherscore", who: "MOTHER's core", what: ROTATE[Math.floor(t / enc.rotateEvery) % 4], in: until(enc.rotateEvery) }); }
+  if (enc.mimicEvery && alive("mothershand") && !s.blind) out.push({ id: "mothershand", who: "MOTHER's Hand", what: "copies your strongest creature into her Deep", in: until(enc.mimicEvery) });
+  if (s.enc.rule === "hymn") out.push({ id: "hymn", who: "The hymn", what: "heals every creature on MOTHER's side", in: (2 - (s.motherTurn % 3) + 3) % 3 });
+  return out;
 }
 
 export function canPlay(s, handIdx, lane) {
