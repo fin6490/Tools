@@ -1,19 +1,19 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9l";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9l";
-import { drawIcon } from "./font.js?v=m9l";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9l";
-import * as PZ from "./puzzles.js?v=m9l";
-import * as R from "./run.js?v=m9l";
-import * as CH from "./chart.js?v=m9l";
-import * as A from "./audio.js?v=m9l";
-import { checkAccess } from "./access.js?v=m9l";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9l";
-import * as TB from "./table.js?v=m9l";
-import { setMood } from "./mood.js?v=m9l";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9l";
-import { buildRoom17 } from "./room17.js?v=m9l";
+import * as E from "./engine.js?v=m9m";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9m";
+import { drawIcon } from "./font.js?v=m9m";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9m";
+import * as PZ from "./puzzles.js?v=m9m";
+import * as R from "./run.js?v=m9m";
+import * as CH from "./chart.js?v=m9m";
+import * as A from "./audio.js?v=m9m";
+import { checkAccess } from "./access.js?v=m9m";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9m";
+import * as TB from "./table.js?v=m9m";
+import { setMood } from "./mood.js?v=m9m";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9m";
+import { buildRoom17 } from "./room17.js?v=m9m";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -228,7 +228,7 @@ function refresh({ cards = true } = {}) {
   // Reel in: more cards, for Breath
   ui.reel.hidden = mode !== "seated" || TB.inspecting() || !!S.result;
   ui.reel.disabled = busy || !E.canReel(S);
-  ui.reel.textContent = `Reel in (${E.reelCost(S)} Breath)`;
+  ui.reel.innerHTML = `Reel<span class="long">&nbsp;in (${E.reelCost(S)} Breath)</span><span class="short">&nbsp;(${E.reelCost(S)})</span>`;
   renderOmens();
   renderItems();
   const targets = sel !== null && mode === "seated" ? [0, 1, 2, 3].filter((l) => E.canPlay(S, sel, l)) : [];

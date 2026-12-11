@@ -1,9 +1,9 @@
 // mood.js — how the cabin feels at each depth, and with each boss at the table:
 // the lamp, the fog, the felt, the porthole, the sound, and the little things
 // that happen on their own (a swinging lamp, a rumble, a welding flash).
-import { W } from "./world.js?v=m9l";
-import { T } from "./table.js?v=m9l";
-import * as A from "./audio.js?v=m9l";
+import { W } from "./world.js?v=m9m";
+import { T } from "./table.js?v=m9m";
+import * as A from "./audio.js?v=m9m";
 
 const ACT_MOODS = {
   shelf: { lamp: 0xffb45a, amb: 0x1d3a3a, ambI: 0.55, fog: 0x041214, dens: 0.16, felt: 0xffffff, back: 0x8c2b25, backI: 0.35, base: 1.6, view: "snow", water: 380, hum: 55 },
