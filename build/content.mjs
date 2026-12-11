@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261211o",
+  token: "20261211p",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -551,6 +551,37 @@ export const TOOLS = [
       ["Is there a new puzzle every day?", "Yes — a fresh puzzle each day, the same for everyone, plus unlimited random practice puzzles whenever you want more. Your progress on the daily is saved, so you can come back to it."],
       ["Can I share my result?", "Yes — you get a short spoiler-free summary (how many regions and moves) to share, with no answers given away. Your streak and stats are stored on your device."],
       ["Is it free?", "Completely — no ads, no sign-up, and it works offline once loaded. (Inspired by NYT Pips; this is an independent maths version.)"],
+    ],
+  },
+  {
+    slug: "chess",
+    view: "chess",
+    nav: "Chess",
+    title: "Chess — Play Free 2-Player Chess Online | SpinDecks",
+    description:
+      "Play free chess online — two players on one screen, no sign-up. Full rules with every legal move highlighted: castling, en passant, promotion, check and checkmate. Undo, flip the board and auto-flip for pass-and-play. Works offline.",
+    h1: "Chess",
+    hubDesc: "Play a full game of chess, two players on one screen. All the real rules, every legal move highlighted. No sign-up, works offline.",
+    intro:
+      "A clean, fast game of chess you can play right in your browser — two players sharing one screen, passing the device back and forth. It plays by all the real rules: pieces move legally, castling, en passant and pawn promotion all work, and the game knows check, checkmate and stalemate. Tap one of your pieces and every legal move lights up, so beginners can learn as they play and no illegal move ever slips through. You can undo a move, flip the board, or switch on “flip each turn” so whoever is to move always sees their own side at the bottom — ideal for two people around a phone or on the whiteboard. A running move list keeps track of the game, and it all saves in your browser so you can pick a game back up later. No ads, no account, and it works offline once loaded. (A daily chess puzzle and a maths-chess mode are on the way.)",
+    steps: [
+      "Press Play 2-player. White moves first.",
+      "Tap one of your pieces — its legal moves light up — then tap a highlighted square to move.",
+      "Castle by moving the king two squares; promote a pawn and pick the piece you want.",
+      "Pass the device to your opponent (or tick “flip each turn” so the board turns for you).",
+    ],
+    whoFor: [
+      ["Two players", "a proper game of chess on one device, with the rules enforced so you can just play."],
+      ["Learners", "every legal move is shown, so it's a friendly way to learn how the pieces move and what's legal."],
+      ["Teachers", "a no-fuss chess board for the classroom or club — on the whiteboard or a shared screen."],
+    ],
+    faq: [
+      ["How do I move a piece?", "Tap one of your pieces and its legal moves are highlighted; tap a highlighted square to move there. Only legal moves are allowed, so you can't accidentally leave your king in check."],
+      ["Does it support all the special moves?", "Yes — castling (move the king two squares towards a rook), en passant pawn captures, and pawn promotion (you choose the piece). Check, checkmate and stalemate are all detected, plus the 50-move and insufficient-material draws."],
+      ["Can I play against the computer?", "Not yet — this version is two-player pass-and-play on one screen. A daily chess puzzle and a maths-chess mode are coming next."],
+      ["Can I undo or flip the board?", "Yes — Undo takes back moves one at a time, Flip turns the board around, and “flip each turn” auto-rotates so the player to move always sees their side."],
+      ["Is my game saved?", "Yes — the current game is saved in your browser, so you can close the tab and come back to it. There's no account and nothing leaves your device."],
+      ["Is it free?", "Completely — no ads, no sign-up, and it works offline once loaded."],
     ],
   },
   {

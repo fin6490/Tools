@@ -90,6 +90,11 @@ export const ROUTES = {
     "title": "Maths Pips — Free Daily Domino Puzzle with Maths Rules | SpinDecks",
     "description": "A free daily domino-placement puzzle with a maths twist. Drop every domino onto the board so each coloured region hits its rule — a target sum, product or inequality on the dots inside it. New puzzle every day, spoiler-free shareable result. No sign-up."
   },
+  "chess": {
+    "slug": "chess",
+    "title": "Chess — Play Free 2-Player Chess Online | SpinDecks",
+    "description": "Play free chess online — two players on one screen, no sign-up. Full rules with every legal move highlighted: castling, en passant, promotion, check and checkmate. Undo, flip the board and auto-flip for pass-and-play. Works offline."
+  },
   "codebreaker": {
     "slug": "codebreaker",
     "title": "Maths Codebreaker — Free Worksheet & Quiz Generator | SpinDecks",

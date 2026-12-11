@@ -4,11 +4,11 @@
 // year in news) that can be refreshed with AI so the quiz updates every year — this
 // is the 2026 edition. Big question slides with a "reveal answer", an optional team
 // scoreboard, and a printable answer key. Zero deps.
-import { el, escapeHtml, shuffle, mathHtml } from "./quizkit.js?v=20261211o";
-import { getState, save } from "./storage.js?v=20261211o";
-import * as sound from "./sound.js?v=20261211o";
-import { quizRound } from "./supa.js?v=20261211o";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211o";
+import { el, escapeHtml, shuffle, mathHtml } from "./quizkit.js?v=20261211p";
+import { getState, save } from "./storage.js?v=20261211p";
+import * as sound from "./sound.js?v=20261211p";
+import { quizRound } from "./supa.js?v=20261211p";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211p";
 
 /* ============================ editions ============================ */
 // Add a new edition each year (e.g. EDITIONS[2027]) — or just refresh the topical
