@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261211e",
+  token: "20261211f",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -459,14 +459,14 @@ export const TOOLS = [
     ],
   },
   {
-    slug: "a-level-maths",
+    slug: "a-level-maths-krillion",
     view: "aleveldive",
-    nav: "A-level Maths",
-    title: "A-level Maths Game — Krillion-Style Revision Challenge | SpinDecks",
+    nav: "A-level Maths Krillion",
+    title: "A-level Maths Krillion — Krillion-Style A-level Revision Game | SpinDecks",
     description:
-      "A free A-level maths game in the style of Krillion. Seven prompts, 25 seconds each — calculus, trig identities, logs, series, proof, mechanics and statistics — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline.",
-    h1: "A-level Maths — the Krillion-style revision game",
-    hubDesc: "The A-level version of Deep Dive: seven prompts on calculus, trig, logs, series, proof, mechanics and stats — the rarer and cleverer your answer, the deeper you dive.",
+      "A-level Maths Krillion — a free Krillion-style A-level maths game. Seven prompts, 25 seconds each — calculus, trig identities, logs, series, proof, mechanics and statistics — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline.",
+    h1: "A-level Maths Krillion",
+    hubDesc: "A-level Maths Krillion: the A-level version of Deep Dive — seven prompts on calculus, trig, logs, series, proof, mechanics and stats, where the rarer and cleverer your answer, the deeper you dive.",
     intro:
       "A fast, addictive A-level maths game in the style of Krillion — the same deep-diving idea as our Deep Dive game, pitched for students and teachers at A-level (ages 16–18). You get seven prompts — “Name a method of integration”, “Name a trigonometric identity”, “Name a type of sequence or series”, “Name a named theorem”, “Make 60”, true-or-false facts (the derivative of eˣ is eˣ?), quick recall (what is the derivative of sin x?) and drawn diagrams (give an angle in radians, read a gradient from a point, sum a polygon's interior angles) — with 25 seconds each. Most prompts have many correct answers, and that's the twist: the obvious ones (substitution, the power rule, the binomial theorem) barely get you wet, while the rare, clever, less-remembered answers — a reduction formula, logarithmic differentiation, de Moivre's theorem — sink you to the trench floor. Deeper almost never means harder-to-say or bigger; it means rarer. Chain good answers for a multiplier that can take you past the trench floor into the Abyss. Your depth is your score, across six rarity tiers from Plankton to One in a krillion. A Daily dive gives a fresh AI theme of the day — the same for everyone — so a class can compare; Random gives seven fresh prompts every time. It has its own A-level leaderboard, separate from the KS2–GCSE Deep Dive.",
     steps: [

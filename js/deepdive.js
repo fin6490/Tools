@@ -7,11 +7,11 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261211e";
-import { getState, save } from "./storage.js?v=20261211e";
-import * as sound from "./sound.js?v=20261211e";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211e";
-import { topDiveScores, submitDiveScore, divePack, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261211e";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261211f";
+import { getState, save } from "./storage.js?v=20261211f";
+import * as sound from "./sound.js?v=20261211f";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211f";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261211f";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -249,7 +249,9 @@ const L = (text, example, groups, extra = {}) => () => ({ text, example, score: 
 // same prompt shape the dive engine plays, scored locally by the shared tier scorer.
 function aiPrompt(p) {
   const groups = (p.tiers || []).slice(0, 6).map((csv, i) => [i, csv]);
-  return { text: String(p.text || "Name one"), example: p.example || "name one — rarer answers score more", score: tierScorer(groups), deep: deepFromGroups(groups), reveal: p.reveal || "" };
+  // Keep the raw tier banks on the prompt so a practice dive can ask the AI to
+  // grade a plausible answer the local matcher didn't recognise.
+  return { text: String(p.text || "Name one"), example: p.example || "name one — rarer answers score more", score: tierScorer(groups), deep: deepFromGroups(groups), reveal: p.reveal || "", tiers: (p.tiers || []).slice(0, 6), aiGraded: true };
 }
 
 /* ---------- SVG diagram helpers (theme-aware via currentColor) ---------- */
@@ -653,21 +655,22 @@ function createDive(root, CFG) {
     });
     container.appendChild(list);
   }
-  // A leaderboard with Today / All-time tabs.
+  // A leaderboard with Today / This week / All-time tabs.
   function makeBoard() {
     const board = el("div", "dd-board");
     let scope = "today";
     const head = el("div", "dd-boardhead");
     head.innerHTML = `<p class="dd-board-ttl">🏆 ${escapeHtml(CFG.boardTitle || "Deepest dives")}</p>`;
     const tabs = el("div", "dd-boardtabs");
-    const mk = (s, label) => { const b = el("button", "dd-boardtab" + (s === scope ? " is-active" : ""), label); b.addEventListener("click", () => { if (scope === s) return; scope = s; [...tabs.children].forEach((c) => c.classList.remove("is-active")); b.classList.add("is-active"); load(); }); return b; };
-    tabs.append(mk("today", "Today"), mk("all", "All-time"));
+    const syncTabs = () => [...tabs.children].forEach((c) => c.classList.toggle("is-active", c.dataset.scope === scope));
+    const mk = (s, label) => { const b = el("button", "dd-boardtab" + (s === scope ? " is-active" : ""), label); b.dataset.scope = s; b.addEventListener("click", () => { if (scope === s) return; scope = s; syncTabs(); load(); }); return b; };
+    tabs.append(mk("today", "Today"), mk("week", "This week"), mk("all", "All-time"));
     head.appendChild(tabs); board.appendChild(head);
     const body = el("div", "dd-boardbody"); body.innerHTML = `<p class="muted dd-boardload">Loading…</p>`; board.appendChild(body);
     let hl = null;
     const load = () => { body.innerHTML = `<p class="muted dd-boardload">Loading…</p>`; fillBoard(body, scope, hl); };
     board.refresh = (highlight) => { hl = highlight || hl; load(); };
-    board.setScope = (s) => { scope = s; [...tabs.children].forEach((c, i) => c.classList.toggle("is-active", (i === 0) === (s === "today"))); };
+    board.setScope = (s) => { scope = s; syncTabs(); };
     load();
     return board;
   }
@@ -881,6 +884,7 @@ function createDive(root, CFG) {
     setTimeout(() => input.focus(), 30);
 
     let done = false; // locked once this prompt is scored/passed
+    let grading = false; // awaiting an AI grade on a practice dive
     const finish = (res, msg, cls, hold) => {
       if (done) return; done = true; stopTimer();
       g.results.push(res); if (res.tier >= 0) g.depth += res.gain || 0;
@@ -898,8 +902,16 @@ function createDive(root, CFG) {
       return { gain: Math.round(TIERS[tier].pts * 10 * mult), mult };
     };
     const breakChain = () => { g.chain = 0; };
+    // Score a recognised answer (shared by the local matcher and the AI grader).
+    const scoreWith = (tier, extraNote) => {
+      const t = TIERS[tier], { gain, mult } = applyScore(tier);
+      const multTxt = mult > 1 ? ` <span class="dd-multtag">🔥×${mult.toFixed(1)}</span>` : "";
+      const revealTxt = p.oneShot && p.reveal ? ` · <span class="muted">${mathHtml(p.reveal)}</span>` : "";
+      finish({ answer: input.value.trim(), tier, gain, mult, prompt: p.text, reveal: p.reveal }, `<b class="dd-${t.cls}">${t.name}</b> · +${gain} m${extraNote || ""}${multTxt}${revealTxt}`, t.cls, p.oneShot && p.reveal ? 2200 : undefined);
+      fx(tier >= 3 ? sound.fanfare : sound.beep);
+    };
     const submit = () => {
-      if (done) return;
+      if (done || grading) return;
       const raw = input.value.trim(); if (!raw) { input.focus(); return; }
       const tier = p.score(raw);
       if (tier === -2) { // couldn't read the answer — let them retry, clock runs on
@@ -908,6 +920,20 @@ function createDive(root, CFG) {
       }
       if (tier < 0) {
         if (p.oneShot) { breakChain(); finish({ answer: raw, tier: -1, gain: 0, prompt: p.text, reveal: p.reveal }, p.reveal ? `<b>Not this time.</b> ${mathHtml(p.reveal)}` : "Not quite · 0 m", "dim", 2200); fx(sound.buzz); return; }
+        // Practice (AI theme) dive: the local banks can't list every valid answer,
+        // so ask the Dive-Master to judge it. The clock keeps running; if it runs
+        // out first the prompt is already locked and the late result is ignored.
+        if (g.ai && p.aiGraded) {
+          grading = true;
+          fb.className = "dd-feedback"; fb.textContent = "Asking the Dive-Master…"; dive.disabled = true;
+          gradeDiveAnswer({ theme: g.theme, prompt: p.text, tiers: p.tiers, answer: raw }).then((gt) => {
+            grading = false; dive.disabled = false;
+            if (done) return;
+            if (gt >= 0) scoreWith(gt, ` <span class="muted">(AI-judged)</span>`);
+            else { fb.className = "dd-feedback bad"; fb.textContent = "Not a valid answer — the clock's still running, try another."; input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz); }
+          });
+          return;
+        }
         fb.className = "dd-feedback bad"; fb.textContent = "Not a valid answer — the clock's still running, try another.";
         input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz); return;
       }
@@ -1011,9 +1037,19 @@ function createDive(root, CFG) {
       const nameIn = el("input", "dojo-input dd-nameinput"); nameIn.maxLength = 24; nameIn.value = (c.name || "").trim() || randomDiverName();
       const send = el("button", "btn", "Rename & re-post");
       r.append(nameIn, send);
+      const rank = el("p", "dd-rank muted"); rank.hidden = true;
       const board = makeBoard();
-      sub.append(status, r, board);
+      sub.append(status, rank, r, board);
       wrap.appendChild(sub);
+      const showRank = () => {
+        diveRankPct({ depth: m, board: CFG.board, scope: "week" }).then((res) => {
+          if (!res) return;
+          rank.hidden = false;
+          rank.innerHTML = res.pct >= 50
+            ? `🌊 You dived deeper than <b>${res.pct}%</b> of this week's ${res.total} divers.`
+            : `🫧 Deeper dives await — you're ahead of <b>${res.pct}%</b> of this week's ${res.total} divers.`;
+        }).catch(() => {});
+      };
       const post = async (nm) => {
         c.name = nm; save();
         send.disabled = true; nameIn.disabled = true; status.classList.remove("ok");
@@ -1023,6 +1059,7 @@ function createDive(root, CFG) {
           status.textContent = `Posted as ${nm} ✓`; status.classList.add("ok");
           board.setScope(g.daily ? "today" : "all");
           board.refresh({ name: nm, depth: m });
+          showRank();
         } catch (e) { status.textContent = "Couldn't post — tap to try again."; }
         send.disabled = false; nameIn.disabled = false;
       };
@@ -1313,9 +1350,9 @@ const DEEPDIVE_CFG = {
 const ALEVEL_CFG = {
   panelSel: ".aleveldive-panel", storeKey: "alevelDive", board: "alevel", cloudStats: false,
   factories: ALEVEL_FACTORIES, facts: ALEVEL_FACTS, themeForDay: alevelThemeForDay, aiPrefix: "A-level ",
-  eyebrow: "A-level Maths · Krillion-style", title: "A-level Deep Dive",
+  eyebrow: "A-level Maths · Krillion-style", title: "A-level Maths Krillion",
   lede: "Seven A-level maths prompts, 25 seconds each — calculus, trig identities, logs, series, proof, mechanics and statistics. Every correct answer scores, but the rarer and cleverer it is, the deeper you sink. Chain answers for a multiplier that takes you past the trench floor. How deep can you go?",
-  boardTitle: "Deepest A-level dives", shareName: "A-level Deep Dive", shareUrl: "spindecks.app/a-level-maths",
+  boardTitle: "Deepest A-level dives", shareName: "A-level Maths Krillion", shareUrl: "spindecks.app/a-level-maths-krillion",
 };
 
 // Exposed for unit tests.

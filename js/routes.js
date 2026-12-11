@@ -76,9 +76,9 @@ export const ROUTES = {
     "description": "A free Krillion-style maths game. Seven prompts, 25 seconds each — numbers, shapes, famous mathematicians, true-or-false facts and drawn diagrams — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline."
   },
   "aleveldive": {
-    "slug": "a-level-maths",
-    "title": "A-level Maths Game — Krillion-Style Revision Challenge | SpinDecks",
-    "description": "A free A-level maths game in the style of Krillion. Seven prompts, 25 seconds each — calculus, trig identities, logs, series, proof, mechanics and statistics — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline."
+    "slug": "a-level-maths-krillion",
+    "title": "A-level Maths Krillion — Krillion-Style A-level Revision Game | SpinDecks",
+    "description": "A-level Maths Krillion — a free Krillion-style A-level maths game. Seven prompts, 25 seconds each — calculus, trig identities, logs, series, proof, mechanics and statistics — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline."
   },
   "codebreaker": {
     "slug": "codebreaker",
