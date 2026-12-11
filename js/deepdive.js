@@ -7,12 +7,12 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261211k";
-import { getState, save } from "./storage.js?v=20261211k";
-import * as sound from "./sound.js?v=20261211k";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211k";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261211k";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261211k";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261211l";
+import { getState, save } from "./storage.js?v=20261211l";
+import * as sound from "./sound.js?v=20261211l";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211l";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261211l";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261211l";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -156,7 +156,13 @@ function evalExpr(raw) {
 }
 const opCount = (raw) => (String(raw).match(/[-+*/×÷]/g) || []).length;
 const gcdN = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a || 1; };
+// Map maths/Greek symbols to their English names so a typed symbol matches a
+// word answer (π ↔ "pi", φ ↔ "phi", ∞ ↔ "infinity"…). Applied after lower-casing,
+// which already folds uppercase Greek (Σ→σ, Δ→δ) down to these keys.
+const SYMBOLS = { "α": "alpha", "β": "beta", "γ": "gamma", "δ": "delta", "ε": "epsilon", "ζ": "zeta", "η": "eta", "θ": "theta", "ϑ": "theta", "ι": "iota", "κ": "kappa", "λ": "lambda", "μ": "mu", "ν": "nu", "ξ": "xi", "ο": "omicron", "π": "pi", "ϖ": "pi", "ρ": "rho", "σ": "sigma", "ς": "sigma", "τ": "tau", "υ": "upsilon", "φ": "phi", "ϕ": "phi", "χ": "chi", "ψ": "psi", "ω": "omega", "∞": "infinity", "√": "root" };
+const SYM_RE = new RegExp("[" + Object.keys(SYMBOLS).join("") + "]", "g");
 const normA = (s) => String(s).trim().toLowerCase()
+  .replace(SYM_RE, (m) => SYMBOLS[m] || m)  // π → pi, etc.
   .replace(/['’`]/g, "")          // drop apostrophes: "fermat's" ↔ "fermats"
   .replace(/[-_/]+/g, " ")          // hyphens/slashes → space: "right-angled" ↔ "right angled"
   .replace(/[.,!?;:]+/g, "")        // drop sentence punctuation anywhere
@@ -227,6 +233,19 @@ function tierScorer(groups) {
 }
 // Title-case a bank answer for display ("reduction formula" → "Reduction formula").
 const prettyAns = (s) => { s = String(s).trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
+// A compact distribution of this week's dive depths, with the player's own bucket
+// highlighted — the "where do I sit?" bell-curve-style comparison on the results.
+function depthHistogram(depths, me) {
+  const N = 9;
+  const max = Math.max(me, ...depths, 1);
+  const buckets = new Array(N).fill(0);
+  depths.forEach((v) => { buckets[Math.min(N - 1, Math.floor(v / max * N))]++; });
+  const meB = Math.min(N - 1, Math.floor(me / max * N));
+  const peak = Math.max(1, ...buckets);
+  const bars = buckets.map((cnt, i) =>
+    `<div class="dd-distbar${i === meB ? " me" : ""}" style="height:${Math.max(6, Math.round(cnt / peak * 100))}%" title="${cnt} dive${cnt === 1 ? "" : "s"}">${i === meB ? '<span class="dd-distyou">You</span>' : ""}</div>`).join("");
+  return `<p class="dd-dist-ttl">This week's dives — your depth is the highlighted bar</p><div class="dd-distbars">${bars}</div><div class="dd-distaxis"><span>shallow</span><span>deep</span></div>`;
+}
 // A representative deep answer to reveal when a prompt is missed — teaches the
 // player a rare answer they could have given. Prefers a "Deep cut"/"Rare" tier
 // (impressive but learnable) over the very rarest, and never the shallowest.
@@ -244,7 +263,16 @@ function deepFromMap(m) {
   for (const t of [4, 3, 5, 2, 1, 0]) if (byTier.has(t)) return `💡 You could've said <b>${escapeHtml(String(byTier.get(t)))}</b> — ${TIERS[t] ? TIERS[t].name : "deeper"}`;
   return "";
 }
-const L = (text, example, groups, extra = {}) => () => ({ text, example, score: tierScorer(groups), deep: deepFromGroups(groups), ...extra });
+// The rarest few accepted answers, for the "deepest answers" review on the
+// results screen (so you can see the clever answers after a dive, not just misses).
+function topFromGroups(groups) {
+  const byTier = new Map();
+  groups.forEach(([t, words]) => { const first = String(words).split(",")[0].trim(); if (first && !byTier.has(t)) byTier.set(t, first); });
+  const out = [];
+  for (const t of [5, 4, 3, 2, 1, 0]) { if (byTier.has(t)) out.push(prettyAns(byTier.get(t)) + (TIERS[t] ? " (" + TIERS[t].name + ")" : "")); if (out.length >= 3) break; }
+  return out;
+}
+const L = (text, example, groups, extra = {}) => () => ({ text, example, score: tierScorer(groups), deep: deepFromGroups(groups), top: topFromGroups(groups), ...extra });
 
 // Turn an AI theme-pack prompt ({ text, example, tiers:[csv×6], reveal? }) into the
 // same prompt shape the dive engine plays, scored locally by the shared tier scorer.
@@ -252,7 +280,7 @@ function aiPrompt(p) {
   const groups = (p.tiers || []).slice(0, 6).map((csv, i) => [i, csv]);
   // Keep the raw tier banks on the prompt so a practice dive can ask the AI to
   // grade a plausible answer the local matcher didn't recognise.
-  return { text: String(p.text || "Name one"), example: p.example || "name one — rarer answers score more", score: tierScorer(groups), deep: deepFromGroups(groups), reveal: p.reveal || "", tiers: (p.tiers || []).slice(0, 6), aiGraded: true };
+  return { text: String(p.text || "Name one"), example: p.example || "name one — rarer answers score more", score: tierScorer(groups), deep: deepFromGroups(groups), top: topFromGroups(groups), reveal: p.reveal || "", tiers: (p.tiers || []).slice(0, 6), aiGraded: true };
 }
 
 /* ---------- SVG diagram helpers (theme-aware via currentColor) ---------- */
@@ -695,14 +723,16 @@ function createDive(root, CFG) {
     const theme = CFG.themeForDay();
     let pack = null;
     if (SUPABASE_ENABLED) { try { pack = await divePack(CFG.aiPrefix ? CFG.aiPrefix + theme : theme); } catch { pack = null; } }
-    if (!pack || pack.length < 5) {
-      return { daily: true, seed, theme: null, prompts: buildPrompts(rng, CFG.factories), i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
+    // Always base the daily on a VARIED local dive (mathematicians, shapes,
+    // numbers, facts, diagrams) so the seven prompts never feel same-y, then
+    // sprinkle in up to two fresh AI "theme of the day" prompts for daily novelty.
+    const base = buildPrompts(rng, CFG.factories);
+    if (!pack || pack.length < 3) {
+      return { daily: true, seed, theme: null, prompts: base, i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
     }
-    const img = shuffleR(rng, CFG.factories.filter((f) => f.cat === "img"))[0];
-    const num = shuffleR(rng, CFG.factories.filter((f) => f.cat === "num"))[0];
-    const engine = [img, num].filter(Boolean).map((f) => f.make(rng));
-    const aiP = shuffleR(rng, pack.map(aiPrompt)).slice(0, Math.max(0, N_PROMPTS - engine.length));
-    const prompts = shuffleR(rng, [...engine, ...aiP]).slice(0, N_PROMPTS);
+    const aiP = shuffleR(rng, pack.map(aiPrompt)).slice(0, 2);
+    const keep = base.slice(0, Math.max(0, N_PROMPTS - aiP.length));
+    const prompts = shuffleR(rng, [...keep, ...aiP]).slice(0, N_PROMPTS);
     return { daily: true, seed, theme, prompts, i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
   }
 
@@ -732,7 +762,7 @@ function createDive(root, CFG) {
     // Today's theme — the daily dive is a fresh AI "theme of the day" (same for
     // everyone, changes every day). Shown only in Daily mode when AI is on.
     const brief = el("div", "dd-briefing"); brief.hidden = true;
-    brief.innerHTML = `<p class="dd-brief-ttl">✨ Today's theme</p><p class="dd-brief-body"><b>${escapeHtml(CFG.themeForDay())}</b> — a fresh dive, different every day. Rarer answers sink deeper!</p>`;
+    brief.innerHTML = `<p class="dd-brief-ttl">✨ Today's twist</p><p class="dd-brief-body">A couple of fresh <b>${escapeHtml(CFG.themeForDay())}</b> prompts, mixed into a varied daily dive. Rarer answers sink deeper!</p>`;
     const syncBrief = () => { brief.hidden = !(cfg().daily && SUPABASE_ENABLED); };
 
     const modeRow = el("div", "dojo-field dojo-field-inline");
@@ -1027,6 +1057,25 @@ function createDive(root, CFG) {
     });
     wrap.appendChild(list);
 
+    // "Deepest answers" review — after every dive, see the rarest answers you
+    // could have given on each prompt (not just the ones you missed).
+    {
+      const topBox = el("details", "dd-topans");
+      topBox.innerHTML = `<summary>🔑 Deepest answers you could've given</summary>`;
+      const tl = el("div", "dd-topans-body");
+      g.prompts.forEach((p, i) => {
+        let ans = "";
+        if (p.top && p.top.length) ans = p.top.join(" · ");
+        else if (p.reveal) ans = String(p.reveal).replace(/<[^>]+>/g, "");
+        else if (p.deep) ans = String(p.deep).replace(/^💡\s*You could've said\s*/, "").replace(/<\/?b>/g, "");
+        if (!ans) return;
+        const trow = el("div", "dd-tarow");
+        trow.innerHTML = `<span class="dd-taq">${mathHtml(p.text)}</span><span class="dd-taa">${escapeHtml(ans)}</span>`;
+        tl.appendChild(trow);
+      });
+      if (tl.children.length) { topBox.appendChild(tl); wrap.appendChild(topBox); }
+    }
+
     // AI theme dives are practice: no shared board (answer banks differ per theme).
     if (g.ai) {
       wrap.appendChild(el("p", "dd-practice muted", "Practice dive — AI theme dives aren't on the shared leaderboard. Play the Daily or Random dive to post a score."));
@@ -1041,8 +1090,9 @@ function createDive(root, CFG) {
       const send = el("button", "btn", "Rename & re-post");
       r.append(nameIn, send);
       const rank = el("p", "dd-rank muted"); rank.hidden = true;
+      const dist = el("div", "dd-dist"); dist.hidden = true;
       const board = makeBoard();
-      sub.append(status, rank, r, board);
+      sub.append(status, rank, dist, r, board);
       wrap.appendChild(sub);
       const showRank = () => {
         diveRankPct({ depth: m, board: CFG.board, scope: "week" }).then((res) => {
@@ -1051,6 +1101,7 @@ function createDive(root, CFG) {
           rank.innerHTML = res.pct >= 50
             ? `🌊 You dived deeper than <b>${res.pct}%</b> of this week's ${res.total} divers.`
             : `🫧 Deeper dives await — you're ahead of <b>${res.pct}%</b> of this week's ${res.total} divers.`;
+          if (res.depths && res.depths.length >= 5) { dist.hidden = false; dist.innerHTML = depthHistogram(res.depths, m); }
         }).catch(() => {});
       };
       const post = async (nm) => {

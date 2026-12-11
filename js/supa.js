@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261211k";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261211l";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -305,8 +305,9 @@ export async function diveRankPct({ depth, board = "ks3", scope = "week" } = {})
     if (!res.ok) return null;
     const rows = await res.json();
     if (!Array.isArray(rows) || rows.length < 3) return null;
-    const below = rows.filter((r) => (+r.depth || 0) < depth).length;
-    return { pct: Math.round((below / rows.length) * 100), total: rows.length };
+    const depths = rows.map((r) => Math.max(0, +r.depth || 0));
+    const below = depths.filter((v) => v < depth).length;
+    return { pct: Math.round((below / depths.length) * 100), total: depths.length, depths };
   } catch { return null; }
 }
 
