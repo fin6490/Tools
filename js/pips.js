@@ -6,9 +6,9 @@
 // every region's rule is read off that solution — so the dominoes you're given
 // always have at least one valid placement. Seeded by the date (same for all),
 // resumes on refresh, spoiler-free shareable result. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261211m";
-import { getState, save } from "./storage.js?v=20261211m";
-import * as sound from "./sound.js?v=20261211m";
+import { el, escapeHtml } from "./quizkit.js?v=20261211n";
+import { getState, save } from "./storage.js?v=20261211n";
+import * as sound from "./sound.js?v=20261211n";
 
 /* ---------- seeded RNG (shared daily) ---------- */
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -197,8 +197,8 @@ export function initPips(root) {
     const how = el("div", "pips-how");
     how.innerHTML = `<p class="pips-how-ttl">How to play</p>
       <ul class="pips-how-list">
-        <li>Pick a domino from the tray. Use <b>Turn</b> to rotate/flip it.</li>
-        <li>Tap an empty square to drop it there — it covers that square and the next one along.</li>
+        <li><b>Drag</b> a domino from the tray onto the board — or tap it, then tap a square.</li>
+        <li>Use <b>Turn</b> to rotate and flip it; the selected domino shows how it'll land.</li>
         <li>Tap a placed domino to pick it back up.</li>
         <li>Every square must be filled and <b>every coloured region's rule</b> satisfied. Regions glow green when they're right.</li>
       </ul>`;
@@ -266,6 +266,61 @@ export function initPips(root) {
       trayLeft.push(p.dominoId); fx(sound.tick); persist(); redraw();
     }
 
+    // The two cells a domino would cover from an anchor cell in the current
+    // orientation, or null if it wouldn't fit (off-board / occupied).
+    function targetPair(anchorCk) {
+      const [r, c] = anchorCk.split(",").map(Number);
+      const horiz = orient % 2 === 0;
+      const ck2 = horiz ? key(r, c + 1) : key(r + 1, c);
+      if (!puzzle.cells.includes(anchorCk) || !puzzle.cells.includes(ck2)) return null;
+      if (dominoOnCell(anchorCk) || dominoOnCell(ck2)) return null;
+      return [anchorCk, ck2];
+    }
+
+    // Pointer drag: pick a domino up from the tray and drop it on the board, with
+    // live highlighting of where it will land. Works for mouse and touch.
+    let drag = null;
+    const clearHL = () => board.querySelectorAll(".drop-ok, .drop-bad").forEach((c) => c.classList.remove("drop-ok", "drop-bad"));
+    function renderGhost() {
+      if (!drag) return;
+      const d = puzzle.tray.find((t) => t.id === drag.id); if (!d) return;
+      let a = d.a, b = d.b; if (orient >= 2) { a = d.b; b = d.a; }
+      drag.ghost.className = "pips-dragghost" + (orient % 2 === 1 ? " vert" : "");
+      drag.ghost.innerHTML = `<span class="pips-half">${a}</span><span class="pips-half">${b}</span>`;
+    }
+    function hover(x, y) {
+      if (!drag) return;
+      clearHL();
+      const under = document.elementFromPoint(x, y);
+      const cell = under && under.closest ? under.closest(".pips-cell") : null;
+      drag.target = null;
+      if (!cell || !cell.dataset.cell) return;
+      const pair = targetPair(cell.dataset.cell);
+      if (pair) { pair.forEach((ck) => board.querySelector(`.pips-cell[data-cell="${ck}"]`)?.classList.add("drop-ok")); drag.target = pair[0]; }
+      else cell.classList.add("drop-bad");
+    }
+    const onMove = (e) => { if (!drag) return; if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true; drag.ghost.style.left = e.clientX + "px"; drag.ghost.style.top = e.clientY + "px"; hover(e.clientX, e.clientY); e.preventDefault(); };
+    const onUp = () => {
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerup", onUp);
+      if (!drag) return;
+      const { moved, target, id, already } = drag;
+      drag.ghost.remove(); clearHL(); drag = null;
+      if (moved && target) { selId = id; tryPlace(target); }
+      else { selId = already ? null : id; redraw(); }   // a tap toggles selection
+    };
+    function startDrag(e, id) {
+      if (state.won) return;
+      drag = { id, already: selId === id, sx: e.clientX, sy: e.clientY, moved: false, target: null, ghost: el("div", "pips-dragghost") };
+      selId = id;
+      document.body.appendChild(drag.ghost);
+      renderGhost();
+      drag.ghost.style.left = e.clientX + "px"; drag.ghost.style.top = e.clientY + "px";
+      document.addEventListener("pointermove", onMove, { passive: false });
+      document.addEventListener("pointerup", onUp);
+      redraw();
+    }
+
     function redraw() {
       // board cells
       board.innerHTML = "";
@@ -286,14 +341,18 @@ export function initPips(root) {
         cell.addEventListener("click", () => { if (state.won) return; if (dominoOnCell(ck)) pickUp(ck); else tryPlace(ck); });
         board.appendChild(cell);
       }
-      // tray
+      // tray — the selected domino shows its current orientation (rotated/flipped).
       tray.innerHTML = "";
       if (!trayLeft.length) tray.appendChild(el("p", "muted pips-trayempty", placements.length ? "" : "—"));
       trayLeft.forEach((id) => {
         const d = puzzle.tray.find((t) => t.id === id);
-        const dom = el("button", "pips-domino" + (id === selId ? " sel" : ""));
-        dom.innerHTML = `<span class="pips-half">${d.a}</span><span class="pips-half">${d.b}</span>`;
-        dom.addEventListener("click", () => { selId = (selId === id ? null : id); redraw(); });
+        const sel = id === selId;
+        const vert = sel && orient % 2 === 1;
+        let a = d.a, b = d.b; if (sel && orient >= 2) { a = d.b; b = d.a; }
+        const dom = el("div", "pips-domino" + (sel ? " sel" : "") + (vert ? " vert" : ""));
+        dom.setAttribute("role", "button"); dom.tabIndex = 0;
+        dom.innerHTML = `<span class="pips-half">${a}</span><span class="pips-half">${b}</span>`;
+        dom.addEventListener("pointerdown", (e) => { e.preventDefault(); startDrag(e, id); });
         tray.appendChild(dom);
       });
       turn.textContent = "↻ Turn" + (selId != null ? "  (" + ["→", "↓", "←", "↑"][orient] + ")" : "");
@@ -308,7 +367,7 @@ export function initPips(root) {
       else flash("All placed — but some regions don't match yet.", "warn");
     }
 
-    turn.addEventListener("click", () => { orient = (orient + 1) % 4; fx(sound.tick); redraw(); });
+    turn.addEventListener("click", () => { orient = (orient + 1) % 4; fx(sound.tick); if (drag) renderGhost(); redraw(); });
 
     function endGame(won) {
       if (!state.practice) {
