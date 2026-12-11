@@ -2468,8 +2468,13 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .dd-bmode { font-size: .72rem; }
 .dd-bdepth { font-weight: 900; color: #63c6e6; }
 .dd-submit { margin: 16px 0 0; }
+.dd-substatus { text-align: center; font-weight: 700; margin: 0 0 8px; }
+.dd-substatus.ok { color: #2bbf75; }
 .dd-submitrow { display: flex; gap: 8px; max-width: 460px; margin: 0 auto 4px; }
 .dd-nameinput { flex: 1; }
+.dd-namerow { align-items: center; }
+.dd-lobbyname { max-width: 200px; }
+.dd-namereroll { padding: 6px 10px; flex: none; }
 
 /* ----- Deep Dive v2: diagrams, chains, deepening tint, tabbed board ----- */
 /* drawn SVG diagrams in a prompt — strokes use currentColor, so they adapt to theme */

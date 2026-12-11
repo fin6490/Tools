@@ -7,11 +7,11 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261211a";
-import { getState, save } from "./storage.js?v=20261211a";
-import * as sound from "./sound.js?v=20261211a";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211a";
-import { topDiveScores, submitDiveScore, diveBriefing, divePack, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261211a";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261211b";
+import { getState, save } from "./storage.js?v=20261211b";
+import * as sound from "./sound.js?v=20261211b";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211b";
+import { topDiveScores, submitDiveScore, divePack, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261211b";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -115,6 +115,33 @@ const rint = (rng, n) => Math.floor(rng() * n);
 const pick = (rng, arr) => arr[rint(rng, arr.length)];
 function shuffleR(rng, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(rng, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const dateSeed = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+// Days since epoch — rotates the daily theme so a different one comes up each day.
+const dayNumber = () => Math.floor(Date.now() / 86400000);
+
+// A big pool of "name one of these" themes the Dive-Master can write a fresh pack
+// for. The daily dive picks one deterministically by the day, so everyone gets the
+// same themed dive and it changes every day (ending the repetition). Maths-leaning
+// with some STEM/general for variety — all work well with rarity (common→obscure).
+const DAILY_THEMES = [
+  "prime numbers", "2D shapes", "3D solids", "types of number", "units of length",
+  "famous mathematicians", "maths symbols", "number sequences", "Greek letters in maths",
+  "branches of maths", "maths constants", "famous theorems", "metric prefixes",
+  "angles and lines", "types of triangle", "types of quadrilateral", "fractions and decimals",
+  "measuring instruments", "Roman numerals", "square numbers", "units of time",
+  "units of mass", "statistics terms", "probability words", "algebra words",
+  "chemical elements", "the planets and moons", "famous scientists", "SI units",
+  "types of graph or chart", "polygons", "ways to measure temperature", "coins and money",
+  "famous number puzzles", "shapes with symmetry", "big numbers", "ways to show data",
+  "types of average", "calculus words", "geometry words", "famous equations",
+  "number bases", "transformations in maths", "types of angle", "sorting and sets",
+];
+const themeForDay = () => DAILY_THEMES[dayNumber() % DAILY_THEMES.length];
+
+// A fun default diver name, so a player can post to the leaderboard with no setup
+// (and change it if they like). Adjective + sea creature.
+const NAME_ADJ = ["Brave", "Swift", "Sly", "Bold", "Deep", "Lucky", "Mighty", "Jolly", "Wily", "Plucky", "Salty", "Nimble", "Daring", "Fearless", "Curious", "Shimmering"];
+const NAME_CREA = ["Barnacle", "Seahorse", "Urchin", "Marlin", "Narwhal", "Lobster", "Octopus", "Pufferfish", "Anglerfish", "Stingray", "Cuttlefish", "Krill", "Dolphin", "Manta", "Eel", "Orca"];
+function randomDiverName() { return NAME_ADJ[Math.floor(Math.random() * NAME_ADJ.length)] + " " + NAME_CREA[Math.floor(Math.random() * NAME_CREA.length)]; }
 
 /* ---------- maths helpers ---------- */
 const rankTier = (frac) => { frac = Math.max(0, Math.min(0.999, frac)); return frac < 0.14 ? 0 : frac < 0.28 ? 1 : frac < 0.5 ? 2 : frac < 0.72 ? 3 : frac < 0.9 ? 4 : 5; };
@@ -128,7 +155,21 @@ function evalExpr(raw) {
 }
 const opCount = (raw) => (String(raw).match(/[-+*/×÷]/g) || []).length;
 const gcdN = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a || 1; };
-const normA = (s) => String(s).trim().toLowerCase().replace(/[.,]+$/g, "").replace(/\s+/g, " ");
+const normA = (s) => String(s).trim().toLowerCase()
+  .replace(/['’`]/g, "")          // drop apostrophes: "fermat's" ↔ "fermats"
+  .replace(/[-_/]+/g, " ")          // hyphens/slashes → space: "right-angled" ↔ "right angled"
+  .replace(/[.,!?;:]+/g, "")        // drop sentence punctuation anywhere
+  .replace(/\s+/g, " ").trim();
+const stripArticles = (s) => s.replace(/^(?:the|a|an)\s+/, "");
+// Order- and plural-insensitive "same answer" test (both already normA'd).
+const singular = (w) => (w.length >= 4 && w.endsWith("s") && !w.endsWith("ss") && !w.endsWith("us")) ? w.slice(0, -1) : w;
+const tokenKey = (s) => stripArticles(s).split(" ").filter(Boolean).map(singular).sort().join(" ");
+function sameAnswer(a, b) {           // a, b already normA'd
+  if (a === b) return true;
+  if (stripArticles(a) === stripArticles(b)) return true;
+  const ka = tokenKey(a), kb = tokenKey(b);
+  return !!ka && ka === kb;
+}
 
 // Bounded Levenshtein edit distance — bails out as soon as it exceeds `max`.
 function editDistance(a, b, max) {
@@ -150,10 +191,11 @@ function editDistance(a, b, max) {
 // Is a typed word a close-enough spelling of a target word? Thresholds scale with
 // length; only for real words (≥4 chars) so single letters / symbols stay exact.
 function closeWord(input, target) {
-  if (input === target) return true;
-  if (target.length < 4 || input.length < 3) return false;
-  const budget = target.length <= 6 ? 1 : 2;
-  return editDistance(input, target, budget) <= budget;
+  if (sameAnswer(input, target)) return true;
+  const a = stripArticles(input), b = stripArticles(target);
+  if (b.length < 4 || a.length < 3) return false;
+  const budget = b.length <= 6 ? 1 : b.length <= 10 ? 2 : 3; // more slack for longer words
+  return editDistance(a, b, budget) <= budget;
 }
 
 // Curated "name one of these" prompt — rarity is how obscure the answer is, not
@@ -169,10 +211,14 @@ function tierScorer(groups) {
     const s = normA(raw); if (!s) return -1;
     if (map.has(s)) return map.get(s);
     let bestTier = -1, bestDist = Infinity;
+    const sa = stripArticles(s);
     for (const [k, t] of map) {
+      // article/plural/word-order equivalence counts as a perfect match
+      if (sameAnswer(s, k)) { if (bestDist > 0) { bestDist = 0; bestTier = t; } continue; }
       if (k.length < 4) continue;
-      const budget = k.length <= 6 ? 1 : 2;
-      const d = editDistance(s, k, budget);
+      const kb = stripArticles(k);
+      const budget = kb.length <= 6 ? 1 : kb.length <= 10 ? 2 : 3;
+      const d = editDistance(sa, kb, budget);
       if (d <= budget && d < bestDist) { bestDist = d; bestTier = t; }
     }
     return bestTier;
@@ -488,7 +534,7 @@ const FACTORIES = [
 ];
 
 // Exposed for unit tests (scoring correctness).
-export const DD_TEST = { FACTORIES, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult };
+export const DD_TEST = { FACTORIES, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
 
 // Build a balanced set of 7: guarantee ≥1 image and ≥1 fact, cap each at 2.
 function buildPrompts(rng) {
@@ -510,7 +556,7 @@ export function initDeepDive(root) {
     const d = s.deepdive;
     if (typeof d.best !== "number") d.best = 0;
     if (typeof d.daily !== "boolean") d.daily = true;
-    if (typeof d.name !== "string") d.name = "";
+    if (typeof d.name !== "string" || !d.name.trim()) d.name = randomDiverName();
     if (typeof d.theme !== "string") d.theme = "";
     if (typeof d.dives !== "number") d.dives = 0;
     if (typeof d.bestChain !== "number") d.bestChain = 0;
@@ -611,6 +657,27 @@ export function initDeepDive(root) {
     return { daily, seed, prompts: buildPrompts(rng), i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
   }
 
+  // Today's daily dive: a fresh AI "theme of the day" (same for everyone, changes
+  // daily so it never feels repetitive), blended with a drawn diagram and a
+  // numeric puzzle for variety. All deterministic by the date; falls back to the
+  // built-in local dive if the AI is off or offline.
+  async function buildDailyDive() {
+    const seed = dateSeed();
+    const rng = mulberry32(seed);
+    const theme = themeForDay();
+    let pack = null;
+    if (SUPABASE_ENABLED) { try { pack = await divePack(theme); } catch { pack = null; } }
+    if (!pack || pack.length < 5) {
+      return { daily: true, seed, theme: null, prompts: buildPrompts(rng), i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
+    }
+    const img = shuffleR(rng, FACTORIES.filter((f) => f.cat === "img"))[0];
+    const num = shuffleR(rng, FACTORIES.filter((f) => f.cat === "num"))[0];
+    const engine = [img, num].filter(Boolean).map((f) => f.make(rng));
+    const aiP = shuffleR(rng, pack.map(aiPrompt)).slice(0, Math.max(0, N_PROMPTS - engine.length));
+    const prompts = shuffleR(rng, [...engine, ...aiP]).slice(0, N_PROMPTS);
+    return { daily: true, seed, theme, prompts, i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
+  }
+
   // An AI theme dive: prompts come from the dive-pack Edge Function, scored locally.
   // These are practice dives — off the shared leaderboard — since each theme's
   // answer banks differ, so they're not comparable between players.
@@ -634,33 +701,41 @@ export function initDeepDive(root) {
     card.appendChild(el("p", "dojo-lede", "Seven maths prompts, 25 seconds each — numbers, shapes, famous names, true-or-false facts and drawn diagrams. Every right answer scores, but the rarer and cleverer it is, the deeper you sink. Chain good answers together for a multiplier that takes you past the trench floor. How far down can you get?"));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
-    // AI "dive briefing" — a once-a-day, server-cached preview of today's dive.
-    // Shown only in Daily mode; hides itself quietly if the AI is unavailable.
-    let briefLoaded = false;
+    // Today's theme — the daily dive is a fresh AI "theme of the day" (same for
+    // everyone, changes every day). Shown only in Daily mode when AI is on.
     const brief = el("div", "dd-briefing"); brief.hidden = true;
-    const briefTtl = '<p class="dd-brief-ttl">✨ Today\'s dive briefing</p>';
-    const loadBrief = () => {
-      if (briefLoaded || !SUPABASE_ENABLED) return; briefLoaded = true;
-      brief.innerHTML = `${briefTtl}<p class="dd-brief-body muted">Summoning the Dive-Master…</p>`;
-      const seed = dateSeed();
-      const texts = buildPrompts(mulberry32(seed)).map((p) => p.text);
-      diveBriefing(seed, texts).then((t) => {
-        if (t) brief.innerHTML = `${briefTtl}<p class="dd-brief-body">${escapeHtml(t)}</p>`;
-        else brief.hidden = true;
-      }).catch(() => { brief.hidden = true; });
-    };
-    const syncBrief = () => { if (cfg().daily) { brief.hidden = false; loadBrief(); } else { brief.hidden = true; } };
+    brief.innerHTML = `<p class="dd-brief-ttl">✨ Today's theme</p><p class="dd-brief-body"><b>${escapeHtml(themeForDay())}</b> — a fresh dive, different every day. Rarer answers sink deeper!</p>`;
+    const syncBrief = () => { brief.hidden = !(cfg().daily && SUPABASE_ENABLED); };
 
     const modeRow = el("div", "dojo-field dojo-field-inline");
     modeRow.appendChild(el("label", "dojo-lbl", "Mode"));
     const seg = el("div", "seg-toggle");
     const mk = (on, label, title) => { const b = el("button", "seg" + (cfg().daily === on ? " is-active" : ""), label); b.title = title; b.addEventListener("click", () => { cfg().daily = on; save(); [...seg.children].forEach((c) => c.classList.remove("is-active")); b.classList.add("is-active"); syncBrief(); }); return b; };
-    seg.append(mk(true, "Daily dive", "The same 7 prompts for everyone today"), mk(false, "Random dive", "7 fresh prompts every time"));
+    seg.append(mk(true, "Daily dive", "A fresh AI theme of the day — same for everyone today"), mk(false, "Random dive", "7 fresh prompts every time"));
     modeRow.appendChild(seg);
     card.appendChild(modeRow);
 
+    // "Diving as" — a name is auto-assigned so finishing a dive posts straight to
+    // the leaderboard; players can edit it here or reroll a new one.
+    if (SUPABASE_ENABLED) {
+      const nameRow = el("div", "dojo-field dojo-field-inline dd-namerow");
+      nameRow.appendChild(el("label", "dojo-lbl", "Diving as"));
+      const nin = el("input", "dojo-input dd-lobbyname"); nin.maxLength = 24; nin.value = cfg().name; nin.placeholder = "Your name";
+      nin.addEventListener("input", () => { cfg().name = nin.value; save(); });
+      const reroll = el("button", "btn ghost dd-namereroll", "🎲"); reroll.title = "New random name";
+      reroll.addEventListener("click", () => { nin.value = randomDiverName(); cfg().name = nin.value; save(); });
+      nameRow.append(nin, reroll);
+      card.appendChild(nameRow);
+    }
+
     const go = el("button", "btn primary dojo-begin", "▼ Begin descent ▼");
-    go.addEventListener("click", () => { game = buildDive(cfg().daily); fx(sound.beep); renderIntro(renderPrompt); });
+    go.addEventListener("click", async () => {
+      if (go.disabled) return;
+      fx(sound.beep);
+      if (cfg().daily) { go.disabled = true; go.textContent = "Summoning today's dive…"; try { game = await buildDailyDive(); } finally { go.disabled = false; go.textContent = "▼ Begin descent ▼"; } }
+      else game = buildDive(false);
+      renderIntro(renderPrompt);
+    });
     card.appendChild(go);
     card.appendChild(brief);
     syncBrief();
@@ -854,7 +929,7 @@ export function initDeepDive(root) {
     pushStats();
     panel.innerHTML = "";
     const wrap = el("div", "dd-results");
-    wrap.appendChild(el("p", "dd-count", g.ai ? "✨ AI theme dive · " + (g.theme || "custom") : g.daily ? "Daily dive #" + g.seed : "Deep Dive"));
+    wrap.appendChild(el("p", "dd-count", g.ai ? "✨ AI theme dive · " + (g.theme || "custom") : g.daily ? (g.theme ? "Daily dive · " + g.theme : "Daily dive #" + g.seed) : "Deep Dive"));
     const finalEl = el("p", "dd-final", "0 m"); wrap.appendChild(finalEl);
     wrap.appendChild(el("p", "dd-zone", `${zone.name}${isBest ? " · new personal best!" : ""}${g.bestChain >= 3 ? ` · best chain ×${chainMult(g.bestChain).toFixed(1)}` : ""}`));
     if (g.daily && c.streak >= 1) wrap.appendChild(el("p", "dd-streakline", `🔥 ${c.streak}-day daily streak`));
@@ -896,27 +971,34 @@ export function initDeepDive(root) {
     if (g.ai) {
       wrap.appendChild(el("p", "dd-practice muted", "Practice dive — AI theme dives aren't on the shared leaderboard. Play the Daily or Random dive to post a score."));
     }
-    // global leaderboard — post your dive and see the deepest (daily + all-time)
+    // global leaderboard — your dive auto-posts under your assigned name, so
+    // everyone lands on the board. You can tweak the name and re-post.
     if (SUPABASE_ENABLED && m > 0 && !g.ai) {
       const sub = el("div", "dd-submit");
-      const nameIn = el("input", "dojo-input dd-nameinput"); nameIn.placeholder = "Your name"; nameIn.maxLength = 24; nameIn.value = c.name || "";
-      const send = el("button", "btn", "Add to leaderboard");
+      const status = el("p", "dd-substatus muted", "Posting your dive to the leaderboard…");
+      const r = el("div", "dd-submitrow");
+      const nameIn = el("input", "dojo-input dd-nameinput"); nameIn.maxLength = 24; nameIn.value = (c.name || "").trim() || randomDiverName();
+      const send = el("button", "btn", "Rename & re-post");
+      r.append(nameIn, send);
       const board = makeBoard();
-      const doSubmit = async () => {
-        const nm = nameIn.value.trim(); if (!nm) { nameIn.focus(); return; }
-        c.name = nm; save(); send.disabled = true; nameIn.disabled = true; send.textContent = "Posting…";
+      sub.append(status, r, board);
+      wrap.appendChild(sub);
+      const post = async (nm) => {
+        c.name = nm; save();
+        send.disabled = true; nameIn.disabled = true; status.classList.remove("ok");
+        status.textContent = "Posting your dive to the leaderboard…";
         try {
           await submitDiveScore({ name: nm, depth: m, mode: g.daily ? "daily" : "random" });
-          send.textContent = "Posted ✓";
+          status.textContent = `Posted as ${nm} ✓`; status.classList.add("ok");
           board.setScope(g.daily ? "today" : "all");
           board.refresh({ name: nm, depth: m });
-        } catch (e) { send.disabled = false; nameIn.disabled = false; send.textContent = "Add to leaderboard"; }
+        } catch (e) { status.textContent = "Couldn't post — tap to try again."; }
+        send.disabled = false; nameIn.disabled = false;
       };
-      send.addEventListener("click", doSubmit);
-      nameIn.addEventListener("keydown", (e) => { if (e.key === "Enter") doSubmit(); });
-      const r = el("div", "dd-submitrow"); r.append(nameIn, send);
-      sub.append(r, board);
-      wrap.appendChild(sub);
+      const repost = () => { const nm = nameIn.value.trim(); if (!nm) { nameIn.focus(); return; } post(nm); };
+      send.addEventListener("click", repost);
+      nameIn.addEventListener("keydown", (e) => { if (e.key === "Enter") repost(); });
+      post(nameIn.value.trim() || randomDiverName()); // auto-submit on arrival
     }
 
     const row = el("div", "dojo-editbtns");
@@ -925,7 +1007,7 @@ export function initDeepDive(root) {
     // Share a Wordle-style result: depth + a tier-coloured square per prompt.
     const share = el("button", "btn ghost", "Share");
     const sq = (t) => (t < 0 ? "⬜" : ["🟩", "🟦", "🟦", "🟪", "🟪", "🟨"][t]);
-    const shareLabel = g.ai ? `Deep Dive · ${g.theme}` : g.daily ? "Deep Dive #" + g.seed : "Deep Dive";
+    const shareLabel = g.ai ? `Deep Dive · ${g.theme}` : g.daily ? (g.theme ? `Deep Dive · ${g.theme}` : "Deep Dive #" + g.seed) : "Deep Dive";
     const shareText = `${shareLabel} — ${m} m\n${g.results.map((r) => sq(r.tier)).join("")}\nHow deep can you go? spindecks.app/deep-dive`;
     share.addEventListener("click", async () => {
       try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
