@@ -9,11 +9,11 @@
 //  • Print & play: a unique map per player, plus a coordinate caller, a Wheel of
 //    Names for the random hit, and a category wheel + question generator.
 // Zero deps beyond the shared Wheel. All original code.
-import { el, shuffle } from "./quizkit.js?v=20261209k";
-import { getState, save } from "./storage.js?v=20261209k";
-import { Wheel, parseEntries } from "./wheel.js?v=20261209k";
-import { SUPPORT } from "./support.js?v=20261209k";
-import * as sound from "./sound.js?v=20261209k";
+import { el, shuffle } from "./quizkit.js?v=20261211a";
+import { getState, save } from "./storage.js?v=20261211a";
+import { Wheel, parseEntries } from "./wheel.js?v=20261211a";
+import { SUPPORT } from "./support.js?v=20261211a";
+import * as sound from "./sound.js?v=20261211a";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 const colLetter = (i) => String.fromCharCode(65 + i);
@@ -63,13 +63,11 @@ const PIRATE_POW = {
 };
 const XMAS_POW = {
   x2:     { code: "×2",   name: "Double your undelivered presents", cls: "double", hands: false, icon: null },
-  bank:   { code: "SLEIGH", name: "Load presents onto the sleigh — safe from grabs, snowballs & blizzards (but a Grinch raid can still reach it)", cls: "bank", hands: false, icon: IC.sack },
+  bank:   { code: "SLEIGH", name: "Load presents onto the sleigh — safe from grabs & snowballs (but a Grinch raid can still reach it)", cls: "bank", hands: false, icon: IC.sack },
   steal:  { code: "GRAB", name: "Grinch-grab someone's undelivered presents", cls: "steal", hands: true, icon: IC.steal },
   sink:   { code: "FREEZE", name: "Freeze someone — their undelivered presents melt to 0", cls: "shark", hands: true, icon: IC.snow },
   bomb:   { code: "SNOWBALL", name: "Snowball fight — a random team loses ALL their undelivered presents (down to zero), can't be blocked", cls: "cannon", hands: false, icon: IC.snowball },
   raid:   { code: "GRINCH", name: "Grinch raid — raid someone's sleigh and steal half the presents on it (a Fort or Icicle can stop it)", cls: "steal", hands: true, icon: IC.sack },
-  storm:  { code: "BLIZZARD", name: "Blizzard — EVERY other team's undelivered presents melt to 0, can't be blocked", cls: "cannon", hands: false, icon: IC.storm },
-  shuffle:{ code: "MIXUP", name: "Present mix-up — every team passes their undelivered presents to the next team", cls: "swap", hands: false, icon: IC.cycle },
   swap:   { code: "SWAP", name: "Swap total scores with someone", cls: "swap", hands: true, icon: IC.swap },
   gift:   { code: "GIVE", name: "Give 1000 presents to someone", cls: "chest", hands: true, icon: IC.gift },
   quiz:   { code: "?",    name: "Quiz — answer a festive question, get it right to grab", cls: "quiz", hands: true, icon: IC.quiz },
@@ -79,10 +77,15 @@ const XMAS_POW = {
   mystic: { code: "GLOBE", name: "Snow globe — look at someone's score", cls: "diamond", hands: false, icon: IC.ball },
 };
 const PIRATE_PLAB = { x2: "×2", bank: "BANK", steal: "STEAL", sink: "SINK", bomb: "BOMB", raid: "PLUNDER", storm: "STORM", shuffle: "SWIRL", swap: "SWAP", gift: "GIFT", quiz: "QUIZ", choose: "PICK", shield: "SHIELD", mirror: "MIRROR", mystic: "BALL" };
-const XMAS_PLAB   = { x2: "×2", bank: "SLEIGH", steal: "GRAB", sink: "FREEZE", bomb: "SNOWBALL", raid: "GRINCH", storm: "BLIZZARD", shuffle: "MIX-UP", swap: "SWAP", gift: "GIVE", quiz: "QUIZ", choose: "PICK", shield: "FORT", mirror: "ICICLE", mystic: "GLOBE" };
+const XMAS_PLAB   = { x2: "×2", bank: "SLEIGH", steal: "GRAB", sink: "FREEZE", bomb: "SNOWBALL", raid: "GRINCH", swap: "SWAP", gift: "GIVE", quiz: "QUIZ", choose: "PICK", shield: "FORT", mirror: "ICICLE", mystic: "GLOBE" };
 
 const SPECIALS = { x2: 2, bank: 3, steal: 2, sink: 1, bomb: 1, raid: 1, storm: 1, shuffle: 1, swap: 1, gift: 1, quiz: 1, choose: 1, shield: 1, mirror: 1, mystic: 1 };
 const MAP_PER = { x2: 2, bank: 2, steal: 1, sink: 1, bomb: 1, raid: 1, storm: 1, shuffle: 1, swap: 1, gift: 1, quiz: 1, choose: 1, shield: 1, mirror: 1, mystic: 1 };
+// Christmas Treasure drops the two whole-table chaos powers (Blizzard/storm and
+// Present mix-up/shuffle) — kept for Maths Pirates only.
+const noChaos = (o) => { const c = { ...o }; delete c.storm; delete c.shuffle; return c; };
+const XMAS_SPECIALS = noChaos(SPECIALS);
+const XMAS_MAP_PER = noChaos(MAP_PER);
 const GOLD_W = [[200, 16], [1000, 12], [3000, 4], [5000, 1]];
 const GW = GOLD_W.reduce((s, g) => s + g[1], 0);
 function goldValue() { let r = rint(GW); for (const [v, w] of GOLD_W) { if (r < w) return v; r -= w; } return 200; }
@@ -188,7 +191,7 @@ function buildGame(root, T) {
         <li>Everyone has a different ${T.mapWord}. On a team's turn, a square is called by its coordinate (e.g. <b>C4</b>) — the teacher's caller picks them at random, or you play on the board.</li>
         <li>Land on <b>${T.collect.toLowerCase()}</b> (200–5000) and it goes into your <b>${T.unbanked}</b> pile — but that pile can be attacked!</li>
         <li>Land on <b>${PLAB.bank}</b> to move your ${T.unbanked} pile to <b>${T.bankedLbl}</b> safety. It's safe from most attacks — but a <b>${PLAB.raid}</b> can still raid it for half.</li>
-        <li>Other squares are power-ups: attack a rival (<b>${PLAB.steal}</b>, <b>${PLAB.sink}</b>, <b>${PLAB.raid}</b>), cause chaos for everyone (<b>${PLAB.bomb}</b>, <b>${PLAB.storm}</b>, <b>${PLAB.shuffle}</b>), or defend yourself (<b>${PLAB.shield}</b>, <b>${PLAB.mirror}</b>). Some need you to raise a hand and pick a target.</li>
+        <li>Other squares are power-ups: attack a rival (<b>${PLAB.steal}</b>, <b>${PLAB.sink}</b>, <b>${PLAB.raid}</b>), cause chaos (${["bomb", "storm", "shuffle"].filter((k) => T.specials[k]).map((k) => `<b>${PLAB[k]}</b>`).join(", ")}), or defend yourself (<b>${PLAB.shield}</b>, <b>${PLAB.mirror}</b>). Some need you to raise a hand and pick a target.</li>
         <li>When every square has been called, the biggest <b>total</b> (${T.bankedLbl} + ${T.unbanked}) wins. Bank early, strike late!</li>
       </ol>`;
     return box;
@@ -216,7 +219,7 @@ function buildGame(root, T) {
   /* ================= TEAM BOARD GAME ================= */
   function startGame() {
     const n = cfg().teamCount || 4; size = cfg().size || 7;
-    g = { teams: Array.from({ length: n }, (_, i) => ({ name: teamName(i), banked: 0, unbanked: 0, shield: false, mirror: false })), turn: 0, board: buildCells(size, SPECIALS), used: new Set(), phase: "pick", pending: null, status: `Team 1, choose a square.`, busy: false };
+    g = { teams: Array.from({ length: n }, (_, i) => ({ name: teamName(i), banked: 0, unbanked: 0, shield: false, mirror: false })), turn: 0, board: buildCells(size, T.specials), used: new Set(), phase: "pick", pending: null, status: `Team 1, choose a square.`, busy: false };
     renderGame();
   }
   const cur = () => g.teams[g.turn];
@@ -512,7 +515,7 @@ function buildGame(root, T) {
     const cardEl = el("div", "pirates-printcard");
     cardEl.appendChild(el("p", "pirates-printtitle", T.printTitle));
     cardEl.appendChild(el("p", "pirates-printset", "Name: ________________"));
-    const map = buildCells(size, MAP_PER);
+    const map = buildCells(size, T.mapPer);
     const grid = el("div", "pirates-printgrid"); grid.style.gridTemplateColumns = `auto repeat(${size}, minmax(0, 1fr))`;
     grid.appendChild(el("div", "pirates-pcorner"));
     for (let c = 0; c < size; c++) grid.appendChild(el("div", "pirates-phead", colLetter(c)));
@@ -576,7 +579,7 @@ function buildGame(root, T) {
 /* ========================= the two themes ========================= */
 const PIRATE_THEME = {
   key: "pirates", panel: ".pirates-panel",
-  POW: PIRATE_POW, PLAB: PIRATE_PLAB,
+  POW: PIRATE_POW, PLAB: PIRATE_PLAB, specials: SPECIALS, mapPer: MAP_PER,
   eyebrow: "Pirate coordinates", title: "Maths Pirates",
   lede: "Play the pirate game on the board, or print a treasure map for every pirate and run it as the class caller — with a wheel for the random bomb and a general-knowledge wheel for the steal question.",
   playBtn: "Play on the board", printBtn: "Print maps", callerTitle: "Pirate caller",
@@ -600,7 +603,7 @@ const PIRATE_THEME = {
 };
 const XMAS_THEME = {
   key: "xmas", panel: ".xmas-panel",
-  POW: XMAS_POW, PLAB: XMAS_PLAB,
+  POW: XMAS_POW, PLAB: XMAS_PLAB, specials: XMAS_SPECIALS, mapPer: XMAS_MAP_PER,
   eyebrow: "Christmas coordinates", title: "Christmas Treasure",
   lede: "A festive twist on Maths Pirates. Play on the board for presents, or print a Santa's map for every player and run it as the class caller — with a wheel for the random snowball and a Christmas quiz wheel for the grab question.",
   playBtn: "Play on the board", printBtn: "Print maps", callerTitle: "Santa's caller",
