@@ -2571,6 +2571,12 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .conn-tile:disabled { cursor: default; opacity: .6; }
 .conn-tile.shake { animation: connShake .4s; }
 @keyframes connShake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+/* correct-group pop (staggered via inline animation-delay) */
+.conn-tile.correct { animation: connPop .5s ease both; background: #51608a; color: #fff; border-color: #51608a; }
+@keyframes connPop { 0% { transform: scale(1); } 45% { transform: scale(1.14); } 100% { transform: scale(1); } }
+/* wrong guess: a quick jump then a shake */
+.conn-tile.wrong { animation: connWrong .5s ease both; }
+@keyframes connWrong { 0% { transform: translateY(0); } 16% { transform: translateY(-9px); } 32% { transform: translateY(0); } 48% { transform: translateX(-5px); } 64% { transform: translateX(5px); } 80% { transform: translateX(-4px); } 100% { transform: translateX(0); } }
 .conn-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
 .conn-mistakes { display: flex; align-items: center; gap: 6px; }
 .conn-mistakes-lbl { font-size: .8rem; color: var(--muted, #b9a9c9); }

@@ -6,9 +6,9 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261211n";
-import { getState, save } from "./storage.js?v=20261211n";
-import * as sound from "./sound.js?v=20261211n";
+import { el, escapeHtml } from "./quizkit.js?v=20261211o";
+import { getState, save } from "./storage.js?v=20261211o";
+import * as sound from "./sound.js?v=20261211o";
 
 /* ---------- maths helpers (membership tests) ---------- */
 const isPrime = (n) => { if (!Number.isInteger(n) || n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
@@ -216,6 +216,7 @@ export function initConnections(root) {
 
     const remainingTiles = () => shuffleR(mulberry32((state.seed + state.found.length) >>> 0), puzzle.tiles.filter((t) => !state.found.includes(t.group)));
     let display = remainingTiles();
+    let busy = false; // true during the correct-group lock-in animation
 
     const renderSolved = () => {
       solvedBox.innerHTML = "";
@@ -236,7 +237,7 @@ export function initConnections(root) {
         const b = el("button", "conn-tile" + (selection.includes(t.text) ? " sel" : ""), escapeHtml(t.text));
         b.disabled = state.over;
         b.addEventListener("click", () => {
-          if (state.over) return;
+          if (state.over || busy) return;
           const i = selection.indexOf(t.text);
           if (i >= 0) selection.splice(i, 1);
           else { if (selection.length >= 4) return; selection.push(t.text); }
@@ -274,21 +275,27 @@ export function initConnections(root) {
       const best = Math.max(...Object.values(counts));
       if (best === 4) {
         const gi = groupsHit[0];
-        state.found.push(gi); selection = [];
         fx(sound.fanfare);
-        persist();
-        display = remainingTiles();
-        renderSolved(); renderBoard(); syncSubmit();
-        if (state.found.length === 4) { endGame(true); return; }
-        flash(["Nice!", "Got it!", "Sharp!", "Deep cut!"][state.found.length - 1] || "Solved!", "ok");
+        // Pop the four tiles in a quick wave, then lock the group in.
+        busy = true; submitBtn.disabled = true;
+        [...board.querySelectorAll(".conn-tile.sel")].forEach((b, i) => { b.style.animationDelay = (i * 70) + "ms"; b.classList.add("correct"); });
+        setTimeout(() => {
+          busy = false;
+          state.found.push(gi); selection = [];
+          persist();
+          display = remainingTiles();
+          renderSolved(); renderBoard(); syncSubmit();
+          if (state.found.length === 4) { endGame(true); return; }
+          flash(["Nice!", "Got it!", "Sharp!", "Deep cut!"][state.found.length - 1] || "Solved!", "ok");
+        }, 560);
       } else {
         state.mistakes += 1; fx(sound.buzz);
         persist();
         renderDots();
-        // shake selected tiles
-        [...board.querySelectorAll(".conn-tile.sel")].forEach((b) => { b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); });
+        // jump + shake the four selected tiles
+        [...board.querySelectorAll(".conn-tile.sel")].forEach((b, i) => { b.classList.remove("wrong"); void b.offsetWidth; b.style.animationDelay = (i * 40) + "ms"; b.classList.add("wrong"); });
         if (best === 3) flash("One away…", "warn"); else flash("Not a group — try again.", "bad");
-        if (state.mistakes >= MAX_MISTAKES) { selection = []; endGame(false); }
+        if (state.mistakes >= MAX_MISTAKES) { selection = []; setTimeout(() => endGame(false), 500); }
       }
     };
 
