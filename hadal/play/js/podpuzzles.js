@@ -4,8 +4,8 @@
 // they give the four numbers for the next door down the corridor. The answers are
 // rolled once per save, so they can't be looked up. Uses the page's global THREE.
 /* global THREE */
-import { W, toTex, tween, ease } from "./world.js?v=m9w";
-import { part, roomGroup } from "./podrooms.js?v=m9w";
+import { W, toTex, tween, ease } from "./world.js?v=m9x";
+import { part, roomGroup } from "./podrooms.js?v=m9x";
 
 const mat = (o) => new THREE.MeshLambertMaterial(o);
 const basic = (o) => new THREE.MeshBasicMaterial(o);
@@ -306,7 +306,7 @@ const TEXT = {
       : `A toy chest painted with ducks. Three letter blocks are set into the lid, and scratched into the wood in a child's capitals: ${B}SPELL THE ONE WHO NEVER GREW.${b_} Tap a block to turn it.`,
     valves: (D) => {
       const chart = `A growth chart, the kind you mark heights on. Three names up it in pencil: ${D.grew.map((n, i) => `${B}${n}${b_} ${D.hts[i]}cm`).join(", ")}. Above them the chart goes on, empty, a long way up.`;
-      if (done("nursery", 2)) return `${chart} The music box's lid is open. A card in it, in crayon: ${B}FOR THE CHAPEL DOOR. THE FIRST TWO NUMBERS ARE THE BIG COT TAKE AWAY THE LITTLE COT.${b_}`;
+      if (done("nursery", 2)) return `${chart} The music box's lid is open. A card in it, in crayon: ${B}FOR THE CHAPEL DOOR. THE FIRST TWO NUMBERS ARE THE BIG COT TAKE AWAY THE LITTLE COT. THE LAST TWO ARE UNDER MY PILLOW.${b_}`;
       if (done("nursery", 1)) return `${chart} On the shelf, the little music box. You have its key. Tap the box to wind it.`;
       return `${chart} On the shelf, a little wooden music box with a keyhole and no key.`;
     },
@@ -329,14 +329,14 @@ const TEXT = {
         ? `A small organ, its ten keys numbered 0 to 9 in faded ink. It's humming on its own. On the music stand, a card: ${B}PLAY THE NEXT HYMN BACKWARDS.${b_}`
         : "A small organ, its ten keys numbered 0 to 9 in faded ink. The pipes are made from old ventilation duct. There's no organist. Sometimes it plays anyway.",
     galley: (D) => done("chapel", 2)
-      ? `The font has drained. Scratched into the stone at the bottom: ${B}LARDER. FIRST TWO: ${pad2(D.first)}${b_}. A brass plate: DONATED BY THE MERIDIAN TRUST.`
+      ? `The font has drained. Scratched into the stone at the bottom: ${B}LARDER. FIRST TWO: ${pad2(D.first)}. THE REST IS IN THE DEACON'S BOOK.${b_} A brass plate: DONATED BY THE MERIDIAN TRUST.`
       : "The font, a stone basin as big as a bath, full of warm grey water that moves on its own. You can't see the bottom. A brass plate: DONATED BY THE MERIDIAN TRUST.",
     hatch: "The door back out to the corridor. Candle wax has run under it.",
   },
   larder: {
     bunk: (D) => `Shelves of tins from floor to ceiling, the same tins as in your galley. PROTEIN, RECLAIMED. A row for every lot: ${D.lots.map((l) => `${B}LOT ${l}${b_}`).join(", ")}.`,
     locker: (D) => done("larder", 2)
-      ? `The cold room door is open a crack, cold pouring out. Frozen into the ice on the floor inside: ${B}COPIES. FIRST TWO: ${pad2(D.first)}${b_}.`
+      ? `The cold room door is open a crack, cold pouring out. Frozen into the ice on the floor inside: ${B}COPIES. FIRST TWO: ${pad2(D.first)}. THE REST IS IN THE COOK'S OWN BAG.${b_}`
       : done("larder", 1)
         ? `The cold room door. The frost has run off its dial. Scratched over it: ${B}ONE LOT IS STILL IN HERE.${b_} Tap a number to turn it.`
         : `The cold room door. Thick, frosted at the edges, a big handle and a two-number dial over it, frozen solid. Scratched in the frost: ${B}ONE LOT IS STILL IN HERE.${b_}`,
@@ -354,7 +354,7 @@ const TEXT = {
   copies: {
     bunk: (D) => {
       const base = "Three chairs in a row, facing the wall, and in every chair someone with your face, eyes open, a tube in the back of the hand. They breathe when you breathe.";
-      if (done("copies", 2)) return `${base} The one in chair ${D.odd + 1} has his eyes shut again. He told you ${B}${pad2(D.first)}${b_}, and "Mother's door".`;
+      if (done("copies", 2)) return `${base} The one in chair ${D.odd + 1} has his eyes shut again. He told you ${B}${pad2(D.first)}${b_}, and "Mother's door. Ask the mirror for the rest."`;
       if (done("copies", 1)) return `${base} Tap the one who's only pretending.`;
       return base;
     },
@@ -408,7 +408,7 @@ export function pick(d) {
       if (done("nursery", 2)) return spotText("nursery", "valves");
       sfx("musicbox");
       const m = part("nursery", "mobile"); if (m) { const r0 = m.rotation.y; tween(3200, (e) => { m.rotation.y = r0 + Math.sin(e * Math.PI * 3) * 0.5 * (1 - e); }); }
-      return solved(2, `You wind it. It plays the tune NANNY hums, and over the cots the fish turn on their threads. The lid springs open. A card in it, in crayon: ${B}FOR THE CHAPEL DOOR. THE FIRST TWO NUMBERS ARE THE BIG COT TAKE AWAY THE LITTLE COT.${b_}`);
+      return solved(2, `You wind it. It plays the tune NANNY hums, and over the cots the fish turn on their threads. The lid springs open. A card in it, in crayon: ${B}FOR THE CHAPEL DOOR. THE FIRST TWO NUMBERS ARE THE BIG COT TAKE AWAY THE LITTLE COT. THE LAST TWO ARE UNDER MY PILLOW.${b_}`);
     }
     case "chapel.hymn": {
       if (done("chapel", 1)) return spotText("chapel", "locker");
@@ -422,7 +422,7 @@ export function pick(d) {
       if (!done("chapel", 1) || done("chapel", 2)) return null;
       P.pp.played.push(d.i); if (P.pp.played.length > 4) P.pp.played.shift();
       const want = String(D.next).split("").reverse().join("");
-      if (P.pp.played.join("") === want) { drainFont(true); sfx("organ"); return solved(2, "The pipes answer with a long low chord. Across the room, the font gurgles and begins to drain."); }
+      if (P.pp.played.join("") === want) { drainFont(true); sfx("organ"); return solved(2, "The pipes answer with a long low chord. Across the room, the font gurgles and begins to drain. Go and look in it."); }
       return null;
     }
     case "larder.tin": {
@@ -443,7 +443,7 @@ export function pick(d) {
       row.turn(d.i); sfx("click");
       if (row.word() === pad2(D.missLot)) {
         const h = part("larder", "handle"); if (h) tween(500, (e) => { h.rotation.x = e * 0.9; });
-        return solved(2, `Lot ${B}${D.missLot}${b_}. The handle drops and the door opens a crack, cold pouring out. Frozen into the ice on the floor inside: ${B}COPIES. FIRST TWO: ${pad2(D.first)}${b_}.`);
+        return solved(2, `Lot ${B}${D.missLot}${b_}. The handle drops and the door opens a crack, cold pouring out. Frozen into the ice on the floor inside: ${B}COPIES. FIRST TWO: ${pad2(D.first)}. THE REST IS IN THE COOK'S OWN BAG.${b_}`);
       }
       return null;
     }
@@ -460,7 +460,7 @@ export function pick(d) {
       if (chair - 1 !== D.odd) { sfx("breath"); return `Chair ${chair}. You put your hand on his shoulder. Nothing. He breathes when you breathe.`; }
       const head = (part("copies", "bodies") || [])[d.i]?.children[2]; if (head) tween(800, (e) => { head.rotation.y = Math.sin(e * Math.PI) * 0.5; });
       sfx("breath");
-      return solved(2, `Chair ${chair}. He opens his eyes. Your eyes. Very quietly he says ${B}${pad2(D.first)}${b_}, and "Mother's door", and closes them again.`);
+      return solved(2, `Chair ${chair}. He opens his eyes. Your eyes. Very quietly he says ${B}${pad2(D.first)}${b_}, and "Mother's door. Ask the mirror for the rest," and closes them again.`);
     }
     case "core.lever": {
       if (done("core", 1)) return spotText("core", "locker");

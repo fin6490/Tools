@@ -4,7 +4,7 @@
 // (by the bunk, the locker, the valve wall, the galley, the hatch), so the same
 // walking about works in every pod. Uses the page's global THREE.
 /* global THREE */
-import { W, ROOM, toTex } from "./world.js?v=m9w";
+import { W, ROOM, toTex } from "./world.js?v=m9x";
 
 const mat = (o) => new THREE.MeshLambertMaterial(o);
 const basic = (o) => new THREE.MeshBasicMaterial(o);
@@ -225,7 +225,11 @@ const BUILD = { nursery, chapel, larder, copies, core };
 const TINT = { nursery: 0xf0d8f0, chapel: 0xe8d0b0, larder: 0xc8e0ee, copies: 0xd0d6d6, core: 0xe8a898 };
 
 export function buildRooms(cabinSet) {
-  R.cabin = cabinSet;
+  // your cabin's own things go in one box, put away as a whole when you're in a pod:
+  // the cabin's puzzles show and hide their own pieces, so hiding them one by one won't hold
+  const cabin = new THREE.Group(); cabin.name = "cabin";
+  for (const o of cabinSet) cabin.add(o);
+  W.scene.add(cabin); R.cabin = cabin;
   for (const key of Object.keys(BUILD)) {
     const room = { key, group: new THREE.Group() };
     R.parts[key] = {};
@@ -253,7 +257,7 @@ export const podSpot = (key, spot) => { const p = POSES[key]?.[spot]; return (ty
 export function showRoom(key) {
   if (!BUILD[key]) key = null;
   R.now = key;
-  for (const o of R.cabin || []) o.visible = !key;
+  if (R.cabin) R.cabin.visible = !key;
   for (const [k, r] of Object.entries(R.rooms)) r.group.visible = k === key;
   if (W.wallMat) W.wallMat.color.setHex(key ? TINT[key] : 0xffffff);
 }
