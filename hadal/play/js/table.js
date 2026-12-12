@@ -3,8 +3,8 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m9s";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m9s";
+import { W, tween, lerp, ease } from "./world.js?v=m9t";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m9t";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -104,7 +104,7 @@ export function setLives(n) {
 export function setBattleVisible(v) { for (const m of T.battleBits) m.visible = v; if (!v) setTerrain([]); }
 
 /* ---------- the sea floor under each lane: rocks, vents, kelp, currents, sinkholes ---------- */
-const TERR_COL = { rock: "#8a8676", vent: "#e0793a", kelp: "#6aa84f", current: "#5fb8c8", sinkhole: "#8a5ac8", weld: "#d8d4c8" };
+const TERR_COL = { rock: "#8a8676", vent: "#e0793a", kelp: "#6aa84f", current: "#5fb8c8", sinkhole: "#8a5ac8", weld: "#d8d4c8", ice: "#bfe8ff" };
 function terrainTex(t) {
   const c = document.createElement("canvas"); c.width = 128; c.height = 32;
   const g = c.getContext("2d");
@@ -112,7 +112,7 @@ function terrainTex(t) {
   g.strokeStyle = TERR_COL[t.id]; g.lineWidth = 2; g.strokeRect(1, 1, 126, 30);
   g.fillStyle = TERR_COL[t.id]; g.font = "bold 15px monospace"; g.textAlign = "center"; g.textBaseline = "middle";
   const arrow = t.id === "current" ? (t.dir > 0 ? " »" : "« ") : "";
-  const word = { rock: `ROCK ${Math.max(0, t.hp)}`, vent: "VENT +1", kelp: "KELP -1", current: "CURRENT", sinkhole: "SINKHOLE", weld: `WELDED ${t.hp}` }[t.id];
+  const word = { rock: `ROCK ${Math.max(0, t.hp)}`, vent: "VENT +1", kelp: "KELP -1", current: "CURRENT", sinkhole: "SINKHOLE", weld: `WELDED ${t.hp}`, ice: `ICED ${t.hp}` }[t.id];
   g.fillText(t.dir < 0 && arrow ? arrow + word : word + arrow, 64, 17);
   return toTex(c);
 }
@@ -135,6 +135,9 @@ export function setTerrain(terrain, labels = {}) {
     if (t.id === "weld") { // a plate over your slot, with a bead of hot seam
       const pl = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.008, 0.25), mat({ color: 0x34332f })); pl.position.set(-0.105, 0.004, (ROW_Z.player - z)); bit.add(pl);
       const seam = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.004, 0.006), new THREE.MeshBasicMaterial({ color: 0xffa040 })); seam.position.set(-0.105, 0.01, (ROW_Z.player - z) - 0.12); bit.add(seam);
+    }
+    if (t.id === "ice") { // a slab of ice right across the lane, both sides
+      const sl = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.012, 0.62), new THREE.MeshLambertMaterial({ color: 0xcfefff, transparent: true, opacity: 0.45 })); sl.position.set(-0.105, 0.006, 0); bit.add(sl);
     }
     W.scene.add(bit); terr.push(bit);
   });
@@ -244,6 +247,7 @@ function buildBallast() {
     for (let i = 1; i < 8; i++) { const tick = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.003, 0.003), mat({ color: 0x9aa })); tick.position.set(0.05, 0.03 + i * 0.04, 0); g.add(tick); }
     g.add(glass, cap, foot, water);
     const data = { kind: "ballast", side, label: side === "mother" ? "MOTHER's ballast. Eight sinks her." : "Your ballast. Eight sinks you." };
+    T.tubeData = T.tubeData || {}; T.tubeData[side] = data;
     pick(glass, data);
     g.position.set(-0.8, TOP, z); g.scale.setScalar(0.85);
     W.scene.add(g);
@@ -589,11 +593,19 @@ export function setCounts(deck, bubbles) {
   T.bubbles.forEach((b, i) => { b.visible = i < bubbles; });
 }
 export function setAir(air) { drawDial(air); }
+// How much sinks each side (MOTHER's hull grows in the deeper pods).
+const HULL = { mother: 8, player: 8 };
+const WORDS = ["", "", "", "", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+export function setHull(side, n) {
+  HULL[side] = n;
+  if (T.tubeData?.[side]) T.tubeData[side].label = side === "mother" ? `MOTHER's ballast. ${WORDS[n] || n} sinks her.` : `Your ballast. ${WORDS[n] || n} sinks you.`;
+}
 export function setBallast(side, n) {
   const tube = T.tubes[side];
-  const from = tube.level, to = Math.max(0.0001, (n / 8) * 0.32);
+  const max = HULL[side] || 8;
+  const from = tube.level, to = Math.max(0.0001, (n / max) * 0.32);
   tube.level = to;
-  tween(500, (k) => { tube.water.scale.y = lerp(from, to, k); tube.water.position.y = 0.03 + tube.water.scale.y / 2; tube.water.material.color.setHex(n >= 6 ? 0xa3271f : 0x2f8d9a); });
+  tween(500, (k) => { tube.water.scale.y = lerp(from, to, k); tube.water.position.y = 0.03 + tube.water.scale.y / 2; tube.water.material.color.setHex(n >= max - 2 ? 0xa3271f : 0x2f8d9a); });
 }
 export async function pullLever() {
   await tween(160, (k) => { T.lever.rotation.x = lerp(-0.5, 0.6, k); }, ease.out);

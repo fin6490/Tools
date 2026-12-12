@@ -1,20 +1,20 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9s";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9s";
-import { drawIcon } from "./font.js?v=m9s";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9s";
-import * as PZ from "./puzzles.js?v=m9s";
-import * as R from "./run.js?v=m9s";
-import * as CH from "./chart.js?v=m9s";
-import * as A from "./audio.js?v=m9s";
-import { checkAccess } from "./access.js?v=m9s";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9s";
-import * as TB from "./table.js?v=m9s";
-import { setMood } from "./mood.js?v=m9s";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9s";
-import { buildRoom17 } from "./room17.js?v=m9s";
-import * as CO from "./corridor.js?v=m9s";
+import * as E from "./engine.js?v=m9t";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9t";
+import { drawIcon } from "./font.js?v=m9t";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9t";
+import * as PZ from "./puzzles.js?v=m9t";
+import * as R from "./run.js?v=m9t";
+import * as CH from "./chart.js?v=m9t";
+import * as A from "./audio.js?v=m9t";
+import { checkAccess } from "./access.js?v=m9t";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9t";
+import * as TB from "./table.js?v=m9t";
+import { setMood } from "./mood.js?v=m9t";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9t";
+import { buildRoom17 } from "./room17.js?v=m9t";
+import * as CO from "./corridor.js?v=m9t";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -392,7 +392,7 @@ async function endTurn() {
 }
 
 // What's under each lane: a welded plate shows over whatever floor is there.
-const floorOf = (x) => x.terrain.map((t, l) => (x.welded?.[l] ? { id: "weld", hp: x.welded[l], dir: 1 } : t));
+const floorOf = (x) => x.terrain.map((t, l) => (x.iced?.[l] ? { id: "ice", hp: x.iced[l], dir: 1 } : x.welded?.[l] ? { id: "weld", hp: x.welded[l], dir: 1 } : t));
 const TERRAIN_LABELS = Object.fromEntries(Object.entries(TERRAIN).map(([k, v]) => [k, `<b>${v.name}.</b> ${v.text}`]));
 
 /* ---------- salvaged items, used up at the table ---------- */
@@ -433,10 +433,10 @@ function renderOmens() {
 }
 ui.reel.addEventListener("click", reelIn);
 function renderScore(b, hit) {
-  const max = E.BALLAST_MAX;
-  const pips = (el, n) => { el.innerHTML = ""; for (let i = 0; i < max; i++) { const p = document.createElement("i"); if (i < n) p.className = "on"; el.appendChild(p); } };
-  pips($("#pipsYou"), b.player); pips($("#pipsHer"), b.mother);
-  const you = max - b.player, her = max - b.mother;
+  const maxYou = S ? E.hullOf(S, "player") : E.BALLAST_MAX, maxHer = S ? E.hullOf(S, "mother") : E.BALLAST_MAX;
+  const pips = (el, n, max) => { el.innerHTML = ""; for (let i = 0; i < max; i++) { const p = document.createElement("i"); if (i < n) p.className = "on"; el.appendChild(p); } };
+  pips($("#pipsYou"), b.player, maxYou); pips($("#pipsHer"), b.mother, maxHer);
+  const you = maxYou - b.player, her = maxHer - b.mother;
   $("#leftYou").innerHTML = you > 0 ? `<b>${you}</b> more sinks you` : "<b>Sunk</b>";
   $("#leftHer").innerHTML = her > 0 ? `<b>${her}</b> more sinks her` : "<b>Sunk</b>";
   $(".score .you").classList.toggle("danger", you <= 3);
@@ -745,7 +745,35 @@ async function playback(events) {
         else { A.sfx.slam(); speak(pick(RUN_LINES.hammer)); ui.detail.innerHTML = "Nowhere left to weld. The Foreman's hammer comes down instead."; }
         await wait(450);
         break;
-      case "cool": TB.setTerrain(floorOf(ev.snap), TERRAIN_LABELS); break;
+      case "cool": case "thaw": TB.setTerrain(floorOf(ev.snap), TERRAIN_LABELS); break;
+      // the pods' twists
+      case "lullaby":
+        if (ev.lane < 0) break;
+        A.sfx.breath(); await TB.armTo(ev.lane, 1, 360);
+        if (!said.has("lullaby")) { said.add("lullaby"); speak(pick(RUN_LINES.lullaby)); }
+        ui.detail.innerHTML = `<b>Lullaby.</b> Your <b>${ev.card.name}</b> nods off. It'll miss its next attack.`;
+        await wait(350); break;
+      case "snore": A.sfx.miss(); await TB.hitFx(ev.side, ev.lane); ui.detail.innerHTML = "<b>Asleep.</b> It sleeps through its attack."; await wait(250); break;
+      case "tithe":
+        if (!ev.card) break;
+        A.sfx.slide();
+        if (!said.has("tithe")) { said.add("tithe"); speak(pick(RUN_LINES.tithe)); }
+        ui.detail.innerHTML = `<b>The collection.</b> Your <b>${ev.card.name}</b> costs 1 more now, for good (${ev.card.cost} Breath).`;
+        TB.layoutHand(S.hand, { sel: null, poor: (c) => c.cost > S.breath, show: true });
+        await wait(400); break;
+      case "ice":
+        A.sfx.hiss?.(); W.shake = 0.012;
+        TB.setTerrain(floorOf(ev.snap), TERRAIN_LABELS);
+        if (!said.has("iced")) { said.add("iced"); speak(pick(RUN_LINES.iced)); }
+        ui.detail.innerHTML = "<b>The freezer.</b> A lane ices over. Nothing in it attacks, on either side, for two turns.";
+        await wait(400); break;
+      case "frozen": break;
+      case "reflect":
+        A.sfx.echo(); W.shake = 0.01;
+        await TB.syncBoard(ev.snap.board, view, { ms: 600 });
+        if (!said.has("reflect")) { said.add("reflect"); speak(pick(RUN_LINES.reflect)); }
+        ui.detail.innerHTML = "<b>The mirror turns.</b> Your row is reversed, end to end.";
+        await wait(350); break;
       case "tuck":
         if (ev.from < 0) break;
         A.sfx.breath();
@@ -856,9 +884,13 @@ async function playback(events) {
         break;
       case "stage":
         A.sfx.lose(); W.shake = 0.05; W.lampDim = 0.4;
-        setMood(R.actOf(run).key, S.enc.key, 2);
-        speak(RUN_LINES[{ bookie: "stage2Bookie", first: "stage2First", core: "stage2Core", matron: "stage2Matron", deacon: "stage2Deacon", cook: "stage2Cook", lamplighter: "stage2Lamplighter", smoker: "stage2Smoker", foreman: "stage2Foreman", mother: "stage2Mother" }[S.enc.key] || "stage2"], { urgent: true });
+        setMood(R.actOf(run).key, S.enc.key, ev.stage);
+        if (ev.stage >= 3) speak(RUN_LINES[{ first: "stage3First", core: "stage3Core", cook: "stage3Cook" }[S.enc.key] || "stage3"], { urgent: true });
+        else speak(RUN_LINES[{ bookie: "stage2Bookie", first: "stage2First", core: "stage2Core", matron: "stage2Matron", deacon: "stage2Deacon", cook: "stage2Cook", lamplighter: "stage2Lamplighter", smoker: "stage2Smoker", foreman: "stage2Foreman", mother: "stage2Mother" }[S.enc.key] || "stage2"], { urgent: true });
+        TB.setHull("mother", E.hullOf(S, "mother"));
         TB.setBallast("mother", 0);
+        renderScore(ev.snap.ballast);
+        if (E.stagesOf(S.enc) > 1) ui.detail.innerHTML = `<b>She's back up.</b> Round ${ev.stage} of ${E.stagesOf(S.enc)}. ${E.hullOf(S, "mother")} more ballast sinks her.`;
         await TB.syncBoard(ev.snap.board, view, { ms: 500 });
         await wait(900); W.lampDim = 1;
         break;
@@ -883,6 +915,7 @@ function startBattle(enc, lines) {
   if (run.nextBallast) { run.nextBallast = 0; R.saveRun(run); }
   sel = null; pingMode = false; hoverIdx = null;
   body.classList.remove("air-60", "air-40", "air-20");
+  TB.setHull("mother", E.hullOf(S, "mother")); TB.setHull("player", E.hullOf(S, "player"));
   TB.setBallast("mother", 0); TB.setBallast("player", 0);
   setMood(R.actOf(run).key, enc.boss ? enc.key : null);
   if (enc.boss) { A.groan(true); W.shake = 0.03; }

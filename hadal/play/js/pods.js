@@ -11,7 +11,8 @@ export const BRING_BACK = 2;  // things you made or found in a pod that you can 
 export const PODS = [
   {
     key: "nursery", num: 3, name: "Pod 3 · The Nursery", short: "The Nursery", tierAct: 2, depth0: 10900, step: 3, boss: "matron",
-    rule: "small", ruleText: "Everything is small in here. Your creatures cost 1 less Breath, but none of them can have more than 3 health.",
+    level: 1, rows: 9, hull: 8, tough: 0, rateUp: 0, twist: "lullaby",
+    rule: "small", ruleText: "Everything is small in here. Your creatures cost 1 less Breath, but none of them can have more than 3 health. And every third turn, a lullaby: your strongest creature nods off and misses its next attack.",
     foes: [["windupcrab", "ragdoll", "moonjelly", "musicbox", "barracuda", "windupcrab"], ["ragdoll", "musicbox", "windupcrab", "hatchetfish", "eelpout", "ragdoll", "lampeel"]],
     hunters: ["ragdoll", "musicbox"],
     trawl: ["mobile", "ragdiver", "nightlight", "seastar", "krill", "combjelly", "seaangel", "lanternfish", "pufferfish"],
@@ -26,7 +27,8 @@ export const PODS = [
   },
   {
     key: "chapel", num: 9, name: "Pod 9 · The Chapel", short: "The Chapel", tierAct: 2, depth0: 10950, step: 3, boss: "deacon",
-    rule: "hymn", ruleText: "The congregation sings. Every third turn the hymn mends every creature on the table, hers and yours.",
+    level: 2, rows: 10, hull: 9, tough: 0, rateUp: 0.06, twist: "tithe",
+    rule: "hymn", ruleText: "The congregation sings. Every third turn the hymn mends every creature on the table, hers and yours, and the collection plate comes round: your costliest card in hand costs 1 more, for good. Her hull is bigger in here: 9 to sink her.",
     foes: [["choirboy", "candle", "pewcrab", "choirboy", "acolyte", "candle"], ["acolyte", "censer", "pewcrab", "choirboy", "candle", "censer", "eelpout"]],
     hunters: ["acolyte", "censer"],
     trawl: ["votive", "hymnal", "pilgrim", "lanternfish", "seaangel", "glasssponge", "combjelly", "scaleworm", "eelpout"],
@@ -41,7 +43,8 @@ export const PODS = [
   },
   {
     key: "larder", num: 12, name: "Pod 12 · The Larder", short: "The Larder", tierAct: 3, depth0: 11000, step: 3, boss: "cook",
-    rule: "cold", ruleText: "Cold store. Everything keeps: your creatures have +1 health, but nothing heals in here.",
+    level: 3, rows: 10, hull: 9, tough: 0, rateUp: 0.06, twist: "freezer",
+    rule: "cold", ruleText: "Cold store. Everything keeps: your creatures have +1 health, but nothing heals in here. Every fifth turn the freezer ices over the lane your strongest creature is in: nothing there attacks, either side, for two turns. Her creatures are hardier (+1 health), and her hull takes 9.",
     foes: [["frostlouse", "hookfish", "pilchards", "frostlouse", "freezer", "hookfish"], ["slicer", "hookfish", "freezer", "pilchards", "slicer", "frostlouse", "barracuda"]],
     hunters: ["slicer", "freezer"],
     trawl: ["picklejar", "icepick", "saltedeel", "yeticrab", "hagfish", "isopod", "pufferfish", "scalyfoot", "coelacanth"],
@@ -56,7 +59,8 @@ export const PODS = [
   },
   {
     key: "copies", num: 15, name: "Pod 15 · The Copies", short: "The Copies", tierAct: 3, depth0: 11050, step: 3, boss: "first",
-    rule: "mirror", ruleText: "Mirrors everywhere. Every creature costing 2 or more that you play, MOTHER gets a weaker copy of it in her Deep.",
+    level: 4, rows: 11, hull: 9, tough: 0, rateUp: 0.1, twist: "reflect",
+    rule: "mirror", ruleText: "Mirrors everywhere. Every creature costing 2 or more that you play, MOTHER gets a weaker copy of it in her Deep. Every fourth turn the mirror turns and your row is reversed, end to end. Her creatures are hardier (+1 health), and her hull takes 10.",
     foes: [["stillcopy", "clipboard", "ivdrip", "stillcopy", "sleeper", "clipboard"], ["sleeper", "attendant", "stillcopy", "ivdrip", "attendant", "clipboard", "drowned"]],
     hunters: ["attendant", "sleeper"],
     trawl: ["mirrorshard", "standin", "outline", "drowned", "cuttlefish", "seaangel", "glasssponge", "lanternfish", "eelpout"],
@@ -71,7 +75,8 @@ export const PODS = [
   },
   {
     key: "core", num: 7, name: "Pod 7 · MOTHER", short: "MOTHER", tierAct: 3, depth0: 11100, step: 3, boss: "core", watch: 2, again: true,
-    rule: "core", ruleText: "MOTHER's own pod. She is watching everything now: more of her creatures, every exercise.",
+    level: 5, rows: 12, hull: 9, tough: 0, rateUp: 0.04, twist: "override",
+    rule: "core", ruleText: "MOTHER's own pod. She is watching everything now: more of her creatures, every exercise, and every third turn she uses another pod's trick on you: the lullaby, the collection, the freezer, the mirror. Her creatures are hardier, and her hull takes 10.",
     foes: [["windupcrab", "choirboy", "hookfish", "stillcopy", "lampeel", "hatchetfish"], ["ragdoll", "acolyte", "slicer", "sleeper", "lampeel", "attendant", "drowned"]],
     hunters: ["drowned", "attendant"],
     trawl: ["fuse", "lens", "keycard", "visitor", "diver", "pompeii", "rigger", "coelacanth", "glasssponge"],
@@ -191,7 +196,7 @@ export const ENDINGS = [
 // The thing at the end of a pod.
 export const POD_BOSSES = {
   matron: {
-    name: "The Matron", boss: true, key: "matron", rule: "small", terrain: [["kelp", 1], ["kelp", 2]],
+    name: "The Matron", boss: true, key: "matron", rule: "small", hull: 9, terrain: [["kelp", 1], ["kelp", 2]],
     setup: { front: [["matron", 1], ["ragdoll", 3]], deep: [["windupcrab", 0]] },
     script: [[["musicbox", 2]], [], [["windupcrab", 0]], [["ragdoll", 3]], [], [["mobilefoe", 2]], [["windupcrab", 1]], [["ragdoll", 0]]],
     improv: ["windupcrab", "ragdoll", "musicbox", "mobilefoe"], rate: 0.4, tuckEvery: 3,
@@ -202,7 +207,7 @@ export const POD_BOSSES = {
     },
   },
   deacon: {
-    name: "The Deacon", boss: true, key: "deacon", rule: "hymn", terrain: [["kelp", 0], ["kelp", 3]],
+    name: "The Deacon", boss: true, key: "deacon", rule: "hymn", hull: 9, terrain: [["kelp", 0], ["kelp", 3]],
     setup: { front: [["deacon", 1], ["choirboy", 2]], deep: [["candle", 3]] },
     script: [[["acolyte", 0]], [], [["choirboy", 3]], [["censer", 2]], [], [["acolyte", 1]], [["candle", 0]], [["pewcrab", 3]]],
     improv: ["choirboy", "candle", "acolyte", "censer", "pewcrab"], rate: 0.45, convertEvery: 3,
@@ -213,7 +218,7 @@ export const POD_BOSSES = {
     },
   },
   cook: {
-    name: "The Cook", boss: true, key: "cook", rule: "cold", terrain: [["rock", 0]],
+    name: "The Cook", boss: true, key: "cook", rule: "cold", hull: 9, terrain: [["rock", 0]],
     setup: { front: [["cook", 2], ["hookfish", 1]], deep: [["frostlouse", 3]] },
     script: [[["pilchards", 0]], [], [["hookfish", 3]], [], [["slicer", 1]], [["frostlouse", 0]], [], [["freezer", 3]], [["slicer", 0]]],
     improv: ["hookfish", "frostlouse", "pilchards", "slicer", "freezer"], rate: 0.4, potEvery: 4,
@@ -221,6 +226,13 @@ export const POD_BOSSES = {
       setup: { front: [["cook", 1], ["freezer", 3]], deep: [["frostlouse", 2]] },
       script: [[], [["hookfish", 0]], [], [["slicer", 2]], [["frostlouse", 0]], [], [["pilchards", 3]], [], [["slicer", 1]]],
       improv: ["hookfish", "frostlouse", "pilchards", "slicer", "freezer", "barracuda"], rate: 0.5, potEvery: 3,
+    },
+    // the cold room: she comes out of it with everything she's been keeping
+    stage3: {
+      hull: 9, twist: "freezer",
+      setup: { front: [["cook", 2], ["freezer", 0], ["slicer", 3]], deep: [["hookfish", 1]] },
+      script: [[["frostlouse", 1]], [], [["slicer", 0], ["pilchards", 3]], [["freezer", 2]], [], [["barracuda", 1]], [["hookfish", 3]], [], [["slicer", 0]]],
+      improv: ["hookfish", "frostlouse", "slicer", "freezer", "barracuda"], rate: 0.5, potEvery: 3,
     },
   },
   bookie: {
@@ -235,7 +247,7 @@ export const POD_BOSSES = {
     },
   },
   first: {
-    name: "The First", boss: true, key: "first", rule: "mirror", terrain: [["kelp", 2]],
+    name: "The First", boss: true, key: "first", rule: "mirror", hull: 8, terrain: [["kelp", 2]],
     setup: { front: [["first", 1], ["stillcopy", 3]], deep: [["clipboard", 0]] },
     script: [[["ivdrip", 2]], [], [["stillcopy", 0]], [["sleeper", 3]], [], [["attendant", 2]], [["stillcopy", 1]], [], [["sleeper", 0]]],
     improv: ["stillcopy", "clipboard", "ivdrip", "sleeper", "attendant"], rate: 0.35, copyEvery: 4,
@@ -244,24 +256,38 @@ export const POD_BOSSES = {
       script: [[], [["sleeper", 1]], [["ivdrip", 3]], [], [["attendant", 0]], [["stillcopy", 2]], [], [["sleeper", 1]]],
       improv: ["stillcopy", "clipboard", "ivdrip", "sleeper", "attendant"], rate: 0.45, copyEvery: 3,
     },
+    // every copy in the room stands up at once
+    stage3: {
+      hull: 8, twist: "reflect",
+      setup: { front: [["first", 1], ["stillcopy", 0], ["stillcopy", 3]], deep: [["attendant", 2], ["sleeper", 0]] },
+      script: [[["stillcopy", 2]], [["sleeper", 3]], [], [["attendant", 1]], [["stillcopy", 0], ["drowned", 3]], [], [["attendant", 2]], [["sleeper", 1]]],
+      improv: ["stillcopy", "sleeper", "attendant", "drowned", "ivdrip"], rate: 0.45, copyEvery: 3,
+    },
   },
   core: {
-    name: "MOTHER's core", boss: true, key: "core", rule: "core", terrain: [["vent", 1], ["vent", 2]],
+    name: "MOTHER's core", boss: true, key: "core", rule: "core", hull: 8, twistLate: true, terrain: [["vent", 1], ["vent", 2]],
     setup: { front: [["motherscore", 1], ["stillcopy", 3]], deep: [["hatchetfish", 0]] },
     script: [[["windupcrab", 2]], [], [["choirboy", 3]], [["hookfish", 0]], [], [["lampeel", 2]], [["acolyte", 3]], [], [["sleeper", 0]]],
     improv: ["windupcrab", "choirboy", "hookfish", "stillcopy", "lampeel", "ragdoll", "acolyte"], rate: 0.4, rotateEvery: 3,
     stage2: {
       setup: { front: [["motherscore", 2], ["attendant", 0]], deep: [["stillcopy", 3]] },
       script: [[], [["lampeel", 1]], [["sleeper", 3]], [], [["slicer", 0]], [["drowned", 1]], [], [["acolyte", 3]]],
-      improv: ["lampeel", "sleeper", "slicer", "attendant", "ragdoll", "drowned"], rate: 0.45, rotateEvery: 2, vent: 2, dark: true,
+      improv: ["lampeel", "sleeper", "slicer", "attendant", "ragdoll", "drowned"], rate: 0.45, rotateEvery: 2, vent: 1, dark: true, twist: "override",
+    },
+    // the last of her: no keepers left, just MOTHER, everything at once
+    stage3: {
+      hull: 8, twist: "override",
+      setup: { front: [["motherscore", 1], ["drowned", 0]], deep: [["lampeel", 2], ["attendant", 3]] },
+      script: [[["sleeper", 0]], [["drowned", 3]], [["lampeel", 1], ["acolyte", 2]], [], [["slicer", 0], ["attendant", 3]], [["drowned", 2]], [], [["lampeel", 1]]],
+      improv: ["lampeel", "sleeper", "slicer", "attendant", "drowned", "acolyte", "hookfish"], rate: 0.5, rotateEvery: 3, vent: 2, dark: true,
     },
   },
 };
 export const POD_BOSS_NODE = {
   bookie: { name: "The Bookie", blurb: "The man behind the counter, made of betting slips. Every few turns he takes a stake from your hand." },
-  first: { name: "The First", blurb: "Copy 0001. Every few turns it makes a copy of your strongest creature, for MOTHER's side." },
-  core: { name: "MOTHER's core", blurb: "MOTHER herself. Every couple of turns she uses one of her keepers' tricks: tuck, convert, the pot, or a copy." },
+  first: { name: "The First", blurb: "Copy 0001. Every few turns it makes a copy of your strongest creature, for MOTHER's side. It gets up twice. The third time, every copy in the room gets up with it." },
+  core: { name: "MOTHER's core", blurb: "MOTHER herself. Every couple of turns she uses one of her keepers' tricks: tuck, convert, the pot, or a copy. Three times you'll have to sink her." },
   matron: { name: "The Matron", blurb: "The nursery's caretaker. She puts your creatures back to bed: back in your hand, to be paid for again." },
   deacon: { name: "The Deacon", blurb: "He leads the singing. Every few turns he calls one of your creatures across the aisle, to sit on MOTHER's side." },
-  cook: { name: "The Cook", blurb: "She feeds everyone. Every few turns she takes a card from your hand for the pot, and she grows stronger on it." },
+  cook: { name: "The Cook", blurb: "She feeds everyone. Every few turns she takes a card from your hand for the pot, and she grows stronger on it. Sink her twice and she opens the cold room." },
 };

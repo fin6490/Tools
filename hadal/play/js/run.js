@@ -1,9 +1,9 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m9s";
-import { rng } from "./engine.js?v=m9s";
-import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=m9s";
+import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m9t";
+import { rng } from "./engine.js?v=m9t";
+import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=m9t";
 
 export const LANES = 5;          // the chart is five lanes wide
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again
@@ -93,7 +93,7 @@ function shuffleR(a, r) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { c
 export const rowsOf = (run) => run.map.rows.length;
 // heavy: the deck's size; a big deck gets more places to thin it.
 export function makeMap(r, act = 0, { pod = null, heavy = 0 } = {}) {
-  const N = pod ? 9 : 9 + Math.floor(r() * 4);       // 9-12 rows, boss included (a pod is shorter)
+  const N = pod ? pod.rows || 9 : 9 + Math.floor(r() * 4); // 9-12 rows, boss included (a pod has its own length)
   const nPaths = 3 + Math.floor(r() * 3);            // 3-5 routes
   const edges = Array.from({ length: N - 1 }, () => []);
   const add = (row, a, b) => { if (!edges[row].some(([x, y]) => x === a && y === b)) edges[row].push([a, b]); };
@@ -237,7 +237,7 @@ export function encounterFor(run, node) {
 // An exercise inside a pod: its own creatures, and its rule.
 function podEncounter(run, node) {
   const pod = podByKey(run.pod);
-  if (node.type === "boss") return POD_BOSSES[pod.boss];
+  if (node.type === "boss") { const b = POD_BOSSES[pod.boss]; return { ...b, twist: b.twistLate ? null : pod.twist, tough: pod.tough }; }
   const r = rng(node.seed);
   const half = node.tier - pod.tierAct * 2, pool = pod.foes[half - 1] || pod.foes[0];
   const t = node.tier;
@@ -247,7 +247,7 @@ function podEncounter(run, node) {
   if (half === 2) front.push([pod.hunters[Math.floor(r() * pod.hunters.length)], lanes[3]]);
   const deep = [[pick(), lanes[2]]];
   const script = WAVES[t].map((n) => Array.from({ length: n }, () => [pick(), Math.floor(r() * 4)]));
-  return { name: `${pod.short}, exercise ${run.won + 1}`, setup: { front, deep }, script, improv: pool, rate: RATE[t] + (run.watch || 0) * 0.08, rule: pod.rule, terrain: terrainFor(r, t) };
+  return { name: `${pod.short}, exercise ${run.won + 1}`, setup: { front, deep }, script, improv: pool, rate: RATE[t] + (pod.rateUp || 0) + (run.watch || 0) * 0.08, rule: pod.rule, twist: pod.twist, hull: pod.hull, tough: pod.tough, terrain: terrainFor(r, t) };
 }
 
 // The sea floor under the table: 0-2 features, dealt fresh for each exercise.
