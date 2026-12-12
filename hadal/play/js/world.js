@@ -2,7 +2,7 @@
 // room, lights, camera spots, tweens and picking. The card table lives in
 // table.js and is added into this scene.
 /* global THREE */
-import { TEX, toTex, portholeView } from "./tex.js?v=m9u";
+import { TEX, toTex, portholeView } from "./tex.js?v=m9v";
 
 export const W = {};
 const tweens = new Set();
@@ -93,6 +93,7 @@ function buildRoom() {
   const { scene } = W;
   const wallTex = TEX.wall();
   const wallMat = mat({ map: wallTex });
+  W.wallMat = wallMat;
   const depth = ROOM.z1 - ROOM.z0, cz = (ROOM.z0 + ROOM.z1) / 2;
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.x * 2, depth), mat({ map: TEX.floor() }));

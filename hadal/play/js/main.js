@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9u";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9u";
-import { drawIcon } from "./font.js?v=m9u";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9u";
-import { keeperOf } from "./keepers.js?v=m9u";
+import * as E from "./engine.js?v=m9v";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9v";
+import { drawIcon } from "./font.js?v=m9v";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9v";
+import { keeperOf } from "./keepers.js?v=m9v";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -18,17 +18,18 @@ function setKeeper(podKey) {
   if (lab) lab.textContent = k ? k.name : "MOTHER";
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=m9u";
-import * as R from "./run.js?v=m9u";
-import * as CH from "./chart.js?v=m9u";
-import * as A from "./audio.js?v=m9u";
-import { checkAccess } from "./access.js?v=m9u";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9u";
-import * as TB from "./table.js?v=m9u";
-import { setMood } from "./mood.js?v=m9u";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9u";
-import { buildRoom17 } from "./room17.js?v=m9u";
-import * as CO from "./corridor.js?v=m9u";
+import * as PZ from "./puzzles.js?v=m9v";
+import * as R from "./run.js?v=m9v";
+import * as CH from "./chart.js?v=m9v";
+import * as A from "./audio.js?v=m9v";
+import { checkAccess } from "./access.js?v=m9v";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9v";
+import * as TB from "./table.js?v=m9v";
+import { setMood } from "./mood.js?v=m9v";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9v";
+import { buildRoom17 } from "./room17.js?v=m9v";
+import * as CO from "./corridor.js?v=m9v";
+import * as PR from "./podrooms.js?v=m9v";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -321,7 +322,8 @@ async function onPick(d) {
   if (mode === "spot") {
     if (d?.kind === "puzzle" && d.spot === curSpot) { const c = PZ.closeOf(d); return c && c !== curClose ? goClose(c) : PZ.pickPuzzle(d); }
     if ((d?.kind === "puzzle" || d?.kind === "spot") && d.spot !== curSpot) return goSpot(d.spot);
-    if (d?.kind === "spot" && d.spot === "hatch" && PZ.escaped()) return goThrough();
+    if (d?.kind === "spot" && d.pod && d.spot === curSpot) { if (d.spot === "hatch") return podDoor(); ui.detail.innerHTML = PR.SPOT_TEXT[d.pod][d.spot]; return; }
+    if (d?.kind === "spot" && d.spot === "hatch" && PZ.escaped() && !PR.roomNow()) return goThrough();
     return;
   }
   if (mode !== "seated") return;
@@ -590,20 +592,30 @@ function nearestFacing() {
   });
   return best;
 }
+// inside a pod some furniture sits lower than the cabin's, so a few spots look from further back
+function podPose(spot) { return (PR.roomNow() && PR.POD_SPOTS[spot]) || spotPose(spot); }
 async function goSpot(spot) {
   if (busy) return;
-  const s = spotPose(spot);
+  const s = podPose(spot);
   if (!s) return;
   mode = "spot"; curSpot = spot; curClose = null;
   facing = Math.max(0, FACINGS.findIndex((f) => f.name === spot));
   setNav();
   A.sfx.step();
   busy = true; await moveCamera(s.pos, s.at, 1000); busy = false;
-  ui.detail.innerHTML = PZ.atSpot(spot) || (spot === "porthole" && PORT_TEXT[W.port.view]) || SPOT_TEXT[spot] || "";
+  const inPod = PR.roomNow(), podText = inPod && PR.SPOT_TEXT[inPod][spot];
+  ui.detail.innerHTML = podText || (!inPod && PZ.atSpot(spot)) || (spot === "porthole" && PORT_TEXT[W.port.view]) || SPOT_TEXT[spot] || "";
   ui.hint.textContent = "";
   if (spot === "porthole") W.port.pass();
+  if (inPod) return;
   const lk = spot === "hatch" && PZ.escaped() ? "hatchOpen" : spot;
   if (LINES[lk] && !said.has("spot:" + lk)) { said.add("spot:" + lk); speak(pick(LINES[lk])); }
+}
+// A pod's own door, from inside: back out to the corridor (not in the middle of an exercise).
+function podDoor() {
+  const w = topWaiter();
+  if (w?.buttons.some((b) => b.id === "leavePod")) { mode = "seated"; curSpot = null; setNav(); return w.resolve({ type: "button", id: "leavePod" }); }
+  ui.detail.innerHTML = "Not in the middle of an exercise. Finish the one on the table first.";
 }
 // Through the open hatch, to the corridor, keeping the dive where it was.
 function goThrough() {
@@ -623,7 +635,7 @@ async function goClose(name) {
 async function leaveClose() {
   if (busy || !curClose) return;
   curClose = null;
-  const s = spotPose(curSpot);
+  const s = podPose(curSpot);
   busy = true; await moveCamera(s.pos, s.at, 650); busy = false;
 }
 async function backFromSpot() {
@@ -1013,7 +1025,7 @@ async function beginRun(r, resumed = false) {
   if (!run.pod) { mem.runs = (mem.runs || 0) + (resumed ? 0 : 1); saveMemory(mem); }
   R.saveRun(run);
   showMap();
-  setKeeper(run.pod || null);
+  setKeeper(run.pod || null); PR.showRoom(run.pod || null);
   if (run.pod && !resumed) speak(keeper?.lines.intro || podByKey(run.pod).intro, { urgent: true });
   else if (resumed) speak(RUN_LINES.mapResume);
   else if (mem.runs > 1 && !mem.bosses?.dredger) speak(pick(RUN_LINES.map));
@@ -1199,7 +1211,7 @@ async function enterCorridor(from = null) {
   if (fromPod) {
     // out through the pod's own door
     await fade(1);
-    mode = "corridor"; setNav();
+    mode = "corridor"; setNav(); PR.showRoom(null);
     CO.swing(fromPod, 1, 0);
     const p = CO.doorPose(fromPod, W.aspect); snapCamera(p.pos, p.at);
     await fade(0);
@@ -1266,7 +1278,7 @@ async function enterCorridor(from = null) {
     // every pod is built the same as yours: the same table, someone else's light
     mode = "seated"; W.tableView = "chart";
     const sp = seatedPose(); snapCamera(sp.pos, sp.at);
-    setMood(pod.key); setKeeper(pod.key); setNav();
+    setMood(pod.key); setKeeper(pod.key); PR.showRoom(pod.key); setNav();
     await fade(0);
     if (go === "on") return beginRun(saved, true);
     const packed = await packFor(pod);
@@ -1409,7 +1421,7 @@ async function enterRoom17() {
   const tok = ++runToken; waiters.length = 0; renderChoices();
   scene = "event"; S = null; ui.detail.innerHTML = "";
   TB.resetCards(); TB.setBattleVisible(false); CH.hideChart();
-  setMood("room"); setKeeper(null);
+  setMood("room"); setKeeper(null); PR.showRoom(null);
   R17 ||= buildRoom17({ copyNo: copyNumber(), sfx: { slide: () => A.sfx.slide(), unlock: () => A.sfx.unlock(), creak: () => A.sfx.creak(), take: () => A.sfx.take(), click: () => A.sfx.click(), splash: () => A.sfx.bubble() } });
   speak(RUN_LINES.room17In, { urgent: true });
   await R17.open({ saved: mem.room17 || null, onSave: (st) => { mem.room17 = st; saveMemory(mem); }, fight: room17Fight, gate: thirdDoor });
@@ -2008,6 +2020,7 @@ window.__hadal = { run: () => run, scene: () => scene, pick: (d) => onPick(d), b
 
 /* ---------- boot ---------- */
 initWorld($("#stage"));
+const cabinFrom = W.scene.children.length;
 buildProps();
 PZ.initPuzzles(mem, {
   save: () => saveMemory(mem),
@@ -2018,6 +2031,8 @@ PZ.initPuzzles(mem, {
   openDoc: (k) => openLog(false, k),
   unzoom: () => setTimeout(leaveClose, 300),
 });
+// everything your cabin has that a pod hasn't: put away when you go into a pod
+PR.buildRooms(W.scene.children.slice(cabinFrom));
 TB.buildTable();
 CH.buildChart();
 TB.T.onSlam = () => A.sfx.slam();
