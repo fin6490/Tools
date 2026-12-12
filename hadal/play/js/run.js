@@ -1,9 +1,9 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m9m";
-import { rng } from "./engine.js?v=m9m";
-import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=m9m";
+import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m9n";
+import { rng } from "./engine.js?v=m9n";
+import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=m9n";
 
 export const LANES = 5;          // the chart is five lanes wide
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again
@@ -34,6 +34,8 @@ export const NODES = {
   moult: { name: "Moulting tank", blurb: "A creature sheds a sigil it doesn't want, and comes out bigger for it (+1/+1)." },
   clone: { name: "Spawning pool", blurb: "Copy a creature, sigils and all. The copy comes out a little smaller." },
   chute: { name: "Disposal chute", blurb: "Throw a creature away. A thinner deck draws its best cards more often." },
+  splice: { name: "Splicing table", blurb: "Two creatures become one. The first takes its sigils and half its strength." },
+  furnace: { name: "Furnace", blurb: "Burn up to three creatures. Each one keeps the scrubbers running a little longer (+6% air)." },
   wreck: { name: "Wreck", blurb: "A sunken pod. Salvage one thing to use in an exercise." },
   air: { name: "Air pocket", blurb: "Rest. Fill a spare tank, or feed a creature." },
   echo: { name: "Echo", blurb: "Something is down there. You won't know what until you go." },
@@ -73,7 +75,7 @@ export function newRun(seed = (Date.now() % 2147483647) | 1, { unlocked = [] } =
 // After an act's boss: down to the next chart, with a fresh spare tank.
 export function nextAct(run) {
   run.act++; run.row = 0; run.lane = 2; run.visited = [[0, 2]];
-  run.map = makeMap(rng(run.seed ^ (0x5a17 + run.act * 7919)), run.act);
+  run.map = makeMap(rng(run.seed ^ (0x5a17 + run.act * 7919)), run.act, { heavy: run.deck.length });
   run.lives++;
   run.air = 100;
   run.pending = false;
@@ -89,7 +91,8 @@ function shuffleR(a, r) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { c
 // have to choose, and a choice can't be taken back. Every chart is different:
 // how long it is, how many routes, how wide they spread, and what it's rich in.
 export const rowsOf = (run) => run.map.rows.length;
-export function makeMap(r, act = 0, { pod = null } = {}) {
+// heavy: the deck's size; a big deck gets more places to thin it.
+export function makeMap(r, act = 0, { pod = null, heavy = 0 } = {}) {
   const N = pod ? 9 : 9 + Math.floor(r() * 4);       // 9-12 rows, boss included (a pod is shorter)
   const nPaths = 3 + Math.floor(r() * 3);            // 3-5 routes
   const edges = Array.from({ length: N - 1 }, () => []);
@@ -121,6 +124,9 @@ export function makeMap(r, act = 0, { pod = null } = {}) {
   rows[N - 1][0].type = "boss";
   // what this chart is rich (or poor) in
   const rich = {}; for (const t of ["trawl", "wreck", "echo", "pressure", "graft", "brood", "chute", "air", "elite", "mutate", "moult", "clone"]) rich[t] = 0.5 + r() * 1.1;
+  // drawn after the older ones, so charts already made don't change
+  rich.splice = 0.5 + r() * 1.1; rich.furnace = 0.5 + r() * 1.1;
+  if (heavy > 14) for (const t of ["chute", "splice", "furnace", "brood", "graft"]) rich[t] *= heavy > 20 ? 2 : 1.5;
   const mid = Math.floor((N - 1) / 2);
   for (let row = 1; row < N - 1; row++) {
     for (const n of rows[row]) {
@@ -155,7 +161,7 @@ function pickType(r, act, row, N, mid, rich, avoid, mustFight = false) {
   else if (mustFight) weights = [["battle", 3], ["elite", row >= 3 ? 0.5 * rich.elite : 0]];
   else if (row === mid) weights = [["battle", 3], ["elite", rich.elite]];
   else if (row === N - 2) weights = [["air", 2 * rich.air], ["trawl", 1.5 * rich.trawl], ["wreck", 1.2 * rich.wreck]];
-  else weights = [["battle", 3], ["elite", row >= 3 ? rich.elite : 0], ["trawl", 2 * rich.trawl], ["wreck", 1.1 * rich.wreck], ["echo", 1.3 * rich.echo], ["pressure", 0.9 * rich.pressure], ["graft", (act > 0 || row >= 3 ? 0.9 : 0.2) * rich.graft], ["brood", 0.7 * rich.brood], ["chute", 0.6 * rich.chute], ["mutate", 1.8 * rich.mutate], ["moult", (row >= 2 ? 0.7 : 0) * rich.moult], ["clone", (act > 0 || row >= 3 ? 0.6 : 0) * rich.clone], ["air", row >= mid ? 0.5 * rich.air : 0]];
+  else weights = [["battle", 3], ["elite", row >= 3 ? rich.elite : 0], ["trawl", 2 * rich.trawl], ["wreck", 1.1 * rich.wreck], ["echo", 1.3 * rich.echo], ["pressure", 0.9 * rich.pressure], ["graft", (act > 0 || row >= 3 ? 0.9 : 0.2) * rich.graft], ["brood", 0.9 * rich.brood], ["chute", 0.9 * rich.chute], ["splice", (act > 0 || row >= 2 ? 0.9 : 0.3) * rich.splice], ["furnace", (row >= 2 ? 0.8 : 0) * rich.furnace], ["mutate", 1.8 * rich.mutate], ["moult", (row >= 2 ? 0.7 : 0) * rich.moult], ["clone", (act > 0 || row >= 3 ? 0.6 : 0) * rich.clone], ["air", row >= mid ? 0.5 * rich.air : 0]];
   let avail = weights.filter(([t, w]) => w > 0 && !avoid.includes(t));
   if (!avail.length) avail = weights.filter(([, w]) => w > 0);
   let x = r() * avail.reduce((a, [, w]) => a + w, 0);
@@ -401,6 +407,31 @@ export function fuse(run, uid) {
   return a;
 }
 
+// ---------- the splicing table: any two become one ----------
+// The first keeps its kind; it takes half the second's strength (rounded up) and its sigils, room allowing.
+export const canSplice = (a, b) => !!a && !!b && a.uid !== b.uid;
+export function splicePreview(a, b) {
+  const sig = [...a.sigils]; for (const x of b.sigils) if (!sig.includes(x) && sig.length < MAX_SIGILS) sig.push(x);
+  return { ...a, power: a.power + Math.ceil(b.power / 2), hp: a.hp + Math.ceil(b.hp / 2), sigils: sig };
+}
+export function splice(run, aUid, bUid) {
+  const a = findSpec(run, aUid), b = findSpec(run, bUid);
+  if (!canSplice(a, b) || run.deck.length <= MIN_DECK) return null;
+  const p = splicePreview(a, b);
+  a.power = p.power; a.hp = p.hp; a.sigils = p.sigils; a.spliced = (a.spliced || 0) + 1;
+  removeCard(run, bUid);
+  return a;
+}
+// ---------- the furnace: burn some, breathe more ----------
+export const FURNACE_MAX = 3, FURNACE_AIR = 6;
+export const furnaceRoom = (run) => Math.max(0, Math.min(FURNACE_MAX, run.deck.length - MIN_DECK));
+export function burn(run, uids) {
+  const n = Math.min(uids.length, furnaceRoom(run));
+  for (const u of uids.slice(0, n)) removeCard(run, u);
+  if (n) addAir(run, n * FURNACE_AIR);
+  return n;
+}
+
 // ---------- the mutagen vat: three sigils to choose from ----------
 // Seeded by the stop and the creature, so leaving and coming back offers the same three.
 // One of them will make a resonance with what it already has, if any can.
@@ -434,7 +465,7 @@ export function moult(run, uid, sig) {
 export const canClone = (sp) => !!sp && sp.hp >= 2;
 export function clone(run, uid) {
   const sp = findSpec(run, uid); if (!canClone(sp)) return null;
-  const { uid: _u, fused, pressed, grafted, fed, mutated, moulted, cloned, ...rest } = sp;
+  const { uid: _u, fused, pressed, grafted, fed, mutated, moulted, cloned, spliced, ...rest } = sp;
   const copy = { ...rest, uid: run.nextUid++, sigils: [...sp.sigils], power: Math.max(0, sp.power - 1), hp: Math.max(1, sp.hp - 1), cloned: 1 };
   run.deck.push(copy);
   return copy;

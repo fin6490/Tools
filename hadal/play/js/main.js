@@ -1,19 +1,19 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9m";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9m";
-import { drawIcon } from "./font.js?v=m9m";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9m";
-import * as PZ from "./puzzles.js?v=m9m";
-import * as R from "./run.js?v=m9m";
-import * as CH from "./chart.js?v=m9m";
-import * as A from "./audio.js?v=m9m";
-import { checkAccess } from "./access.js?v=m9m";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9m";
-import * as TB from "./table.js?v=m9m";
-import { setMood } from "./mood.js?v=m9m";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9m";
-import { buildRoom17 } from "./room17.js?v=m9m";
+import * as E from "./engine.js?v=m9n";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9n";
+import { drawIcon } from "./font.js?v=m9n";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9n";
+import * as PZ from "./puzzles.js?v=m9n";
+import * as R from "./run.js?v=m9n";
+import * as CH from "./chart.js?v=m9n";
+import * as A from "./audio.js?v=m9n";
+import { checkAccess } from "./access.js?v=m9n";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9n";
+import * as TB from "./table.js?v=m9n";
+import { setMood } from "./mood.js?v=m9n";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9n";
+import { buildRoom17 } from "./room17.js?v=m9n";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -978,6 +978,8 @@ async function runNode(node) {
     case "graft": await stationGraft(node); break;
     case "brood": await stationBrood(node); break;
     case "chute": await stationChute(node); break;
+    case "splice": await stationSplice(node); break;
+    case "furnace": await stationFurnace(node); break;
     case "mutate": await stationMutate(node); break;
     case "moult": await stationMoult(node); break;
     case "clone": await stationClone(node); break;
@@ -1474,6 +1476,79 @@ async function stationChute() {
   await CH.destroy(chosen, "drop");
   speak(pick(RUN_LINES.tossed));
   await wait(500);
+  return leaveStation();
+}
+
+// The splicing table: any two creatures become one.
+async function stationSplice() {
+  if (run.deck.length <= R.MIN_DECK) { enterStation([...RUN_LINES.splice, ...RUN_LINES.chuteMin]); await waitFor({ buttons: [{ id: "ok", label: "Back to the chart", primary: true }], hint: "" }); return leaveStation(); }
+  enterStation(RUN_LINES.splice);
+  const keep = CH.mark("KEEPS", -0.2, -0.36), give = CH.mark("GIVES", 0.2, -0.36);
+  const cards = deckCards();
+  await CH.spreadCards(cards, deckGrid(cards.length));
+  for (;;) {
+    CH.dim(() => false);
+    const a = await pickFromDeck({ hint: "Choose the creature that stays. Hold a card to read it.", buttons: [{ id: "leave", label: "Leave it" }] });
+    if (a.type === "button") return leaveStation(RUN_LINES.left);
+    const back = CH.spreadRec(a.uid).home.clone();
+    A.sfx.slide(); await CH.moveTo(a.uid, keep.x, keep.z, 1);
+    CH.dim((c) => c.uid === a.uid);
+    const b = await pickFromDeck({ hint: "Choose the creature it takes in. That one is gone for good.", ok: (sp) => sp.uid !== a.uid, buttons: [{ id: "back", label: "Choose another" }, { id: "leave", label: "Leave it" }] });
+    if (b.type === "button") {
+      await CH.moveTo(a.uid, back.x, back.z, CH.spreadRec(cards.find((c) => c.uid !== a.uid)?.uid)?.scale || 0.5);
+      if (b.id === "leave") return leaveStation(RUN_LINES.left);
+      continue;
+    }
+    A.sfx.slide(); await CH.moveTo(b.uid, give.x, give.z, 1);
+    CH.dim(() => false);
+    for (const c of cards) if (c.uid !== a.uid && c.uid !== b.uid && CH.spreadRec(c.uid)) CH.stow(c.uid);
+    await Promise.all([CH.moveTo(a.uid, -0.18, -0.08, 1.25), CH.moveTo(b.uid, 0.18, -0.08, 1.25)]);
+    const pa = R.findSpec(run, a.uid), pb = R.findSpec(run, b.uid), pv = R.splicePreview(pa, pb);
+    const lost = pb.sigils.filter((x) => !pv.sigils.includes(x));
+    ui.detail.innerHTML = `<b>${CARDS[pa.id].name}</b> becomes <b>${pv.power}/${pv.hp}</b>` + (pv.sigils.length ? `, with ${pv.sigils.map((k) => SIGILS[k].glyph + " " + SIGILS[k].name).join(", ")}` : "") + "." + (lost.length ? ` No room for ${lost.map((k) => SIGILS[k].name).join(", ")}.` : "") + ` <b>${CARDS[pb.id].name}</b> is gone.`;
+    const c = await waitFor({ buttons: [{ id: "splice", label: "Splice them", primary: true }, { id: "leave", label: "Leave it" }], hint: "Splice them? The one on the right is gone for good." });
+    if (c.id === "leave") return leaveStation(RUN_LINES.left);
+    const host = R.splice(run, a.uid, b.uid);
+    if (!host) return leaveStation();
+    A.sfx.bubble(); W.shake = 0.01;
+    await CH.moveTo(b.uid, -0.15, -0.07, 1.25);
+    await CH.destroy(b.uid, "burn");
+    CH.repaint(a.uid, R.asCard(host)); A.sfx.win();
+    await CH.glow(a.uid, [1.4, 1.2, 0.8]);
+    speak(pick(RUN_LINES.spliced));
+    await wait(700);
+    return leaveStation();
+  }
+}
+// The furnace: burn up to three creatures; each one is a little more air.
+async function stationFurnace() {
+  const room = R.furnaceRoom(run);
+  if (!room) { enterStation([...RUN_LINES.furnace, ...RUN_LINES.chuteMin]); await waitFor({ buttons: [{ id: "ok", label: "Back to the chart", primary: true }], hint: "" }); return leaveStation(); }
+  enterStation(RUN_LINES.furnace);
+  const cards = deckCards();
+  await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.52, zBottom: (W.aspect || 1.5) < 1 ? 0.74 : 0.47 }));
+  const chosen = [];
+  for (;;) {
+    const n = chosen.length;
+    const hint = n ? `${n} chosen: +${n * R.FURNACE_AIR}% air.` + (n < room ? ` Choose up to ${room - n} more, or burn them.` : " Burn them?") : `Choose up to ${room} creature${room > 1 ? "s" : ""} to burn. Each gives +${R.FURNACE_AIR}% cabin air.`;
+    const buttons = n ? [{ id: "burn", label: `Burn ${n}`, primary: true }, { id: "leave", label: "Keep them all" }] : [{ id: "leave", label: "Keep them all" }];
+    const res = await pickFromDeck({ hint, buttons });
+    if (res.type === "button" && res.id === "leave") { chosen.forEach((u) => CH.lift(u, false)); return leaveStation(RUN_LINES.left); }
+    if (res.type === "button" && res.id === "burn") break;
+    if (res.type !== "card") continue;
+    const at = chosen.indexOf(res.uid);
+    if (at >= 0) { chosen.splice(at, 1); CH.lift(res.uid, false); A.sfx.slide(); continue; }
+    if (chosen.length >= room) { ui.detail.innerHTML = `The furnace takes ${room} at most. Tap a chosen one to put it back.`; continue; }
+    chosen.push(res.uid); CH.lift(res.uid, true); A.sfx.slide();
+  }
+  const was = R.airOf(run);
+  const n = R.burn(run, chosen);
+  A.sfx.creak(); W.shake = 0.012;
+  for (const u of chosen.slice(0, n)) { A.sfx.bubble(); await CH.destroy(u, "burn"); }
+  TB.setAir?.(run.air); setNav();
+  ui.detail.innerHTML = `${n} burnt. The scrubbers roar: cabin air <b>${was}%</b> → <b>${run.air}%</b>. Your deck is ${run.deck.length} now.`;
+  speak(pick(RUN_LINES.burnt));
+  await wait(900);
   return leaveStation();
 }
 
