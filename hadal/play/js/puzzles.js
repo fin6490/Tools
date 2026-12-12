@@ -18,10 +18,10 @@
 // deep, which needs the torch, her logbook and her tallies to open.
 // Progress lives in MOTHER's memory (localStorage) under "cabin3".
 /* global THREE */
-import { W, tween, ease, lerp } from "./world.js?v=m9o";
-import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m9o";
-import { CARDS } from "./cards.js?v=m9o";
-import { rng } from "./engine.js?v=m9o";
+import { W, tween, ease, lerp } from "./world.js?v=m9p";
+import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m9p";
+import { CARDS } from "./cards.js?v=m9p";
+import { rng } from "./engine.js?v=m9p";
 
 // ---- the answers ----
 // Every save gets its own answers (seeded once, kept in MOTHER's memory), so a
@@ -584,9 +584,14 @@ function buildSeals() {
     pickable(m, { kind: "puzzle", spot: "hatch", what: "seal", i, label: "A seal lamp" });
     return m;
   });
+  if (W.hatchLed) pickable(W.hatchLed, { kind: "puzzle", spot: "hatch", what: "led", label: "The light over the hatch" });
   paintSeals();
 }
-function paintSeals() { P.seals?.forEach((m, i) => m.material.color.setHex(SEALS[i][1]() ? 0x4ad06a : 0x8c2b25)); }
+function paintSeals() {
+  P.seals?.forEach((m, i) => m.material.color.setHex(SEALS[i][1]() ? 0x4ad06a : 0x8c2b25));
+  // the hatch's own lock light: red, amber once every seal is green and it waits for the code, green when open
+  W.hatchLed?.material.color.setHex(done("hatch") ? 0x4ad06a : sealsOpen() && keypadLive() ? 0xe0a030 : 0xc0392b);
+}
 const sealText = () => SEALS.filter(([, f]) => !f()).map(([n]) => n);
 // Where to look, for a seal still red.
 const SEAL_HINT = {
@@ -787,20 +792,20 @@ function drawThermo(i) {
 async function knock() {
   if (P.knocking || !thermoReady() || P.spot !== "valves") return;
   P.knocking = true;
-  // the knocks are written out as they come, so they can be counted with the sound off
-  const heard = [];
-  const show = (end) => P.cb.detail(`The pipe knocks: <b class="knocks">${heard.map((n) => "●".repeat(n)).join(" &nbsp; ")}</b>` + (end ? `<br>Then quiet. Three groups of knocks; three dials on the thermostat. (Tap the pipe to hear it again.)` : ""));
+  // each knock flashes up and is gone, so it can be followed with the sound
+  // off, but the counting is still yours to do
+  const flash = (t) => P.cb.detail(t);
   for (const n of KNOCK) {
-    heard.push(0);
     for (let k = 0; k < n; k++) {
       if (P.spot !== "valves") break;
       P.cb.sfx("hit"); if (P.pipe) { P.pipe.position.x += 0.03; setTimeout(() => { P.pipe.position.x -= 0.03; }, 110); }
-      heard[heard.length - 1]++; show(false);
-      await new Promise((r) => setTimeout(r, 380));
+      flash("<b>KNOCK</b>");
+      await new Promise((r) => setTimeout(r, 170)); flash("·");
+      await new Promise((r) => setTimeout(r, 210));
     }
     await new Promise((r) => setTimeout(r, 1100));
   }
-  if (P.spot === "valves") show(true);
+  if (P.spot === "valves") flash("The pipe goes quiet. (Tap it to listen again.)");
   P.knocking = false;
 }
 
@@ -904,6 +909,10 @@ export async function pickPuzzle(d) {
       say.detail("The dials click into place. The knocking stops, and a little compartment behind the thermostat swings open. Inside, curled in a warm tube, something alive. It's yours now: the <b>Pompeii Worm</b> can come up in the trawl. Under it, a folded brochure. (Tap the thermostat to read it again.)");
       say.event("thermo"); setTimeout(() => say.openDoc("brochure"), 1800);
     } else say.detail("The dials read " + P.thermo.digits.join(" ") + ". The pipe ticks.");
+    return;
+  }
+  if (d.what === "led") {
+    say.detail(done("hatch") ? "Green. The hatch is open." : !sealsOpen() ? "The hatch's own lock light. It stays red while any seal is red." : !keypadLive() ? "Red. The keypad beside the hatch won't listen while MOTHER can see it." : "Amber now: every seal is green. It's waiting for the code, four digits on the keypad beside the hatch.");
     return;
   }
   if (d.what === "seal") { const [n, f] = SEALS[d.i]; say.detail(`The ${n} seal is ${f() ? "green" : "red"}.` + (f() ? "" : " " + SEAL_HINT[n]())); return; }

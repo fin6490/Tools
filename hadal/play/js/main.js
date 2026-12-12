@@ -1,19 +1,19 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9o";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9o";
-import { drawIcon } from "./font.js?v=m9o";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9o";
-import * as PZ from "./puzzles.js?v=m9o";
-import * as R from "./run.js?v=m9o";
-import * as CH from "./chart.js?v=m9o";
-import * as A from "./audio.js?v=m9o";
-import { checkAccess } from "./access.js?v=m9o";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9o";
-import * as TB from "./table.js?v=m9o";
-import { setMood } from "./mood.js?v=m9o";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9o";
-import { buildRoom17 } from "./room17.js?v=m9o";
+import * as E from "./engine.js?v=m9p";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9p";
+import { drawIcon } from "./font.js?v=m9p";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9p";
+import * as PZ from "./puzzles.js?v=m9p";
+import * as R from "./run.js?v=m9p";
+import * as CH from "./chart.js?v=m9p";
+import * as A from "./audio.js?v=m9p";
+import { checkAccess } from "./access.js?v=m9p";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9p";
+import * as TB from "./table.js?v=m9p";
+import { setMood } from "./mood.js?v=m9p";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9p";
+import { buildRoom17 } from "./room17.js?v=m9p";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -44,8 +44,14 @@ const mem = loadMemory();
 /* ---------- MOTHER's voice ---------- */
 const queue = [];
 let talking = false;
-function speak(lines, { urgent = false } = {}) {
+// MOTHER talks less: a passing remark is dropped if she's mid-sentence or
+// spoke only a moment ago. Story beats, first-time lessons and puzzle lines
+// (force) and anything urgent always come through.
+let lastSpoke = 0;
+const QUIET_MS = 9000;
+function speak(lines, { urgent = false, force = false } = {}) {
   const arr = Array.isArray(lines) ? lines : [lines];
+  if (!urgent && !force && (talking || Date.now() - lastSpoke < QUIET_MS)) return;
   if (urgent) { queue.length = 0; A.hush(); }
   for (const l of arr) queue.push(l);
   while (queue.length > 4) queue.shift();
@@ -62,9 +68,10 @@ async function nextLine() {
     await wait(line[i - 1] === "." ? 90 : 24);
   }
   await wait(Math.max(1100, line.length * 38));
+  lastSpoke = Date.now();
   nextLine();
 }
-function once(key) { if (said.has(key)) return; said.add(key); speak(LINES[key]); }
+function once(key) { if (said.has(key)) return; said.add(key); speak(LINES[key], { force: true }); }
 let adaTimer;
 function ada(lines) {
   ui.adaText.textContent = pick(lines);
@@ -441,7 +448,7 @@ function freshRun() {
   return r;
 }
 function puzzleEvent(k) {
-  if (PUZZLE_LINES[k]) speak(PUZZLE_LINES[k]);
+  if (PUZZLE_LINES[k]) speak(PUZZLE_LINES[k], { force: true });
   if (ADA_PUZZLE[k]) setTimeout(() => ada(ADA_PUZZLE[k]), 2500);
   if (k === "torch") ui.detail.innerHTML = "You take the <b>torch</b>. It still works. At the table, once in each exercise, it lights the whole Deep for a turn. It might help you see other things in here, too.";
   if (k === "wrench") ui.detail.innerHTML = "You take the <b>wrench</b>. Heavy. At the table, once in each exercise, it cracks MOTHER's strongest creature for 2. Some things in here are seized solid without it.";
@@ -1820,17 +1827,19 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pagehide", () => { if (S && !S.result && S.turn > 1) { mem.last = "quit"; mem.lastAt = Date.now(); saveMemory(mem); } });
 
-/* ---------- the detail panel: stays until you tap it (or something new replaces it) ---------- */
-// Labels shown just by hovering over things fade on their own.
+/* ---------- the detail panel: fades on its own once you've had time to read it ---------- */
+// Hover labels go quickly; longer notes stay a little longer. Tapping it, or
+// tapping anywhere else, puts it away sooner.
 let detailTimer;
 new MutationObserver(() => {
-  const has = ui.detail.textContent.trim().length > 0;
-  ui.detail.classList.toggle("show", has);
+  const n = ui.detail.textContent.trim().length;
+  ui.detail.classList.toggle("show", n > 0);
   clearTimeout(detailTimer);
-  if (has && ui.detail.dataset.hover) detailTimer = setTimeout(() => ui.detail.classList.remove("show"), 4000);
+  if (n) detailTimer = setTimeout(() => ui.detail.classList.remove("show"), ui.detail.dataset.hover ? 4000 : Math.min(15000, Math.max(5000, n * 60)));
   delete ui.detail.dataset.hover;
 }).observe(ui.detail, { childList: true, characterData: true, subtree: true });
 ui.detail.addEventListener("click", () => { ui.detail.classList.remove("show"); A.sfx.slide(); });
+document.addEventListener("pointerdown", (e) => { if (e.target === W.cv) ui.detail.classList.remove("show"); });
 
 // A small hook for automated playtests.
 window.__hadal = { run: () => run, scene: () => scene, pick: (d) => onPick(d), busy: () => busy, waiting: () => !!topWaiter(), S: () => S, room17: () => R17 };
