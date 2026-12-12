@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9v";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9v";
-import { drawIcon } from "./font.js?v=m9v";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9v";
-import { keeperOf } from "./keepers.js?v=m9v";
+import * as E from "./engine.js?v=m9w";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9w";
+import { drawIcon } from "./font.js?v=m9w";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9w";
+import { keeperOf } from "./keepers.js?v=m9w";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -18,18 +18,19 @@ function setKeeper(podKey) {
   if (lab) lab.textContent = k ? k.name : "MOTHER";
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=m9v";
-import * as R from "./run.js?v=m9v";
-import * as CH from "./chart.js?v=m9v";
-import * as A from "./audio.js?v=m9v";
-import { checkAccess } from "./access.js?v=m9v";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9v";
-import * as TB from "./table.js?v=m9v";
-import { setMood } from "./mood.js?v=m9v";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9v";
-import { buildRoom17 } from "./room17.js?v=m9v";
-import * as CO from "./corridor.js?v=m9v";
-import * as PR from "./podrooms.js?v=m9v";
+import * as PZ from "./puzzles.js?v=m9w";
+import * as R from "./run.js?v=m9w";
+import * as CH from "./chart.js?v=m9w";
+import * as A from "./audio.js?v=m9w";
+import { checkAccess } from "./access.js?v=m9w";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9w";
+import * as TB from "./table.js?v=m9w";
+import { setMood } from "./mood.js?v=m9w";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9w";
+import { buildRoom17 } from "./room17.js?v=m9w";
+import * as CO from "./corridor.js?v=m9w";
+import * as PR from "./podrooms.js?v=m9w";
+import * as PP from "./podpuzzles.js?v=m9w";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -55,6 +56,7 @@ let curNode = null;
 let battleDone = null;   // resolves when the current exercise is over
 let facing = 0;
 let curSpot = null, curClose = null;
+let exploring = null;    // a pod you've walked into just to look round (no exercise)
 const mem = loadMemory();
 
 /* ---------- MOTHER's voice ---------- */
@@ -112,9 +114,9 @@ function findCard(uid) {
 // A stack of waiters: the newest one gets the picks. Each can accept cards
 // (spread on the table), chart nodes, and the buttons it lists.
 const waiters = [];
-function waitFor({ card = null, node = false, door = false, buttons = [], hint = "" } = {}) {
+function waitFor({ card = null, node = false, door = false, explore = false, buttons = [], hint = "" } = {}) {
   return new Promise((resolve) => {
-    const w = { card, node, door, buttons, hint, resolve: (v) => { const i = waiters.indexOf(w); if (i >= 0) waiters.splice(i, 1); renderChoices(); resolve(v); } };
+    const w = { card, node, door, explore, buttons, hint, resolve: (v) => { const i = waiters.indexOf(w); if (i >= 0) waiters.splice(i, 1); renderChoices(); resolve(v); } };
     waiters.push(w);
     renderChoices();
   });
@@ -226,7 +228,7 @@ const viewFor = (board) => (l) => {
 
 /* ---------- syncing the table to the state ---------- */
 function hintNow() {
-  if (mode === "standing") return "Drag to look around. Tap something to go and look closer. Tap the table to sit.";
+  if (mode === "standing") return exploring ? "Drag to look around. Tap something to go and look closer. The door goes back to the corridor." : "Drag to look around. Tap something to go and look closer. Tap the table to sit.";
   if (scene !== "battle") return topWaiter()?.hint || "";
   if (!S || S.result) return "";
   if (mode === "standing") return "Drag to look around. Tap something to go and look closer. Tap the table to sit.";
@@ -296,7 +298,7 @@ function setNav(insp = TB.inspecting()) {
   if (insp) { ui.stand.hidden = ui.sit.hidden = ui.left.hidden = ui.right.hidden = ui.back.hidden = true; return; }
   W.lookMode = mode === "standing" || mode === "corridor" ? "free" : mode === "seated" ? "seated" : "spot";
   ui.stand.hidden = mode !== "seated" || scene === "event";
-  ui.sit.hidden = mode !== "standing";
+  ui.sit.hidden = mode !== "standing" || !!exploring;
   ui.left.hidden = ui.right.hidden = mode !== "standing";
   ui.back.hidden = mode !== "spot";
   ui.hud.hidden = mode === "intro";
@@ -308,7 +310,8 @@ async function act(events) { if (events.length) await playback(events); else ref
 async function onPick(d) {
   if (TB.inspecting()) { if (d?.kind === "inspect") { A.sfx.slide(); TB.flipInspect(); } else putDown(); return; }
   if (mode === "standing") {
-    if (d?.kind === "spot" || d?.kind === "puzzle") return goSpot(d.spot);
+    if (d?.kind === "spot" || d?.kind === "puzzle" || d?.kind === "pp") return goSpot(d.spot);
+    if (exploring) return;
     if (d && ["slot", "card", "deck", "bubble", "hold", "end", "sonar", "ballast", "air", "mother", "node", "spread", "tanks", "terrain"].includes(d.kind)) return sitDown();
     return;
   }
@@ -316,13 +319,16 @@ async function onPick(d) {
     const w = topWaiter();
     if (busy || !w?.door) return;
     if (d?.kind === "pod") return w.resolve({ type: "door", key: d.key });
+    if (d?.kind === "keypad" || d?.kind === "wheel") return w.resolve({ type: d.kind, key: d.key, i: d.i });
     if (d?.kind === "backHatch" || (d?.kind === "spot" && d.spot === "hatch")) return w.resolve({ type: "button", id: "dive" });
     return;
   }
   if (mode === "spot") {
     if (d?.kind === "puzzle" && d.spot === curSpot) { const c = PZ.closeOf(d); return c && c !== curClose ? goClose(c) : PZ.pickPuzzle(d); }
     if ((d?.kind === "puzzle" || d?.kind === "spot") && d.spot !== curSpot) return goSpot(d.spot);
-    if (d?.kind === "spot" && d.pod && d.spot === curSpot) { if (d.spot === "hatch") return podDoor(); ui.detail.innerHTML = PR.SPOT_TEXT[d.pod][d.spot]; return; }
+    if (d?.kind === "pp" && d.spot === curSpot) { const t = PP.pick(d); if (t) ui.detail.innerHTML = t; return; }
+    if (d?.kind === "pp") return goSpot(d.spot);
+    if (d?.kind === "spot" && d.pod && d.spot === curSpot) { if (d.spot === "hatch") return podDoor(); ui.detail.innerHTML = PP.spotText(d.pod, d.spot) || PR.SPOT_TEXT[d.pod][d.spot]; return; }
     if (d?.kind === "spot" && d.spot === "hatch" && PZ.escaped() && !PR.roomNow()) return goThrough();
     return;
   }
@@ -565,7 +571,7 @@ async function standUp() {
   refresh({ cards: false });
 }
 async function sitDown() {
-  if (busy) return;
+  if (busy || exploring) return;
   mode = "seated"; setNav();
   A.sfx.step();
   busy = true;
@@ -593,7 +599,7 @@ function nearestFacing() {
   return best;
 }
 // inside a pod some furniture sits lower than the cabin's, so a few spots look from further back
-function podPose(spot) { return (PR.roomNow() && PR.POD_SPOTS[spot]) || spotPose(spot); }
+function podPose(spot) { return (PR.roomNow() && PR.podSpot(PR.roomNow(), spot)) || spotPose(spot); }
 async function goSpot(spot) {
   if (busy) return;
   const s = podPose(spot);
@@ -603,7 +609,7 @@ async function goSpot(spot) {
   setNav();
   A.sfx.step();
   busy = true; await moveCamera(s.pos, s.at, 1000); busy = false;
-  const inPod = PR.roomNow(), podText = inPod && PR.SPOT_TEXT[inPod][spot];
+  const inPod = PR.roomNow(), podText = inPod && (PP.spotText(inPod, spot) || PR.SPOT_TEXT[inPod][spot]);
   ui.detail.innerHTML = podText || (!inPod && PZ.atSpot(spot)) || (spot === "porthole" && PORT_TEXT[W.port.view]) || SPOT_TEXT[spot] || "";
   ui.hint.textContent = "";
   if (spot === "porthole") W.port.pass();
@@ -614,6 +620,7 @@ async function goSpot(spot) {
 // A pod's own door, from inside: back out to the corridor (not in the middle of an exercise).
 function podDoor() {
   const w = topWaiter();
+  if (exploring && w?.explore) { mode = "standing"; curSpot = null; return w.resolve({ type: "button", id: "leavePod" }); }
   if (w?.buttons.some((b) => b.id === "leavePod")) { mode = "seated"; curSpot = null; setNav(); return w.resolve({ type: "button", id: "leavePod" }); }
   ui.detail.innerHTML = "Not in the middle of an exercise. Finish the one on the table first.";
 }
@@ -1116,9 +1123,8 @@ async function runBattle(node) {
 
 // An act's boss is down: tell the cabin, then go deeper (or end the run).
 async function bossBeaten(key) {
-  if (run.pod === "core") return coreBeaten();
-  if (run.pod) return podCleared(key);
   mem.bosses ||= {};
+  if (run.pod) { mem.bosses[key] = (mem.bosses[key] || 0) + 1; saveMemory(mem); PP.refresh(); return run.pod === "core" ? coreBeaten() : podCleared(key); }
   const first = !mem.bosses[key];
   mem.bosses[key] = (mem.bosses[key] || 0) + 1; saveMemory(mem);
   run.beat.push(key);
@@ -1158,14 +1164,20 @@ function corridor() {
   }
   return mem.corridor;
 }
-// Doors open one at a time: each pod you clear opens the next.
+// The first door is open. Every door after it has a keypad, and its four numbers
+// are hidden in the pod before it (podpuzzles.js).
 function doorStates() {
   const c = corridor();
-  let open = false;
-  return PODS.map((p) => {
-    let state = "sealed";
+  if (!c.unlocked) {
+    // a save from before the keypads: every door you could already open stays open
+    c.unlocked = {}; let open = false;
+    for (const p of PODS) { if (c.cleared[p.key]) c.unlocked[p.key] = true; else if (!open) { c.unlocked[p.key] = true; open = true; } }
+    saveMemory(mem);
+  }
+  return PODS.map((p, i) => {
+    let state = "locked";
     if (c.cleared[p.key]) state = p.again ? "again" : "cleared";
-    else if (!open && !p.sealed) { state = "open"; open = true; }
+    else if (i === 0 || c.unlocked[p.key]) state = "open";
     return { num: p.num, short: p.short, key: p.key, state };
   });
 }
@@ -1205,9 +1217,10 @@ async function enterCorridor(from = null) {
   curSpot = null; curClose = null; PZ.atSpot(null);
   setMood("corridor"); W.port && (W.port.view = "dark");
   setKeeper(null);
-  const doors = doorStates();
+  let doors = doorStates();
   CO.setDoors(doors);
-  let at = null;
+  for (const d of doors) if (d.state !== "locked" && CO.hasKeypad(d.key)) { CO.setWheels(d.key, PP.codeFor(d.key)); CO.keypadLit(d.key, true); }
+  let at = null, atPad = false, note = "";
   if (fromPod) {
     // out through the pod's own door
     await fade(1);
@@ -1226,19 +1239,30 @@ async function enterCorridor(from = null) {
   if (!said.has("corridor")) { said.add("corridor"); speak(mem.corridorSeen ? pick(RUN_LINES.corridorBack) : RUN_LINES.corridorFirst, { urgent: true }); mem.corridorSeen = true; saveMemory(mem); }
   let saved = R.loadPodRun();
   const doorText = (d, pod) => {
-    const state = { open: `The lamp over it is <b>green</b>: it's open.${pod.ruleText ? ` <b>Inside:</b> ${pod.ruleText}` : ""}`, again: "The lamp is <b>amber</b>: you can go in again.", cleared: "The lamp is <b>blue</b>. You've been in. It's quiet in there now.", sealed: "The lamp is <b>red</b>: sealed. The wheel won't move. Clear the pods before it and it'll open." }[d.state];
+    const prev = podByKey(PP.chainOf(pod.key));
+    const state = { open: `The lamp over it is <b>green</b>: it's open.${pod.ruleText ? ` <b>Inside:</b> ${pod.ruleText}` : ""}`, again: "The lamp is <b>amber</b>: you can go in again.", cleared: "The lamp is <b>blue</b>. You've been in. It's quiet in there now, and you can still go in and look round.", locked: `The lamp is <b>red</b>: locked. A keypad beside it wants four numbers.${prev ? ` They're somewhere in ${prev.special ? "" : `Pod ${prev.num}, `}${prev.short}.` : ""}` }[d.state];
     return `<b>Pod ${pod.num}${pod.special ? "" : ` · ${pod.short}`}.</b> ${pod.door} ${state}` + (saved?.pod === pod.key ? " You left it part way through." : "");
   };
   for (;;) {
     const d = at && doors.find((x) => x.key === at), pod = at && podByKey(at);
     const btns = [];
     let hint = "The corridor. Tap a door to walk up to it. Drag to look around.";
-    if (d) {
-      ui.detail.innerHTML = doorText(d, pod);
+    if (d && atPad) {
+      hint = "Tap a wheel to turn it.";
+      btns.push({ id: "step", label: "Step back" });
+    } else if (d) {
+      ui.detail.innerHTML = note + doorText(d, pod); note = "";
       if (d.state === "open" || d.state === "again") {
         if (saved?.pod === at) btns.push({ id: "on", label: "Carry on inside", primary: true }, { id: "over", label: "Start it again" });
         else btns.push({ id: "in", label: pod.special ? "Open the door" : `Go into Pod ${pod.num}`, primary: true });
+        if (d.state === "again" && !pod.special) btns.push({ id: "look", label: "Just look round" });
         hint = "Tap the door again, or press the button, to go in.";
+      } else if (d.state === "cleared" && !pod.special) {
+        btns.push({ id: "look", label: "Go in and look round", primary: true });
+        hint = "Tap the door again to go in and look round.";
+      } else if (d.state === "locked") {
+        btns.push({ id: "pad", label: "Use the keypad", primary: true });
+        hint = "Tap the keypad beside the door.";
       } else hint = "Tap another door, or step back.";
       btns.push({ id: "step", label: "Step back" });
     }
@@ -1251,19 +1275,47 @@ async function enterCorridor(from = null) {
       if (tok !== runToken) return;
       return beginRun(R.loadRun() || freshRun(), !!R.loadRun());
     }
+    if (res.id === "step" && atPad) { atPad = false; A.sfx.step(); await walk(CO.doorPose(at, W.aspect), 700); continue; }
     if (res.id === "step") { at = null; ui.detail.innerHTML = ""; A.sfx.step(); await walk(CO.ENTRY, 900); continue; }
-    let go = res.id;
-    if (res.type === "door") {
-      if (res.key !== at) {
-        at = res.key; A.sfx.step(); ui.detail.innerHTML = "";
-        const p = CO.doorPose(at, W.aspect); await walk(p, 1000);
-        const dd = doors.find((x) => x.key === at);
-        if (dd.state === "sealed" || dd.state === "cleared") A.sfx.creak();
+    // the keypad: walk up to it, then turn its wheels
+    if (res.id === "pad" || res.type === "keypad" || res.type === "wheel") {
+      const key = res.key || at, dd = doors.find((x) => x.key === key);
+      if (dd.state !== "locked") { if (key !== at) { at = key; A.sfx.step(); ui.detail.innerHTML = ""; await walk(CO.doorPose(at, W.aspect), 1000); } continue; }
+      if (!atPad || key !== at) {
+        at = key; atPad = true; A.sfx.step();
+        const prev = podByKey(PP.chainOf(key));
+        ui.detail.innerHTML = `A keypad: four number wheels, and a little red light.${prev ? ` The numbers are somewhere in ${prev.short}.` : ""}`;
+        await walk(CO.keypadPose(key, W.aspect), 800);
         continue;
       }
-      if (!(d && (d.state === "open" || d.state === "again"))) { A.sfx.creak(); continue; }
-      go = saved?.pod === at ? "on" : "in";
+      if (res.type !== "wheel") continue;
+      const code = CO.turnWheel(key, res.i); A.sfx.click();
+      if (code === PP.codeFor(key)) {
+        const c = corridor(); c.unlocked[key] = true; saveMemory(mem);
+        CO.keypadLit(key, true); A.sfx.unlock();
+        doors = doorStates(); CO.setDoors(doors);
+        await wait(500);
+        atPad = false; await walk(CO.doorPose(key, W.aspect), 700);
+        const p = podByKey(key);
+        note = `The wheels click home. The keypad's light goes green, and so does the lamp over ${p.special ? "the door" : `Pod ${p.num}`}. `;
+        continue;
+      }
+      continue;
     }
+    let go = res.id;
+    if (res.type === "door") {
+      if (res.key !== at || atPad) {
+        at = res.key; atPad = false; A.sfx.step(); ui.detail.innerHTML = "";
+        const p = CO.doorPose(at, W.aspect); await walk(p, 1000);
+        const dd = doors.find((x) => x.key === at);
+        if (dd.state === "locked" || dd.state === "cleared") A.sfx.creak();
+        continue;
+      }
+      if (d?.state === "cleared" && !pod.special) go = "look";
+      else if (!(d && (d.state === "open" || d.state === "again"))) { A.sfx.creak(); continue; }
+      else go = saved?.pod === at ? "on" : "in";
+    }
+    if (go === "look") return explorePod(pod, tok);
     // through the door
     if (go === "over") { R.clearRun(true); saved = null; }
     ui.detail.innerHTML = "";
@@ -1287,6 +1339,26 @@ async function enterCorridor(from = null) {
     A.sfx.unlock();
     return beginRun(R.newPodRun(pod.key, packed));
   }
+}
+// Into a pod just to look round: no exercise, only the room and whatever's in it.
+async function explorePod(pod, tok) {
+  ui.detail.innerHTML = "";
+  A.sfx.unlock();
+  await CO.swing(pod.key, 1, 800);
+  A.sfx.step();
+  await walk(CO.intoPose(pod.key), 800);
+  await fade(1);
+  if (tok !== runToken) return;
+  CO.swing(pod.key, 0, 0);
+  exploring = pod.key; mode = "standing"; facing = 0; curSpot = null;
+  snapCamera(SPOTS.stand.pos, FACINGS[0].at);
+  setMood(pod.key); setKeeper(pod.key); PR.showRoom(pod.key); setNav();
+  await fade(0);
+  ui.hint.textContent = hintNow();
+  await waitFor({ explore: true });
+  exploring = null;
+  if (tok !== runToken) return;
+  return enterCorridor(pod.key);
 }
 // Choose what to carry in. Everything else waits in the corridor.
 async function packFor(pod) {
@@ -1409,7 +1481,7 @@ async function coreBeaten() {
   $("#endKicker").textContent = `An ending · ${n} of ${ENDINGS.length} found`;
   $("#endTitle").textContent = end.title;
   $("#endText").textContent = n < ENDINGS.length ? "MOTHER's door stays open. You can go back to the core and choose again." : "You've found every ending MOTHER's core can give you. There's still one door in the corridor that isn't hers.";
-  $("#endStats").textContent = "Down the corridor, the door marked 17 has opened. It isn't a pod door. It smells of beer and wet carpet.";
+  $("#endStats").textContent = corridor().unlocked?.room ? "Down the corridor, the door marked 17 stands open. It isn't a pod door. It smells of beer and wet carpet." : "Down the corridor, the door marked 17 has a keypad. It isn't a pod door. It smells of beer and wet carpet. Its numbers are in MOTHER's own room.";
   $("#againBtn").textContent = "Back to the corridor";
   $("#endScreen").hidden = false;
 }
@@ -2033,6 +2105,7 @@ PZ.initPuzzles(mem, {
 });
 // everything your cabin has that a pod hasn't: put away when you go into a pod
 PR.buildRooms(W.scene.children.slice(cabinFrom));
+PP.initPodPuzzles(mem, { save: () => saveMemory(mem), sfx: (k) => A.sfx[k]?.(), note: (i) => A.organNote(i) });
 TB.buildTable();
 CH.buildChart();
 TB.T.onSlam = () => A.sfx.slam();
