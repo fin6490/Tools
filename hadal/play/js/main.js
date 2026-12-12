@@ -1,19 +1,19 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9n";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9n";
-import { drawIcon } from "./font.js?v=m9n";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9n";
-import * as PZ from "./puzzles.js?v=m9n";
-import * as R from "./run.js?v=m9n";
-import * as CH from "./chart.js?v=m9n";
-import * as A from "./audio.js?v=m9n";
-import { checkAccess } from "./access.js?v=m9n";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9n";
-import * as TB from "./table.js?v=m9n";
-import { setMood } from "./mood.js?v=m9n";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9n";
-import { buildRoom17 } from "./room17.js?v=m9n";
+import * as E from "./engine.js?v=m9o";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9o";
+import { drawIcon } from "./font.js?v=m9o";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9o";
+import * as PZ from "./puzzles.js?v=m9o";
+import * as R from "./run.js?v=m9o";
+import * as CH from "./chart.js?v=m9o";
+import * as A from "./audio.js?v=m9o";
+import { checkAccess } from "./access.js?v=m9o";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9o";
+import * as TB from "./table.js?v=m9o";
+import { setMood } from "./mood.js?v=m9o";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9o";
+import { buildRoom17 } from "./room17.js?v=m9o";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -120,7 +120,7 @@ function showCardInfo(card, foe) {
   add("h3", "", esc(card.name));
   const cost = card.cost ? `Costs <b>${card.cost}</b> Breath` : "Costs nothing";
   add("div", "stats", `${foe ? "MOTHER's. " : ""}${cost} · Attack <b>${card.power}</b> · Health <b>${card.hp}</b>${card.maxHp && card.hp < card.maxHp ? ` of ${card.maxHp}` : ""}`);
-  if (card.id === "bubble") add("div", "sig", `<span><b>Bubble.</b> Tap it on the board to pop it for 1 Breath. It can also block an attack.</span>`);
+  if (card.id === "bubble") add("div", "sig", `<span><b>${card.puff > 1 ? "Double Bubble" : "Bubble"}.</b> Tap it on the board to pop it for ${card.puff || 1} Breath. It can block an attack, and if something kills it, it bursts: ${card.puff || 1} Breath next turn.</span>`);
   if (card.talks) add("div", "sig", `<span><b>Drowned.</b> She talks to you while she is on the table.</span>`);
   if (card.id === "dredger") add("div", "sig", `<span><b>Dredge.</b> Every few turns it drags your strongest creature over to MOTHER's side. Kill the claw and it stops.</span>`);
   if (card.id === "lamplighter") add("div", "sig", `<span><b>Swallow.</b> Every few turns its lamp takes the costliest card in your hand, while it lives. In the second round, the lights go out.</span>`);
@@ -668,6 +668,10 @@ async function playback(events) {
         if (ev.card.talks) ada(ADA.play);
         break;
       case "pop": A.sfx.bubble(); await TB.syncBoard(ev.snap.board, view, { ms: 200 }); break;
+      case "burst":
+        A.sfx.bubble(); once("burst");
+        ui.detail.innerHTML = `Your ${ev.amount > 1 ? "Double Bubble" : "Bubble"} bursts: <b>+${ev.amount} Breath</b> ${ev.now ? "now" : "next turn"}.`;
+        break;
       case "hold":
         A.sfx.breath(); once("firstHold");
         TB.setAir(ev.air);
@@ -888,7 +892,7 @@ function endScreen(won) {
   $("#endTitle").textContent = won ? "MOTHER IS QUIET" : "THE TANKS ARE EMPTY";
   $("#endText").textContent = won
     ? "Her hand drops onto the table and stays there. The lens over the console clicks, and clicks, and goes dark. For a long time there is only the pump, and your own breathing. Then the lamp comes back on, and there is a fresh chart on the felt."
-      + (PZ.escaped() ? "" : " Somewhere in the cabin, Ada's secrets are still waiting.")
+      + (PZ.escaped() ? "" : " By the hatch, the HAND seal clicks over to green. Her hand is off the door." + (PZ.hatchLeft().length ? " Still between you and the open hatch: " + PZ.hatchLeft().join(" ") : " Nothing else holds it now. The keypad by the hatch is waiting for its code."))
     : "The last spare tank hisses out. The pod is very quiet. MOTHER gathers the cards, and the bathysphere goes back to the top of the chart.";
   $("#endStats").textContent = `Deck of ${deck} · exercises won ${run.won} · runs ${mem.runs || 0}, beaten ${mem.runWins || 0}`;
   $("#againBtn").textContent = "New run";

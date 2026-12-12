@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS, COMBOS } from "./cards.js?v=m9n";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS, COMBOS } from "./cards.js?v=m9o";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -253,6 +253,13 @@ function kill(s, events, side, lane) {
   s.board[side][lane] = null;
   if (side === "mother") s.stats.kills++; else s.stats.lost++;
   emit(s, events, { type: "die", side, lane, card });
+  // A bubble that's killed bursts: its Breath now if it's your turn, else at the start of your next.
+  if (side === "player" && card.id === "bubble") {
+    const v = puffOf(card), now = s.phase === "main";
+    if (now) s.breath += v; else s.carry += v;
+    s.stats.bursts = (s.stats.bursts || 0) + 1;
+    emit(s, events, { type: "burst", lane, amount: v, now });
+  }
   // Scavengers anywhere on the table feed.
   for (const sd of ["player", "mother"]) {
     s.board[sd].forEach((c, l) => {
@@ -363,7 +370,7 @@ export function draw(s, source) {
   const events = [];
   if (s.phase !== "draw") return events;
   let card = null;
-  if (source === "bubble" && s.bubbles > 0) { s.bubbles--; card = makeCard("bubble"); }
+  if (source === "bubble" && s.bubbles > 0) { s.bubbles--; card = makeBubble(s); }
   else if (source === "deck" && s.deck.length) card = s.deck.pop();
   else return events;
   // Hypoxia: at 20% air, the hand starts to lie.
@@ -526,12 +533,18 @@ export function useItem(s, i) {
   return events;
 }
 
+// A bubble from the jar: now and then a double one, worth two Breath.
+export const DOUBLE_BUBBLE = 0.25;
+const puffOf = (c) => c.puff || 1;
+function makeBubble(s) {
+  return s.r() < DOUBLE_BUBBLE ? makeCard("bubble", { puff: 2, hp: 2, maxHp: 2, name: "Double Bubble", short: "Dbl Bubble" }) : makeCard("bubble");
+}
 export function pop(s, lane) {
   const events = [];
   const c = s.board.player[lane];
   if (s.phase !== "main" || !c || c.id !== "bubble") return events;
   s.board.player[lane] = null;
-  s.breath++;
+  s.breath += puffOf(c);
   s.stats.pops++;
   emit(s, events, { type: "pop", lane });
   return events;

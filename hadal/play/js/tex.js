@@ -1,9 +1,9 @@
 // tex.js — every texture in HADAL is painted here on small canvases and shown
 // with nearest-neighbour filtering, so the pod reads as chunky pixel art.
 /* global THREE */
-import { SIGILS, ZONES, CARDS, COMBOS, combosOf } from "./cards.js?v=m9n";
-import { drawText, drawTextC, drawTextR, drawIcon, iconSize, textWidth, wrap } from "./font.js?v=m9n";
-import { sprite } from "./sprites.js?v=m9n";
+import { SIGILS, ZONES, CARDS, COMBOS, combosOf } from "./cards.js?v=m9o";
+import { drawText, drawTextC, drawTextR, drawIcon, iconSize, textWidth, wrap } from "./font.js?v=m9o";
+import { sprite } from "./sprites.js?v=m9o";
 
 export const CARD_W = 88, CARD_H = 124; // texture pixels
 
@@ -133,7 +133,7 @@ export function paintRegistry(c, card, { foe = false } = {}) {
 
   const sig = card.sigils || [];
   const extra = [];
-  if (card.id === "bubble") extra.push(["bubble", "Bubble", "Tap it on the board to pop it for 1 Breath. It can also block an attack."]);
+  if (card.id === "bubble") extra.push(["bubble", card.puff > 1 ? "Double Bubble" : "Bubble", `Pop it on the board for ${card.puff || 1} Breath. If something kills it, it bursts: ${card.puff || 1} Breath next turn.`]);
   if (card.talks) extra.push([null, "Drowned", "She talks to you while she is on the table."]);
   if (card.id === "dredger") extra.push([null, "Dredge", "Every few turns it drags your strongest creature over to MOTHER's side."]);
   for (const id of sig) if (SIGILS[id]) extra.push([id, SIGILS[id].name, SIGILS[id].text]);

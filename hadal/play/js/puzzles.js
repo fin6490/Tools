@@ -18,10 +18,10 @@
 // deep, which needs the torch, her logbook and her tallies to open.
 // Progress lives in MOTHER's memory (localStorage) under "cabin3".
 /* global THREE */
-import { W, tween, ease, lerp } from "./world.js?v=m9n";
-import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m9n";
-import { CARDS } from "./cards.js?v=m9n";
-import { rng } from "./engine.js?v=m9n";
+import { W, tween, ease, lerp } from "./world.js?v=m9o";
+import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m9o";
+import { CARDS } from "./cards.js?v=m9o";
+import { rng } from "./engine.js?v=m9o";
 
 // ---- the answers ----
 // Every save gets its own answers (seeded once, kept in MOTHER's memory), so a
@@ -298,7 +298,7 @@ export function atSpot(spot) {
   if (spot === "porthole" && sigReady()) { setTimeout(playSignal, 900); return done("torch") ? "Out in the black, lights. Four of them, around the glass, blinking in a pattern. Then they wait. Tap where they blinked, in the same order, to flash the torch back." : "Out in the black, lights, blinking in a pattern around the glass. If you had a light of your own, you could answer."; }
   if (spot === "porthole" && done("signal")) return `Black water. On the glass, written backwards in the silt from outside: ${HATCH[2]} ${HATCH[3]}.`;
   const crate = crateReady() ? " Beside it, under the keypad, welded to the wall: a steel crate, four bolt heads on its face, each with a notch, and a blueprint tacked up over the keypad. Tap a bolt to turn it a quarter; tap the blueprint to read it." : done("crate") ? " The Foreman's crate hangs open beside it, empty." : "";
-  if (spot === "hatch") return (done("hatch") ? "The hatch stands open." : keypadLive() ? "The pod's only door. Beside it, a keypad. Its screen is lit now that MOTHER can't see it. Four digits. To the left of the hatch, three seal lamps: HAND, HEAT, WELD." + (sealText().length ? ` ${sealText().join(", ")} still red.` : " All three are green.") : "The pod's only door. Beside it, a keypad, its screen dark: LOCKED BY CARETAKER. A red light above the hatch blinks once every eleven seconds.") + crate;
+  if (spot === "hatch") return (done("hatch") ? "The hatch stands open." : keypadLive() ? "The pod's only door. Beside it, a keypad. Its screen is lit now that MOTHER can't see it. Four digits. To the left of the hatch, three seal lamps: HAND, HEAT, WELD." + (sealText().length ? ` ${sealText().join(", ")} still red (tap a lamp for a clue).` : " All three are green.") : "The pod's only door. Beside it, a keypad, its screen dark: LOCKED BY CARETAKER. A red light above the hatch blinks once every eleven seconds.") + crate;
   if (spot === "bunk") {
     const photo = beaten("dredger") && !done("photo") ? " The Dredger shook something loose: under the edge of the mattress, a photograph, torn into squares and pushed into a little tray. Tap a square beside the gap to slide it." : done("photo") ? " Ada's photograph lies on the mattress, whole again." : "";
     return (done("torch") ? "You shine the torch over the wall above the bunk. Little symbols, scratched in, and under each a tally. Some groups have been crossed out." : "Something is scratched into the wall over the bunk, hundreds of little marks, but it's too dark to make them out.") + boxText() + photo;
@@ -588,6 +588,21 @@ function buildSeals() {
 }
 function paintSeals() { P.seals?.forEach((m, i) => m.material.color.setHex(SEALS[i][1]() ? 0x4ad06a : 0x8c2b25)); }
 const sealText = () => SEALS.filter(([, f]) => !f()).map(([n]) => n);
+// Where to look, for a seal still red.
+const SEAL_HINT = {
+  HAND: () => "MOTHER's hand is on it. Beat her at the bottom of the chart.",
+  HEAT: () => beaten("smoker") ? "The heat. Listen to the pipe over the valve wall: it knocks in three groups. The thermostat under it has three dials." : "The heat. Something down in the vents has to be beaten first: the Smoker.",
+  WELD: () => beaten("foreman") ? "A weld. The Foreman's crate under the keypad: four bolts, and a blueprint over them, drawn from the other side of the wall." : "A weld. Whatever built the drowned city has to be beaten first: the Foreman.",
+};
+// What's still between you and the open hatch, as hints.
+export function hatchLeft() {
+  const out = [];
+  if (!done("console")) out.push("The keypad only answers once MOTHER is blind: her console's service panel, by the table.");
+  for (const [n, f] of SEALS) if (!f()) out.push(`The ${n} seal is red. ${SEAL_HINT[n]()}`);
+  if (!done("photo")) out.push(beaten("dredger") ? "Half the code is in Ada's torn photograph, under the mattress." : "Half the code is under Ada's mattress, once something shakes the pod hard enough.");
+  if (!done("signal")) out.push(beaten("lamplighter") ? "The other half is outside the porthole, with the lights that blink." : "The other half is outside the porthole, once the lights out there come.");
+  return out;
+}
 
 // ---------- 11. Ada's puzzle box, at the foot of the bunk ----------
 // Three locks, one inside the other:
@@ -772,14 +787,20 @@ function drawThermo(i) {
 async function knock() {
   if (P.knocking || !thermoReady() || P.spot !== "valves") return;
   P.knocking = true;
+  // the knocks are written out as they come, so they can be counted with the sound off
+  const heard = [];
+  const show = (end) => P.cb.detail(`The pipe knocks: <b class="knocks">${heard.map((n) => "●".repeat(n)).join(" &nbsp; ")}</b>` + (end ? `<br>Then quiet. Three groups of knocks; three dials on the thermostat. (Tap the pipe to hear it again.)` : ""));
   for (const n of KNOCK) {
+    heard.push(0);
     for (let k = 0; k < n; k++) {
       if (P.spot !== "valves") break;
-      P.cb.sfx("hit"); if (P.pipe) { P.pipe.position.x += 0.02; setTimeout(() => { P.pipe.position.x -= 0.02; }, 110); }
+      P.cb.sfx("hit"); if (P.pipe) { P.pipe.position.x += 0.03; setTimeout(() => { P.pipe.position.x -= 0.03; }, 110); }
+      heard[heard.length - 1]++; show(false);
       await new Promise((r) => setTimeout(r, 380));
     }
     await new Promise((r) => setTimeout(r, 1100));
   }
+  if (P.spot === "valves") show(true);
   P.knocking = false;
 }
 
@@ -885,7 +906,7 @@ export async function pickPuzzle(d) {
     } else say.detail("The dials read " + P.thermo.digits.join(" ") + ". The pipe ticks.");
     return;
   }
-  if (d.what === "seal") { say.detail(`The ${SEALS[d.i][0]} seal is ${SEALS[d.i][1]() ? "green" : "red"}.`); return; }
+  if (d.what === "seal") { const [n, f] = SEALS[d.i]; say.detail(`The ${n} seal is ${f() ? "green" : "red"}.` + (f() ? "" : " " + SEAL_HINT[n]())); return; }
   if (d.what === "blueprint") { say.detail("A Thalassa Housing blueprint, Phase Two. A crate, drawn from outside the pod, looking in. An arrow on each bolt."); return; }
   if (d.what === "bolt") {
     if (done("crate")) { say.openDoc("papers"); return; }
