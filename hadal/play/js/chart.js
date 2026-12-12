@@ -3,10 +3,10 @@
 // The same table is used for the stations on the chart: cards are spread out,
 // lifted, moved into chambers, crushed, grafted and fused here.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m9z";
-import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m9z";
-import { drawIcon, drawText, drawTextC, drawTextR, textWidth } from "./font.js?v=m9z";
-import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes } from "./run.js?v=m9z";
+import { W, tween, lerp, ease } from "./world.js?v=n0a";
+import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=n0a";
+import { drawIcon, drawText, drawTextC, drawTextR, textWidth } from "./font.js?v=n0a";
+import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes, levelOf, levelsOf } from "./run.js?v=n0a";
 
 const TOP = 0.74, FZ = -0.04, FS = 1.06;   // the felt: height, centre z, size
 const CW = 0.2, CH = 0.278;
@@ -62,7 +62,7 @@ function disc(g, x, y, rad, fill, rim, rimW = 2) {
   }
 }
 
-const ICON_OF = { bench: "n_bench", secret: "n_secret", battle: "n_battle", elite: "n_elite", trawl: "n_trawl", graft: "n_graft", pressure: "n_pressure", brood: "n_brood", chute: "n_chute", splice: "n_splice", furnace: "n_furnace", wreck: "n_wreck", air: "n_air", echo: "n_echo", mutate: "n_mutate", moult: "n_moult", clone: "n_clone", boss: "n_boss", start: "n_start" };
+const ICON_OF = { bench: "n_bench", secret: "n_secret", battle: "n_battle", elite: "n_elite", trawl: "n_trawl", graft: "n_graft", pressure: "n_pressure", brood: "n_brood", chute: "n_chute", splice: "n_splice", furnace: "n_furnace", wreck: "n_wreck", air: "n_air", echo: "n_echo", mutate: "n_mutate", moult: "n_moult", clone: "n_clone", boss: "n_boss", gate: "n_elite", start: "n_start" };
 const POD_LEGEND = [["battle", "exercise"], ["bench", "workbench"], ["trawl", "find"], ["mutate", "mutate"], ["secret", "door"], ["air", "air"], ["boss", "boss"]];
 const LEGEND = [["battle", "fight"], ["elite", "hunt"], ["trawl", "trawl"], ["wreck", "wreck"], ["echo", "echo"], ["air", "air"], ["pressure", "press"], ["graft", "graft"], ["brood", "brood"], ["chute", "chute"], ["splice", "splice"], ["furnace", "burn"], ["mutate", "mutate"], ["moult", "moult"], ["clone", "clone"]]; // the boss is named on the chart itself
 // Each act's chart is drawn on its own paper.
@@ -70,7 +70,7 @@ const PAPERS = { nursery: "#e4dccf", chapel: "#e6d6b8", larder: "#d6e0e6", copie
 let PAPER = PAPERS.shelf;
 const INK = "#1f2c33", FADED = "#aaa38a", AMBER = "#a8641a", RED = "#7a1a12";
 // Each kind of stop has its own ink, so a route reads at a glance.
-const TINT = { bench: "#5a3a1a", secret: "#5a1a2a", battle: "#1f2c33", elite: "#7a1a12", trawl: "#1f4a5a", wreck: "#5a4a1a", echo: "#4a2a5a", air: "#1f5a4a", pressure: "#5a2a1a", graft: "#2a5a2a", brood: "#5a1a4a", chute: "#3a3a3a", splice: "#4a3a6a", furnace: "#8a3a12", mutate: "#2a6a4a", moult: "#6a5a2a", clone: "#2a4a6a", boss: "#7a1a12", start: "#1f2c33" };
+const TINT = { bench: "#5a3a1a", secret: "#5a1a2a", battle: "#1f2c33", elite: "#7a1a12", trawl: "#1f4a5a", wreck: "#5a4a1a", echo: "#4a2a5a", air: "#1f5a4a", pressure: "#5a2a1a", graft: "#2a5a2a", brood: "#5a1a4a", chute: "#3a3a3a", splice: "#4a3a6a", furnace: "#8a3a12", mutate: "#2a6a4a", moult: "#6a5a2a", clone: "#2a4a6a", boss: "#7a1a12", gate: "#7a1a12", start: "#1f2c33" };
 
 export function drawChart(run) {
   const g = C.cv.getContext("2d");
@@ -93,7 +93,8 @@ export function drawChart(run) {
   g.fillStyle = "rgba(31,44,51,.08)"; g.fillRect(0, 0, PX, HEAD);
   drawText(g, run.pod ? `POD ${act.num}` : `ACT ${run.act + 1}`, 10, 10, AMBER, 2);
   drawTextC(g, (act.short || act.name).toUpperCase(), PX / 2, 10, INK, 2);
-  drawTextR(g, `${depthOf(run, 0)}-${depthOf(run, ROWS - 1)}M`, PX - 10, 10, "rgba(31,44,51,.6)", 2);
+  if (levelsOf(run) > 1) drawTextR(g, `LEVEL ${levelOf(run) + 1}/${levelsOf(run)}`, PX - 10, 10, RED, 2);
+  else drawTextR(g, `${depthOf(run, 0)}-${depthOf(run, ROWS - 1)}M`, PX - 10, 10, "rgba(31,44,51,.6)", 2);
   g.fillStyle = INK; g.fillRect(0, HEAD, PX, 2);
   // depth marks down the left edge
   for (let r = 0; r < ROWS; r++) { const y = rowY(r); drawText(g, `${depthOf(run, r)}`, 8, y - 7, "rgba(31,44,51,.5)", 2); g.fillStyle = "rgba(31,44,51,.25)"; g.fillRect(70, y, 14, 2); }
@@ -121,7 +122,7 @@ export function drawChart(run) {
       const x = laneX(n.lane), y = rowY(r), key = r + ":" + n.lane;
       const been = visited.has(key);
       const live = reach.has(key) && !(r === run.row && n.lane === run.lane);
-      const boss = n.type === "boss";
+      const boss = n.type === "boss" || n.type === "gate";
       const rad = boss ? 17 : 14;
       const col = live || boss ? TINT[n.type] : FADED;
       disc(g, x, y, rad, live || boss ? (boss ? "#ead9b0" : "#f2ead0") : "#d4cbad", col, live ? 2 : 1);
@@ -130,7 +131,7 @@ export function drawChart(run) {
     }
   });
   // the boss is named beside its stop, clear of the routes and the key below
-  { const b = run.map.rows[ROWS - 1]?.[0], bx = laneX(b ? b.lane : 2), name = nodeInfo(run, { type: "boss" }).name.toUpperCase();
+  { const b = run.map.rows[ROWS - 1]?.[0], bx = laneX(b ? b.lane : 2), name = nodeInfo(run, { type: b?.type || "boss" }).name.toUpperCase();
     const w = textWidth(name, 2), right = bx + 26 + w <= PX - 6;
     drawText(g, name, right ? bx + 26 : bx - 26 - w, rowY(ROWS - 1) - 6, RED, 2); }
   // legend

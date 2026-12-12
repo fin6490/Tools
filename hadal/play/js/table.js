@@ -3,8 +3,8 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m9z";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m9z";
+import { W, tween, lerp, ease } from "./world.js?v=n0a";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=n0a";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -46,8 +46,8 @@ export function buildTable() {
   }
 
   // row markers carved into the wood
-  const mark = (text, z, color) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.06), new THREE.MeshBasicMaterial({ map: TEX.label(text, 128, 24, color), transparent: true, opacity: 0.55 })); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 2; m.position.set(-0.54, TOP + 0.002, z); scene.add(m); T.battleBits.push(m); };
-  mark("DEEP", ROW_Z.deep, "#67c7c7"); mark("MOTHER", ROW_Z.mother, "#d9a441"); mark("YOU", ROW_Z.player, "#d8e4dc");
+  const mark = (text, z, color) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.06), new THREE.MeshBasicMaterial({ map: TEX.label(text, 128, 24, color), transparent: true, opacity: 0.55 })); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 2; m.position.set(-0.54, TOP + 0.002, z); scene.add(m); T.battleBits.push(m); return m; };
+  mark("DEEP", ROW_Z.deep, "#67c7c7"); T.foeMark = mark("MOTHER", ROW_Z.mother, "#d9a441"); mark("YOU", ROW_Z.player, "#d8e4dc");
 
   buildDeck(); buildJar(); buildValve(); buildLever(); buildSonar(); buildBallast(); buildDial(); buildMother(); buildTanks();
   T.hand = new THREE.Group();
@@ -657,3 +657,10 @@ export function frame(dt, now, { talking = false, watching = false, airLow = fal
 
 export { LANE_X, ROW_Z, TOP };
 export const getRec = (uid) => meshes.get(uid) || null;
+
+// The row across the table is the keeper's, inside a pod.
+export function setFoeLabel(name) {
+  const m = T.foeMark; if (!m || m.userData.name === name) return;
+  m.userData.name = name;
+  m.material.map?.dispose(); m.material.map = TEX.label(name, 128, 24, "#d9a441"); m.material.needsUpdate = true;
+}

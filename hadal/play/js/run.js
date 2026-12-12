@@ -1,9 +1,9 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=m9z";
-import { rng } from "./engine.js?v=m9z";
-import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=m9z";
+import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0a";
+import { rng } from "./engine.js?v=n0a";
+import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0a";
 
 export const LANES = 5;          // the chart is five lanes wide
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again
@@ -20,7 +20,12 @@ export const ACTS = [
 ];
 // A run is either a dive through the acts, or a single pod in the Corridor.
 export const actOf = (run) => (run.pod ? podByKey(run.pod) : ACTS[run.act]);
-export const depthOf = (run, row = run.row) => actOf(run).depth0 + row * actOf(run).step;
+export const depthOf = (run, row = run.row) => actOf(run).depth0 + ((run.rowBase || 0) + row) * actOf(run).step;
+// A pod's run comes in levels: short charts that each end in a guardian, and
+// a last one, the pod's own long chart, that ends in its keeper's boss.
+export const levelsOf = (run) => (run.pod ? run.levels || 1 : 1);
+export const levelOf = (run) => run.level || 0;
+export const lastLevel = (run) => levelOf(run) >= levelsOf(run) - 1;
 
 export const NODES = {
   start: { name: "Way in", blurb: "Where this part of the chart begins." },
@@ -50,7 +55,13 @@ export const BOSS_NODE = {
   foreman: { name: "The Foreman", blurb: "The machine that built the drowned city. It is still welding things shut." },
   mother: { name: "MOTHER", blurb: "The bottom of the chart. She has been waiting to play you herself." },
 };
-export const nodeInfo = (run, n) => (n.type === "boss" ? (run.pod ? POD_BOSS_NODE : BOSS_NODE)[actOf(run).boss] : NODES[n.type]);
+export const nodeInfo = (run, n) => (n.type === "boss" ? (run.pod ? POD_BOSS_NODE : BOSS_NODE)[actOf(run).boss] : n.type === "gate" ? gateInfo(run) : NODES[n.type]);
+// The guardian at the bottom of each of a pod's levels but the last.
+export function gateInfo(run) {
+  const pod = actOf(run), names = pod.gates || [], L = levelOf(run);
+  const g = names[L] || ["The gate", "Something stands between this level and the next."];
+  return { name: g[0], blurb: `${g[1]} Beat it to go down to level ${L + 2} of ${levelsOf(run)}.` };
+}
 
 // ---------- the deck ----------
 export function spec(run, id, extra = {}) {
@@ -92,8 +103,11 @@ function shuffleR(a, r) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { c
 // how long it is, how many routes, how wide they spread, and what it's rich in.
 export const rowsOf = (run) => run.map.rows.length;
 // heavy: the deck's size; a big deck gets more places to thin it.
-export function makeMap(r, act = 0, { pod = null, heavy = 0 } = {}) {
-  const N = pod ? pod.rows || 9 : 9 + Math.floor(r() * 4); // 9-12 rows, boss included (a pod has its own length)
+export function makeMap(r, act = 0, { pod = null, heavy = 0, level = 0, levels = 1 } = {}) {
+  const last = level >= levels - 1;
+  // 9-12 rows, boss included. A pod's last level has its own length; the ones
+  // before it are short, and get longer the deeper you go.
+  const N = pod ? (last ? pod.rows || 9 : 4 + (level >= 2) + (level >= 5)) : 9 + Math.floor(r() * 4);
   const nPaths = 3 + Math.floor(r() * 3);            // 3-5 routes
   const edges = Array.from({ length: N - 1 }, () => []);
   const add = (row, a, b) => { if (!edges[row].some(([x, y]) => x === a && y === b)) edges[row].push([a, b]); };
@@ -121,7 +135,7 @@ export function makeMap(r, act = 0, { pod = null, heavy = 0 } = {}) {
     const lanes = [...new Set(edges[row - 1].map(([, b]) => b))].sort((a, b) => a - b);
     rows.push(lanes.map((lane) => ({ lane })));
   }
-  rows[N - 1][0].type = "boss";
+  rows[N - 1][0].type = last ? "boss" : "gate";
   // what this chart is rich (or poor) in
   const rich = {}; for (const t of ["trawl", "wreck", "echo", "pressure", "graft", "brood", "chute", "air", "elite", "mutate", "moult", "clone"]) rich[t] = 0.5 + r() * 1.1;
   // drawn after the older ones, so charts already made don't change
@@ -136,14 +150,17 @@ export function makeMap(r, act = 0, { pod = null, heavy = 0 } = {}) {
       // never two stops in a row without a fight: after a quiet stop comes an
       // exercise or a hunt, and the row before the last rest is always a fight
       const mustFight = (!pod && row === N - 3) || parentTypes.some((t) => !FIGHTS.includes(t));
-      if (pod) n.type = row === mid ? "secret" : pickPod(r, row, N, mid, rich, [...parentTypes.filter((t) => t !== "battle"), ...sibs], mustFight || row === mid - 1);
+      if (pod && !last) n.type = pickPod(r, row, N, -1, rich, [...parentTypes.filter((t) => t !== "battle"), ...sibs], mustFight);
+      else if (pod) n.type = row === mid ? "secret" : pickPod(r, row, N, mid, rich, [...parentTypes.filter((t) => t !== "battle"), ...sibs], mustFight || row === mid - 1);
       else n.type = pickType(r, act, row, N, mid, rich, [...parentTypes.filter((t) => t !== "battle"), ...sibs], mustFight);
     }
   }
-  rows.forEach((row, i) => row.forEach((n) => { n.row = i; n.tier = tierOf(act, i <= mid ? 1 : 2); n.seed = Math.floor(r() * 2147483646) + 1; }));
+  // a pod with levels: its first half of levels draws the pod's easier creatures, the rest its harder ones
+  const halfOf = (i) => (levels > 1 && !last ? (level / (levels - 1) >= 0.5 ? 2 : 1) : i <= mid ? 1 : 2);
+  rows.forEach((row, i) => row.forEach((n) => { n.row = i; n.tier = tierOf(act, halfOf(i)); n.seed = Math.floor(r() * 2147483646) + 1; }));
   return { rows, edges, act };
 }
-const FIGHTS = ["battle", "elite", "start"];
+const FIGHTS = ["battle", "elite", "start", "gate"];
 function pickPod(r, row, N, mid, rich, avoid, mustFight) {
   let weights;
   if (row === 1 || mustFight) weights = [["battle", 1]];
@@ -237,17 +254,36 @@ export function encounterFor(run, node) {
 // An exercise inside a pod: its own creatures, and its rule.
 function podEncounter(run, node) {
   const pod = podByKey(run.pod);
-  if (node.type === "boss") { const b = POD_BOSSES[pod.boss]; return { ...b, twist: b.twistLate ? null : pod.twist, tough: pod.tough }; }
+  // each level down is a little harder: quicker waves, then hardier creatures, then a bigger hull
+  const L = levelOf(run), lv = levelsOf(run);
+  const p = lv > 1 ? L / (lv - 1) : 1, last = L >= lv - 1;
+  const tough = pod.tough || 0;
+  const hull = Math.min(10, (pod.hull || 8) + (L >= 4 ? 1 : 0));
+  const rateUp = (pod.rateUp || 0) + L * 0.025;
+  if (node.type === "boss") { const b = POD_BOSSES[pod.boss]; return { ...b, twist: b.twistLate ? null : pod.twist, tough }; }
   const r = rng(node.seed);
-  const half = node.tier - pod.tierAct * 2, pool = pod.foes[half - 1] || pod.foes[0];
+  const half = node.tier - pod.tierAct * 2;
+  const easy = pod.foes[0], hard = pod.foes[1] || pod.foes[0];
+  // the last level splits at its middle; the levels before it mix in the pod's
+  // harder creatures a little more each level down
+  const mix = last ? (half === 2 ? 1 : 0) : Math.max(0, Math.min(1, (p - 0.25) / 0.75));
+  const pool = mix >= 0.5 ? hard : easy;
   const t = node.tier;
-  const pick = () => pool[Math.floor(r() * pool.length)];
+  const pick = () => { const from = r() < mix ? hard : easy; return from[Math.floor(r() * from.length)]; };
   const lanes = shuffleR([0, 1, 2, 3], r);
+  const hunter = () => pod.hunters[Math.floor(r() * pod.hunters.length)];
+  const gate = node.type === "gate";
   const front = [[pick(), lanes[0]], ["ballastweight", lanes[1]]];
-  if (half === 2) front.push([pod.hunters[Math.floor(r() * pod.hunters.length)], lanes[3]]);
+  // hunters come out in the second half of the last level, and in the deepest levels before it
+  if (gate || (half === 2 && (last || p >= 0.75))) front.push([hunter(), lanes[3]]);
   const deep = [[pick(), lanes[2]]];
-  const script = WAVES[t].map((n) => Array.from({ length: n }, () => [pick(), Math.floor(r() * 4)]));
-  return { name: `${pod.short}, exercise ${run.won + 1}`, setup: { front, deep }, script, improv: pool, rate: RATE[t] + (pod.rateUp || 0) + (run.watch || 0) * 0.08, rule: pod.rule, twist: pod.twist, hull: pod.hull, tough: pod.tough, terrain: terrainFor(r, t) };
+  // a level's guardian: a hunter out front, and deeper down another in the Deep and longer waves
+  if (gate && p >= 0.5) deep.push([hunter(), lanes[3]]);
+  if (gate && L >= 5) front[1] = [pick(), lanes[1]];
+  const waves = gate ? [...WAVES[t], ...(p >= 0.5 ? [2, 1, 2] : [1, 2])] : WAVES[t];
+  const script = waves.map((n) => Array.from({ length: n }, () => [pick(), Math.floor(r() * 4)]));
+  const name = gate ? gateInfo(run).name : lv > 1 ? `${pod.short}, level ${L + 1}` : `${pod.short}, exercise ${run.won + 1}`;
+  return { name, elite: gate, setup: { front, deep }, script, improv: pool, rate: RATE[t] + rateUp + (gate ? 0.04 : 0) + (run.watch || 0) * 0.08, rule: pod.rule, twist: pod.twist, hull, tough: tough + (gate && L >= 3 && p >= 0.7 ? 1 : 0), terrain: terrainFor(r, t) };
 }
 
 // The sea floor under the table: 0-2 features, dealt fresh for each exercise.
@@ -523,8 +559,24 @@ export function loadPodRun() { try { const r = JSON.parse(localStorage.getItem(P
 // A pod run: the cards you packed, a short chart of the pod's own, one spare tank.
 export function newPodRun(podKey, packed, seed = (Date.now() % 2147483647) | 1) {
   const pod = podByKey(podKey);
-  const run = { v: 2, pod: podKey, seed, nextUid: 1, deck: [], act: pod.tierAct, row: 0, lane: 2, lives: 1, air: 100, won: 0, done: null, visited: [[0, 2]], log: [], items: [], unlocked: [], beat: [], watch: pod.watch || 0, flags: {} };
+  const run = { v: 2, pod: podKey, seed, nextUid: 1, deck: [], act: pod.tierAct, row: 0, lane: 2, lives: 1, air: 100, won: 0, done: null, visited: [[0, 2]], log: [], items: [], unlocked: [], beat: [], watch: pod.watch || 0, flags: {}, level: 0, levels: pod.levels || 1, rowBase: 0 };
   run.deck = packed.map((sp) => ({ ...sp, sigils: [...sp.sigils], uid: run.nextUid++, packed: true, from: sp.uid }));
-  run.map = makeMap(rng(seed ^ 0x90d), pod.tierAct, { pod });
+  run.map = podMap(run);
+  return run;
+}
+function podMap(run) {
+  const pod = podByKey(run.pod), L = levelOf(run);
+  return makeMap(rng(run.seed ^ (0x90d + L * 7919)), pod.tierAct, { pod, level: L, levels: levelsOf(run) });
+}
+// A level's guardian is down: the next level's chart, deeper, with fresh air
+// and your spare tank back if you'd spent it.
+export function nextLevel(run) {
+  run.rowBase = (run.rowBase || 0) + rowsOf(run);
+  run.level = levelOf(run) + 1;
+  run.row = 0; run.lane = 2; run.visited = [[0, 2]];
+  run.map = podMap(run);
+  run.air = 100;
+  run.lives = Math.max(run.lives, 1);
+  run.pending = false;
   return run;
 }

@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9z";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9z";
-import { drawIcon } from "./font.js?v=m9z";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9z";
-import { keeperOf } from "./keepers.js?v=m9z";
+import * as E from "./engine.js?v=n0a";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0a";
+import { drawIcon } from "./font.js?v=n0a";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0a";
+import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0a";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -12,6 +12,7 @@ const RUN_LINES = new Proxy(MOTHER_RUN, { get: (t, k) => keeper?.lines?.[k] ?? t
 function setKeeper(podKey) {
   const k = podKey ? keeperOf(podKey) : null;
   keeper = k;
+  setFoe(k); TB.setFoeLabel(k ? k.name : "MOTHER");
   const who = document.querySelector(".who"), lab = document.querySelector(".side.her .lab");
   who.dataset.base ||= who.innerHTML;
   who.innerHTML = k ? `<b style="color:${k.col}">${k.name}</b> <span>· ${k.title}</span>` : who.dataset.base;
@@ -19,19 +20,19 @@ function setKeeper(podKey) {
   TB.setLensColour(k && k.name !== "MOTHER" ? k.col : null);
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=m9z";
-import * as R from "./run.js?v=m9z";
-import * as CH from "./chart.js?v=m9z";
-import * as A from "./audio.js?v=m9z";
-import { checkAccess } from "./access.js?v=m9z";
-import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9z";
-import * as TB from "./table.js?v=m9z";
-import { setMood } from "./mood.js?v=m9z";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9z";
-import { buildRoom17 } from "./room17.js?v=m9z";
-import * as CO from "./corridor.js?v=m9z";
-import * as PR from "./podrooms.js?v=m9z";
-import * as PP from "./podpuzzles.js?v=m9z";
+import * as PZ from "./puzzles.js?v=n0a";
+import * as R from "./run.js?v=n0a";
+import * as CH from "./chart.js?v=n0a";
+import * as A from "./audio.js?v=n0a";
+import { checkAccess } from "./access.js?v=n0a";
+import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0a";
+import * as TB from "./table.js?v=n0a";
+import { setMood } from "./mood.js?v=n0a";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0a";
+import { buildRoom17 } from "./room17.js?v=n0a";
+import * as CO from "./corridor.js?v=n0a";
+import * as PR from "./podrooms.js?v=n0a";
+import * as PP from "./podpuzzles.js?v=n0a";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -42,6 +43,17 @@ const ui = {
   hud: $("#hud"), nav: $("#nav"), flip: $("#flipBtn"), put: $("#putBtn"),
   choices: $("#choices"), depth: $("#depthN"), depthL: $("#depthL"), tanks: $("#tankN"), deckSize: $("#deckSizeN"), items: $("#itemBar"), itemN: $("#itemN"), runAir: $("#runAirN"),
 };
+
+// In a pod, the battle and map text names the keeper across the table, not MOTHER.
+{
+  const fix = (root) => {
+    if (scene !== "battle" && scene !== "map") return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) { const t = foeify(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
+  };
+  const mo = new MutationObserver((ms) => { for (const m of ms) fix(m.target.nodeType === 3 ? m.target.parentNode : m.target); });
+  for (const el of [ui.detail, ui.hint, ui.omen, ui.cardInfo, ui.choices]) if (el) mo.observe(el, { childList: true, subtree: true, characterData: true });
+}
 
 let S = null;
 let sel = null;          // selected hand index
@@ -364,7 +376,7 @@ async function onPick(d) {
     case "terrain": ui.detail.innerHTML = d.label + (S.welded?.[d.lane] ? ` ${S.welded[d.lane]} more turn${S.welded[d.lane] > 1 ? "s" : ""}.` : S.terrain[d.lane]?.id === "rock" ? ` It has ${S.terrain[d.lane].hp} left.` : ""); return;
     case "tanks": ui.detail.innerHTML = `Spare air tanks: ${Math.max(0, run.lives)} left. Lose an exercise and one is spent.`; return;
     case "air": ui.detail.innerHTML = `Cabin air: ${S.air}%. Holding your breath spends it, and it carries over to the next exercise. A win gives back only ${R.AIR_AFTER_WIN}%.`; return;
-    case "mother": ui.detail.innerHTML = "<b>MOTHER</b>, the pod's caretaker. She runs the exercise. She is always watching."; once("touchLens"); return;
+    case "mother": ui.detail.innerHTML = keeper && keeper.name !== "MOTHER" ? `<b>${keeper.name}</b>, ${keeper.title}. It runs the exercises in here. It reports everything to MOTHER.` : "<b>MOTHER</b>, the pod's caretaker. She runs the exercise. She is always watching."; once("touchLens"); return;
     case "spot": ui.detail.innerHTML = `${d.label}. Stand up to take a closer look.`; return;
   }
 }
@@ -468,11 +480,11 @@ function renderScore(b, hit) {
   pips($("#pipsYou"), b.player, maxYou); pips($("#pipsHer"), b.mother, maxHer);
   const you = maxYou - b.player, her = maxHer - b.mother;
   $("#leftYou").innerHTML = you > 0 ? `<b>${you}</b> more sinks you` : "<b>Sunk</b>";
-  $("#leftHer").innerHTML = her > 0 ? `<b>${her}</b> more sinks her` : "<b>Sunk</b>";
+  $("#leftHer").innerHTML = her > 0 ? foeify(`<b>${her}</b> more sinks her`) : "<b>Sunk</b>";
   $(".score .you").classList.toggle("danger", you <= 3);
   const lead = $("#lead");
   lead.className = "lead" + (her < you ? " ahead" : her > you ? " behind" : "");
-  lead.textContent = her < you ? "You're ahead" : her > you ? "She's ahead" : "Level";
+  lead.textContent = her < you ? "You're ahead" : her > you ? foeify("She's ahead") : "Even";
   const w = S?.watch || 0;
   $("#watch").innerHTML = w ? "Watching " + "●".repeat(w) + "○".repeat(3 - w) : "";
   if (hit) { const el = $(hit === "player" ? ".score .you" : ".score .her"); el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); }
@@ -1079,7 +1091,7 @@ async function mapLoop(tok) {
 async function runNode(node) {
   curNode = node;
   switch (node.type) {
-    case "battle": case "boss": case "elite": await runBattle(node); break;
+    case "battle": case "boss": case "elite": case "gate": await runBattle(node); break;
     case "wreck": await stationWreck(node); break;
     case "air": await stationAir(node); break;
     case "echo": await stationEcho(node); break;
@@ -1105,13 +1117,14 @@ async function runNode(node) {
 const BOSS_LINES = { first: "bossFirst", core: "bossCore", matron: "bossMatron", deacon: "bossDeacon", cook: "bossCook", dredger: "boss", lamplighter: "bossLamplighter", smoker: "bossSmoker", foreman: "bossForeman", mother: "bossMother" };
 async function runBattle(node) {
   const enc = R.encounterFor(run, node);
-  let lines = node.type === "boss" ? RUN_LINES[BOSS_LINES[enc.key]] : node.type === "elite" ? [pick(RUN_LINES.elite)] : run.won === 0 && !mem.battles ? ["Breathe in. Breathe out. Now: draw."] : [pick(RUN_LINES.battle)];
+  let lines = node.type === "boss" ? RUN_LINES[BOSS_LINES[enc.key]] : node.type === "elite" || node.type === "gate" ? [pick(RUN_LINES.elite)] : run.won === 0 && !mem.battles ? ["Breathe in. Breathe out. Now: draw."] : [pick(RUN_LINES.battle)];
   for (;;) {
     const r = await startBattle(enc, lines);
     if (r === "win") {
       run.won++;
       if (node.type === "elite") { speak(RUN_LINES.eliteWon); await stationTrawl(node, { rich: true }); return; }
       if (node.type === "boss") return bossBeaten(enc.key);
+      if (node.type === "gate") { await stationTrawl(node, { rich: true }); return levelDown(enc.name); }
       return;
     }
     run.lives--;
@@ -1142,6 +1155,18 @@ async function bossBeaten(key) {
   TB.setLives(Math.max(0, run.lives));
   speak(RUN_LINES.actDone);
   ui.detail.innerHTML = `<b>${R.ACTS[run.act].name}.</b> A new chart, and a fresh spare tank.`;
+}
+
+// A pod level's guardian is down: the next level's chart, a little deeper and a little harder.
+async function levelDown(name) {
+  speak(RUN_LINES.levelDown);
+  await wait(600);
+  R.nextLevel(run);
+  R.saveRun(run);
+  TB.setLives(Math.max(0, run.lives));
+  const n = R.levelOf(run) + 1, m = R.levelsOf(run);
+  ui.detail.innerHTML = `<b>${name}</b> is down. <b>Level ${n} of ${m}</b>${n === m ? ", the last" : ""}: a new chart, deeper in. Fresh air${run.lives > 0 ? ", and your spare tank" : ""}.${n === m ? ` ${R.nodeInfo(run, { type: "boss" }).name} is waiting at the bottom.` : ""}`;
+  airNote = ui.detail.innerHTML;
 }
 
 function finishRun(won) {
@@ -1243,7 +1268,7 @@ async function enterCorridor(from = null) {
   let saved = R.loadPodRun();
   const doorText = (d, pod) => {
     const prev = podByKey(PP.chainOf(pod.key));
-    const state = { open: `The lamp over it is <b>green</b>: it's open.${pod.ruleText ? ` <b>Inside:</b> ${pod.ruleText}` : ""}`, again: "The lamp is <b>amber</b>: you can go in again.", cleared: "The lamp is <b>blue</b>. You've been in. It's quiet in there now, and you can still go in and look round.", locked: `The lamp is <b>red</b>: locked. A keypad beside it wants four numbers.${prev ? ` They're somewhere in ${prev.special ? "" : `Pod ${prev.num}, `}${prev.short}.` : ""}` }[d.state];
+    const state = { open: `The lamp over it is <b>green</b>: it's open.${pod.levels > 1 ? ` <b>${pod.levels} levels</b> down to the bottom.` : ""}${pod.ruleText ? ` <b>Inside:</b> ${pod.ruleText}` : ""}`, again: "The lamp is <b>amber</b>: you can go in again.", cleared: "The lamp is <b>blue</b>. You've been in. It's quiet in there now, and you can still go in and look round.", locked: `The lamp is <b>red</b>: locked. A keypad beside it wants four numbers.${prev ? ` They're somewhere in ${prev.special ? "" : `Pod ${prev.num}, `}${prev.short}.` : ""}` }[d.state];
     return `<b>Pod ${pod.num}${pod.special ? "" : ` · ${pod.short}`}.</b> ${pod.door} ${state}` + (saved?.pod === pod.key ? " You left it part way through." : "");
   };
   for (;;) {
@@ -1603,7 +1628,7 @@ async function leaveStation(line) {
 }
 
 async function stationTrawl(node, { rich = false } = {}) {
-  enterStation(rich ? ["The net's come up heavy. These are rare, Occupant. Keep one."] : pick(RUN_LINES.trawl));
+  enterStation(rich ? (run.pod ? [pick(RUN_LINES.eliteWon)] : ["The net's come up heavy. These are rare, Occupant. Keep one."]) : pick(RUN_LINES.trawl));
   const ids = R.trawlOffer(run, node, { rich }), mut = R.trawlMutant(run, node, ids, { rich });
   const offer = ids.map((id, i) => R.asCard({ uid: -(i + 1), id, power: CARDS[id].power, hp: CARDS[id].hp, sigils: [...CARDS[id].sigils, ...(mut && mut.i === i ? [mut.sig] : [])], mutant: mut && mut.i === i ? 1 : 0 }));
   if (mut) ui.detail.innerHTML = `<b>A mutant.</b> The ${CARDS[ids[mut.i]].name} came up wrong: it has grown ${sigLine(mut.sig)}`;

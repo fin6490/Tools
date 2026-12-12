@@ -6,7 +6,7 @@
 
 export const KEEPERS = {
   nursery: {
-    name: "NANNY", title: "caretaker unit, Pod 3-Nursery", voice: { pitch: 1.35, rate: 0.95 }, col: "#d8a8e8",
+    name: "NANNY", pro: ["her", "her", "she"], title: "caretaker unit, Pod 3-Nursery", voice: { pitch: 1.35, rate: 0.95 }, col: "#d8a8e8",
     lines: {
       intro: ["Shoes off! Shoes off at the door. Hello, hello, new little one. I'm NANNY.", "Mind your head, the ceilings are low. Everything in here is small. You'll be small too, soon."],
       mapFirst: ["Here's our day, all drawn out nice and neat. Little games, then nap, then a big game.", "Pick a path, sweetheart. Any path. They all end at bedtime."],
@@ -15,6 +15,7 @@ export const KEEPERS = {
       battle: ["Playtime! Sit nicely.", "Hands where I can see them. Good. Draw.", "Little game. Then a nap."],
       elite: ["Oh, this one's a biter. Gentle hands.", "Somebody's grumpy. Somebody needs a nap."],
       eliteWon: ["Well done! A sticker for you. No, you can't have the sticker."],
+      levelDown: ["Big boys and girls go down the big stairs! Down we go, poppet."],
       trawl: ["Toy box! Take one. Only one. Put the rest back.", "Look what I found under the cot."],
       took: ["Share it nicely.", "That's yours now. Write your name on it."],
       bench: ["Craft table! Glue and string and safety scissors.", "Make something, poppet. Make something for NANNY."],
@@ -44,7 +45,7 @@ export const KEEPERS = {
     },
   },
   chapel: {
-    name: "VERGER", title: "caretaker unit, Pod 9-Chapel", voice: { pitch: 0.35, rate: 0.72 }, col: "#e0b870",
+    name: "VERGER", pro: ["his", "him", "he"], title: "caretaker unit, Pod 9-Chapel", voice: { pitch: 0.35, rate: 0.72 }, col: "#e0b870",
     lines: {
       intro: ["Peace be with you, Occupant. I am the VERGER. I keep the candles, the hymn board, and the count.", "Take a seat at the back. Everyone starts at the back."],
       mapFirst: ["The order of service. Readings, then responses, then the sermon. You will keep to the order.", "Choose your path through it. Every path ends at the altar rail."],
@@ -53,6 +54,7 @@ export const KEEPERS = {
       battle: ["Let us play.", "Be seated. Draw.", "The responses. Answer when you are spoken to."],
       elite: ["A trial, Occupant. Bear it.", "This one came to us angry. It has not yet found peace."],
       eliteWon: ["It is at rest. Give thanks."],
+      levelDown: ["Descend. The lower church is older, and less forgiving."],
       trawl: ["The offering. Take one. Leave the rest for those who come after.", "From the font. Choose."],
       took: ["Receive it.", "It is yours now. Be worthy of it."],
       bench: ["The vestry. Here we make what the service needs.", "Make an offering, Occupant. It must cost you something, or it is not an offering."],
@@ -82,7 +84,7 @@ export const KEEPERS = {
     },
   },
   larder: {
-    name: "PANTRY", title: "caretaker unit, Pod 12-Larder", voice: { pitch: 0.95, rate: 1.08 }, col: "#a8d8f0",
+    name: "PANTRY", pro: ["its", "it", "it"], title: "caretaker unit, Pod 12-Larder", voice: { pitch: 0.95, rate: 1.08 }, col: "#a8d8f0",
     lines: {
       intro: ["Ooh, a visitor! Come in, come in, shut the door, you're letting the cold out. I'm PANTRY.", "Stock check: one Occupant, fresh. Lovely. You're very fresh."],
       mapFirst: ["Here's the menu! Starters, mains, and then the Cook does a special.", "Pick what you fancy. It's all good. It's all kept."],
@@ -91,6 +93,7 @@ export const KEEPERS = {
       battle: ["Dinner's served! Tuck in.", "Lay the table. Draw.", "Knife, fork, cards."],
       elite: ["Ooh, this one's tough. Needs tenderising.", "Big one. Big portions."],
       eliteWon: ["Lovely. That'll keep for weeks."],
+      levelDown: ["Further back, then. The older stock is kept further back."],
       trawl: ["Fresh catch! Take one. The rest go in the freezer.", "Look in the chest freezer. Anything take your fancy?"],
       took: ["Good choice. Lots of meat on that one.", "In it goes. Label it."],
       bench: ["The prep table. Chop, chop.", "Make something, Occupant. Nothing goes to waste in my kitchen. Nothing."],
@@ -120,7 +123,7 @@ export const KEEPERS = {
     },
   },
   copies: {
-    name: "REGISTRAR", title: "caretaker unit, Pod 15-Copies", voice: { pitch: 0.7, rate: 0.92 }, col: "#c8d8d8",
+    name: "REGISTRAR", pro: ["its", "it", "it"], title: "caretaker unit, Pod 15-Copies", voice: { pitch: 0.7, rate: 0.92 }, col: "#c8d8d8",
     lines: {
       intro: ["Copy 4111. Arrival logged. I am the REGISTRAR. I keep the records of every copy MOTHER has made.", "Please do not wake the others. Waking is not on the schedule."],
       mapFirst: ["Your assessment schedule. Each station tests one function.", "Select a route. Your selection will be recorded."],
@@ -129,6 +132,7 @@ export const KEEPERS = {
       battle: ["Assessment begins.", "Draw. Your performance is being recorded.", "Begin. Copy 4103 scored higher."],
       elite: ["A difficult assessment. Most copies fail it.", "This one is a failed copy. It is angry about that."],
       eliteWon: ["Passed. Noted."],
+      levelDown: ["Level complete. Proceed to the next intake."],
       trawl: ["Spare parts. Select one.", "From the stores. One per copy."],
       took: ["Issued.", "Logged against your number."],
       bench: ["The workshop. Copies are made here. So are other things.", "Assemble something. Your materials will be deducted."],
@@ -164,3 +168,19 @@ export const KEEPERS = {
   },
 };
 export const keeperOf = (podKey) => KEEPERS[podKey] || null;
+
+// Inside a pod the keeper is the one across the table, so the battle and map
+// text that says MOTHER (her side, her Deep, sink her) says the keeper's name.
+let foe = null;
+export const setFoe = (k) => { foe = k && k.name !== "MOTHER" ? k : null; };
+export const foeName = () => (foe ? foe.name : "MOTHER");
+const cap = (w) => w[0].toUpperCase() + w.slice(1);
+export function foeify(text) {
+  if (!foe || !text || text.indexOf("MOTHER") < 0 && !/\b([Hh]er|[Ss]he)\b/.test(text)) return text;
+  const [pos, obj, sub] = foe.pro || ["its", "it", "it"];
+  return text
+    .replace(/\bMOTHER\b(?!'s (Core|core|Hand))/g, foe.name)
+    .replace(/\b([Hh])er (Deep|side|hull|creatures?|ballast|turn|row|strongest|cards?|exercises?)\b/g, (m, h, n) => (h === "H" ? cap(pos) : pos) + " " + n)
+    .replace(/\b(sinks?|Sink|to sink|beat|Give) her\b/g, (m, v) => v + " " + obj)
+    .replace(/\bShe('s ahead|'s back up| sets)\b/g, (m, rest) => cap(sub) + rest);
+}
