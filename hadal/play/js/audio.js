@@ -141,11 +141,14 @@ export function toggleVoice() {
 }
 
 // MOTHER's voice: slow, low, a little wrong.
+// Each pod's caretaker has a voice of its own.
+let voiceSet = null;
+export function setVoice(v) { voiceSet = v; }
 export function say(text) {
   if (muted || !voiceOn || !("speechSynthesis" in window)) return;
   try {
     const u = new SpeechSynthesisUtterance(text.replace(/…/g, "..."));
-    u.rate = 0.86; u.pitch = 0.55; u.volume = 0.9;
+    u.rate = voiceSet?.rate ?? 0.86; u.pitch = voiceSet?.pitch ?? 0.55; u.volume = 0.9;
     const voices = speechSynthesis.getVoices();
     const v = voices.find((x) => /en-GB/i.test(x.lang) && /female|libby|sonia|serena|kate|hazel/i.test(x.name)) || voices.find((x) => /^en/i.test(x.lang));
     if (v) u.voice = v;

@@ -1,20 +1,34 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9t";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9t";
-import { drawIcon } from "./font.js?v=m9t";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9t";
-import * as PZ from "./puzzles.js?v=m9t";
-import * as R from "./run.js?v=m9t";
-import * as CH from "./chart.js?v=m9t";
-import * as A from "./audio.js?v=m9t";
-import { checkAccess } from "./access.js?v=m9t";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9t";
-import * as TB from "./table.js?v=m9t";
-import { setMood } from "./mood.js?v=m9t";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9t";
-import { buildRoom17 } from "./room17.js?v=m9t";
-import * as CO from "./corridor.js?v=m9t";
+import * as E from "./engine.js?v=m9u";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9u";
+import { drawIcon } from "./font.js?v=m9u";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9u";
+import { keeperOf } from "./keepers.js?v=m9u";
+// Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
+let keeper = null;
+const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
+const RUN_LINES = new Proxy(MOTHER_RUN, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
+function setKeeper(podKey) {
+  const k = podKey ? keeperOf(podKey) : null;
+  keeper = k;
+  const who = document.querySelector(".who"), lab = document.querySelector(".side.her .lab");
+  who.dataset.base ||= who.innerHTML;
+  who.innerHTML = k ? `<b style="color:${k.col}">${k.name}</b> <span>· ${k.title}</span>` : who.dataset.base;
+  if (lab) lab.textContent = k ? k.name : "MOTHER";
+  A.setVoice(k?.voice || null);
+}
+import * as PZ from "./puzzles.js?v=m9u";
+import * as R from "./run.js?v=m9u";
+import * as CH from "./chart.js?v=m9u";
+import * as A from "./audio.js?v=m9u";
+import { checkAccess } from "./access.js?v=m9u";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9u";
+import * as TB from "./table.js?v=m9u";
+import { setMood } from "./mood.js?v=m9u";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9u";
+import { buildRoom17 } from "./room17.js?v=m9u";
+import * as CO from "./corridor.js?v=m9u";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -53,22 +67,27 @@ const QUIET_MS = 9000;
 function speak(lines, { urgent = false, force = false } = {}) {
   const arr = Array.isArray(lines) ? lines : [lines];
   if (!urgent && !force && (talking || Date.now() - lastSpoke < QUIET_MS)) return;
-  if (urgent) { queue.length = 0; A.hush(); }
+  // something urgent cuts off whatever was being said
+  if (urgent) { queue.length = 0; A.hush(); if (talking) { speakTok++; talking = false; } }
   for (const l of arr) queue.push(l);
   while (queue.length > 4) queue.shift();
   if (!talking) nextLine();
 }
+let speakTok = 0;
 async function nextLine() {
   const line = queue.shift();
   if (!line) { talking = false; return; }
   talking = true;
+  const tok = speakTok;
   A.say(line);
   ui.motherText.textContent = "";
   for (let i = 0; i <= line.length; i++) {
+    if (tok !== speakTok) return;
     ui.motherText.textContent = line.slice(0, i);
     await wait(line[i - 1] === "." ? 90 : 24);
   }
   await wait(Math.max(1100, line.length * 38));
+  if (tok !== speakTok) return;
   lastSpoke = Date.now();
   nextLine();
 }
@@ -994,7 +1013,8 @@ async function beginRun(r, resumed = false) {
   if (!run.pod) { mem.runs = (mem.runs || 0) + (resumed ? 0 : 1); saveMemory(mem); }
   R.saveRun(run);
   showMap();
-  if (run.pod && !resumed) speak(podByKey(run.pod).intro, { urgent: true });
+  setKeeper(run.pod || null);
+  if (run.pod && !resumed) speak(keeper?.lines.intro || podByKey(run.pod).intro, { urgent: true });
   else if (resumed) speak(RUN_LINES.mapResume);
   else if (mem.runs > 1 && !mem.bosses?.dredger) speak(pick(RUN_LINES.map));
 
@@ -1172,6 +1192,7 @@ async function enterCorridor(from = null) {
   if (tok !== runToken) return;
   curSpot = null; curClose = null; PZ.atSpot(null);
   setMood("corridor"); W.port && (W.port.view = "dark");
+  setKeeper(null);
   const doors = doorStates();
   CO.setDoors(doors);
   let at = null;
@@ -1245,7 +1266,7 @@ async function enterCorridor(from = null) {
     // every pod is built the same as yours: the same table, someone else's light
     mode = "seated"; W.tableView = "chart";
     const sp = seatedPose(); snapCamera(sp.pos, sp.at);
-    setMood(pod.key); setNav();
+    setMood(pod.key); setKeeper(pod.key); setNav();
     await fade(0);
     if (go === "on") return beginRun(saved, true);
     const packed = await packFor(pod);
@@ -1388,7 +1409,7 @@ async function enterRoom17() {
   const tok = ++runToken; waiters.length = 0; renderChoices();
   scene = "event"; S = null; ui.detail.innerHTML = "";
   TB.resetCards(); TB.setBattleVisible(false); CH.hideChart();
-  setMood("room");
+  setMood("room"); setKeeper(null);
   R17 ||= buildRoom17({ copyNo: copyNumber(), sfx: { slide: () => A.sfx.slide(), unlock: () => A.sfx.unlock(), creak: () => A.sfx.creak(), take: () => A.sfx.take(), click: () => A.sfx.click(), splash: () => A.sfx.bubble() } });
   speak(RUN_LINES.room17In, { urgent: true });
   await R17.open({ saved: mem.room17 || null, onSave: (st) => { mem.room17 = st; saveMemory(mem); }, fight: room17Fight, gate: thirdDoor });
