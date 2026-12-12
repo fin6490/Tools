@@ -23,7 +23,7 @@
 <meta name="twitter:description" content="Play free chess online — two players on one screen, no sign-up. Full rules with every legal move highlighted: castling, en passant, promotion, check and checkmate. Undo, flip the board and auto-flip for pass-and-play. Works offline." />
 <meta name="twitter:image" content="https://spindecks.app/assets/og-image.png?v=4" />
 
-<link rel="stylesheet" href="/css/styles.css?v=20261211p" />
+<link rel="stylesheet" href="/css/styles.css?v=20261211q" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='.6' y='.6' width='30.8' height='30.8' rx='7' fill='%231b0f12'/%3E%3Cg transform='rotate(-27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%233fd0c9' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Cg transform='rotate(27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ffcf4d' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ff5b52' stroke='%23150c0e' stroke-width='.9'/%3E%3Ccircle cx='16' cy='12.4' r='1.5' fill='%232b0b09'/%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
@@ -75,10 +75,18 @@
     },
     {
       "@type": "Question",
+      "name": "What is Points Chess?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A maths twist on the game: instead of (only) checkmate, every capture banks that piece's value — pawn 1, knight and bishop 3, rook 5, queen 9 — and the first player to a target total (10, 15 or 20) wins. The running scores are shown live, so every trade becomes a quick sum: is giving up a bishop (3) to win a rook (5) worth it? Checkmate still wins instantly. It's a great way to learn piece values."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Can I play against the computer?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Not yet — this version is two-player pass-and-play on one screen. A daily chess puzzle and a maths-chess mode are coming next."
+        "text": "Not yet — this version is two-player pass-and-play on one screen (classic chess or Points Chess). A daily chess puzzle is coming next."
       }
     },
     {
@@ -735,7 +743,7 @@
 </div>
 <section class="tool-copy">
       <h1>Chess</h1>
-      <p class="tool-intro">A clean, fast game of chess you can play right in your browser — two players sharing one screen, passing the device back and forth. It plays by all the real rules: pieces move legally, castling, en passant and pawn promotion all work, and the game knows check, checkmate and stalemate. Tap one of your pieces and every legal move lights up, so beginners can learn as they play and no illegal move ever slips through. You can undo a move, flip the board, or switch on “flip each turn” so whoever is to move always sees their own side at the bottom — ideal for two people around a phone or on the whiteboard. A running move list keeps track of the game, and it all saves in your browser so you can pick a game back up later. No ads, no account, and it works offline once loaded. (A daily chess puzzle and a maths-chess mode are on the way.)</p>
+      <p class="tool-intro">A clean, fast game of chess you can play right in your browser — two players sharing one screen, passing the device back and forth. It plays by all the real rules: pieces move legally, castling, en passant and pawn promotion all work, and the game knows check, checkmate and stalemate. Tap one of your pieces and every legal move lights up, so beginners can learn as they play and no illegal move ever slips through. You can undo a move, flip the board, or switch on “flip each turn” so whoever is to move always sees their own side at the bottom — ideal for two people around a phone or on the whiteboard. A running move list keeps track of the game, and it all saves in your browser so you can pick a game back up later. No ads, no account, and it works offline once loaded. There's also <b>Points Chess</b> — a maths mode where every capture banks its piece value (pawn 1, knight and bishop 3, rook 5, queen 9) and the first to a target total wins, so every trade is a sum. (A daily chess puzzle is on the way.)</p>
       <details class="tool-more">
         <summary>How to use it, who it's for &amp; FAQ</summary>
         <div class="tool-more-body">
@@ -763,8 +771,12 @@
           <p>Yes — castling (move the king two squares towards a rook), en passant pawn captures, and pawn promotion (you choose the piece). Check, checkmate and stalemate are all detected, plus the 50-move and insufficient-material draws.</p>
         </details>
         <details>
+          <summary>What is Points Chess?</summary>
+          <p>A maths twist on the game: instead of (only) checkmate, every capture banks that piece's value — pawn 1, knight and bishop 3, rook 5, queen 9 — and the first player to a target total (10, 15 or 20) wins. The running scores are shown live, so every trade becomes a quick sum: is giving up a bishop (3) to win a rook (5) worth it? Checkmate still wins instantly. It's a great way to learn piece values.</p>
+        </details>
+        <details>
           <summary>Can I play against the computer?</summary>
-          <p>Not yet — this version is two-player pass-and-play on one screen. A daily chess puzzle and a maths-chess mode are coming next.</p>
+          <p>Not yet — this version is two-player pass-and-play on one screen (classic chess or Points Chess). A daily chess puzzle is coming next.</p>
         </details>
         <details>
           <summary>Can I undo or flip the board?</summary>
@@ -859,8 +871,8 @@
     </div>
     <p class="footer-legal muted">© 2026 SpinDecks · no ads · no accounts · your data stays in your browser</p>
   </footer>
-  <script type="module" src="/js/suggest.js?v=20261211p"></script>
-<script type="module" src="/js/app.js?v=20261211p"></script>
+  <script type="module" src="/js/suggest.js?v=20261211q"></script>
+<script type="module" src="/js/app.js?v=20261211q"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
 </body>
 </html>
