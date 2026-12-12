@@ -60,7 +60,7 @@ export const ZONES = {
 // cost = Breath (oxygen). power / hp = attack / integrity.
 export const CARDS = {
   // ---- the player's creatures ----
-  bubble: { name: "Bubble", cost: 0, power: 0, hp: 1, zone: "Air", sigils: [], flavour: "Tap it on the board to pop it for 1 Breath." },
+  bubble: { name: "Bubble", cost: 0, power: 0, hp: 1, zone: "Air", sigils: [], flavour: "Tap it on the board to pop it for 1 Breath. If something kills it, it bursts for 1 Breath next turn." },
   krill: { name: "Krill", cost: 1, power: 1, hp: 1, zone: "Sunlit", sigils: ["swarm"], flavour: "There are always more." },
   lanternfish: { name: "Lanternfish", cost: 1, power: 1, hp: 2, zone: "Twilight", sigils: ["biolum"], flavour: "A small light, held up to the dark." },
   hermit: { name: "Hermit Crab", cost: 2, power: 1, hp: 4, zone: "Sunlit", sigils: ["pressurised"], flavour: "Its shell was a diver's helmet." },

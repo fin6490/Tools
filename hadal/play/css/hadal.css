@@ -194,3 +194,4 @@ body:not([data-scene="battle"]) .omen { display: none; }
 .book #logText.grilled { background: repeating-linear-gradient(90deg, rgba(150,112,52,.22) 0 3px, rgba(176,138,62,.16) 3px 6px); border-radius: 4px; }
 .book #logText.grilled .cov { color: rgba(42,34,24,.1); }
 .book #logText.grilled .hole { color: #1b1208; background: #f3e6c0; border-radius: 3px; box-shadow: 0 0 0 1px rgba(90,60,20,.5); padding: 0 1px; }
+.knocks { color: #e9c46a; letter-spacing: 2px; }

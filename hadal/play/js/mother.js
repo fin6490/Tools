@@ -45,6 +45,7 @@ export const LINES = {
   firstDraw: ["Your deck is the stack by your right hand. The Bubbles are in the jar behind it. Bubbles are free. Nothing else is."],
   firstPlay: ["Good. Every card costs Breath. Breath comes from the air in this cabin. Please remember whose air it is."],
   firstBubble: ["A Bubble. Tap it on the table to pop it, and the air inside is yours."],
+  burst: ["You let my creature burst your Bubble. The air spilled out. I'm afraid it's yours now."],
   firstHold: ["You held your breath. That air came out of the cabin, Occupant. It does not come back."],
   firstPing: ["Sonar. You want to know what is coming. That is very human of you."],
   firstBallast: ["Ballast. Eight and you sink. I would prefer that you did not sink. The paperwork is considerable."],
