@@ -127,6 +127,12 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://spindecks.app/chess/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://spindecks.app/codebreaker/</loc>
     <lastmod>2026-12-11</lastmod>
     <changefreq>weekly</changefreq>

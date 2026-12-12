@@ -6,9 +6,9 @@
 // every region's rule is read off that solution — so the dominoes you're given
 // always have at least one valid placement. Seeded by the date (same for all),
 // resumes on refresh, spoiler-free shareable result. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261211o";
-import { getState, save } from "./storage.js?v=20261211o";
-import * as sound from "./sound.js?v=20261211o";
+import { el, escapeHtml } from "./quizkit.js?v=20261211p";
+import { getState, save } from "./storage.js?v=20261211p";
+import * as sound from "./sound.js?v=20261211p";
 
 /* ---------- seeded RNG (shared daily) ---------- */
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
