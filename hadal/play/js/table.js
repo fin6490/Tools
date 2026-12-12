@@ -3,8 +3,8 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m9x";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m9x";
+import { W, tween, lerp, ease } from "./world.js?v=m9z";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=m9z";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -625,6 +625,11 @@ export function highlight({ targets = [], pingable = [], active = {} } = {}) {
   T.bubbles.forEach((b) => { b.material.color.setHex(active.draw ? 0xffffff : 0xc8f2f6); });
 }
 
+// Whoever's looking after this pod looks out of the lens: a pod's caretaker has its own colour.
+export function setLensColour(css) {
+  if (!css) { T.lensRGB = null; T.lensGlow?.color.setHex(0xd9a441); return; }
+  const c = new THREE.Color(css); T.lensRGB = [c.r, c.g, c.b]; T.lensGlow?.color.copy(c);
+}
 export function frame(dt, now, { talking = false, watching = false, airLow = false } = {}) {
   if (INS.open && INS.inner) { INS.inner.rotation.x = Math.sin(now * 0.0013) * 0.04; INS.inner.rotation.z = Math.sin(now * 0.0009) * 0.02; }
   // sonar sweep
@@ -636,7 +641,8 @@ export function frame(dt, now, { talking = false, watching = false, airLow = fal
   // MOTHER's lens
   const pulse = talking ? 0.55 + Math.abs(Math.sin(now * 0.012)) * 0.6 : 0.5 + Math.sin(now * 0.002) * 0.08;
   T.lensGlow.intensity = pulse;
-  T.lens.material.color.setRGB(0.85 * (0.8 + pulse * 0.3), 0.64 * (0.8 + pulse * 0.3), 0.25);
+  const [lr, lg, lb] = T.lensRGB || [0.85, 0.64, 0.25];
+  T.lens.material.color.setRGB(lr * (0.8 + pulse * 0.3), lg * (0.8 + pulse * 0.3), lb * (0.8 + pulse * 0.3));
   // the iris follows the camera, or drops to the table when she is watching your cards
   const look = watching ? new THREE.Vector3(0, -0.02, 0) : new THREE.Vector3(Math.max(-0.02, Math.min(0.02, W.camera.position.x * 0.02)), Math.max(-0.02, Math.min(0.02, (W.camera.position.y - 1.5) * 0.04)), 0);
   T.iris.position.x += (look.x - T.iris.position.x) * 0.1;

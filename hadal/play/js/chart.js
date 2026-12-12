@@ -3,10 +3,10 @@
 // The same table is used for the stations on the chart: cards are spread out,
 // lifted, moved into chambers, crushed, grafted and fused here.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=m9x";
-import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m9x";
-import { drawIcon, drawText, drawTextC, drawTextR } from "./font.js?v=m9x";
-import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes } from "./run.js?v=m9x";
+import { W, tween, lerp, ease } from "./world.js?v=m9z";
+import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=m9z";
+import { drawIcon, drawText, drawTextC, drawTextR, textWidth } from "./font.js?v=m9z";
+import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes } from "./run.js?v=m9z";
 
 const TOP = 0.74, FZ = -0.04, FS = 1.06;   // the felt: height, centre z, size
 const CW = 0.2, CH = 0.278;
@@ -129,15 +129,22 @@ export function drawChart(run) {
       if (been && r < run.row) { pline(g, x - 9, y - 9, x + 9, y + 9, AMBER, { w: 3 }); pline(g, x + 9, y - 9, x - 9, y + 9, AMBER, { w: 3 }); }
     }
   });
-  drawTextC(g, nodeInfo(run, { type: "boss" }).name.toUpperCase(), laneX(2), rowY(ROWS - 1) + 22, RED, 2);
+  // the boss is named beside its stop, clear of the routes and the key below
+  { const b = run.map.rows[ROWS - 1]?.[0], bx = laneX(b ? b.lane : 2), name = nodeInfo(run, { type: "boss" }).name.toUpperCase();
+    const w = textWidth(name, 2), right = bx + 26 + w <= PX - 6;
+    drawText(g, name, right ? bx + 26 : bx - 26 - w, rowY(ROWS - 1) - 6, RED, 2); }
   // legend
   g.fillStyle = "rgba(31,44,51,.08)"; g.fillRect(0, LEG - 8, PX, PX - LEG + 8);
   g.fillStyle = INK; g.fillRect(0, LEG - 8, PX, 2);
-  (run.pod ? POD_LEGEND : LEGEND).forEach(([t, word], i) => {
-    const cx = 8 + (i % 5) * 101, cy = LEG + Math.floor(i / 5) * 24;
+  // the key: each entry as wide as its word, wrapping onto a new line when the paper runs out
+  let cx = 8, cy = LEG;
+  for (const [t, word] of run.pod ? POD_LEGEND : LEGEND) {
+    const w = 28 + textWidth(word, 2);
+    if (cx + w > PX - 6) { cx = 8; cy += 24; }
     drawIcon(g, ICON_OF[t], cx, cy, TINT[t], 2);
     drawText(g, word, cx + 28, cy + 4, INK, 2);
-  });
+    cx += w + 12;
+  }
   C.tex.needsUpdate = true;
 }
 

@@ -4,7 +4,7 @@
 // a lamp over it (green: open, red: sealed, blue: been in, amber: open again),
 // and MOTHER's own door at the far end. Uses the page's global THREE.
 /* global THREE */
-import { W, ROOM, toTex, tween, ease } from "./world.js?v=m9x";
+import { W, ROOM, toTex, tween, ease } from "./world.js?v=m9z";
 
 export const CX = -1.1;                     // the corridor runs straight back from the hatch
 const HW = 1.2, H = 2.5;                    // half-width and height
@@ -40,6 +40,22 @@ const LOOK = {
   larder: (g, w, h) => { speckle(g, w, h, "#4a6070"); g.fillStyle = "rgba(230,245,255,.6)"; for (let i = 0; i < 160; i++) { const a = Math.random() * 6.3, r = 24 + Math.random() * 8; g.fillRect(32 + Math.cos(a) * r | 0, 32 + Math.sin(a) * r | 0, 2, 2); } g.fillStyle = "#2a3a44"; for (let i = 0; i < 4; i++) g.fillRect(24 + i * 4, 40, 1, 8); },
   copies: (g, w, h) => { speckle(g, w, h, "#5a6464"); g.fillStyle = "#a8c0c0"; g.fillRect(22, 36, 20, 16); g.fillStyle = "#d8ecec"; g.fillRect(24, 38, 6, 3); g.fillStyle = "#3a4444"; g.fillRect(31, 42, 2, 8); },
   core: (g, w, h) => { speckle(g, w, h, "#3a1010"); g.fillStyle = "#1a0606"; g.beginPath(); g.arc(32, 40, 12, 0, 7); g.fill(); g.fillStyle = "#ff3020"; g.beginPath(); g.arc(32, 40, 6, 0, 7); g.fill(); g.fillStyle = "#ffd0c0"; g.fillRect(30, 37, 2, 2); },
+};
+// What you can see through a pod's door when it opens: its light, and a shape or two.
+function room(g, w, h, wall, floor) {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#0c0e0d"); gr.addColorStop(0.45, wall); gr.addColorStop(1, "#151816");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = floor; g.fillRect(0, h * 0.72, w, h * 0.28);
+  g.fillStyle = "rgba(0,0,0,.35)"; for (let x = 0; x < w; x += 6) g.fillRect(x, h * 0.72, 1, h * 0.28);
+  g.fillStyle = "rgba(255,240,200,.5)"; g.fillRect(w / 2 - 6, 4, 12, 2);   // the lamp over the table
+  g.fillStyle = "#3a2a1a"; g.fillRect(w / 2 - 14, h * 0.62, 28, 4); g.fillRect(w / 2 - 12, h * 0.66, 2, 12); g.fillRect(w / 2 + 10, h * 0.66, 2, 12);   // the table
+}
+const GLIMPSE = {
+  nursery: (g, w, h) => { room(g, w, h, "#b898b8", "#3a3040"); g.fillStyle = "#e8e0f0"; for (let i = 0; i < 6; i++) g.fillRect(4 + i * 3, 34, 1, 12); g.fillRect(4, 34, 16, 1); g.fillRect(4, 44, 16, 2); g.fillStyle = "#e0c040"; g.fillRect(44, 20, 5, 3); g.fillStyle = "#4a80e0"; g.fillRect(52, 23, 5, 3); },
+  chapel: (g, w, h) => { room(g, w, h, "#8a6a40", "#2a2018"); g.fillStyle = "#e8dcc0"; g.fillRect(8, 26, 2, 8); g.fillRect(54, 26, 2, 8); g.fillStyle = "#ffcf70"; g.fillRect(8, 23, 2, 3); g.fillRect(54, 23, 2, 3); g.fillStyle = "#4a3020"; g.fillRect(6, 38, 14, 3); g.fillRect(44, 38, 14, 3); },
+  larder: (g, w, h) => { room(g, w, h, "#6a8a9a", "#1e2a30"); g.fillStyle = "#9aaab4"; for (let y = 22; y < 46; y += 7) g.fillRect(4, y, 16, 1); g.fillStyle = "#c03030"; for (let y = 18; y < 46; y += 7) for (let x = 5; x < 19; x += 4) g.fillRect(x, y, 2, 3); },
+  copies: (g, w, h) => { room(g, w, h, "#7a8686", "#222828"); for (const x of [6, 16, 46]) { g.fillStyle = "#5a6a70"; g.fillRect(x, 32, 7, 12); g.fillStyle = "#c8b8a0"; g.fillRect(x + 2, 27, 4, 4); } },
+  core: (g, w, h) => { room(g, w, h, "#6a1a14", "#1a0806"); g.fillStyle = "#1a1e1c"; g.fillRect(3, 14, 10, 34); g.fillRect(51, 14, 10, 34); g.fillStyle = "#d8302a"; for (let y = 18; y < 46; y += 5) { g.fillRect(6, y, 2, 2); g.fillRect(55, y + 2, 2, 2); } g.fillStyle = "#ff3020"; g.beginPath(); g.arc(32, 22, 4, 0, 7); g.fill(); },
 };
 const LAMP = { open: 0x4ad06a, sealed: 0xc0392b, locked: 0xc0392b, cleared: 0x5a86b0, again: 0xe0a030 };
 
@@ -140,7 +156,11 @@ function buildDoor(g, pod) {
     buildKeypad(d, pod, -0.8, 1.15);
   } else {
     const frame = new THREE.Mesh(new THREE.TorusGeometry(r + 0.05, 0.07, 6, 20), mat({ color: 0x4a4f44 })); frame.position.set(0, at.big ? 1.2 : HATCH_Y, 0.02); d.add(frame);
-    const dark = new THREE.Mesh(new THREE.CircleGeometry(r, 20), basic({ color: 0x050808 })); dark.position.set(0, frame.position.y, -0.06); d.add(dark);
+    // behind the door: a short round passage, and the pod's own light at the end of it
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.7, 20, 1, true), mat({ color: 0x24302c, side: THREE.DoubleSide }));
+    sleeve.rotation.x = Math.PI / 2; sleeve.position.set(0, frame.position.y, -0.35); d.add(sleeve);
+    const view = new THREE.Mesh(new THREE.CircleGeometry(r, 20), basic({ map: toTex(cnv(64, 64, (c, w, h) => (GLIMPSE[pod.key] || GLIMPSE.copies)(c, w, h))) }));
+    view.position.set(0, frame.position.y, -0.7); d.add(view);
     const tex = toTex(cnv(64, 64, (c, w, h) => { (LOOK[pod.key] || LOOK.copies)(c, w, h); stencil(c, String(pod.num), 32, 18, 16, "rgba(230,226,210,.9)"); }));
     const leaf = new THREE.Group(); leaf.position.set(-r, frame.position.y, 0);
     const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 20), mat({ map: tex })); disc.position.set(r, 0, 0); leaf.add(disc);
@@ -212,6 +232,7 @@ export function setDoors(states) {
 }
 
 // Swing a door open (1) or shut (0).
+export function shutAll() { for (const o of Object.values(C.doors)) o.leaf.rotation.y = 0; }
 export function swing(key, to = 1, ms = 700) {
   const o = C.doors[key]; if (!o) return Promise.resolve();
   const target = to ? (o.wood ? -1.4 : -1.7) : 0, from = o.leaf.rotation.y;
