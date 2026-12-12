@@ -1,19 +1,19 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9p";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9p";
-import { drawIcon } from "./font.js?v=m9p";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9p";
-import * as PZ from "./puzzles.js?v=m9p";
-import * as R from "./run.js?v=m9p";
-import * as CH from "./chart.js?v=m9p";
-import * as A from "./audio.js?v=m9p";
-import { checkAccess } from "./access.js?v=m9p";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9p";
-import * as TB from "./table.js?v=m9p";
-import { setMood } from "./mood.js?v=m9p";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9p";
-import { buildRoom17 } from "./room17.js?v=m9p";
+import * as E from "./engine.js?v=m9q";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9q";
+import { drawIcon } from "./font.js?v=m9q";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9q";
+import * as PZ from "./puzzles.js?v=m9q";
+import * as R from "./run.js?v=m9q";
+import * as CH from "./chart.js?v=m9q";
+import * as A from "./audio.js?v=m9q";
+import { checkAccess } from "./access.js?v=m9q";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9q";
+import * as TB from "./table.js?v=m9q";
+import { setMood } from "./mood.js?v=m9q";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9q";
+import { buildRoom17 } from "./room17.js?v=m9q";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -478,8 +478,11 @@ function hatchEnding() {
   $("#endTitle").textContent = "THE HATCH OPENS";
   $("#endText").textContent = "There is no water behind it. There is a corridor, dry and lit, and a long row of round doors, each one stencilled POD, and a number. Behind every one of them you can hear someone shuffling cards. Somewhere behind you, very quietly, MOTHER says: \"Occupant. Come and sit down.\"";
   $("#endStats").textContent = `You found every one of Ada's secrets. Runs ${mem.runs || 0} · beaten ${mem.runWins || 0}.`;
-  $("#endStats").textContent += " The hatch stays open now: from the chart, choose Through the hatch.";
-  $("#againBtn").textContent = "Sit back down";
+  const midGame = S && !S.result;
+  $("#endStats").textContent += midGame
+    ? " Finish this exercise first; after it, choose Through the hatch on the chart. Behind it: other pods, other games, other locks."
+    : " Behind it: other pods, each with its own game and its own locks. The hatch stays open now: you can go through from the chart any time.";
+  $("#againBtn").textContent = midGame ? "Sit back down" : "Go through";
   $("#endScreen").hidden = false;
   $("#endScreen").dataset.kind = "hatch";
 }
@@ -908,7 +911,15 @@ function endScreen(won) {
 }
 $("#againBtn").addEventListener("click", () => {
   $("#endScreen").hidden = true;
-  if ($("#endScreen").dataset.kind === "hatch") { W.lampDim = 1; return; }
+  if ($("#endScreen").dataset.kind === "hatch") {
+    W.lampDim = 1;
+    if (S && !S.result) return;
+    // straight through to the corridor, keeping the dive where it was
+    if (run && !run.done) R.saveRun(run);
+    mode = "seated"; curSpot = null; curClose = null; PZ.atSpot(null); setNav();
+    const p = seatedPose(); moveCamera(p.pos, p.at, 900);
+    return enterCorridor();
+  }
   if ($("#endScreen").dataset.kind === "ending") { W.lampDim = 1; return enterCorridor(); }
   beginRun(freshRun());
 });
