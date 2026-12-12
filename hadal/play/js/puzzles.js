@@ -18,10 +18,10 @@
 // deep, which needs the torch, her logbook and her tallies to open.
 // Progress lives in MOTHER's memory (localStorage) under "cabin3".
 /* global THREE */
-import { W, tween, ease, lerp } from "./world.js?v=m9r";
-import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m9r";
-import { CARDS } from "./cards.js?v=m9r";
-import { rng } from "./engine.js?v=m9r";
+import { W, tween, ease, lerp } from "./world.js?v=m9s";
+import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m9s";
+import { CARDS } from "./cards.js?v=m9s";
+import { rng } from "./engine.js?v=m9s";
 
 // ---- the answers ----
 // Every save gets its own answers (seeded once, kept in MOTHER's memory), so a
@@ -592,8 +592,7 @@ function paintSeals() {
   // the hatch's own lock light: red, amber once every seal is green and it waits for the code, green when open
   const col = done("hatch") ? 0x4ad06a : sealsOpen() && keypadLive() ? 0xe0a030 : 0xc0392b;
   W.hatchLed?.material.color.setHex(col); W.hatchGlow?.color.setHex(col);
-  // once open, the door leaf stands swung back and the corridor light shows through
-  if (W.hatchBeyond) W.hatchBeyond.visible = done("hatch");
+  // once open, the door leaf stands swung back, and you can see down the corridor
   if (W.hatchLeaf && done("hatch") && !W.hatchLeaf.userData.open) { W.hatchLeaf.userData.open = true; swingLeaf(); }
 }
 function swingLeaf() {

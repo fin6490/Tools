@@ -1,0 +1,197 @@
+// corridor.js — the corridor behind the hatch, built for real in the same scene
+// as the cabin: through the open hatch you see straight down it, and you walk
+// through. Round pod doors line both walls, each with its number stencilled on,
+// a lamp over it (green: open, red: sealed, blue: been in, amber: open again),
+// and MOTHER's own door at the far end. Uses the page's global THREE.
+/* global THREE */
+import { W, ROOM, toTex, tween, ease } from "./world.js?v=m9s";
+
+export const CX = -1.1;                     // the corridor runs straight back from the hatch
+const HW = 1.2, H = 2.5;                    // half-width and height
+const Z0 = ROOM.z1 + 0.06, LEN = 11.5, Z1 = Z0 + LEN;
+const HATCH_Y = 1.05, HOLE = 0.46;
+const EYE = 1.55;
+
+const mat = (o) => new THREE.MeshLambertMaterial(o);
+const basic = (o) => new THREE.MeshBasicMaterial(o);
+function cnv(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; draw(g, w, h); return c; }
+function speckle(g, w, h, base, n = 300) {
+  g.fillStyle = base; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < n; i++) { g.fillStyle = Math.random() < 0.5 ? "rgba(0,0,0,.14)" : "rgba(200,220,210,.06)"; g.fillRect(Math.random() * w | 0, Math.random() * h | 0, 1, 1); }
+}
+function stencil(g, text, x, y, size, col) { g.fillStyle = col; g.font = `bold ${size}px monospace`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, x, y); }
+
+// A flat wall with round holes cut in it, its texture laid on like a plane's.
+export function holedWall(w, h, holes, material) {
+  const s = new THREE.Shape();
+  s.moveTo(-w / 2, -h / 2); s.lineTo(w / 2, -h / 2); s.lineTo(w / 2, h / 2); s.lineTo(-w / 2, h / 2); s.lineTo(-w / 2, -h / 2);
+  for (const [x, y, r] of holes) { const p = new THREE.Path(); p.absarc(x, y, r, 0, Math.PI * 2, true); s.holes.push(p); }
+  const geo = new THREE.ShapeGeometry(s, 24);
+  const pos = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + w / 2) / w, (pos.getY(i) + h / 2) / h);
+  uv.needsUpdate = true;
+  return new THREE.Mesh(geo, material);
+}
+
+// What each pod's door looks like.
+const LOOK = {
+  nursery: (g, w, h) => { speckle(g, w, h, "#8aa6b8"); g.fillStyle = "#e0c040"; g.fillRect(20, 40, 16, 9); g.fillRect(31, 34, 8, 8); g.fillStyle = "#d07a20"; g.fillRect(39, 37, 4, 2); g.fillStyle = "#222"; g.fillRect(34, 36, 1, 1); },
+  chapel: (g, w, h) => { speckle(g, w, h, "#5a4030"); g.fillStyle = "#e8dcc0"; for (let i = 0; i < 9; i++) { const x = 6 + i * 6 + (Math.random() * 3 | 0); g.fillRect(x, h - 10 - (Math.random() * 10 | 0), 2, 14); } g.fillStyle = "#ffcf70"; g.fillRect(30, 40, 4, 6); g.fillStyle = "#e8dcc0"; g.fillRect(30, 46, 4, 8); },
+  larder: (g, w, h) => { speckle(g, w, h, "#4a6070"); g.fillStyle = "rgba(230,245,255,.6)"; for (let i = 0; i < 160; i++) { const a = Math.random() * 6.3, r = 24 + Math.random() * 8; g.fillRect(32 + Math.cos(a) * r | 0, 32 + Math.sin(a) * r | 0, 2, 2); } g.fillStyle = "#2a3a44"; for (let i = 0; i < 4; i++) g.fillRect(24 + i * 4, 40, 1, 8); },
+  copies: (g, w, h) => { speckle(g, w, h, "#5a6464"); g.fillStyle = "#a8c0c0"; g.fillRect(22, 36, 20, 16); g.fillStyle = "#d8ecec"; g.fillRect(24, 38, 6, 3); g.fillStyle = "#3a4444"; g.fillRect(31, 42, 2, 8); },
+  core: (g, w, h) => { speckle(g, w, h, "#3a1010"); g.fillStyle = "#1a0606"; g.beginPath(); g.arc(32, 40, 12, 0, 7); g.fill(); g.fillStyle = "#ff3020"; g.beginPath(); g.arc(32, 40, 6, 0, 7); g.fill(); g.fillStyle = "#ffd0c0"; g.fillRect(30, 37, 2, 2); },
+};
+const LAMP = { open: 0x4ad06a, sealed: 0xc0392b, cleared: 0x5a86b0, again: 0xe0a030 };
+
+// left wall, right wall, the far end
+const PLACE = {
+  nursery: { side: -1, z: Z0 + 2.0 },
+  chapel: { side: 1, z: Z0 + 3.3 },
+  larder: { side: -1, z: Z0 + 5.2 },
+  copies: { side: 1, z: Z0 + 6.5 },
+  room: { side: -1, z: Z0 + 8.6, wood: true },
+  core: { side: 0, z: Z1, big: true },
+};
+
+const C = { doors: {} };
+
+export function buildCorridor(pods) {
+  const g = new THREE.Group(); C.group = g;
+  // cut the hatch through the cabin's back wall, so you can see down here from in there
+  if (W.backWall) {
+    const old = W.backWall, w = ROOM.x * 2;
+    const cut = holedWall(w, ROOM.y, [[-CX, HATCH_Y - ROOM.y / 2, HOLE]], old.material);
+    cut.position.copy(old.position); cut.rotation.copy(old.rotation);
+    W.scene.remove(old); W.scene.add(cut); W.backWall = cut;
+  }
+  const wallTex = (rx) => { const t = toTex(cnv(128, 128, (c, w, h) => { speckle(c, w, h, "#24403b", 900); c.fillStyle = "#0e1c1a"; c.fillRect(0, 0, 128, 2); c.fillRect(0, 0, 2, 128); c.fillStyle = "#4a6a60"; for (let y = 6; y < 128; y += 20) { c.fillRect(5, y, 2, 2); c.fillRect(121, y, 2, 2); } c.fillStyle = "#3a5a50"; c.fillRect(0, 92, 128, 3); }), [rx, 1.2]); return mat({ map: t }); };
+  const sideMat = wallTex(LEN / 2.2), endMat = wallTex(1.1);
+  // floor grating and ceiling
+  const floorTex = toTex(cnv(64, 64, (c) => { c.fillStyle = "#0b1413"; c.fillRect(0, 0, 64, 64); c.fillStyle = "#33433f"; for (let i = 0; i < 64; i += 8) { c.fillRect(i, 0, 2, 64); c.fillRect(0, i, 64, 2); } }), [3, 14]);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2, LEN), mat({ map: floorTex })); floor.rotation.x = -Math.PI / 2; floor.position.set(CX, 0, Z0 + LEN / 2); g.add(floor);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2, LEN), mat({ color: 0x182624 })); ceil.rotation.x = Math.PI / 2; ceil.position.set(CX, H, Z0 + LEN / 2); g.add(ceil);
+
+  // side walls, with round holes where the pod doors are (and a square one for 17)
+  for (const side of [-1, 1]) {
+    const here = pods.filter((p) => PLACE[p.key]?.side === side && !PLACE[p.key].wood);
+    // the wall's own x runs along the corridor: on the left wall (facing +x) local x = -(z - mid)
+    const mid = Z0 + LEN / 2, dir = side < 0 ? -1 : 1;
+    const holes = here.map((p) => [dir * (PLACE[p.key].z - mid), HATCH_Y - H / 2, HOLE]);
+    const w = holedWall(LEN, H, holes, sideMat);
+    w.position.set(CX + side * HW, H / 2, mid); w.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+    g.add(w);
+  }
+  // the near end: our own hatch, seen from outside
+  const near = holedWall(HW * 2, H, [[0, HATCH_Y - H / 2, HOLE]], endMat); near.position.set(CX, H / 2, Z0); g.add(near);
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(HOLE, HOLE, Z0 - ROOM.z1 + 0.02, 18, 1, true), mat({ color: 0x2a3632, side: THREE.DoubleSide }));
+  sleeve.rotation.x = Math.PI / 2; sleeve.position.set(CX, HATCH_Y, (Z0 + ROOM.z1) / 2); g.add(sleeve);
+  const ours = new THREE.Group();
+  const oursRing = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.08, 6, 18), mat({ color: 0x4a4f44 })); oursRing.position.set(0, HATCH_Y, 0.02); ours.add(oursRing);
+  const oursSign = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), mat({ map: toTex(cnv(64, 16, (c, w, h) => { speckle(c, w, h, "#c8c0a8", 40); stencil(c, "HADAL", 32, 9, 11, "#2a2a24"); })) }));
+  oursSign.position.set(0, 1.82, 0.01); ours.add(oursSign);
+  ours.position.set(CX, 0, Z0 + 0.005);
+  pickable(ours, { kind: "backHatch", label: "The hatch back into your pod" });
+  g.add(ours);
+
+  // the far end, MOTHER's wall, with her door in it
+  const far = holedWall(HW * 2, H, [[0, 1.2 - H / 2, 0.66]], endMat); far.position.set(CX, H / 2, Z1); far.rotation.y = Math.PI; g.add(far);
+
+  // ribs, pipes and strip lights
+  const rib = mat({ color: 0x1e2c29 });
+  for (let z = Z0 + 1.0; z < Z1 - 0.3; z += 1.65) {
+    for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.1, H, 0.12), rib); r.position.set(CX + s * (HW - 0.05), H / 2, z); g.add(r); }
+    const t = new THREE.Mesh(new THREE.BoxGeometry(HW * 2, 0.1, 0.12), rib); t.position.set(CX, H - 0.05, z); g.add(t);
+  }
+  const pipe = mat({ color: 0x34443f });
+  for (const [x, y] of [[CX - HW + 0.18, H - 0.15], [CX - HW + 0.32, H - 0.12], [CX + HW - 0.2, H - 0.14]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, LEN, 6), pipe); p.rotation.x = Math.PI / 2; p.position.set(x, y, Z0 + LEN / 2); g.add(p); }
+  C.strips = [];
+  for (let z = Z0 + 1.6; z < Z1 - 0.5; z += 2.3) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 0.9), basic({ color: 0xcfe8de })); s.position.set(CX, H - 0.02, z); g.add(s); C.strips.push(s); }
+  for (const z of [Z0 + 2.6, Z0 + 7.4]) { const l = new THREE.PointLight(0xcfe8de, 0.9, 4.6, 1.6); l.position.set(CX, H - 0.3, z); g.add(l); }
+  const red = new THREE.PointLight(0xff3020, 0.5, 3.2, 2); red.position.set(CX, 1.8, Z1 - 0.8); g.add(red);
+
+  for (const p of pods) buildDoor(g, p);
+  W.scene.add(g);
+  // one strip light that can't make its mind up
+  const flick = C.strips[2];
+  const prevFrame = W.frame;
+  W.frame = (dt, now) => { prevFrame?.(dt, now); if (flick) flick.material.color.setHex(Math.sin(now * 0.013) + Math.sin(now * 0.0031) > 1.6 ? 0x3a4a44 : 0xcfe8de); };
+  return C;
+}
+
+function pickable(o, data) { o.traverse((m) => { if (m.isMesh) { m.userData = data; W.pickables.push(m); } }); }
+
+function buildDoor(g, pod) {
+  const at = PLACE[pod.key]; if (!at) return;
+  const d = new THREE.Group();
+  const label = `Pod ${pod.num}`;
+  const r = at.big ? 0.66 : 0.5;
+  if (at.wood) {
+    // not a pod door at all: a front door, wood, a brass 17, light under it
+    const tex = toTex(cnv(48, 96, (c, w, h) => { speckle(c, w, h, "#5a3a22", 200); c.strokeStyle = "#3a2414"; c.lineWidth = 2; c.strokeRect(6, 8, 36, 36); c.strokeRect(6, 52, 36, 36); c.fillStyle = "#c8a040"; c.fillRect(17, 22, 14, 10); stencil(c, "17", 24, 27, 9, "#3a2410"); c.fillStyle = "#b0b0a8"; c.fillRect(38, 50, 5, 10); }));
+    const leaf = new THREE.Group(); leaf.position.set(-0.45, 0, 0.02);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.0, 0.05), mat({ map: tex })); panel.position.set(0.45, 1.0, 0); leaf.add(panel);
+    const frame = mat({ color: 0x3a2a1a });
+    for (const [w, h, x, y] of [[0.08, 2.1, -0.49, 1.05], [0.08, 2.1, 0.49, 1.05], [1.06, 0.08, 0, 2.08]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), frame); f.position.set(x, y, 0.02); d.add(f); }
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.025), basic({ color: 0xfff0b0 })); glow.position.set(0, 0.012, 0.05); glow.rotation.x = -Math.PI / 2; d.add(glow);
+    const behind = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 1.98), basic({ color: 0x0a0806 })); behind.position.set(0, 1.0, 0.004); d.add(behind);
+    d.add(leaf);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), basic({ color: LAMP.sealed })); lamp.position.set(0.62, 1.9, 0.04); d.add(lamp);
+    Object.assign(C.doors, { [pod.key]: { d, leaf, lamp, centre: 1.0, wood: true } });
+  } else {
+    const frame = new THREE.Mesh(new THREE.TorusGeometry(r + 0.05, 0.07, 6, 20), mat({ color: 0x4a4f44 })); frame.position.set(0, at.big ? 1.2 : HATCH_Y, 0.02); d.add(frame);
+    const dark = new THREE.Mesh(new THREE.CircleGeometry(r, 20), basic({ color: 0x050808 })); dark.position.set(0, frame.position.y, -0.06); d.add(dark);
+    const tex = toTex(cnv(64, 64, (c, w, h) => { (LOOK[pod.key] || LOOK.copies)(c, w, h); stencil(c, String(pod.num), 32, 18, 16, "rgba(230,226,210,.9)"); }));
+    const leaf = new THREE.Group(); leaf.position.set(-r, frame.position.y, 0);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 20), mat({ map: tex })); disc.position.set(r, 0, 0); leaf.add(disc);
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(r * 0.3, 0.022, 5, 12), mat({ color: 0x7a6a4a })); wheel.position.set(r, -r * 0.35, 0.04); leaf.add(wheel);
+    d.add(leaf);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.15), mat({ map: toTex(cnv(64, 16, (c, w, h) => { speckle(c, w, h, "#c8c0a8", 40); stencil(c, `POD ${pod.num}`, 32, 9, 10, "#2a2a24"); })) }));
+    sign.position.set(0, frame.position.y + r + 0.26, 0.01); d.add(sign);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), basic({ color: LAMP.sealed })); lamp.position.set(r + 0.2, frame.position.y + r * 0.8, 0.04); d.add(lamp);
+    C.doors[pod.key] = { d, leaf, lamp, centre: frame.position.y };
+  }
+  // stand it in its wall, facing into the corridor
+  if (at.side === 0) { d.position.set(CX, 0, at.z - 0.005); d.rotation.y = Math.PI; }
+  else { d.position.set(CX + at.side * (HW - 0.005), 0, at.z); d.rotation.y = at.side < 0 ? Math.PI / 2 : -Math.PI / 2; }
+  pickable(d, { kind: "pod", key: pod.key, label });
+  g.add(d);
+}
+
+// Light each door's lamp for its state.
+export function setDoors(states) {
+  for (const s of states) { const o = C.doors[s.key]; if (o) o.lamp.material.color.setHex(LAMP[s.state] || LAMP.sealed); }
+}
+
+// Swing a door open (1) or shut (0).
+export function swing(key, to = 1, ms = 700) {
+  const o = C.doors[key]; if (!o) return Promise.resolve();
+  const target = to ? (o.wood ? -1.4 : -1.7) : 0, from = o.leaf.rotation.y;
+  if (!ms) { o.leaf.rotation.y = target; return Promise.resolve(); }
+  return tween(ms, (k) => { o.leaf.rotation.y = from + (target - from) * k; }, ease.inOut);
+}
+
+// Where to stand: just inside the hatch looking down the corridor; in front of a door.
+export const ENTRY = { pos: [CX, EYE, Z0 + 1.0], at: [CX, 1.3, Z0 + 8] };
+function doorFrame(key) {
+  const at = PLACE[key], o = C.doors[key];
+  const n = at.side === 0 ? [0, 0, -1] : [-at.side, 0, 0];
+  const c = at.side === 0 ? [CX, o.centre, at.z] : [CX + at.side * HW, o.centre, at.z];
+  return { n, c };
+}
+export function doorPose(key, aspect = 1.5) {
+  const { n, c } = doorFrame(key);
+  const dist = PLACE[key].side === 0 ? (aspect < 1 ? 2.6 : 1.9) : (aspect < 1 ? 1.95 : 1.65);
+  return { pos: [c[0] + n[0] * dist, 1.45, c[2] + n[2] * dist], at: [c[0], c[1] + 0.05, c[2]] };
+}
+// Stepping into the doorway.
+export function intoPose(key) {
+  const { n, c } = doorFrame(key);
+  return { pos: [c[0] + n[0] * 0.15, c[1] + 0.15, c[2] + n[2] * 0.15], at: [c[0] - n[0] * 2, c[1], c[2] - n[2] * 2] };
+}
+// Walking through our own hatch, either way.
+export const THROUGH = {
+  near: { pos: [CX, 1.28, ROOM.z1 - 1.1], at: [CX, 1.2, Z0 + 4] },   // in the cabin, lined up on the hatch
+  past: { pos: [CX, 1.3, Z0 + 0.5], at: [CX, 1.3, Z0 + 6] },         // just through it
+  back: { pos: [CX, 1.3, Z0 + 0.7], at: [CX, 1.15, ROOM.z1 - 3] },    // in the corridor, facing the hatch
+  inside: { pos: [CX, 1.28, ROOM.z1 - 0.7], at: [CX, 1.1, 0] },       // back through, in the cabin
+};

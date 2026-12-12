@@ -2,7 +2,7 @@
 // room, lights, camera spots, tweens and picking. The card table lives in
 // table.js and is added into this scene.
 /* global THREE */
-import { TEX, toTex, portholeView } from "./tex.js?v=m9r";
+import { TEX, toTex, portholeView } from "./tex.js?v=m9s";
 
 export const W = {};
 const tweens = new Set();
@@ -102,7 +102,7 @@ function buildRoom() {
 
   const wall = (w, h, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m; };
   wall(ROOM.x * 2, ROOM.y, 0, ROOM.y / 2, ROOM.z0, 0);              // MOTHER's wall
-  wall(ROOM.x * 2, ROOM.y, 0, ROOM.y / 2, ROOM.z1, Math.PI);        // galley wall, behind you
+  W.backWall = wall(ROOM.x * 2, ROOM.y, 0, ROOM.y / 2, ROOM.z1, Math.PI); // galley wall, behind you (corridor.js cuts the hatch through it)
   wall(depth, ROOM.y, -ROOM.x, ROOM.y / 2, cz, Math.PI / 2);        // bunk wall (left)
   wall(depth, ROOM.y, ROOM.x, ROOM.y / 2, cz, -Math.PI / 2);        // porthole wall (right)
 
@@ -249,16 +249,12 @@ export function buildProps() {
   const spokes2 = spokes.clone(); spokes2.rotation.z = Math.PI / 2;
   const redLed = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), new THREE.MeshBasicMaterial({ color: 0xc0392b }));
   redLed.position.set(0.68, 1.6, 0.02);
-  // the door leaf swings on a hinge at its left edge; behind it, the lit corridor
+  // the door leaf swings on a hinge at its left edge; behind it, the corridor (corridor.js)
   const leaf = new THREE.Group(); leaf.position.set(-0.5, 0, 0);
   for (const m of [hdoor, wheel, spokes, spokes2]) { m.position.x += 0.5; leaf.add(m); }
-  const beyond = new THREE.Group(); beyond.visible = false;
-  for (const [r, c, z] of [[0.47, 0x24403a, 0.004], [0.34, 0x4f7a70, 0.006], [0.2, 0x9fc8b8, 0.008]]) {
-    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 18), new THREE.MeshBasicMaterial({ color: c })); m.position.set(0, 1.05, z); beyond.add(m);
-  }
-  hatch.add(hframe, leaf, beyond, redLed);
+  hatch.add(hframe, leaf, redLed);
   const glow = new THREE.PointLight(0xc0392b, 0.4, 1.6, 2); glow.position.set(0.68, 1.6, 0.25); hatch.add(glow);
-  W.hatchLeaf = leaf; W.hatchBeyond = beyond; W.hatchGlow = glow;
+  W.hatchLeaf = leaf; W.hatchGlow = glow;
   hatch.position.set(-1.1, 0, ROOM.z1 - 0.02); hatch.rotation.y = Math.PI;
   addProp(hatch, "hatch", "Hatch");
   W.hatchLed = redLed;

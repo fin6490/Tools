@@ -1,19 +1,20 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9r";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9r";
-import { drawIcon } from "./font.js?v=m9r";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9r";
-import * as PZ from "./puzzles.js?v=m9r";
-import * as R from "./run.js?v=m9r";
-import * as CH from "./chart.js?v=m9r";
-import * as A from "./audio.js?v=m9r";
-import { checkAccess } from "./access.js?v=m9r";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9r";
-import * as TB from "./table.js?v=m9r";
-import { setMood } from "./mood.js?v=m9r";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9r";
-import { buildRoom17 } from "./room17.js?v=m9r";
+import * as E from "./engine.js?v=m9s";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9s";
+import { drawIcon } from "./font.js?v=m9s";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9s";
+import * as PZ from "./puzzles.js?v=m9s";
+import * as R from "./run.js?v=m9s";
+import * as CH from "./chart.js?v=m9s";
+import * as A from "./audio.js?v=m9s";
+import { checkAccess } from "./access.js?v=m9s";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9s";
+import * as TB from "./table.js?v=m9s";
+import { setMood } from "./mood.js?v=m9s";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9s";
+import { buildRoom17 } from "./room17.js?v=m9s";
+import * as CO from "./corridor.js?v=m9s";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -91,9 +92,9 @@ function findCard(uid) {
 // A stack of waiters: the newest one gets the picks. Each can accept cards
 // (spread on the table), chart nodes, and the buttons it lists.
 const waiters = [];
-function waitFor({ card = null, node = false, buttons = [], hint = "" } = {}) {
+function waitFor({ card = null, node = false, door = false, buttons = [], hint = "" } = {}) {
   return new Promise((resolve) => {
-    const w = { card, node, buttons, hint, resolve: (v) => { const i = waiters.indexOf(w); if (i >= 0) waiters.splice(i, 1); renderChoices(); resolve(v); } };
+    const w = { card, node, door, buttons, hint, resolve: (v) => { const i = waiters.indexOf(w); if (i >= 0) waiters.splice(i, 1); renderChoices(); resolve(v); } };
     waiters.push(w);
     renderChoices();
   });
@@ -102,14 +103,14 @@ const topWaiter = () => waiters[waiters.length - 1];
 function renderChoices() {
   const w = topWaiter();
   ui.choices.innerHTML = "";
-  if (w && !TB.inspecting() && mode === "seated") for (const b of w.buttons) {
+  if (w && !TB.inspecting() && (mode === "seated" || mode === "corridor")) for (const b of w.buttons) {
     const el = document.createElement("button");
     el.type = "button"; el.className = "btn" + (b.primary ? " primary" : "");
     el.textContent = b.label;
     el.addEventListener("click", () => { A.sfx.slide(); w.resolve({ type: "button", id: b.id }); });
     ui.choices.appendChild(el);
   }
-  if (scene !== "battle") ui.hint.textContent = w && mode === "seated" ? w.hint : hintNow();
+  if (scene !== "battle") ui.hint.textContent = w && (mode === "seated" || mode === "corridor") ? w.hint : hintNow();
 }
 
 /* ---------- picking a card up to look at it ---------- */
@@ -270,10 +271,10 @@ function setNav(insp = TB.inspecting()) {
   body.dataset.scene = scene;
   if (scene === "corridor") { const c = corridor(); ui.depthL.textContent = "Pods"; ui.depth.textContent = `${Object.keys(c.cleared).length} of ${PODS.length}`; ui.deckSize.textContent = c.deck.length; }
   else if (run) { ui.depthL.textContent = "Depth"; ui.depth.textContent = `${R.depthOf(run)}m`; ui.tanks.textContent = Math.max(0, run.lives); ui.deckSize.textContent = run.deck.length; ui.itemN.textContent = `${run.items.length}/${MAX_ITEMS}`; ui.runAir.textContent = R.airOf(run) + "%"; }
-  ui.choices.hidden = insp || mode !== "seated";
+  ui.choices.hidden = insp || (mode !== "seated" && mode !== "corridor");
   ui.flip.hidden = ui.put.hidden = !insp;
   if (insp) { ui.stand.hidden = ui.sit.hidden = ui.left.hidden = ui.right.hidden = ui.back.hidden = true; return; }
-  W.lookMode = mode === "standing" ? "free" : mode === "seated" ? "seated" : "spot";
+  W.lookMode = mode === "standing" || mode === "corridor" ? "free" : mode === "seated" ? "seated" : "spot";
   ui.stand.hidden = mode !== "seated" || scene === "event";
   ui.sit.hidden = mode !== "standing";
   ui.left.hidden = ui.right.hidden = mode !== "standing";
@@ -289,6 +290,13 @@ async function onPick(d) {
   if (mode === "standing") {
     if (d?.kind === "spot" || d?.kind === "puzzle") return goSpot(d.spot);
     if (d && ["slot", "card", "deck", "bubble", "hold", "end", "sonar", "ballast", "air", "mother", "node", "spread", "tanks", "terrain"].includes(d.kind)) return sitDown();
+    return;
+  }
+  if (mode === "corridor") {
+    const w = topWaiter();
+    if (busy || !w?.door) return;
+    if (d?.kind === "pod") return w.resolve({ type: "door", key: d.key });
+    if (d?.kind === "backHatch" || (d?.kind === "spot" && d.spot === "hatch")) return w.resolve({ type: "button", id: "dive" });
     return;
   }
   if (mode === "spot") {
@@ -583,9 +591,6 @@ function goThrough() {
   if (busy) return;
   if (S && !S.result) { ui.detail.innerHTML = "Not mid-exercise. Finish the one on the table first, then come back to the hatch."; return; }
   if (run && !run.done) R.saveRun(run);
-  A.sfx.step();
-  mode = "seated"; curSpot = null; curClose = null; PZ.atSpot(null); setNav();
-  const p = seatedPose(); moveCamera(p.pos, p.at, 900);
   return enterCorridor();
 }
 // Up close to one small puzzle, square on, so its parts are big enough to tap.
@@ -928,7 +933,7 @@ $("#againBtn").addEventListener("click", () => {
     if (S && !S.result) return;
     return goThrough();
   }
-  if ($("#endScreen").dataset.kind === "ending") { W.lampDim = 1; return enterCorridor(); }
+  if ($("#endScreen").dataset.kind === "ending") { W.lampDim = 1; return enterCorridor("core"); }
   beginRun(freshRun());
 });
 
@@ -975,7 +980,7 @@ async function mapLoop(tok) {
       const res = await waitFor({ node: true, buttons: chosen ? [{ id: "go", label: `Go: ${R.nodeInfo(run, chosen).name}`, primary: true }, ...extra] : extra, hint });
       if (tok !== runToken) return;
       if (res.id === "corridor") { R.saveRun(run); return enterCorridor(); }
-      if (res.id === "leavePod") { R.saveRun(run); speak(pick(RUN_LINES.podLeft)); return enterCorridor(); }
+      if (res.id === "leavePod") { R.saveRun(run); speak(pick(RUN_LINES.podLeft)); return enterCorridor(run.pod); }
       if (res.type === "node") {
         if (chosen && res.node.lane === chosen.lane) break;
         chosen = res.node; A.sfx.slide();
@@ -1099,37 +1104,121 @@ function doorStates() {
     return { num: p.num, short: p.short, key: p.key, state };
   });
 }
-async function enterCorridor() {
+// The corridor behind the hatch: a real place. You walk through the hatch into
+// it, up to a door, and in. Coming out of a pod, you come out of its door.
+function fade(to, ms = 380) {
+  let f = $("#fadeVeil");
+  if (!f) { f = document.createElement("div"); f.id = "fadeVeil"; f.style.cssText = "position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40;transition:opacity .38s"; document.body.appendChild(f); }
+  f.style.transitionDuration = ms + "ms";
+  f.style.opacity = String(to);
+  return wait(ms);
+}
+async function walk(pose, ms) { busy = true; await moveCamera(pose.pos, pose.at, ms); busy = false; }
+async function walkIn() {
+  A.sfx.step();
+  if (mode === "seated") await walk({ pos: SPOTS.stand.pos, at: [CO.CX, 1.1, 4.0] }, 800);
+  await walk(CO.THROUGH.near, 900);
+  A.sfx.step();
+  await walk(CO.THROUGH.past, 800);
+  await walk(CO.ENTRY, 600);
+}
+async function walkOut() {
+  A.sfx.step();
+  await walk(CO.THROUGH.back, 900);
+  A.sfx.step();
+  await walk(CO.THROUGH.inside, 800);
+  mode = "seated"; setNav();
+  const p = seatedPose(); await walk(p, 900);
+}
+async function enterCorridor(from = null) {
   const tok = ++runToken; waiters.length = 0; renderChoices();
+  const fromPod = from && podByKey(from) ? from : null;
+  const already = scene === "corridor" && mode === "corridor";
   scene = "corridor"; S = null; ui.detail.innerHTML = "";
-  TB.resetCards(); TB.setBattleVisible(false); CH.clearMarks?.(); await CH.clearSpread();
-  setMood("nursery"); W.port && (W.port.view = "dark");
+  TB.resetCards(); TB.setBattleVisible(false); CH.clearMarks?.(); await CH.clearSpread(); CH.hideChart();
+  if (tok !== runToken) return;
+  curSpot = null; curClose = null; PZ.atSpot(null);
+  setMood("corridor"); W.port && (W.port.view = "dark");
   const doors = doorStates();
-  CH.showCorridor(doors);
-  setNav();
+  CO.setDoors(doors);
+  let at = null;
+  if (fromPod) {
+    // out through the pod's own door
+    await fade(1);
+    mode = "corridor"; setNav();
+    CO.swing(fromPod, 1, 0);
+    const p = CO.doorPose(fromPod, W.aspect); snapCamera(p.pos, p.at);
+    await fade(0);
+    A.sfx.creak(); CO.swing(fromPod, 0, 600);
+    at = fromPod;
+  } else if (!already) {
+    await fade(0, 1);
+    await walkIn();
+    mode = "corridor"; setNav();
+  } else { mode = "corridor"; setNav(); }
+  if (tok !== runToken) return;
   if (!said.has("corridor")) { said.add("corridor"); speak(mem.corridorSeen ? pick(RUN_LINES.corridorBack) : RUN_LINES.corridorFirst, { urgent: true }); mem.corridorSeen = true; saveMemory(mem); }
   let saved = R.loadPodRun();
+  const doorText = (d, pod) => {
+    const state = { open: `The lamp over it is <b>green</b>: it's open.${pod.ruleText ? ` <b>Inside:</b> ${pod.ruleText}` : ""}`, again: "The lamp is <b>amber</b>: you can go in again.", cleared: "The lamp is <b>blue</b>. You've been in. It's quiet in there now.", sealed: "The lamp is <b>red</b>: sealed. The wheel won't move. Clear the pods before it and it'll open." }[d.state];
+    return `<b>Pod ${pod.num}${pod.special ? "" : ` · ${pod.short}`}.</b> ${pod.door} ${state}` + (saved?.pod === pod.key ? " You left it part way through." : "");
+  };
   for (;;) {
-    const btns = doors.filter((d) => d.state !== "cleared").map((d) => ({ id: d.key, label: `Pod ${d.num}${d.state === "open" || d.state === "again" ? (saved?.pod === d.key ? ": carry on" : `: ${d.short}${d.state === "again" ? " (again)" : ""}`) : " (sealed)"}`, primary: d.state === "open" }));
-    btns.push({ id: "dive", label: "Back to the dive" });
-    const res = await waitFor({ buttons: btns, hint: "The corridor behind the hatch. Choose a door." });
-    if (tok !== runToken) return;
-    if (res.id === "dive") { CH.hideChart(); return beginRun(R.loadRun() || freshRun(), !!R.loadRun()); }
-    const d = doors.find((x) => x.key === res.id), pod = podByKey(res.id);
-    ui.detail.innerHTML = pod.door + (d.state === "open" && pod.ruleText ? ` <b>Inside:</b> ${pod.ruleText}` : "");
-    if (d.state !== "open" && d.state !== "again") { A.sfx.creak(); continue; }
-    if (pod.special === "room17") { CH.hideChart(); return enterRoom17(); }
-    if (saved?.pod === pod.key) {
-      const ch = await waitFor({ buttons: [{ id: "on", label: "Carry on where you left off", primary: true }, { id: "over", label: "Start this pod again" }, { id: "no", label: "Not now" }], hint: `You left ${pod.short} part way through. What you made in there is still in there.` });
-      if (tok !== runToken) return;
-      if (ch.id === "on") { CH.hideChart(); return beginRun(saved, true); }
-      if (ch.id === "no") continue;
-      R.clearRun(true); saved = null;
+    const d = at && doors.find((x) => x.key === at), pod = at && podByKey(at);
+    const btns = [];
+    let hint = "The corridor. Tap a door to walk up to it. Drag to look around.";
+    if (d) {
+      ui.detail.innerHTML = doorText(d, pod);
+      if (d.state === "open" || d.state === "again") {
+        if (saved?.pod === at) btns.push({ id: "on", label: "Carry on inside", primary: true }, { id: "over", label: "Start it again" });
+        else btns.push({ id: "in", label: pod.special ? "Open the door" : `Go into Pod ${pod.num}`, primary: true });
+        hint = "Tap the door again, or press the button, to go in.";
+      } else hint = "Tap another door, or step back.";
+      btns.push({ id: "step", label: "Step back" });
     }
+    btns.push({ id: "dive", label: "Back through the hatch" });
+    const res = await waitFor({ buttons: btns, door: true, hint });
+    if (tok !== runToken) return;
+    if (res.id === "dive") {
+      ui.detail.innerHTML = "";
+      await walkOut();
+      if (tok !== runToken) return;
+      return beginRun(R.loadRun() || freshRun(), !!R.loadRun());
+    }
+    if (res.id === "step") { at = null; ui.detail.innerHTML = ""; A.sfx.step(); await walk(CO.ENTRY, 900); continue; }
+    let go = res.id;
+    if (res.type === "door") {
+      if (res.key !== at) {
+        at = res.key; A.sfx.step(); ui.detail.innerHTML = "";
+        const p = CO.doorPose(at, W.aspect); await walk(p, 1000);
+        const dd = doors.find((x) => x.key === at);
+        if (dd.state === "sealed" || dd.state === "cleared") A.sfx.creak();
+        continue;
+      }
+      if (!(d && (d.state === "open" || d.state === "again"))) { A.sfx.creak(); continue; }
+      go = saved?.pod === at ? "on" : "in";
+    }
+    // through the door
+    if (go === "over") { R.clearRun(true); saved = null; }
+    ui.detail.innerHTML = "";
+    A.sfx.unlock();
+    await CO.swing(at, 1, 800);
+    A.sfx.step();
+    await walk(CO.intoPose(at), 800);
+    await fade(1);
+    if (tok !== runToken) return;
+    CO.swing(at, 0, 0);
+    if (pod.special === "room17") { const r = enterRoom17(); await wait(300); fade(0, 1); return r; }
+    // every pod is built the same as yours: the same table, someone else's light
+    mode = "seated"; W.tableView = "chart";
+    const sp = seatedPose(); snapCamera(sp.pos, sp.at);
+    setMood(pod.key); setNav();
+    await fade(0);
+    if (go === "on") return beginRun(saved, true);
     const packed = await packFor(pod);
     if (tok !== runToken) return;
-    if (!packed) { CH.showCorridor(doors); continue; }
-    A.sfx.unlock(); CH.hideChart();
+    if (!packed) return enterCorridor(pod.key);
+    A.sfx.unlock();
     return beginRun(R.newPodRun(pod.key, packed));
   }
 }
@@ -1141,7 +1230,7 @@ async function packFor(pod) {
   await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.52, zBottom: 0.47 }));
   const picked = new Set();
   for (;;) {
-    const res = await waitFor({ card: (uid) => uid > 0 && !!CH.spreadRec(uid), buttons: [{ id: "go", label: `Take ${picked.size} in`, primary: picked.size > 0 }, { id: "back", label: "Not yet" }], hint: `Choose up to ${PACK} cards to carry into ${pod.short}. The rest wait out here. (${picked.size}/${PACK})` });
+    const res = await waitFor({ card: (uid) => uid > 0 && !!CH.spreadRec(uid), buttons: [{ id: "go", label: `Take ${picked.size} in`, primary: picked.size > 0 }, { id: "back", label: "Not yet" }], hint: `Choose up to ${PACK} cards to carry into ${pod.short}. The rest wait in the corridor. (${picked.size}/${PACK})` });
     if (res.type === "card") {
       if (picked.has(res.uid)) { picked.delete(res.uid); CH.lift(res.uid, false); }
       else if (picked.size < PACK) { picked.add(res.uid); CH.lift(res.uid, true); }
@@ -1232,7 +1321,7 @@ async function podCleared(key) {
   c.cleared[pod.key] = true;
   run.done = "won"; R.clearRun(true); saveMemory(mem);
   await wait(400);
-  return enterCorridor();
+  return enterCorridor(pod.key);
 }
 // MOTHER's core is down: the corridor is yours. Choose how it ends.
 async function coreBeaten() {
@@ -1271,7 +1360,7 @@ async function enterRoom17() {
   speak(RUN_LINES.room17In, { urgent: true });
   await R17.open({ saved: mem.room17 || null, onSave: (st) => { mem.room17 = st; saveMemory(mem); }, fight: room17Fight, gate: thirdDoor });
   if (tok !== runToken) return;
-  return enterCorridor();
+  return enterCorridor("room");
 }
 async function room17Fight() {
   const c = corridor();
@@ -1339,7 +1428,7 @@ async function podFailed() {
   run.done = "lost"; R.clearRun(true);
   speak(pick(RUN_LINES.podLost), { urgent: true });
   await wait(2600);
-  return enterCorridor();
+  return enterCorridor(run.pod);
 }
 
 // --- stations ---
@@ -1892,6 +1981,7 @@ W.onLongPress = (d) => {
 };
 W.onResize = () => { TB.refitInspect(); if (mode === "seated") { const p = seatedPose(); snapCamera(p.pos, p.at); } if (S) TB.layoutHand(S.hand, { sel, hover: hoverIdx, poor: (c) => S.phase === "main" && c.cost > S.breath, show: mode === "seated" }); };
 W.frame = (dt, now) => { TB.frame(dt, now, { talking, watching: W.watching, airLow: S && S.air <= 40 }); CH.frame(now); };
+CO.buildCorridor(PODS);
 // the intro shot: the dark table from the doorway
 snapCamera([0.3, 1.7, 2.3], [0, 0.9, -0.6]);
 W.lampDim = 0.35;
