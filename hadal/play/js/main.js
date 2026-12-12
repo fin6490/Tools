@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9x";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9x";
-import { drawIcon } from "./font.js?v=m9x";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9x";
-import { keeperOf } from "./keepers.js?v=m9x";
+import * as E from "./engine.js?v=m9z";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9z";
+import { drawIcon } from "./font.js?v=m9z";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9z";
+import { keeperOf } from "./keepers.js?v=m9z";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -16,21 +16,22 @@ function setKeeper(podKey) {
   who.dataset.base ||= who.innerHTML;
   who.innerHTML = k ? `<b style="color:${k.col}">${k.name}</b> <span>· ${k.title}</span>` : who.dataset.base;
   if (lab) lab.textContent = k ? k.name : "MOTHER";
+  TB.setLensColour(k && k.name !== "MOTHER" ? k.col : null);
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=m9x";
-import * as R from "./run.js?v=m9x";
-import * as CH from "./chart.js?v=m9x";
-import * as A from "./audio.js?v=m9x";
-import { checkAccess } from "./access.js?v=m9x";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9x";
-import * as TB from "./table.js?v=m9x";
-import { setMood } from "./mood.js?v=m9x";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9x";
-import { buildRoom17 } from "./room17.js?v=m9x";
-import * as CO from "./corridor.js?v=m9x";
-import * as PR from "./podrooms.js?v=m9x";
-import * as PP from "./podpuzzles.js?v=m9x";
+import * as PZ from "./puzzles.js?v=m9z";
+import * as R from "./run.js?v=m9z";
+import * as CH from "./chart.js?v=m9z";
+import * as A from "./audio.js?v=m9z";
+import { checkAccess } from "./access.js?v=m9z";
+import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9z";
+import * as TB from "./table.js?v=m9z";
+import { setMood } from "./mood.js?v=m9z";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9z";
+import { buildRoom17 } from "./room17.js?v=m9z";
+import * as CO from "./corridor.js?v=m9z";
+import * as PR from "./podrooms.js?v=m9z";
+import * as PP from "./podpuzzles.js?v=m9z";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -302,6 +303,8 @@ function setNav(insp = TB.inspecting()) {
   ui.left.hidden = ui.right.hidden = mode !== "standing";
   ui.back.hidden = mode !== "spot";
   ui.hud.hidden = mode === "intro";
+  // the torch, the wrench and the reel are for the battle table only
+  if (scene !== "battle") ui.torch.hidden = ui.wrench.hidden = ui.reel.hidden = true;
 }
 
 /* ---------- input ---------- */
@@ -1218,7 +1221,7 @@ async function enterCorridor(from = null) {
   setMood("corridor"); W.port && (W.port.view = "dark");
   setKeeper(null);
   let doors = doorStates();
-  CO.setDoors(doors);
+  CO.setDoors(doors); CO.shutAll();
   for (const d of doors) if (d.state !== "locked" && CO.hasKeypad(d.key)) { CO.setWheels(d.key, PP.codeFor(d.key)); CO.keypadLit(d.key, true); }
   let at = null, atPad = false, note = "";
   if (fromPod) {
@@ -1294,8 +1297,9 @@ async function enterCorridor(from = null) {
         const c = corridor(); c.unlocked[key] = true; saveMemory(mem);
         CO.keypadLit(key, true); A.sfx.unlock();
         doors = doorStates(); CO.setDoors(doors);
-        await wait(500);
+        await wait(400);
         atPad = false; await walk(CO.doorPose(key, W.aspect), 700);
+        if (!podByKey(key).special) { A.sfx.creak(); await CO.swing(key, 1, 1200); }
         const p = podByKey(key);
         note = `The wheels click home. The keypad's light goes green, and so does the lamp over ${p.special ? "the door" : `Pod ${p.num}`}. `;
         continue;
@@ -1319,19 +1323,23 @@ async function enterCorridor(from = null) {
     // through the door
     if (go === "over") { R.clearRun(true); saved = null; }
     ui.detail.innerHTML = "";
-    A.sfx.unlock();
-    await CO.swing(at, 1, 800);
+    A.sfx.unlock(); A.sfx.creak();
+    await CO.swing(at, 1, 1100);
+    await wait(250);
     A.sfx.step();
-    await walk(CO.intoPose(at), 800);
+    await walk(CO.intoPose(at), 900);
     await fade(1);
     if (tok !== runToken) return;
     CO.swing(at, 0, 0);
     if (pod.special === "room17") { const r = enterRoom17(); await wait(300); fade(0, 1); return r; }
-    // every pod is built the same as yours: the same table, someone else's light
-    mode = "seated"; W.tableView = "chart";
-    const sp = seatedPose(); snapCamera(sp.pos, sp.at);
-    setMood(pod.key); setKeeper(pod.key); PR.showRoom(pod.key); setNav();
-    await fade(0);
+    // every pod is built the same as yours: the same table, someone else's light.
+    // You come in through its door and cross the room to the table.
+    W.tableView = "chart";
+    setMood(pod.key); setKeeper(pod.key); PR.showRoom(pod.key);
+    await arriveInPod();
+    if (tok !== runToken) return;
+    mode = "seated"; setNav();
+    await walk(seatedPose(), 900);
     if (go === "on") return beginRun(saved, true);
     const packed = await packFor(pod);
     if (tok !== runToken) return;
@@ -1340,20 +1348,29 @@ async function enterCorridor(from = null) {
     return beginRun(R.newPodRun(pod.key, packed));
   }
 }
+// Just inside a pod's door, then a few steps into the room.
+async function arriveInPod() {
+  mode = "standing"; setNav();
+  snapCamera([CO.CX, 1.45, ROOM.z1 - 0.25], [0, 1.0, 0.4]);
+  await fade(0);
+  A.sfx.step();
+  await walk({ pos: SPOTS.stand.pos, at: FACINGS[0].at }, 1100);
+}
 // Into a pod just to look round: no exercise, only the room and whatever's in it.
 async function explorePod(pod, tok) {
   ui.detail.innerHTML = "";
   A.sfx.unlock();
-  await CO.swing(pod.key, 1, 800);
+  A.sfx.creak();
+  await CO.swing(pod.key, 1, 1100);
   A.sfx.step();
   await walk(CO.intoPose(pod.key), 800);
   await fade(1);
   if (tok !== runToken) return;
   CO.swing(pod.key, 0, 0);
-  exploring = pod.key; mode = "standing"; facing = 0; curSpot = null;
-  snapCamera(SPOTS.stand.pos, FACINGS[0].at);
-  setMood(pod.key); setKeeper(pod.key); PR.showRoom(pod.key); setNav();
-  await fade(0);
+  exploring = pod.key; curSpot = null;
+  setMood(pod.key); setKeeper(pod.key); PR.showRoom(pod.key);
+  await arriveInPod();
+  mode = "standing"; facing = 0; setNav();
   ui.hint.textContent = hintNow();
   await waitFor({ explore: true });
   exploring = null;
