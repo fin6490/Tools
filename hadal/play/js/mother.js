@@ -76,6 +76,7 @@ export const LINES = {
   galley: ["You've eaten. You ate yesterday. I logged it."],
   locker: ["That locker belonged to the previous occupant. Their things are still inside. I didn't think it right to move them."],
   hatch: ["The hatch is sealed for your safety, Occupant.", "The pressure outside that door would fold you like a letter."],
+  hatchOpen: ["You opened it. I would have, eventually.", "Mind the step. The corridor is colder than the pod."],
 };
 
 // The run: the chart, the stations, the boss.

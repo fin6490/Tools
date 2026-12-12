@@ -18,10 +18,10 @@
 // deep, which needs the torch, her logbook and her tallies to open.
 // Progress lives in MOTHER's memory (localStorage) under "cabin3".
 /* global THREE */
-import { W, tween, ease, lerp } from "./world.js?v=m9q";
-import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m9q";
-import { CARDS } from "./cards.js?v=m9q";
-import { rng } from "./engine.js?v=m9q";
+import { W, tween, ease, lerp } from "./world.js?v=m9r";
+import { paintCard, newCardCanvas, toTex } from "./tex.js?v=m9r";
+import { CARDS } from "./cards.js?v=m9r";
+import { rng } from "./engine.js?v=m9r";
 
 // ---- the answers ----
 // Every save gets its own answers (seeded once, kept in MOTHER's memory), so a
@@ -298,7 +298,7 @@ export function atSpot(spot) {
   if (spot === "porthole" && sigReady()) { setTimeout(playSignal, 900); return done("torch") ? "Out in the black, lights. Four of them, around the glass, blinking in a pattern. Then they wait. Tap where they blinked, in the same order, to flash the torch back." : "Out in the black, lights, blinking in a pattern around the glass. If you had a light of your own, you could answer."; }
   if (spot === "porthole" && done("signal")) return `Black water. On the glass, written backwards in the silt from outside: ${HATCH[2]} ${HATCH[3]}.`;
   const crate = crateReady() ? " Beside it, under the keypad, welded to the wall: a steel crate, four bolt heads on its face, each with a notch, and a blueprint tacked up over the keypad. Tap a bolt to turn it a quarter; tap the blueprint to read it." : done("crate") ? " The Foreman's crate hangs open beside it, empty." : "";
-  if (spot === "hatch") return (done("hatch") ? "The hatch stands open." : keypadLive() ? "The pod's only door. Beside it, a keypad. Its screen is lit now that MOTHER can't see it. Four digits. To the left of the hatch, three seal lamps: HAND, HEAT, WELD." + (sealText().length ? ` ${sealText().join(", ")} still red (tap a lamp for a clue).` : " All three are green.") : "The pod's only door. Beside it, a keypad, its screen dark: LOCKED BY CARETAKER. A red light above the hatch blinks once every eleven seconds.") + crate;
+  if (spot === "hatch") return (done("hatch") ? "The hatch stands open. Beyond it, a lit corridor and other pods. <b>Tap the doorway to go through.</b>" : keypadLive() ? "The pod's only door. Beside it, a keypad. Its screen is lit now that MOTHER can't see it. Four digits. To the left of the hatch, three seal lamps: HAND, HEAT, WELD." + (sealText().length ? ` ${sealText().join(", ")} still red (tap a lamp for a clue).` : " All three are green.") : "The pod's only door. Beside it, a keypad, its screen dark: LOCKED BY CARETAKER. A red light above the hatch blinks once every eleven seconds.") + crate;
   if (spot === "bunk") {
     const photo = beaten("dredger") && !done("photo") ? " The Dredger shook something loose: under the edge of the mattress, a photograph, torn into squares and pushed into a little tray. Tap a square beside the gap to slide it." : done("photo") ? " Ada's photograph lies on the mattress, whole again." : "";
     return (done("torch") ? "You shine the torch over the wall above the bunk. Little symbols, scratched in, and under each a tally. Some groups have been crossed out." : "Something is scratched into the wall over the bunk, hundreds of little marks, but it's too dark to make them out.") + boxText() + photo;
@@ -590,7 +590,16 @@ function buildSeals() {
 function paintSeals() {
   P.seals?.forEach((m, i) => m.material.color.setHex(SEALS[i][1]() ? 0x4ad06a : 0x8c2b25));
   // the hatch's own lock light: red, amber once every seal is green and it waits for the code, green when open
-  W.hatchLed?.material.color.setHex(done("hatch") ? 0x4ad06a : sealsOpen() && keypadLive() ? 0xe0a030 : 0xc0392b);
+  const col = done("hatch") ? 0x4ad06a : sealsOpen() && keypadLive() ? 0xe0a030 : 0xc0392b;
+  W.hatchLed?.material.color.setHex(col); W.hatchGlow?.color.setHex(col);
+  // once open, the door leaf stands swung back and the corridor light shows through
+  if (W.hatchBeyond) W.hatchBeyond.visible = done("hatch");
+  if (W.hatchLeaf && done("hatch") && !W.hatchLeaf.userData.open) { W.hatchLeaf.userData.open = true; swingLeaf(); }
+}
+function swingLeaf() {
+  const t0 = performance.now(), to = -1.95, from = W.hatchLeaf.rotation.y;
+  const step = (t) => { const k = Math.min(1, (t - t0) / 1400); W.hatchLeaf.rotation.y = from + (to - from) * (1 - (1 - k) ** 3); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 const sealText = () => SEALS.filter(([, f]) => !f()).map(([n]) => n);
 // Where to look, for a seal still red.

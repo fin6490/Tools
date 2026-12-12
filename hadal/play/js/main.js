@@ -1,19 +1,19 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=m9q";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9q";
-import { drawIcon } from "./font.js?v=m9q";
-import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9q";
-import * as PZ from "./puzzles.js?v=m9q";
-import * as R from "./run.js?v=m9q";
-import * as CH from "./chart.js?v=m9q";
-import * as A from "./audio.js?v=m9q";
-import { checkAccess } from "./access.js?v=m9q";
-import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9q";
-import * as TB from "./table.js?v=m9q";
-import { setMood } from "./mood.js?v=m9q";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9q";
-import { buildRoom17 } from "./room17.js?v=m9q";
+import * as E from "./engine.js?v=m9r";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=m9r";
+import { drawIcon } from "./font.js?v=m9r";
+import { LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=m9r";
+import * as PZ from "./puzzles.js?v=m9r";
+import * as R from "./run.js?v=m9r";
+import * as CH from "./chart.js?v=m9r";
+import * as A from "./audio.js?v=m9r";
+import { checkAccess } from "./access.js?v=m9r";
+import { initWorld, W, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=m9r";
+import * as TB from "./table.js?v=m9r";
+import { setMood } from "./mood.js?v=m9r";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=m9r";
+import { buildRoom17 } from "./room17.js?v=m9r";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -294,6 +294,7 @@ async function onPick(d) {
   if (mode === "spot") {
     if (d?.kind === "puzzle" && d.spot === curSpot) { const c = PZ.closeOf(d); return c && c !== curClose ? goClose(c) : PZ.pickPuzzle(d); }
     if ((d?.kind === "puzzle" || d?.kind === "spot") && d.spot !== curSpot) return goSpot(d.spot);
+    if (d?.kind === "spot" && d.spot === "hatch" && PZ.escaped()) return goThrough();
     return;
   }
   if (mode !== "seated") return;
@@ -574,7 +575,18 @@ async function goSpot(spot) {
   ui.detail.innerHTML = PZ.atSpot(spot) || (spot === "porthole" && PORT_TEXT[W.port.view]) || SPOT_TEXT[spot] || "";
   ui.hint.textContent = "";
   if (spot === "porthole") W.port.pass();
-  if (LINES[spot] && !said.has("spot:" + spot)) { said.add("spot:" + spot); speak(pick(LINES[spot])); }
+  const lk = spot === "hatch" && PZ.escaped() ? "hatchOpen" : spot;
+  if (LINES[lk] && !said.has("spot:" + lk)) { said.add("spot:" + lk); speak(pick(LINES[lk])); }
+}
+// Through the open hatch, to the corridor, keeping the dive where it was.
+function goThrough() {
+  if (busy) return;
+  if (S && !S.result) { ui.detail.innerHTML = "Not mid-exercise. Finish the one on the table first, then come back to the hatch."; return; }
+  if (run && !run.done) R.saveRun(run);
+  A.sfx.step();
+  mode = "seated"; curSpot = null; curClose = null; PZ.atSpot(null); setNav();
+  const p = seatedPose(); moveCamera(p.pos, p.at, 900);
+  return enterCorridor();
 }
 // Up close to one small puzzle, square on, so its parts are big enough to tap.
 async function goClose(name) {
@@ -914,11 +926,7 @@ $("#againBtn").addEventListener("click", () => {
   if ($("#endScreen").dataset.kind === "hatch") {
     W.lampDim = 1;
     if (S && !S.result) return;
-    // straight through to the corridor, keeping the dive where it was
-    if (run && !run.done) R.saveRun(run);
-    mode = "seated"; curSpot = null; curClose = null; PZ.atSpot(null); setNav();
-    const p = seatedPose(); moveCamera(p.pos, p.at, 900);
-    return enterCorridor();
+    return goThrough();
   }
   if ($("#endScreen").dataset.kind === "ending") { W.lampDim = 1; return enterCorridor(); }
   beginRun(freshRun());
