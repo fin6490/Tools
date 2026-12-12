@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261211p",
+  token: "20261211q",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -563,7 +563,7 @@ export const TOOLS = [
     h1: "Chess",
     hubDesc: "Play a full game of chess, two players on one screen. All the real rules, every legal move highlighted. No sign-up, works offline.",
     intro:
-      "A clean, fast game of chess you can play right in your browser — two players sharing one screen, passing the device back and forth. It plays by all the real rules: pieces move legally, castling, en passant and pawn promotion all work, and the game knows check, checkmate and stalemate. Tap one of your pieces and every legal move lights up, so beginners can learn as they play and no illegal move ever slips through. You can undo a move, flip the board, or switch on “flip each turn” so whoever is to move always sees their own side at the bottom — ideal for two people around a phone or on the whiteboard. A running move list keeps track of the game, and it all saves in your browser so you can pick a game back up later. No ads, no account, and it works offline once loaded. (A daily chess puzzle and a maths-chess mode are on the way.)",
+      "A clean, fast game of chess you can play right in your browser — two players sharing one screen, passing the device back and forth. It plays by all the real rules: pieces move legally, castling, en passant and pawn promotion all work, and the game knows check, checkmate and stalemate. Tap one of your pieces and every legal move lights up, so beginners can learn as they play and no illegal move ever slips through. You can undo a move, flip the board, or switch on “flip each turn” so whoever is to move always sees their own side at the bottom — ideal for two people around a phone or on the whiteboard. A running move list keeps track of the game, and it all saves in your browser so you can pick a game back up later. No ads, no account, and it works offline once loaded. There's also <b>Points Chess</b> — a maths mode where every capture banks its piece value (pawn 1, knight and bishop 3, rook 5, queen 9) and the first to a target total wins, so every trade is a sum. (A daily chess puzzle is on the way.)",
     steps: [
       "Press Play 2-player. White moves first.",
       "Tap one of your pieces — its legal moves light up — then tap a highlighted square to move.",
@@ -578,7 +578,8 @@ export const TOOLS = [
     faq: [
       ["How do I move a piece?", "Tap one of your pieces and its legal moves are highlighted; tap a highlighted square to move there. Only legal moves are allowed, so you can't accidentally leave your king in check."],
       ["Does it support all the special moves?", "Yes — castling (move the king two squares towards a rook), en passant pawn captures, and pawn promotion (you choose the piece). Check, checkmate and stalemate are all detected, plus the 50-move and insufficient-material draws."],
-      ["Can I play against the computer?", "Not yet — this version is two-player pass-and-play on one screen. A daily chess puzzle and a maths-chess mode are coming next."],
+      ["What is Points Chess?", "A maths twist on the game: instead of (only) checkmate, every capture banks that piece's value — pawn 1, knight and bishop 3, rook 5, queen 9 — and the first player to a target total (10, 15 or 20) wins. The running scores are shown live, so every trade becomes a quick sum: is giving up a bishop (3) to win a rook (5) worth it? Checkmate still wins instantly. It's a great way to learn piece values."],
+      ["Can I play against the computer?", "Not yet — this version is two-player pass-and-play on one screen (classic chess or Points Chess). A daily chess puzzle is coming next."],
       ["Can I undo or flip the board?", "Yes — Undo takes back moves one at a time, Flip turns the board around, and “flip each turn” auto-rotates so the player to move always sees their side."],
       ["Is my game saved?", "Yes — the current game is saved in your browser, so you can close the tab and come back to it. There's no account and nothing leaves your device."],
       ["Is it free?", "Completely — no ads, no sign-up, and it works offline once loaded."],

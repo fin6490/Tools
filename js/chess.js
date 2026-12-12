@@ -3,10 +3,10 @@
 // (full legal rules, check/checkmate/stalemate, castling, en passant, promotion),
 // with undo, flip, optional auto-flip, a move list and resume-on-refresh. Daily
 // puzzles and a maths variant build on the same engine.
-import { el, escapeHtml } from "./quizkit.js?v=20261211p";
-import { getState, save } from "./storage.js?v=20261211p";
-import * as sound from "./sound.js?v=20261211p";
-import { initialState, legalMoves, makeMove, status, moveSAN, toFEN, parseFEN, CHESS_TEST } from "./chesslib.js?v=20261211p";
+import { el, escapeHtml } from "./quizkit.js?v=20261211q";
+import { getState, save } from "./storage.js?v=20261211q";
+import * as sound from "./sound.js?v=20261211q";
+import { initialState, legalMoves, makeMove, status, moveSAN, toFEN, parseFEN, CHESS_TEST } from "./chesslib.js?v=20261211q";
 
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const sqName = CHESS_TEST.SQNAME;
@@ -21,15 +21,21 @@ export function initChess(root) {
     const s = getState(); if (!s.chess) s.chess = {};
     const d = s.chess;
     if (typeof d.autoflip !== "boolean") d.autoflip = false;
-    if (typeof d.game !== "object") d.game = null; // { fens:[], sans:[] }
+    if (typeof d.game !== "object") d.game = null; // { mode, target, fens:[], sans:[], scores:[], winner }
+    if (typeof d.target !== "number") d.target = 15;
     return d;
   };
+  // Piece values for Points Chess (king is never captured).
+  const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  const capturedValue = (s, m) => (m.flag === "ep" ? 1 : (s.board[m.to] ? VAL[s.board[m.to].toLowerCase()] : 0));
 
-  let st, history, sans, selected, flipped, over;
+  let st, history, sans, selected, flipped, over, mode, target, scores, winner;
 
-  function newGame() {
-    st = initialState(); history = [st]; sans = []; selected = null; over = false;
-    flipped = false;
+  function newGame(m) {
+    mode = m === "points" ? "points" : "classic";
+    target = cfg().target;
+    st = initialState(); history = [st]; sans = []; scores = [{ w: 0, b: 0 }];
+    selected = null; over = false; winner = null; flipped = false;
     cfg().game = null; save();
     renderGame();
   }
@@ -38,13 +44,17 @@ export function initChess(root) {
     if (g && Array.isArray(g.fens) && g.fens.length) {
       try {
         history = g.fens.map(parseFEN); st = history[history.length - 1]; sans = g.sans || [];
-        selected = null; flipped = false; over = ["checkmate", "stalemate", "draw"].includes(status(st));
+        mode = g.mode === "points" ? "points" : "classic"; target = g.target || 15;
+        scores = (Array.isArray(g.scores) && g.scores.length === g.fens.length) ? g.scores.map((x) => ({ ...x })) : [{ w: 0, b: 0 }];
+        winner = g.winner || null;
+        selected = null; flipped = false;
+        over = !!winner || ["checkmate", "stalemate", "draw"].includes(status(st));
         renderGame(); return;
       } catch { /* fall through */ }
     }
     renderLobby();
   }
-  const persist = () => { cfg().game = { fens: history.map(toFEN), sans }; save(); };
+  const persist = () => { cfg().game = { mode, target, fens: history.map(toFEN), sans, scores, winner }; save(); };
 
   /* ---------- lobby ---------- */
   function renderLobby() {
@@ -63,8 +73,21 @@ export function initChess(root) {
       </ul>`;
     card.appendChild(how);
     const go = el("button", "btn primary dojo-begin", "▶ Play 2-player");
-    go.addEventListener("click", () => { fx(sound.beep); newGame(); });
+    go.addEventListener("click", () => { fx(sound.beep); newGame("classic"); });
     card.appendChild(go);
+
+    // Points Chess — the maths variant: captures bank their piece value.
+    const pts = el("div", "chess-mode");
+    pts.appendChild(el("p", "chess-mode-ttl", "✨ Points Chess"));
+    pts.appendChild(el("p", "chess-mode-sub muted", "A maths twist: every capture banks its piece value — pawn 1, knight & bishop 3, rook 5, queen 9. First to the target total wins, so every trade is a sum worth weighing. (Checkmate still wins instantly.)"));
+    const seg = el("div", "seg-toggle chess-target");
+    [10, 15, 20].forEach((t) => { const b = el("button", "seg" + (cfg().target === t ? " is-active" : ""), "First to " + t); b.addEventListener("click", () => { cfg().target = t; save(); [...seg.children].forEach((c) => c.classList.remove("is-active")); b.classList.add("is-active"); }); seg.appendChild(b); });
+    pts.appendChild(seg);
+    const goP = el("button", "btn chess-pointsgo", "♟ Play Points Chess");
+    goP.addEventListener("click", () => { fx(sound.beep); newGame("points"); });
+    pts.appendChild(goP);
+    card.appendChild(pts);
+
     panel.appendChild(card);
   }
 
@@ -77,6 +100,7 @@ export function initChess(root) {
     const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
     top.append(statusEl, back); wrap.appendChild(top);
 
+    const scoreEl = el("div", "chess-score"); scoreEl.hidden = mode !== "points"; wrap.appendChild(scoreEl);
     const boardEl = el("div", "chess-board"); wrap.appendChild(boardEl);
 
     const bar = el("div", "chess-bar");
@@ -94,7 +118,8 @@ export function initChess(root) {
 
     undo.addEventListener("click", () => {
       if (history.length <= 1) return;
-      history.pop(); sans.pop(); st = history[history.length - 1]; selected = null; over = false;
+      history.pop(); sans.pop(); if (scores.length > 1) scores.pop();
+      st = history[history.length - 1]; selected = null; winner = null; over = false;
       if (cfg().autoflip) flipped = st.turn === "b";
       fx(sound.tick); persist(); drawBoard(); drawStatus(); drawMoves();
     });
@@ -104,18 +129,28 @@ export function initChess(root) {
     let legal = [];
     const recompute = () => { legal = over ? [] : legalMoves(st); };
 
+    function drawScore() {
+      if (mode !== "points") { scoreEl.hidden = true; return; }
+      scoreEl.hidden = false;
+      const sc = scores[scores.length - 1];
+      scoreEl.innerHTML = `<span class="chess-score-side w">♟ White ${sc.w}</span><span class="chess-score-tgt">first to ${target}</span><span class="chess-score-side b">Black ${sc.b} ♟</span>`;
+    }
     function drawStatus() {
       const stt = status(st);
       const side = st.turn === "w" ? "White" : "Black";
-      let txt;
-      if (stt === "checkmate") txt = `Checkmate — ${st.turn === "w" ? "Black" : "White"} wins! 🏆`;
-      else if (stt === "stalemate") txt = "Stalemate — it's a draw.";
-      else if (stt === "draw") txt = "Draw.";
-      else if (stt === "check") txt = `${side} to move — in check!`;
+      let txt, cls = "";
+      if (mode === "points" && winner) { txt = `${winner === "w" ? "White" : "Black"} wins on points — ${target}! 🏆`; cls = " win"; }
+      else if (stt === "checkmate") { txt = `Checkmate — ${st.turn === "w" ? "Black" : "White"} wins! 🏆`; cls = " win"; }
+      else if (stt === "stalemate" || stt === "draw") {
+        if (mode === "points") { const sc = scores[scores.length - 1]; txt = sc.w === sc.b ? "Game over — level on points." : `Game over — ${sc.w > sc.b ? "White" : "Black"} wins on points!`; cls = sc.w === sc.b ? "" : " win"; }
+        else txt = stt === "stalemate" ? "Stalemate — it's a draw." : "Draw.";
+      }
+      else if (stt === "check") { txt = `${side} to move — in check!`; cls = " chk"; }
       else txt = `${side} to move`;
       statusEl.textContent = txt;
-      statusEl.className = "chess-status" + (stt === "checkmate" ? " win" : (stt === "check" ? " chk" : ""));
-      over = ["checkmate", "stalemate", "draw"].includes(stt);
+      statusEl.className = "chess-status" + cls;
+      over = !!winner || ["checkmate", "stalemate", "draw"].includes(stt);
+      drawScore();
     }
     function drawMoves() {
       moveList.innerHTML = "";
@@ -129,12 +164,16 @@ export function initChess(root) {
 
     function doMove(m) {
       const san = moveSAN(st, m);
+      const gain = mode === "points" ? capturedValue(st, m) : 0;
+      const mover = st.turn;
       st = makeMove(st, m); history.push(st); sans.push(san);
+      const ns = { ...scores[scores.length - 1] }; if (gain) ns[mover] += gain; scores.push(ns);
       selected = null;
+      if (mode === "points" && ns[mover] >= target) winner = mover;
       const stt = status(st);
-      over = ["checkmate", "stalemate", "draw"].includes(stt);
+      over = !!winner || ["checkmate", "stalemate", "draw"].includes(stt);
       if (cfg().autoflip && !over) flipped = st.turn === "b";
-      fx(stt === "checkmate" ? sound.fanfare : (stt === "check" ? sound.buzz : sound.tick));
+      fx(over ? sound.fanfare : (stt === "check" ? sound.buzz : sound.tick));
       persist(); recompute(); drawBoard(); drawStatus(); drawMoves();
     }
 
