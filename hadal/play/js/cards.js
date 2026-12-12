@@ -222,4 +222,5 @@ export const TERRAIN = {
   current: { name: "Current", text: "At the end of each turn, your creature in this lane drifts one lane along, if there's room." },
   sinkhole: { name: "Sinkhole", text: "Damage that gets through this lane counts double on the ballast, for both sides." },
   weld: { name: "Welded shut", text: "The Foreman has welded a plate over this lane. You can't play a creature here until it cools." },
+  ice: { name: "Iced over", text: "The freezer has iced this lane solid. Nothing in it attacks, on either side, until it thaws." },
 };

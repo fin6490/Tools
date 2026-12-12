@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS, COMBOS } from "./cards.js?v=m9s";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS, COMBOS } from "./cards.js?v=m9t";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -107,6 +107,7 @@ export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK,
     items: [...items], spent: [], blind,
     terrain: Array(LANES).fill(null),
     welded: Array(LANES).fill(0),
+    iced: Array(LANES).fill(0),
   };
   for (const [id, lane, dir] of enc.terrain || []) s.terrain[lane] = { id, hp: id === "rock" ? 4 : 0, dir: dir || 1 };
   s.ballast.player = ballast;
@@ -124,9 +125,16 @@ export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK,
   return s;
 }
 
+// One of MOTHER's creatures. Deeper pods breed them hardier.
+function foe(s, id) {
+  const c = makeCard(id, { side: "mother" });
+  const t = s.enc.tough || 0;
+  if (t && c.hp > 0) { c.hp += t; c.maxHp += t; }
+  return c;
+}
 function setupMother(s, setup) {
-  for (const [id, lane] of setup.front || []) s.board.mother[lane] = makeCard(id, { side: "mother" });
-  for (const [id, lane] of setup.deep || []) s.board.deep[lane] = makeCard(id, { side: "mother" });
+  for (const [id, lane] of setup.front || []) s.board.mother[lane] = foe(s, id);
+  for (const [id, lane] of setup.deep || []) s.board.deep[lane] = foe(s, id);
 }
 
 function snap(s) {
@@ -136,6 +144,7 @@ function snap(s) {
     ballast: { ...s.ballast },
     terrain: s.terrain.map((t) => (t ? { ...t } : null)),
     welded: [...s.welded],
+    iced: [...(s.iced || [])],
   };
 }
 function emit(s, events, ev) { events.push({ ...ev, snap: snap(s) }); }
@@ -199,17 +208,18 @@ export const isDark = (s) => !!encNow(s).dark;
 function checkEnd(s, events) {
   if (s.result) return true;
   let res = null, cause = null;
-  if (s.ballast.mother >= BALLAST_MAX && s.enc.stage2 && s.stage === 1) {
+  const next = s.stage === 1 ? s.enc.stage2 : s.stage === 2 ? s.enc.stage3 : null;
+  if (s.ballast.mother >= hullOf(s, "mother") && next) {
     // The boss surfaces again: her rows are cleared and refilled, her ballast pumped out.
-    s.stage = 2; s.motherTurn = 0;
+    s.stage++; s.motherTurn = 0;
     s.board.mother = Array(LANES).fill(null); s.board.deep = Array(LANES).fill(null);
     s.ballast.mother = 0;
     s.ink.mother = Array(LANES).fill(false);
-    setupMother(s, s.enc.stage2.setup);
-    emit(s, events, { type: "stage", stage: 2 });
+    setupMother(s, next.setup);
+    emit(s, events, { type: "stage", stage: s.stage });
     return false;
   }
-  if (s.ballast.mother >= BALLAST_MAX) { res = "win"; cause = "sunk"; }
+  if (s.ballast.mother >= hullOf(s, "mother")) { res = "win"; cause = "sunk"; }
   else if (s.ballast.player >= BALLAST_MAX) { res = "lose"; cause = "sunk"; }
   else if (s.air <= 0) { res = "lose"; cause = "blackout"; }
   if (res) {
@@ -298,6 +308,8 @@ function kill(s, events, side, lane) {
 function attack(s, events, side, lane) {
   const atk = s.board[side][lane];
   if (!atk) return;
+  if (s.iced?.[lane]) { emit(s, events, { type: "frozen", side, lane }); return; }
+  if (atk.asleep) { atk.asleep = false; emit(s, events, { type: "snore", side, lane }); return; }
   strike(s, events, side, lane);
   if (has(atk, "twin") && s.board[side][lane] === atk && !s.result) strike(s, events, side, lane);
 }
@@ -340,7 +352,7 @@ function strike(s, events, side, lane) {
     // Piercing: what's left over goes on into the hull
     if (killed && has(atk, "piercing") && dealt > before) {
       const into = dealt - before;
-      s.ballast[def] = Math.min(BALLAST_MAX, s.ballast[def] + into);
+      s.ballast[def] = Math.min(hullOf(s, def), s.ballast[def] + into);
       emit(s, events, { type: "ballast", side: def, amount: into, lane: target, pierce: true });
     }
     // Barbed: hit it and you bleed
@@ -350,7 +362,7 @@ function strike(s, events, side, lane) {
     }
   } else {
     const into = terrainAt(s, target, "sinkhole") ? pow * 2 : pow;
-    s.ballast[def] = Math.min(BALLAST_MAX, s.ballast[def] + into);
+    s.ballast[def] = Math.min(hullOf(s, def), s.ballast[def] + into);
     emit(s, events, { type: "ballast", side: def, amount: into, lane: target });
     if (side === "player" && has(atk, "siphon")) { s.carry++; emit(s, events, { type: "siphon", lane }); }
     if (side === "player" && combo(atk, "bloodlust")) s.carry++;
@@ -424,6 +436,11 @@ export function omens(s) {
   if (enc.rotateEvery && alive("motherscore")) { const t = s.motherTurn + until(enc.rotateEvery); out.push({ id: "motherscore", who: "MOTHER's core", what: ROTATE[Math.floor(t / enc.rotateEvery) % 4], in: until(enc.rotateEvery) }); }
   if (enc.mimicEvery && alive("mothershand") && !s.blind) out.push({ id: "mothershand", who: "MOTHER's Hand", what: "copies your strongest creature into her Deep", in: until(enc.mimicEvery) });
   if (s.enc.rule === "hymn") out.push({ id: "hymn", who: "The hymn", what: "heals every creature on MOTHER's side", in: (2 - (s.motherTurn % 3) + 3) % 3 });
+  const t = twistNow(s);
+  if (t) {
+    // the next turn this twist will fire on
+    let n = 0; for (; n < 12; n++) { const mt = s.motherTurn + n, tt = t.override ? { ...t, key: OVERRIDE[Math.floor(mt / 3) % OVERRIDE.length] } : t; if (mt % t.every === t.at) { out.push({ id: "twist", who: t.override ? "MOTHER" : TWISTS[tt.key].name, what: TWISTS[tt.key].text, in: n }); break; } }
+  }
   return out;
 }
 
@@ -590,7 +607,56 @@ function drift(s, events) {
   }
 }
 
-function encNow(s) { return s.stage === 2 && s.enc.stage2 ? s.enc.stage2 : s.enc; }
+function encNow(s) { return s.stage === 3 && s.enc.stage3 ? s.enc.stage3 : s.stage >= 2 && s.enc.stage2 ? s.enc.stage2 : s.enc; }
+// How much ballast sinks each side. Deeper pods build MOTHER a bigger hull.
+export function hullOf(s, side) { return side === "mother" ? (encNow(s).hull || s.enc.hull || BALLAST_MAX) : BALLAST_MAX; }
+export const stagesOf = (enc) => 1 + (enc.stage2 ? 1 : 0) + (enc.stage3 ? 1 : 0);
+
+// ---------- the pods' twists ----------
+// Each pod plays by a twist of its own, on top of its rule. MOTHER's core uses all of them.
+export const TWISTS = {
+  lullaby: { name: "Lullaby", every: 3, at: 1, text: "sings your strongest creature to sleep: it misses its next attack" },
+  tithe: { name: "The collection", every: 3, at: 0, text: "takes a tithe: the costliest card in your hand costs 1 more, for good" },
+  freezer: { name: "The freezer", every: 5, at: 2, text: "ices over the lane with your strongest creature: nothing in it attacks, either side, for two turns" },
+  reflect: { name: "The mirror", every: 4, at: 3, text: "turns: your row is reversed, end to end" },
+};
+const OVERRIDE = ["lullaby", "tithe", "freezer", "reflect"];
+function twistNow(s) {
+  const t = encNow(s).twist || s.enc.twist;
+  if (t !== "override") return t ? { key: t, ...TWISTS[t] } : null;
+  // MOTHER's own pod: every third turn, another pod's trick, in turn
+  const k = OVERRIDE[Math.floor(s.motherTurn / 3) % OVERRIDE.length];
+  return { key: k, ...TWISTS[k], every: 3, at: 2, override: true };
+}
+const strongest = (s) => { let best = -1; s.board.player.forEach((c, l) => { if (c && c.id !== "bubble" && (best < 0 || powerOf(s, "player", c) + c.hp > powerOf(s, "player", s.board.player[best]) + s.board.player[best].hp)) best = l; }); return best; };
+function lullaby(s, events) {
+  const l = strongest(s);
+  if (l < 0) { emit(s, events, { type: "lullaby", lane: -1 }); return; }
+  s.board.player[l].asleep = true;
+  emit(s, events, { type: "lullaby", lane: l, card: s.board.player[l] });
+}
+function tithe(s, events) {
+  let best = -1;
+  s.hand.forEach((c, i) => { if (c.id !== "bubble" && !c.talks && (best < 0 || c.cost > s.hand[best].cost)) best = i; });
+  if (best < 0) { emit(s, events, { type: "tithe", card: null }); return; }
+  const c = s.hand[best]; c.cost++; c.tithed = (c.tithed || 0) + 1;
+  emit(s, events, { type: "tithe", card: c });
+}
+function freezer(s, events) {
+  let l = strongest(s);
+  if (l < 0) l = Math.floor(s.r() * LANES);
+  s.iced[l] = 2;
+  emit(s, events, { type: "ice", lane: l });
+}
+function reflect(s, events) {
+  s.board.player.reverse(); s.ink.player.reverse();
+  emit(s, events, { type: "reflect" });
+}
+const TWIST_FN = { lullaby, tithe, freezer, reflect };
+function runTwist(s, events) {
+  const t = twistNow(s);
+  if (t && s.motherTurn % t.every === t.at) TWIST_FN[t.key](s, events);
+}
 
 // The Dredger's scoop: every few turns it drags your strongest creature
 // across the table and it fights for MOTHER.
@@ -708,6 +774,8 @@ function queueMother(s, events) {
   if (enc.convertEvery && alive("deacon") && s.motherTurn % enc.convertEvery === enc.convertEvery - 1) convert(s, events);
   if (enc.potEvery && (alive("cook") || alive("bookie")) && s.motherTurn % enc.potEvery === enc.potEvery - 1) pot(s, events);
   if (s.enc.rule === "hymn" && s.motherTurn % 3 === 2) hymn(s, events);
+  if (s.iced.some(Boolean)) { s.iced = s.iced.map((n) => Math.max(0, n - 1)); emit(s, events, { type: "thaw" }); }
+  runTwist(s, events);
   if (s.welded.some(Boolean)) { s.welded = s.welded.map((n) => Math.max(0, n - 1)); emit(s, events, { type: "cool" }); }
   if (enc.weldEvery && alive("foreman") && s.motherTurn % enc.weldEvery === enc.weldEvery - 1) weld(s, events);
   const hand = alive("mothershand");
@@ -732,7 +800,7 @@ function queueMother(s, events) {
     const order = [pref, ...shuffle([0, 1, 2, 3].filter((l) => l !== pref), s.r)];
     const lane = order.find((l) => !s.board.deep[l]);
     if (lane === undefined) continue;
-    s.board.deep[lane] = makeCard(id, { side: "mother" });
+    s.board.deep[lane] = foe(s, id);
     emit(s, events, { type: "queue", lane });
   }
 }
