@@ -4,7 +4,7 @@
 // a lamp over it (green: open, red: sealed, blue: been in, amber: open again),
 // and MOTHER's own door at the far end. Uses the page's global THREE.
 /* global THREE */
-import { W, ROOM, toTex, tween, ease } from "./world.js?v=m9v";
+import { W, ROOM, toTex, tween, ease } from "./world.js?v=m9w";
 
 export const CX = -1.1;                     // the corridor runs straight back from the hatch
 const HW = 1.2, H = 2.5;                    // half-width and height
@@ -41,7 +41,7 @@ const LOOK = {
   copies: (g, w, h) => { speckle(g, w, h, "#5a6464"); g.fillStyle = "#a8c0c0"; g.fillRect(22, 36, 20, 16); g.fillStyle = "#d8ecec"; g.fillRect(24, 38, 6, 3); g.fillStyle = "#3a4444"; g.fillRect(31, 42, 2, 8); },
   core: (g, w, h) => { speckle(g, w, h, "#3a1010"); g.fillStyle = "#1a0606"; g.beginPath(); g.arc(32, 40, 12, 0, 7); g.fill(); g.fillStyle = "#ff3020"; g.beginPath(); g.arc(32, 40, 6, 0, 7); g.fill(); g.fillStyle = "#ffd0c0"; g.fillRect(30, 37, 2, 2); },
 };
-const LAMP = { open: 0x4ad06a, sealed: 0xc0392b, cleared: 0x5a86b0, again: 0xe0a030 };
+const LAMP = { open: 0x4ad06a, sealed: 0xc0392b, locked: 0xc0392b, cleared: 0x5a86b0, again: 0xe0a030 };
 
 // left wall, right wall, the far end
 const PLACE = {
@@ -137,6 +137,7 @@ function buildDoor(g, pod) {
     d.add(leaf);
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), basic({ color: LAMP.sealed })); lamp.position.set(0.62, 1.9, 0.04); d.add(lamp);
     Object.assign(C.doors, { [pod.key]: { d, leaf, lamp, centre: 1.0, wood: true } });
+    buildKeypad(d, pod, -0.8, 1.15);
   } else {
     const frame = new THREE.Mesh(new THREE.TorusGeometry(r + 0.05, 0.07, 6, 20), mat({ color: 0x4a4f44 })); frame.position.set(0, at.big ? 1.2 : HATCH_Y, 0.02); d.add(frame);
     const dark = new THREE.Mesh(new THREE.CircleGeometry(r, 20), basic({ color: 0x050808 })); dark.position.set(0, frame.position.y, -0.06); d.add(dark);
@@ -149,12 +150,60 @@ function buildDoor(g, pod) {
     sign.position.set(0, frame.position.y + r + 0.26, 0.01); d.add(sign);
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), basic({ color: LAMP.sealed })); lamp.position.set(r + 0.2, frame.position.y + r * 0.8, 0.04); d.add(lamp);
     C.doors[pod.key] = { d, leaf, lamp, centre: frame.position.y };
+    if (pod.key !== "nursery") buildKeypad(d, pod, at.big ? -0.95 : -(r + 0.4), frame.position.y);
   }
   // stand it in its wall, facing into the corridor
   if (at.side === 0) { d.position.set(CX, 0, at.z - 0.005); d.rotation.y = Math.PI; }
   else { d.position.set(CX + at.side * (HW - 0.005), 0, at.z); d.rotation.y = at.side < 0 ? Math.PI / 2 : -Math.PI / 2; }
   pickable(d, { kind: "pod", key: pod.key, label });
+  const kp = C.keypads[pod.key];
+  if (kp) { pickable(kp.plate, { kind: "keypad", key: pod.key, label: "A keypad" }); kp.wheels.forEach((w, i) => pickable(w, { kind: "wheel", key: pod.key, i, label: "A number wheel" })); }
   g.add(d);
+}
+
+// Every door after the first has a keypad beside it: four number wheels. The
+// numbers are in the pod before it.
+C.keypads = {};
+function buildKeypad(d, pod, x, y) {
+  // on a bracket, standing out past the wall's ribs
+  const k = new THREE.Group(); k.position.set(x, y, 0.14);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.03), mat({ color: 0x2a3230 }));
+  const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.13), mat({ color: 0x1e2624 })); bracket.position.z = -0.075; k.add(bracket);
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.065), mat({ map: toTex(cnv(48, 12, (c, w, h) => { speckle(c, w, h, "#c8c0a8", 20); stencil(c, "CODE", 24, 7, 8, "#2a2a24"); })) }));
+  lab.position.set(0, 0.1, 0.016);
+  const led = new THREE.Mesh(new THREE.CircleGeometry(0.014, 8), basic({ color: 0x5a1a14 })); led.position.set(0.11, -0.11, 0.016);
+  k.add(plate, lab, led);
+  const wheels = [], cvs = [], val = [0, 0, 0, 0];
+  for (let i = 0; i < 4; i++) {
+    const w = new THREE.Group(); w.position.set(-0.099 + i * 0.066, -0.025, 0.02);
+    const c = cnv(16, 24, () => {}); const t = toTex(c);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.1, 0.03), mat({ color: 0x14181a }));
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.09), mat({ map: t })); face.position.z = 0.0155;
+    w.add(body, face); k.add(w); wheels.push(w); cvs.push({ c, t });
+  }
+  d.add(k);
+  const kp = { group: k, plate, wheels, cvs, val, led };
+  kp.paint = (i) => { const g2 = cvs[i].c.getContext("2d"); g2.fillStyle = "#d8dcd0"; g2.fillRect(0, 0, 16, 24); g2.fillStyle = "#9aa098"; g2.fillRect(0, 0, 16, 3); g2.fillRect(0, 21, 16, 3); stencil(g2, String(val[i]), 8, 13, 15, "#1a1e1c"); cvs[i].t.needsUpdate = true; };
+  for (let i = 0; i < 4; i++) kp.paint(i);
+  C.keypads[pod.key] = kp;
+}
+export const hasKeypad = (key) => !!C.keypads[key];
+export const wheelCode = (key) => C.keypads[key]?.val.join("") || "";
+export function turnWheel(key, i) {
+  const kp = C.keypads[key]; if (!kp) return "";
+  kp.val[i] = (kp.val[i] + 1) % 10; kp.paint(i);
+  const w = kp.wheels[i]; tween(150, (e) => { w.rotation.x = Math.sin(e * Math.PI) * 0.5; });
+  return kp.val.join("");
+}
+export function setWheels(key, code) { const kp = C.keypads[key]; if (!kp) return; [...String(code)].forEach((ch, i) => { kp.val[i] = +ch; kp.paint(i); }); }
+export function keypadLit(key, ok) { const kp = C.keypads[key]; if (kp) kp.led.material.color.setHex(ok ? 0x4ad06a : 0x5a1a14); }
+// Up close to a keypad, square on.
+export function keypadPose(key, aspect = 1.5) {
+  const kp = C.keypads[key]; if (!kp) return null;
+  kp.group.updateWorldMatrix(true, false);
+  const c = new THREE.Vector3(); kp.group.getWorldPosition(c);
+  const { n } = doorFrame(key), dist = aspect < 1 ? 0.95 : 0.6;
+  return { pos: [c.x + n[0] * dist, c.y + 0.05, c.z + n[2] * dist], at: [c.x, c.y - 0.01, c.z] };
 }
 
 // Light each door's lamp for its state.

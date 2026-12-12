@@ -4,7 +4,7 @@
 // (by the bunk, the locker, the valve wall, the galley, the hatch), so the same
 // walking about works in every pod. Uses the page's global THREE.
 /* global THREE */
-import { W, ROOM, toTex } from "./world.js?v=m9v";
+import { W, ROOM, toTex } from "./world.js?v=m9w";
 
 const mat = (o) => new THREE.MeshLambertMaterial(o);
 const basic = (o) => new THREE.MeshBasicMaterial(o);
@@ -19,6 +19,7 @@ const LEFT = Math.PI / 2, RIGHT = -Math.PI / 2, BACK = Math.PI;
 const R = { rooms: {}, now: null, parts: {} };
 export const roomNow = () => R.now;
 export const part = (key, name) => R.parts[key]?.[name];
+export const roomGroup = (key) => R.rooms[key]?.group;
 
 // A prop at one of the spots: tap it from the middle of the room to walk over.
 function at(room, spot, g, label) {
@@ -48,26 +49,33 @@ function nursery(room) {
     for (const x of [-0.3, 0.3]) for (let k = 0; k < 7; k++) cot.add(cyl(0.012, 0.42, cream, x, 0.63, -0.45 + k * 0.15, 5));
     for (const x of [-0.3, 0.3]) cot.add(box(0.03, 0.03, 1.0, cream, x, 0.85, 0));
     for (const [x, zz] of [[-0.3, -0.48], [0.3, -0.48], [-0.3, 0.48], [0.3, 0.48]]) cot.add(cyl(0.02, 0.85, cream, x, 0.42, zz, 5));
-    cot.add(plane(0.22, 0.12, mat({ map: cnv(32, 16, (c) => { c.fillStyle = "#fff"; c.fillRect(0, 0, 32, 16); txt(c, z < 2 ? "No. 11" : "No. 12", 16, 8, 7, "#334"); }) }), 0.32, 0.7, 0.5, LEFT));
+    const card = plane(0.22, 0.12, mat({ map: cnv(32, 16, (c) => { c.fillStyle = "#fff"; c.fillRect(0, 0, 32, 16); txt(c, z < 2 ? "No. 11" : "No. 12", 16, 8, 7, "#334"); }) }), 0.32, 0.7, 0.5, LEFT);
+    cot.add(card); (R.parts.nursery.cards ||= []).push(card);
     cot.position.set(-2.8, 0, z); cots.add(cot);
   }
-  const mobile = new THREE.Group(); mobile.position.set(-2.8, 1.75, 1.75);
-  mobile.add(cyl(0.006, 0.8, 0x888888, 0, 0.4, 0, 4), box(0.6, 0.012, 0.012, 0x888888, 0, 0, 0));
-  for (let k = 0; k < 4; k++) { const f = box(0.09, 0.05, 0.015, [0xe0c040, 0x80b0e0, 0xe08080, 0x90d090][k], -0.27 + k * 0.18, -0.15 - (k % 2) * 0.06, 0); mobile.add(f, cyl(0.003, 0.14, 0x888888, f.position.x, -0.07, 0, 3)); }
+  const mobile = new THREE.Group(); mobile.position.set(-2.8, 1.5, 1.75);
+  mobile.add(cyl(0.006, 1.2, 0x888888, 0, 0.6, 0, 4), box(0.012, 0.012, 0.8, 0x888888, 0, 0, 0));
+  R.parts.nursery.fish = [];
+  // fish from the left as you face the cots (the door end is on your left)
+  for (let k = 0; k < 4; k++) {
+    const z = 0.33 - k * 0.22, y = -0.16 - (k % 2) * 0.06;
+    const f = box(0.02, 0.07, 0.13, [0xe0c040, 0x4a80e0, 0xe05050, 0x50b060][k], 0, y, z);
+    const tail = box(0.02, 0.07, 0.04, f.material, 0, y, z + 0.08); tail.rotation.x = Math.PI / 4;
+    mobile.add(f, tail, cyl(0.003, 0.16 + (k % 2) * 0.06, 0x888888, 0, y / 2, z, 3)); R.parts.nursery.fish.push(f);
+  }
   cots.add(mobile); R.parts.nursery.mobile = mobile;
   at(room, "bunk", cots, "The cots");
   // the toy chest where the locker would be, with blocks on top
   const chest = new THREE.Group();
   chest.add(box(0.5, 0.45, 0.9, mat({ map: cnv(32, 32, (c, w, h) => { speckle(c, w, h, "#c89060", 80); c.fillStyle = "#e8d070"; for (let i = 0; i < 4; i++) c.fillRect(4 + i * 7, 12, 4, 4); }) }), -2.9, 0.23, -0.9));
   const lid = box(0.52, 0.05, 0.92, 0xb07a4a, -2.9, 0.48, -0.9); chest.add(lid); R.parts.nursery.lid = lid;
-  "ABC".split("").forEach((ch, i) => { const b = box(0.1, 0.1, 0.1, mat({ map: cnv(16, 16, (c) => { c.fillStyle = ["#e86a6a", "#6aa8e8", "#e8c84a"][i]; c.fillRect(0, 0, 16, 16); txt(c, ch, 8, 9, 12, "#fff"); }) }), -2.85, 0.56, -1.15 + i * 0.13); b.rotation.y = i * 0.3; chest.add(b); });
   at(room, "locker", chest, "The toy chest");
   // a growth chart on the valve wall, and a music box on a shelf
   const wall = new THREE.Group();
   const chart = plane(0.5, 1.3, mat({ map: cnv(32, 96, (c, w, h) => { c.fillStyle = "#f4ecd8"; c.fillRect(0, 0, w, h); c.fillStyle = "#c88"; for (let y = 6; y < h; y += 6) c.fillRect(0, y, y % 18 ? 4 : 8, 1); c.fillStyle = "#335"; for (let i = 0; i < 12; i++) { const y = 70 - (i % 4) * 9; c.fillRect(10 + (i % 3) * 6, y, 5, 1); } txt(c, "GROWTH", 16, 4, 6, "#a55"); }) }), 3.17, 1.3, -1.25, RIGHT);
   const shelf = box(0.25, 0.03, 0.6, cream, 3.07, 1.0, -0.45);
   const mbox = box(0.16, 0.1, 0.12, 0xa06a3a, 3.05, 1.07, -0.45); R.parts.nursery.musicbox = mbox;
-  const key = box(0.02, 0.05, 0.02, 0xd8b040, 2.96, 1.1, -0.45);
+  const key = box(0.02, 0.05, 0.02, 0xd8b040, 2.96, 1.1, -0.45); R.parts.nursery.key = key;
   wall.add(chart, shelf, mbox, key);
   at(room, "valves", wall, "The growth chart");
   // a little tea table and a rocking horse by the galley
@@ -131,7 +139,7 @@ function larder(room) {
   // hooks on a rail, with frosted bags, on the valve wall
   const hooks = new THREE.Group();
   hooks.add(box(0.05, 0.05, 1.5, steel, 2.95, 2.2, -0.85));
-  for (let k = 0; k < 4; k++) { hooks.add(cyl(0.006, 0.3, 0x555555, 2.95, 2.05, -1.4 + k * 0.36, 4)); hooks.add(box(0.22, 0.9, 0.2, mat({ color: frost, transparent: true, opacity: 0.85 }), 2.95, 1.45, -1.4 + k * 0.36)); hooks.add(plane(0.08, 0.06, mat({ map: cnv(16, 12, (c) => { c.fillStyle = "#f8f0d8"; c.fillRect(0, 0, 16, 12); txt(c, String(4107 + k).slice(2), 8, 6, 6, "#333"); }) }), 2.83, 1.2, -1.4 + k * 0.36, RIGHT)); }
+  for (let k = 0; k < 4; k++) { hooks.add(cyl(0.006, 0.3, 0x555555, 2.95, 2.05, -1.4 + k * 0.36, 4)); hooks.add(box(0.22, 0.9, 0.2, mat({ color: frost, transparent: true, opacity: 0.85 }), 2.95, 1.45, -1.4 + k * 0.36)); const tag = plane(0.1, 0.075, mat({ map: cnv(16, 12, (c) => { c.fillStyle = "#f8f0d8"; c.fillRect(0, 0, 16, 12); txt(c, String(4107 + k).slice(2), 8, 6, 6, "#333"); }) }), 2.83, 1.2, -1.4 + k * 0.36, RIGHT); hooks.add(tag); (R.parts.larder.tags ||= []).push(tag); }
   at(room, "valves", hooks, "The hooks");
   // the scales and the chopping block by the galley
   const block = new THREE.Group();
@@ -155,7 +163,7 @@ function copies(room) {
     const body = new THREE.Group(); body.position.set(-2.72, 0, z);
     body.add(box(0.3, 0.45, 0.32, 0x6a7a80, 0, 0.72, 0), box(0.4, 0.14, 0.3, 0x6a7a80, 0.12, 0.52, 0), new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), mat({ color: 0xd8c0a8 })));
     body.children[2].position.set(0, 1.05, 0);
-    chairs.add(body);
+    chairs.add(body); (R.parts.copies.bodies ||= []).push(body);
     chairs.add(cyl(0.004, 0.9, 0xc8e8f0, -2.5, 1.0, z + 0.22, 4));
   }
   R.parts.copies.chairs = chairs;
@@ -187,12 +195,12 @@ function core(room) {
   R.parts.core.leds = [];
   for (const z of [0.9, 1.75, 2.6]) {
     racks.add(box(0.6, 2.0, 0.7, 0x1e2422, -2.85, 1.0, z));
-    for (let k = 0; k < 10; k++) { const l = box(0.01, 0.02, 0.02, basic({ color: k % 3 ? 0x2f6d3a : 0x8c2b25 }), -2.54, 0.3 + k * 0.16, z - 0.2 + (k % 4) * 0.12); racks.add(l); R.parts.core.leds.push(l); }
+    for (let k = 0; k < 10; k++) { const l = box(0.01, 0.05, 0.05, basic({ color: k % 3 ? 0x2f6d3a : 0x8c2b25 }), -2.54, 0.3 + k * 0.16, z - 0.21 + (k % 2) * 0.14 + (k % 4 > 1 ? 0.14 : 0)); racks.add(l); R.parts.core.leds.push(l); }
   }
   at(room, "bunk", racks, "The racks");
   // the levers where the locker would be: one for every pod
   const levers = new THREE.Group();
-  levers.add(box(0.08, 1.2, 1.2, 0x4a3a2a, -3.12, 1.2, -0.9));
+  const plate = box(0.08, 1.2, 1.2, 0x4a3a2a, -3.12, 1.2, -0.9); levers.add(plate); R.parts.core.plate = plate;
   R.parts.core.levers = [];
   for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) { const lv = new THREE.Group(); lv.position.set(-3.05, 0.75 + r * 0.28, -1.35 + k * 0.18); const arm = box(0.12, 0.015, 0.015, 0xc8a040, 0.06, 0, 0); arm.rotation.z = -0.4; lv.add(arm, box(0.02, 0.03, 0.03, 0x2a2a2a, 0, 0, 0)); levers.add(lv); R.parts.core.levers.push(lv); }
   at(room, "locker", levers, "The levers");
@@ -230,9 +238,17 @@ export function buildRooms(cabinSet) {
 
 // Set out one pod's room (or your own cabin, with null).
 // close-ups that differ from the cabin's: the galley furniture here is low and set back
-export const POD_SPOTS = {
-  galley: { pos: [1.3, 1.75, 2.0], at: [1.3, 0.6, 3.5] },
+const GALLEY = { pos: [1.3, 1.75, 2.0], at: [1.3, 0.6, 3.5] };
+const POSES = {
+  nursery: { bunk: (a) => (a < 1 ? { pos: [-1.3, 1.2, 1.75], at: [-3.0, 1.12, 1.75] } : { pos: [-1.6, 1.3, 1.75], at: [-3.0, 1.0, 1.75] }), locker: { pos: [-2.0, 1.25, -0.9], at: [-3.0, 0.5, -0.9] } },
+  chapel: { locker: { pos: [-1.6, 1.3, -0.9], at: [-3.0, 1.15, -0.9] }, valves: (a) => (a < 1 ? { pos: [1.15, 1.5, -0.85], at: [3.2, 0.85, -0.85] } : { pos: [1.85, 1.4, -0.85], at: [3.2, 0.9, -0.85] }) },
+  larder: { galley: { pos: [1.3, 1.6, 2.45], at: [1.3, 0.65, 3.55] } },
+  copies: { locker: { pos: [-1.9, 1.45, -0.9], at: [-3.0, 1.2, -0.9] }, valves: { pos: [1.55, 1.3, -0.85], at: [3.2, 1.2, -0.85] } },
+  // her racks run the length of the wall: stand well back to see all three
+  core: { galley: { pos: [1.3, 1.55, 2.3], at: [1.3, 0.75, 3.55] }, locker: { pos: [-1.65, 1.3, -0.9], at: [-3.0, 1.2, -0.9] },
+    bunk: (a) => (a < 1 ? { pos: [1.3, 1.5, 1.75], at: [-2.6, 1.0, 1.75] } : { pos: [-0.5, 1.35, 1.75], at: [-2.6, 1.0, 1.75] }) },
 };
+export const podSpot = (key, spot) => { const p = POSES[key]?.[spot]; return (typeof p === "function" ? p(W.aspect || 1.5) : p) || (spot === "galley" ? GALLEY : null); };
 
 export function showRoom(key) {
   if (!BUILD[key]) key = null;

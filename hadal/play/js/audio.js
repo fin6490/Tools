@@ -107,6 +107,8 @@ export const sfx = {
   breath() { tone(220, 0.9, { type: "sine", vol: 0.06, slide: -100 }); },
   miss() { tone(900, 0.2, { type: "triangle", vol: 0.06, slide: -500 }); },
   win() { [392, 330, 262].forEach((f, i) => tone(f, 1.4, { vol: 0.12, delay: i * 0.35 })); },
+  musicbox() { [784, 659, 523, 659, 784, 880, 784, 659, 587, 523].forEach((f, i) => tone(f, 0.55, { type: "triangle", vol: 0.06, delay: i * 0.3 })); },
+  organ() { [131, 165, 196, 262].forEach((f) => tone(f, 2.4, { type: "sawtooth", vol: 0.025 })); },
   lose() { tone(80, 3, { vol: 0.4, slide: -40 }); groan(true); },
 };
 
@@ -156,3 +158,7 @@ export function say(text) {
   } catch {}
 }
 export function hush() { try { window.speechSynthesis?.cancel(); } catch {} }
+
+// One organ key: 0 is the lowest.
+const SCALE = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16];
+export function organNote(k) { tone(196 * 2 ** (SCALE[k % 10] / 12), 0.7, { type: "sawtooth", vol: 0.04 }); tone(392 * 2 ** (SCALE[k % 10] / 12), 0.7, { type: "triangle", vol: 0.03 }); }
