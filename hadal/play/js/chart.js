@@ -3,10 +3,10 @@
 // The same table is used for the stations on the chart: cards are spread out,
 // lifted, moved into chambers, crushed, grafted and fused here.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=n0b";
-import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=n0b";
-import { drawIcon, drawText, drawTextC, drawTextR, textWidth } from "./font.js?v=n0b";
-import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes, levelOf, levelsOf } from "./run.js?v=n0b";
+import { W, tween, lerp, ease } from "./world.js?v=n0c";
+import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=n0c";
+import { drawIcon, drawText, drawTextC, drawTextR, textWidth } from "./font.js?v=n0c";
+import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes, levelOf, levelsOf, unseen } from "./run.js?v=n0c";
 
 const TOP = 0.74, FZ = -0.04, FS = 1.06;   // the felt: height, centre z, size
 const CW = 0.2, CH = 0.278;
@@ -131,7 +131,7 @@ export function drawChart(run) {
     }
   });
   // the boss is named beside its stop, clear of the routes and the key below
-  { const b = run.map.rows[ROWS - 1]?.[0], bx = laneX(b ? b.lane : 2), name = nodeInfo(run, { type: b?.type || "boss" }).name.toUpperCase();
+  if (!unseen(run, run.map.rows[ROWS - 1]?.[0] || { type: "boss" })) { const b = run.map.rows[ROWS - 1]?.[0], bx = laneX(b ? b.lane : 2), name = nodeInfo(run, { type: b?.type || "boss" }).name.toUpperCase();
     const w = textWidth(name, 2), right = bx + 26 + w <= PX - 6;
     drawText(g, name, right ? bx + 26 : bx - 26 - w, rowY(ROWS - 1) - 6, RED, 2); }
   // legend

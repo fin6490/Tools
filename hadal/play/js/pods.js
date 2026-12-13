@@ -11,6 +11,7 @@ export const BRING_BACK = 2;  // things you made or found in a pod that you can 
 export const PODS = [
   {
     key: "nursery", num: 3, name: "Pod 3 · The Nursery", short: "The Nursery", tierAct: 2, depth0: 10900, step: 3, boss: "matron",
+    sealed: "A round door, painted pale blue once. Low down on it, at the height of a small child, there are handprints.", unknown: "A round door, painted pale blue once, with a stencilled duck. From inside, very faintly, a music box is playing the same few notes over and over.", ruleShort: "Everything is small in here. Your creatures cost 1 less Breath, but none of them can have more than 3 health.",
     levels: 3, gates: [["The Night Feed", "Something is crying in the dark, and it's feeding time."], ["The Bath", "The tub is full and very warm, and something under the bubbles is waiting its turn."]],
     level: 1, rows: 9, hull: 8, tough: 0, rateUp: 0, twist: "lullaby",
     rule: "small", ruleText: "Everything is small in here. Your creatures cost 1 less Breath, but none of them can have more than 3 health. And every third turn, a lullaby: your strongest creature nods off and misses its next attack.",
@@ -28,6 +29,7 @@ export const PODS = [
   },
   {
     key: "chapel", num: 9, name: "Pod 9 · The Chapel", short: "The Chapel", tierAct: 2, depth0: 10950, step: 3, boss: "deacon",
+    sealed: "Candle wax has run out from under this door and set hard on the floor. Someone inside is singing.", unknown: "Candle wax has run out from under the door and set hard on the floor. The singing stops when you put your hand on the wheel, and starts again when you take it away.", ruleShort: "The congregation sings. Every few turns the hymn mends every creature on the table, MOTHER's and yours.",
     levels: 5, gates: [["The Choir", "Twelve voices and one breath. They don't stop singing to fight."], ["The Collection", "The plate comes round, and it won't go past you empty."], ["The Vigil", "Candles all down the aisle. Whatever keeps the vigil doesn't sleep."], ["The Procession", "They walk the length of the chapel, and you're in the way."]],
     level: 2, rows: 10, hull: 9, tough: 0, rateUp: 0.06, twist: "tithe",
     rule: "hymn", ruleText: "The congregation sings. Every third turn the hymn mends every creature on the table, hers and yours, and the collection plate comes round: your costliest card in hand costs 1 more, for good. Her hull is bigger in here: 9 to sink her.",
@@ -45,6 +47,7 @@ export const PODS = [
   },
   {
     key: "larder", num: 12, name: "Pod 12 · The Larder", short: "The Larder", tierAct: 3, depth0: 11000, step: 3, boss: "cook",
+    sealed: "The door is cold to touch, frosted round the edges. Something has scratched the paint off at hand height, from the inside.", unknown: "The door is cold to touch, frosted round the edges. Something has scratched the paint off at hand height, from the inside. It smells, very faintly, of cooking.", ruleShort: "Cold store. Your creatures have +1 health, but nothing heals in here.",
     levels: 6, gates: [["The Delivery", "Crates on the loading dock. One of them is knocking."], ["The Butcher's Block", "The cleaver is already up."], ["The Stock Take", "Everything on the shelves is counted. You're on the list."], ["The Cold Room", "The door seals behind you. It's colder than the freezer."], ["The Pass", "Plates go out to the dining room. Tonight you're on one."]],
     level: 3, rows: 10, hull: 9, tough: 0, rateUp: 0.06, twist: "freezer",
     rule: "cold", ruleText: "Cold store. Everything keeps: your creatures have +1 health, but nothing heals in here. Every fifth turn the freezer ices over the lane your strongest creature is in: nothing there attacks, either side, for two turns. Her creatures are hardier (+1 health), and her hull takes 9.",
@@ -62,6 +65,7 @@ export const PODS = [
   },
   {
     key: "copies", num: 15, name: "Pod 15 · The Copies", short: "The Copies", tierAct: 3, depth0: 11050, step: 3, boss: "first",
+    sealed: "The little window is frosted over. Through it, shapes, sitting very still, in rows.", unknown: "The little window is frosted over from the inside. Through it, shapes sitting very still, in rows. None of them turn round.", ruleShort: "Mirrors everywhere. Play anything costing 2 or more, and MOTHER gets a weaker copy of it.",
     levels: 8, gates: [["The Waiting Room", "Rows of chairs, and a ticket in your hand with a number that's already been called."], ["The Fitting", "Somebody your size is being measured for your clothes."], ["The Second Chair", "The chair next to yours is warm. Whoever sits in it plays like you."], ["The Filing", "Every copy has a folder. Yours is thicker than the rest."], ["The Mirror Hall", "A long corridor of glass. Your reflection is a step ahead of you."], ["The Recall", "The bad copies are being called back. They don't want to go."], ["The Original's Door", "Behind it, the oldest chair. Something guards the way in."]],
     level: 4, rows: 11, hull: 9, tough: 0, rateUp: 0.1, twist: "reflect",
     rule: "mirror", ruleText: "Mirrors everywhere. Every creature costing 2 or more that you play, MOTHER gets a weaker copy of it in her Deep. Every fourth turn the mirror turns and your row is reversed, end to end. Her creatures are hardier (+1 health), and her hull takes 10.",
@@ -75,10 +79,11 @@ export const PODS = [
     ],
     secret: "chairs",
     intro: ["Pod 15. Don't wake them, Occupant. They're resting.", "You'll want to look at their faces. I'd rather you didn't."],
-    door: "POD 15. Through the little window: rows of chairs, and in every chair, someone sitting very still. All of them have your face.",
+    door: "POD 15. Through the little window: rows of chairs, and in every chair, someone sitting very still. All of them have your face. You know that now.",
   },
   {
     key: "core", num: 7, name: "Pod 7 · MOTHER", short: "MOTHER", tierAct: 3, depth0: 11100, step: 3, boss: "core", watch: 2, again: true,
+    sealed: "No window, and no handle on this side. A lens above the door turns to follow you.", unknown: "No window, and no handle on this side. A lens above the door turns to follow you. Behind the door, something hums a lullaby.", ruleShort: "She is watching everything in here: more of her creatures, every exercise, and she knows every trick her keepers do.",
     levels: 10, gates: [["The Old Ward", "Her first nursery, kept just as it was. The cot isn't empty."], ["The Sermon", "The chapel's congregation, wired into her speakers. They still sing."], ["The Kitchen Rail", "The Cook's rail runs all the way here. Something is still on the hooks."], ["The Copy Room", "Fresh copies, still wet. They stand up when you come in."], ["The Fuse Room", "Every light in the city runs through here. Something is holding the switch."], ["The Tape Room", "Every exercise you've ever played, on tape. It plays them back at you."], ["The Coolant Tank", "Her core runs hot. What swims in the coolant is very old."], ["The Service Lift", "It only goes down, and the thing that runs it would rather you didn't."], ["The Last Door", "Her own door, and one last guardian outside it."]],
     level: 5, rows: 12, hull: 9, tough: 0, rateUp: 0.04, twist: "override",
     rule: "core", ruleText: "MOTHER's own pod. She is watching everything now: more of her creatures, every exercise, and every third turn she uses another pod's trick on you: the lullaby, the collection, the freezer, the mirror. Her creatures are hardier, and her hull takes 10.",
@@ -96,6 +101,7 @@ export const PODS = [
   },
   {
     key: "room", num: 17, name: "Pod 17", short: "Room 17", special: "room17", again: true, tierAct: 3, depth0: 11017, step: 0, boss: "bookie", rule: null,
+    sealed: "Not a pod door. A wooden one, with a brass number, 17, and a smell of beer and wet carpet coming from under it.",
     foes: [["slip", "fruitmachine", "pilchards", "clipboard"], ["slip", "fruitmachine", "slicer", "clipboard"]], hunters: ["fruitmachine"], trawl: [], recipes: [],
     door: "POD 17. Not a pod door. A wooden one, with a brass number, 17, and a smell of beer and wet carpet coming from under it. There's no wheel. There's a handle.",
   },

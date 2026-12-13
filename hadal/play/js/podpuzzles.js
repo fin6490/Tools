@@ -4,8 +4,8 @@
 // they give the four numbers for the next door down the corridor. The answers are
 // rolled once per save, so they can't be looked up. Uses the page's global THREE.
 /* global THREE */
-import { W, toTex, tween, ease } from "./world.js?v=n0b";
-import { part, roomGroup } from "./podrooms.js?v=n0b";
+import { W, toTex, tween, ease } from "./world.js?v=n0c";
+import { part, roomGroup } from "./podrooms.js?v=n0c";
 
 const mat = (o) => new THREE.MeshLambertMaterial(o);
 const basic = (o) => new THREE.MeshBasicMaterial(o);
