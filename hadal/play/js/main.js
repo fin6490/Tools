@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=n0a";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0a";
-import { drawIcon } from "./font.js?v=n0a";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0a";
-import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0a";
+import * as E from "./engine.js?v=n0b";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0b";
+import { drawIcon } from "./font.js?v=n0b";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0b";
+import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0b";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -20,19 +20,19 @@ function setKeeper(podKey) {
   TB.setLensColour(k && k.name !== "MOTHER" ? k.col : null);
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=n0a";
-import * as R from "./run.js?v=n0a";
-import * as CH from "./chart.js?v=n0a";
-import * as A from "./audio.js?v=n0a";
-import { checkAccess } from "./access.js?v=n0a";
-import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0a";
-import * as TB from "./table.js?v=n0a";
-import { setMood } from "./mood.js?v=n0a";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0a";
-import { buildRoom17 } from "./room17.js?v=n0a";
-import * as CO from "./corridor.js?v=n0a";
-import * as PR from "./podrooms.js?v=n0a";
-import * as PP from "./podpuzzles.js?v=n0a";
+import * as PZ from "./puzzles.js?v=n0b";
+import * as R from "./run.js?v=n0b";
+import * as CH from "./chart.js?v=n0b";
+import * as A from "./audio.js?v=n0b";
+import { checkAccess } from "./access.js?v=n0b";
+import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0b";
+import * as TB from "./table.js?v=n0b";
+import { setMood } from "./mood.js?v=n0b";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0b";
+import { buildRoom17 } from "./room17.js?v=n0b";
+import * as CO from "./corridor.js?v=n0b";
+import * as PR from "./podrooms.js?v=n0b";
+import * as PP from "./podpuzzles.js?v=n0b";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -577,13 +577,14 @@ setInterval(() => {
 async function standUp() {
   if (busy || mode !== "seated" || scene === "event" || (scene === "battle" && (!S || S.result))) return;
   mode = "standing"; sel = null; pingMode = false; facing = 0;
-  renderChoices();
+  renderChoices(); setNav();
   ui.detail.innerHTML = "";
   refresh({ cards: false });
   A.sfx.creak(); A.sfx.step();
   speak(pick(LINES.stand));
   busy = true; await moveCamera(SPOTS.stand.pos, FACINGS[0].at, 900); busy = false;
   refresh({ cards: false });
+  setNav(); ui.hint.textContent = hintNow();
 }
 async function sitDown() {
   if (busy || exploring) return;
@@ -2173,6 +2174,10 @@ W.lampDim = 0.35;
 (async () => {
   const ok = await checkAccess();
   if (!ok) return;
+  // A pod left part way through: wake up in that pod, with its keeper, not in MOTHER's cabin.
+  let podSaved = R.loadPodRun();
+  if (podSaved?.pod === "room") { R.clearRun(true); podSaved = null; }
+  if (podSaved) { setMood(podSaved.pod); setKeeper(podSaved.pod); PR.showRoom(podSaved.pod); }
   const btn = $("#startBtn");
   btn.disabled = false;
   btn.textContent = "Press to breathe";
@@ -2186,11 +2191,10 @@ W.lampDim = 0.35;
     await moveCamera(p.pos, p.at, 2200);
     mode = "seated";
     const saved = R.loadRun();
+    if (podSaved) return beginRun(podSaved, true), porthole();
     speak(greeting(mem), { urgent: true });
     if (PZ.tidied()) speak(PUZZLE_LINES.tidied);
-    let podSaved = R.loadPodRun();
-    if (podSaved?.pod === "room") { R.clearRun(true); podSaved = null; }
-    if (podSaved) beginRun(podSaved, true); else beginRun(saved || freshRun(), !!saved);
+    beginRun(saved || freshRun(), !!saved);
     porthole();
   }, { once: true });
 })();
