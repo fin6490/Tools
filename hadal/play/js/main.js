@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=n0c";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0c";
-import { drawIcon } from "./font.js?v=n0c";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0c";
-import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0c";
+import * as E from "./engine.js?v=n0d";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0d";
+import { drawIcon } from "./font.js?v=n0d";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0d";
+import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0d";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -20,19 +20,19 @@ function setKeeper(podKey) {
   TB.setLensColour(k && k.name !== "MOTHER" ? k.col : null);
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=n0c";
-import * as R from "./run.js?v=n0c";
-import * as CH from "./chart.js?v=n0c";
-import * as A from "./audio.js?v=n0c";
-import { checkAccess } from "./access.js?v=n0c";
-import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0c";
-import * as TB from "./table.js?v=n0c";
-import { setMood } from "./mood.js?v=n0c";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0c";
-import { buildRoom17 } from "./room17.js?v=n0c";
-import * as CO from "./corridor.js?v=n0c";
-import * as PR from "./podrooms.js?v=n0c";
-import * as PP from "./podpuzzles.js?v=n0c";
+import * as PZ from "./puzzles.js?v=n0d";
+import * as R from "./run.js?v=n0d";
+import * as CH from "./chart.js?v=n0d";
+import * as A from "./audio.js?v=n0d";
+import { checkAccess } from "./access.js?v=n0d";
+import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0d";
+import * as TB from "./table.js?v=n0d";
+import { setMood } from "./mood.js?v=n0d";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0d";
+import { buildRoom17 } from "./room17.js?v=n0d";
+import * as CO from "./corridor.js?v=n0d";
+import * as PR from "./podrooms.js?v=n0d";
+import * as PP from "./podpuzzles.js?v=n0d";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -540,6 +540,8 @@ function hatchEnding() {
 let logAt = 0, logDoc = null, grilleOn = false;
 const docOf = () => (typeof logDoc === "string" ? PZ.DOCS[logDoc] : logDoc);
 const docPages = () => (logDoc ? docOf().pages : PZ.logPages());
+// Page text as written: plain, with only its italics and bold kept as such.
+const richText = (t) => String(t).replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]).replace(/&lt;(\/?)([ib])&gt;/g, "<$1$2>");
 function showLogPage() {
   const pg = docPages()[logAt];
   $("#logKicker").textContent = logDoc ? docOf().kicker : "LOGBOOK · POD 7-HADAL";
@@ -548,7 +550,7 @@ function showLogPage() {
   $("#logGrille").hidden = !grille;
   $("#logGrille").textContent = grilleOn ? "Lift the grille" : "Lay the grille over";
   $("#logText").classList.toggle("grilled", grille && grilleOn);
-  if (grille && grilleOn) $("#logText").innerHTML = PZ.grilleView(logAt); else $("#logText").textContent = pg.text;
+  if (grille && grilleOn) $("#logText").innerHTML = PZ.grilleView(logAt); else $("#logText").innerHTML = richText(pg.text);
   $("#logPage").textContent = `${logAt + 1} / ${docPages().length}`;
   $("#logPrev").disabled = logAt === 0;
   $("#logNext").disabled = logAt === docPages().length - 1;
