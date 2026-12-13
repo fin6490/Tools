@@ -3,10 +3,10 @@
 // The same table is used for the stations on the chart: cards are spread out,
 // lifted, moved into chambers, crushed, grafted and fused here.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=n0d";
-import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=n0d";
-import { drawIcon, drawText, drawTextC, drawTextR, textWidth } from "./font.js?v=n0d";
-import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes, levelOf, levelsOf, unseen } from "./run.js?v=n0d";
+import { W, tween, lerp, ease } from "./world.js?v=n0e";
+import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=n0e";
+import { drawIcon, drawText, drawTextC, drawTextR, textWidth } from "./font.js?v=n0e";
+import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes, levelOf, levelsOf, unseen } from "./run.js?v=n0e";
 
 const TOP = 0.74, FZ = -0.04, FS = 1.06;   // the felt: height, centre z, size
 const CW = 0.2, CH = 0.278;
@@ -139,7 +139,10 @@ export function drawChart(run) {
   g.fillStyle = INK; g.fillRect(0, LEG - 8, PX, 2);
   // the key: each entry as wide as its word, wrapping onto a new line when the paper runs out
   let cx = 8, cy = LEG;
-  for (const [t, word] of run.pod ? POD_LEGEND : LEGEND) {
+  // a pod's key lists only what's on its chart
+  const onChart = new Set(run.map.rows.flat().map((n) => n.type));
+  const podKey = [...POD_LEGEND.filter(([t]) => t !== "boss"), ...LEGEND.filter(([t]) => !POD_LEGEND.some(([u]) => u === t))].filter(([t]) => onChart.has(t));
+  for (const [t, word] of run.pod ? [...podKey, onChart.has("gate") ? ["gate", "guard"] : ["boss", "boss"]] : LEGEND) {
     const w = 28 + textWidth(word, 2);
     if (cx + w > PX - 6) { cx = 8; cy += 24; }
     drawIcon(g, ICON_OF[t], cx, cy, TINT[t], 2);
