@@ -11,6 +11,7 @@ export const BRING_BACK = 2;  // things you made or found in a pod that you can 
 export const PODS = [
   {
     key: "nursery", num: 3, name: "Pod 3 · The Nursery", short: "The Nursery", tierAct: 2, depth0: 10900, step: 3, boss: "matron",
+    stations: {"brood": 1.3, "clone": 1.1, "moult": 1.0, "pressure": 0.6, "echo": 0.6, "chute": 0.5, "wreck": 0.5}, names: {"brood": "The twins' cot", "clone": "The nap room", "moult": "Bath time", "pressure": "The measuring wall", "chute": "The nappy bin", "echo": "A cry in the dark", "mutate": "The medicine spoon", "elite": "Hide and seek", "wreck": "The lost property box", "air": "Quiet time"},
     sealed: "A round door, painted pale blue once. Low down on it, at the height of a small child, there are handprints.", unknown: "A round door, painted pale blue once, with a stencilled duck. From inside, very faintly, a music box is playing the same few notes over and over.", ruleShort: "Everything is small in here. Your creatures cost 1 less Breath, but none of them can have more than 3 health.",
     levels: 3, gates: [["The Night Feed", "Something is crying in the dark, and it's feeding time."], ["The Bath", "The tub is full and very warm, and something under the bubbles is waiting its turn."]],
     level: 1, rows: 9, hull: 8, tough: 0, rateUp: 0, twist: "lullaby",
@@ -29,6 +30,7 @@ export const PODS = [
   },
   {
     key: "chapel", num: 9, name: "Pod 9 · The Chapel", short: "The Chapel", tierAct: 2, depth0: 10950, step: 3, boss: "deacon",
+    stations: {"graft": 1.3, "splice": 1.0, "chute": 0.9, "furnace": 1.0, "echo": 0.9, "brood": 0.5, "wreck": 0.5}, names: {"graft": "The laying on of hands", "splice": "The wedding", "chute": "The confessional", "furnace": "The votive stand", "echo": "A voice in the choir", "brood": "The twin saints", "mutate": "The holy water", "elite": "The inquisition", "wreck": "The poor box", "air": "The vestry"},
     sealed: "Candle wax has run out from under this door and set hard on the floor. Someone inside is singing.", unknown: "Candle wax has run out from under the door and set hard on the floor. The singing stops when you put your hand on the wheel, and starts again when you take it away.", ruleShort: "The congregation sings. Every few turns the hymn mends every creature on the table, MOTHER's and yours.",
     levels: 5, gates: [["The Choir", "Twelve voices and one breath. They don't stop singing to fight."], ["The Collection", "The plate comes round, and it won't go past you empty."], ["The Vigil", "Candles all down the aisle. Whatever keeps the vigil doesn't sleep."], ["The Procession", "They walk the length of the chapel, and you're in the way."]],
     level: 2, rows: 10, hull: 9, tough: 0, rateUp: 0.06, twist: "tithe",
@@ -47,6 +49,7 @@ export const PODS = [
   },
   {
     key: "larder", num: 12, name: "Pod 12 · The Larder", short: "The Larder", tierAct: 3, depth0: 11000, step: 3, boss: "cook",
+    stations: {"pressure": 1.2, "furnace": 1.1, "chute": 1.0, "brood": 1.0, "splice": 0.9, "wreck": 0.8, "echo": 0.5}, names: {"pressure": "The vacuum packer", "furnace": "The incinerator", "chute": "The waste hatch", "brood": "The mincer", "splice": "The stockpot", "wreck": "The back of the freezer", "echo": "Something knocking", "mutate": "The brine tank", "elite": "The butcher's round", "air": "The staff room"},
     sealed: "The door is cold to touch, frosted round the edges. Something has scratched the paint off at hand height, from the inside.", unknown: "The door is cold to touch, frosted round the edges. Something has scratched the paint off at hand height, from the inside. It smells, very faintly, of cooking.", ruleShort: "Cold store. Your creatures have +1 health, but nothing heals in here.",
     levels: 6, gates: [["The Delivery", "Crates on the loading dock. One of them is knocking."], ["The Butcher's Block", "The cleaver is already up."], ["The Stock Take", "Everything on the shelves is counted. You're on the list."], ["The Cold Room", "The door seals behind you. It's colder than the freezer."], ["The Pass", "Plates go out to the dining room. Tonight you're on one."]],
     level: 3, rows: 10, hull: 9, tough: 0, rateUp: 0.06, twist: "freezer",
@@ -65,6 +68,7 @@ export const PODS = [
   },
   {
     key: "copies", num: 15, name: "Pod 15 · The Copies", short: "The Copies", tierAct: 3, depth0: 11050, step: 3, boss: "first",
+    stations: {"clone": 1.4, "graft": 1.0, "splice": 1.0, "moult": 1.0, "echo": 0.8, "pressure": 0.5, "brood": 0.6}, names: {"clone": "The copying chair", "graft": "The transfer", "splice": "The merge", "moult": "The fitting room", "echo": "A copy talking", "pressure": "The stress test", "brood": "Two of you", "mutate": "The revision", "elite": "The recall", "air": "The waiting room"},
     sealed: "The little window is frosted over. Through it, shapes, sitting very still, in rows.", unknown: "The little window is frosted over from the inside. Through it, shapes sitting very still, in rows. None of them turn round.", ruleShort: "Mirrors everywhere. Play anything costing 2 or more, and MOTHER gets a weaker copy of it.",
     levels: 8, gates: [["The Waiting Room", "Rows of chairs, and a ticket in your hand with a number that's already been called."], ["The Fitting", "Somebody your size is being measured for your clothes."], ["The Second Chair", "The chair next to yours is warm. Whoever sits in it plays like you."], ["The Filing", "Every copy has a folder. Yours is thicker than the rest."], ["The Mirror Hall", "A long corridor of glass. Your reflection is a step ahead of you."], ["The Recall", "The bad copies are being called back. They don't want to go."], ["The Original's Door", "Behind it, the oldest chair. Something guards the way in."]],
     level: 4, rows: 11, hull: 9, tough: 0, rateUp: 0.1, twist: "reflect",
@@ -83,6 +87,7 @@ export const PODS = [
   },
   {
     key: "core", num: 7, name: "Pod 7 · MOTHER", short: "MOTHER", tierAct: 3, depth0: 11100, step: 3, boss: "core", watch: 2, again: true,
+    stations: {"graft": 0.8, "splice": 0.8, "clone": 0.8, "brood": 0.8, "moult": 0.7, "pressure": 0.8, "furnace": 0.7, "chute": 0.7, "echo": 0.8, "wreck": 0.7}, names: {},
     sealed: "No window, and no handle on this side. A lens above the door turns to follow you.", unknown: "No window, and no handle on this side. A lens above the door turns to follow you. Behind the door, something hums a lullaby.", ruleShort: "She is watching everything in here: more of her creatures, every exercise, and she knows every trick her keepers do.",
     levels: 10, gates: [["The Old Ward", "Her first nursery, kept just as it was. The cot isn't empty."], ["The Sermon", "The chapel's congregation, wired into her speakers. They still sing."], ["The Kitchen Rail", "The Cook's rail runs all the way here. Something is still on the hooks."], ["The Copy Room", "Fresh copies, still wet. They stand up when you come in."], ["The Fuse Room", "Every light in the city runs through here. Something is holding the switch."], ["The Tape Room", "Every exercise you've ever played, on tape. It plays them back at you."], ["The Coolant Tank", "Her core runs hot. What swims in the coolant is very old."], ["The Service Lift", "It only goes down, and the thing that runs it would rather you didn't."], ["The Last Door", "Her own door, and one last guardian outside it."]],
     level: 5, rows: 12, hull: 9, tough: 0, rateUp: 0.04, twist: "override",

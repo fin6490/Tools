@@ -18,10 +18,10 @@
 // deep, which needs the torch, her logbook and her tallies to open.
 // Progress lives in MOTHER's memory (localStorage) under "cabin3".
 /* global THREE */
-import { W, tween, ease, lerp } from "./world.js?v=n0d";
-import { paintCard, newCardCanvas, toTex } from "./tex.js?v=n0d";
-import { CARDS } from "./cards.js?v=n0d";
-import { rng } from "./engine.js?v=n0d";
+import { W, tween, ease, lerp } from "./world.js?v=n0e";
+import { paintCard, newCardCanvas, toTex } from "./tex.js?v=n0e";
+import { CARDS } from "./cards.js?v=n0e";
+import { rng } from "./engine.js?v=n0e";
 
 // ---- the answers ----
 // Every save gets its own answers (seeded once, kept in MOTHER's memory), so a

@@ -1,9 +1,9 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0d";
-import { rng } from "./engine.js?v=n0d";
-import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0d";
+import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0e";
+import { rng } from "./engine.js?v=n0e";
+import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0e";
 
 export const LANES = 5;          // the chart is five lanes wide
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again
@@ -55,7 +55,9 @@ export const BOSS_NODE = {
   foreman: { name: "The Foreman", blurb: "The machine that built the drowned city. It is still welding things shut." },
   mother: { name: "MOTHER", blurb: "The bottom of the chart. She has been waiting to play you herself." },
 };
-export const nodeInfo = (run, n) => (unseen(run, n) ? UNSEEN[n.type] : n.type === "boss" ? (run.pod ? POD_BOSS_NODE : BOSS_NODE)[actOf(run).boss] : n.type === "gate" ? gateInfo(run) : NODES[n.type]);
+export const nodeInfo = (run, n) => (unseen(run, n) ? UNSEEN[n.type] : n.type === "boss" ? (run.pod ? POD_BOSS_NODE : BOSS_NODE)[actOf(run).boss] : n.type === "gate" ? gateInfo(run) : podNamed(run, n.type) || NODES[n.type]);
+// a pod calls its tanks and tables by its own names; they work the same
+const podNamed = (run, t) => { const nm = run.pod && podByKey(run.pod).names?.[t]; return nm ? { name: nm, blurb: NODES[t].blurb } : null; };
 // What waits at the bottom of a chart stays a mystery until it's your next stop.
 export const unseen = (run, n) => (n.type === "boss" || n.type === "gate") && run.row < rowsOf(run) - 2;
 const UNSEEN = {
@@ -156,8 +158,8 @@ export function makeMap(r, act = 0, { pod = null, heavy = 0, level = 0, levels =
       // never two stops in a row without a fight: after a quiet stop comes an
       // exercise or a hunt, and the row before the last rest is always a fight
       const mustFight = (!pod && row === N - 3) || parentTypes.some((t) => !FIGHTS.includes(t));
-      if (pod && !last) n.type = pickPod(r, row, N, -1, rich, [...parentTypes.filter((t) => t !== "battle"), ...sibs], mustFight);
-      else if (pod) n.type = row === mid ? "secret" : pickPod(r, row, N, mid, rich, [...parentTypes.filter((t) => t !== "battle"), ...sibs], mustFight || row === mid - 1);
+      if (pod && !last) n.type = pickPod(r, row, N, -1, rich, [...parentTypes.filter((t) => t !== "battle"), ...sibs], mustFight, pod, level);
+      else if (pod) n.type = row === mid ? "secret" : pickPod(r, row, N, mid, rich, [...parentTypes.filter((t) => t !== "battle"), ...sibs], mustFight || row === mid - 1, pod, level);
       else n.type = pickType(r, act, row, N, mid, rich, [...parentTypes.filter((t) => t !== "battle"), ...sibs], mustFight);
     }
   }
@@ -167,11 +169,18 @@ export function makeMap(r, act = 0, { pod = null, heavy = 0, level = 0, levels =
   return { rows, edges, act };
 }
 const FIGHTS = ["battle", "elite", "start", "gate"];
-function pickPod(r, row, N, mid, rich, avoid, mustFight) {
+// A pod's chart: its fights and workbench, and the tanks and tables of the
+// pod's own trade (pod.stations, by weight), dressed in its own names.
+function pickPod(r, row, N, mid, rich, avoid, mustFight, pod = {}, level = 0) {
   let weights;
-  if (row === 1 || mustFight) weights = [["battle", 1]];
-  else if (row === N - 2) weights = [["air", 2 * rich.air], ["bench", 1.6], ["trawl", 1.2 * rich.trawl]];
-  else weights = [["battle", 2], ["bench", 2], ["trawl", 1.6 * rich.trawl], ["mutate", 1.1 * rich.mutate], ["air", row > mid ? 0.6 * rich.air : 0]];
+  const st = pod.stations || {};
+  const trade = (k) => Object.entries(st).map(([t, w]) => [t, k * w * (rich[t] || 1)]);
+  // the first chart opens on an exercise; deeper charts open just after a guardian, so a table can come first
+  if (row === 1 && level === 0) weights = [["battle", 1]];
+  else if (mustFight) weights = [["battle", 3], ["elite", row >= 2 ? 0.3 * rich.elite : 0]];
+  else if (row === N - 2) weights = [["air", 1.6 * rich.air], ["bench", 1.2], ["trawl", 1.1 * rich.trawl], ["wreck", 0.6 * rich.wreck], ...trade(0.5)];
+  else weights = [["battle", 2], ["elite", row >= 2 ? 0.45 * rich.elite : 0], ["bench", 1.4], ["trawl", 1.3 * rich.trawl], ["mutate", 0.9 * rich.mutate], ["air", row > mid ? 0.5 * rich.air : 0],
+    ...trade(1)];
   let avail = weights.filter(([t, w]) => w > 0 && !avoid.includes(t));
   if (!avail.length) avail = weights.filter(([, w]) => w > 0);
   let x = r() * avail.reduce((a, [, w]) => a + w, 0);
@@ -278,18 +287,18 @@ function podEncounter(run, node) {
   const pick = () => { const from = r() < mix ? hard : easy; return from[Math.floor(r() * from.length)]; };
   const lanes = shuffleR([0, 1, 2, 3], r);
   const hunter = () => pod.hunters[Math.floor(r() * pod.hunters.length)];
-  const gate = node.type === "gate";
+  const gate = node.type === "gate", elite = node.type === "elite";
   const front = [[pick(), lanes[0]], ["ballastweight", lanes[1]]];
-  // hunters come out in the second half of the last level, and in the deepest levels before it
-  if (gate || (half === 2 && (last || p >= 0.75))) front.push([hunter(), lanes[3]]);
+  // hunters come out in a hunt, in the second half of the last level, and in the deepest levels before it
+  if (gate || elite || (half === 2 && (last || p >= 0.75))) front.push([hunter(), lanes[3]]);
   const deep = [[pick(), lanes[2]]];
   // a level's guardian: a hunter out front, and deeper down another in the Deep and longer waves
   if (gate && p >= 0.5) deep.push([hunter(), lanes[3]]);
   if (gate && L >= 5) front[1] = [pick(), lanes[1]];
   const waves = gate ? [...WAVES[t], ...(p >= 0.5 ? [2, 1, 2] : [1, 2])] : WAVES[t];
   const script = waves.map((n) => Array.from({ length: n }, () => [pick(), Math.floor(r() * 4)]));
-  const name = gate ? gateInfo(run).name : lv > 1 ? `${pod.short}, level ${L + 1}` : `${pod.short}, exercise ${run.won + 1}`;
-  return { name, elite: gate, setup: { front, deep }, script, improv: pool, rate: RATE[t] + rateUp + (gate ? 0.04 : 0) + (run.watch || 0) * 0.08, rule: pod.rule, twist: pod.twist, hull, tough: tough + (gate && L >= 3 && p >= 0.7 ? 1 : 0), terrain: terrainFor(r, t) };
+  const name = gate ? gateInfo(run).name : elite ? pod.names?.elite || `${pod.short}: the hunt` : lv > 1 ? `${pod.short}, level ${L + 1}` : `${pod.short}, exercise ${run.won + 1}`;
+  return { name, elite: gate || elite, setup: { front, deep }, script, improv: pool, rate: RATE[t] + rateUp + (gate ? 0.04 : elite ? 0.02 : 0) + (run.watch || 0) * 0.08, rule: pod.rule, twist: pod.twist, hull, tough: tough + (gate && L >= 3 && p >= 0.7 ? 1 : 0), terrain: terrainFor(r, t) };
 }
 
 // The sea floor under the table: 0-2 features, dealt fresh for each exercise.
@@ -376,8 +385,16 @@ export const BOSSES = { dredger: DREDGER, lamplighter: LAMPLIGHTER, smoker: SMOK
 // ---------- what the nodes do ----------
 export function trawlOffer(run, node, { rich = false } = {}) {
   const r = rng(node.seed ^ (rich ? 0x77 : 0));
-  if (run.pod) { const pool = [...podByKey(run.pod).trawl]; const out = []; while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]); return out; }
   const rare = rich ? 0.45 : Math.min(0.3, 0.05 + run.act * 0.06 + node.row * 0.01), unc = rich ? 0.55 : Math.min(0.5, 0.3 + run.act * 0.08 + node.row * 0.01);
+  // in a pod: two of its own, and one from the wider sea (a rich net, two)
+  if (run.pod) {
+    const pool = [...podByKey(run.pod).trawl], out = [], own = rich ? 1 : 2;
+    while (out.length < own && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+    const sea = { common: [...POOL.common], uncommon: [...POOL.uncommon], rare: [...POOL.rare] };
+    let guard = 0;
+    while (out.length < 3 && guard++ < 50) { const x = r(), tier = x < rare + 0.15 ? "rare" : x < rare + unc + 0.15 ? "uncommon" : "common"; const id = sea[tier][Math.floor(r() * sea[tier].length)]; if (!out.includes(id)) out.push(id); }
+    return out;
+  }
   const pool = { common: [...POOL.common], uncommon: [...POOL.uncommon], rare: [...POOL.rare] };
   for (const id of run.unlocked || []) if (UNLOCKABLE[id] && !pool[UNLOCKABLE[id]].includes(id)) pool[UNLOCKABLE[id]].push(id);
   const out = [];
