@@ -1,9 +1,9 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0b";
-import { rng } from "./engine.js?v=n0b";
-import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0b";
+import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0c";
+import { rng } from "./engine.js?v=n0c";
+import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0c";
 
 export const LANES = 5;          // the chart is five lanes wide
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again
@@ -55,7 +55,13 @@ export const BOSS_NODE = {
   foreman: { name: "The Foreman", blurb: "The machine that built the drowned city. It is still welding things shut." },
   mother: { name: "MOTHER", blurb: "The bottom of the chart. She has been waiting to play you herself." },
 };
-export const nodeInfo = (run, n) => (n.type === "boss" ? (run.pod ? POD_BOSS_NODE : BOSS_NODE)[actOf(run).boss] : n.type === "gate" ? gateInfo(run) : NODES[n.type]);
+export const nodeInfo = (run, n) => (unseen(run, n) ? UNSEEN[n.type] : n.type === "boss" ? (run.pod ? POD_BOSS_NODE : BOSS_NODE)[actOf(run).boss] : n.type === "gate" ? gateInfo(run) : NODES[n.type]);
+// What waits at the bottom of a chart stays a mystery until it's your next stop.
+export const unseen = (run, n) => (n.type === "boss" || n.type === "gate") && run.row < rowsOf(run) - 2;
+const UNSEEN = {
+  boss: { name: "The bottom", blurb: "Something is waiting at the bottom of the chart. You won't know what until you're one stop away." },
+  gate: { name: "The way down", blurb: "Something stands between this level and the next. You won't know what until you're one stop away." },
+};
 // The guardian at the bottom of each of a pod's levels but the last.
 export function gateInfo(run) {
   const pod = actOf(run), names = pod.gates || [], L = levelOf(run);

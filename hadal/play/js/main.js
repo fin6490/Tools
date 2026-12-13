@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=n0b";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0b";
-import { drawIcon } from "./font.js?v=n0b";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0b";
-import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0b";
+import * as E from "./engine.js?v=n0c";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0c";
+import { drawIcon } from "./font.js?v=n0c";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0c";
+import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0c";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -20,19 +20,19 @@ function setKeeper(podKey) {
   TB.setLensColour(k && k.name !== "MOTHER" ? k.col : null);
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=n0b";
-import * as R from "./run.js?v=n0b";
-import * as CH from "./chart.js?v=n0b";
-import * as A from "./audio.js?v=n0b";
-import { checkAccess } from "./access.js?v=n0b";
-import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0b";
-import * as TB from "./table.js?v=n0b";
-import { setMood } from "./mood.js?v=n0b";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0b";
-import { buildRoom17 } from "./room17.js?v=n0b";
-import * as CO from "./corridor.js?v=n0b";
-import * as PR from "./podrooms.js?v=n0b";
-import * as PP from "./podpuzzles.js?v=n0b";
+import * as PZ from "./puzzles.js?v=n0c";
+import * as R from "./run.js?v=n0c";
+import * as CH from "./chart.js?v=n0c";
+import * as A from "./audio.js?v=n0c";
+import { checkAccess } from "./access.js?v=n0c";
+import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0c";
+import * as TB from "./table.js?v=n0c";
+import { setMood } from "./mood.js?v=n0c";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0c";
+import { buildRoom17 } from "./room17.js?v=n0c";
+import * as CO from "./corridor.js?v=n0c";
+import * as PR from "./podrooms.js?v=n0c";
+import * as PP from "./podpuzzles.js?v=n0c";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -979,6 +979,9 @@ function startBattle(enc, lines) {
   if (lines) speak(lines, { urgent: true });
   const feats = S.terrain.filter(Boolean);
   if (feats.length) ui.detail.innerHTML = "On the floor under the table: " + feats.map((t) => `<b>${TERRAIN[t.id].name}</b> (${TERRAIN[t.id].text})`).join(" ") + " Tap one to read it again.";
+  // what this pod does differently, found out at its first exercise; the rest you find out the hard way
+  const podNow = run?.pod && podByKey(run.pod);
+  if (podNow?.ruleShort && !run.flags.ruled) { run.flags.ruled = true; ui.detail.innerHTML = `<b>${podNow.short}.</b> ${podNow.ruleShort}` + (feats.length ? `<br>${ui.detail.innerHTML}` : ""); }
   return new Promise((res) => { battleDone = res; });
 }
 
@@ -1166,7 +1169,7 @@ async function levelDown(name) {
   R.saveRun(run);
   TB.setLives(Math.max(0, run.lives));
   const n = R.levelOf(run) + 1, m = R.levelsOf(run);
-  ui.detail.innerHTML = `<b>${name}</b> is down. <b>Level ${n} of ${m}</b>${n === m ? ", the last" : ""}: a new chart, deeper in. Fresh air${run.lives > 0 ? ", and your spare tank" : ""}.${n === m ? ` ${R.nodeInfo(run, { type: "boss" }).name} is waiting at the bottom.` : ""}`;
+  ui.detail.innerHTML = `<b>${name}</b> is down. <b>Level ${n} of ${m}</b>${n === m ? ", the last" : ""}: a new chart, deeper in. Fresh air${run.lives > 0 ? ", and your spare tank" : ""}.`;
   airNote = ui.detail.innerHTML;
 }
 
@@ -1184,6 +1187,8 @@ function finishRun(won) {
 
 /* ---------- the Corridor: the pods behind the hatch ---------- */
 // mem.corridor: { deck: [specs], nextUid, cleared: { podKey: true } }
+// The first time you go through a pod's door, it gets its name in the corridor.
+function sawPod(key) { const c = corridor(); c.seen ||= {}; if (!c.seen[key]) { c.seen[key] = true; saveMemory(mem); } }
 function corridor() {
   if (!mem.corridor) {
     const c = { deck: [], nextUid: 1, cleared: {} };
@@ -1267,10 +1272,14 @@ async function enterCorridor(from = null) {
   if (tok !== runToken) return;
   if (!said.has("corridor")) { said.add("corridor"); speak(mem.corridorSeen ? pick(RUN_LINES.corridorBack) : RUN_LINES.corridorFirst, { urgent: true }); mem.corridorSeen = true; saveMemory(mem); }
   let saved = R.loadPodRun();
+  // A door says little until you've been through it: its number, what you can
+  // hear or smell from out here, and the lamp. Its name and the rest wait inside.
   const doorText = (d, pod) => {
     const prev = podByKey(PP.chainOf(pod.key));
-    const state = { open: `The lamp over it is <b>green</b>: it's open.${pod.levels > 1 ? ` <b>${pod.levels} levels</b> down to the bottom.` : ""}${pod.ruleText ? ` <b>Inside:</b> ${pod.ruleText}` : ""}`, again: "The lamp is <b>amber</b>: you can go in again.", cleared: "The lamp is <b>blue</b>. You've been in. It's quiet in there now, and you can still go in and look round.", locked: `The lamp is <b>red</b>: locked. A keypad beside it wants four numbers.${prev ? ` They're somewhere in ${prev.special ? "" : `Pod ${prev.num}, `}${prev.short}.` : ""}` }[d.state];
-    return `<b>Pod ${pod.num}${pod.special ? "" : ` · ${pod.short}`}.</b> ${pod.door} ${state}` + (saved?.pod === pod.key ? " You left it part way through." : "");
+    const known = !!(corridor().seen?.[pod.key] || corridor().cleared[pod.key] || saved?.pod === pod.key);
+    const outside = d.state === "locked" ? pod.sealed || "" : known ? pod.door : pod.unknown || pod.door;
+    const state = { open: `The lamp over it is <b>green</b>: it's open.`, again: "The lamp is <b>amber</b>: you can go in again.", cleared: "The lamp is <b>blue</b>. You've been in. It's quiet in there now, and you can still go in and look round.", locked: `The lamp is <b>red</b>: locked. A keypad beside it wants four numbers.${prev ? ` They're somewhere in ${prev.special ? prev.short : `Pod ${prev.num}`}.` : ""}` }[d.state];
+    return `<b>Pod ${pod.num}${pod.special || !known ? "" : ` · ${pod.short}`}.</b> ${outside} ${state}` + (saved?.pod === pod.key ? " You left it part way through." : "");
   };
   for (;;) {
     const d = at && doors.find((x) => x.key === at), pod = at && podByKey(at);
@@ -1361,7 +1370,7 @@ async function enterCorridor(from = null) {
     // every pod is built the same as yours: the same table, someone else's light.
     // You come in through its door and cross the room to the table.
     W.tableView = "chart";
-    setMood(pod.key); setKeeper(pod.key); PR.showRoom(pod.key);
+    setMood(pod.key); setKeeper(pod.key); PR.showRoom(pod.key); sawPod(pod.key);
     await arriveInPod();
     if (tok !== runToken) return;
     mode = "seated"; setNav();
@@ -1394,7 +1403,7 @@ async function explorePod(pod, tok) {
   if (tok !== runToken) return;
   CO.swing(pod.key, 0, 0);
   exploring = pod.key; curSpot = null;
-  setMood(pod.key); setKeeper(pod.key); PR.showRoom(pod.key);
+  setMood(pod.key); setKeeper(pod.key); PR.showRoom(pod.key); sawPod(pod.key);
   await arriveInPod();
   mode = "standing"; facing = 0; setNav();
   ui.hint.textContent = hintNow();
