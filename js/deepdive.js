@@ -7,12 +7,12 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214f";
-import { getState, save } from "./storage.js?v=20261214f";
-import * as sound from "./sound.js?v=20261214f";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261214f";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214f";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261214f";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214g";
+import { getState, save } from "./storage.js?v=20261214g";
+import * as sound from "./sound.js?v=20261214g";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261214g";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214g";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261214g";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1148,13 +1148,13 @@ function createDive(root, CFG) {
     more.appendChild(el("p", "dd-more-ttl", "More games to play"));
     const grid = el("div", "dd-more-grid");
     [
-      ["🏃", "Quiz Dash", "Run, jump and answer — beat your distance.", "/quiz-dash/"],
-      ["🦞", "Lobster Pots", "Our mascot's own fishing game.", "/lobster-pots/play/"],
-      ["🔤", "Lexicon", "A new word puzzle every day.", "/lexicon/"],
-      ["🔢", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
-    ].forEach(([ico, name, desc, href]) => {
+      ["quiz-dash", "Quiz Dash", "Run, jump and answer — beat your distance.", "/quiz-dash/"],
+      ["lobster-pots", "Lobster Pots", "Our mascot's own fishing game.", "/lobster-pots/play/"],
+      ["lexicon", "Lexicon", "A new word puzzle every day.", "/lexicon/"],
+      ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
+    ].forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-ico" aria-hidden="true">${ico}</span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214g)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);

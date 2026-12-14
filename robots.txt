@@ -1,6 +1,6 @@
 User-agent: *
 Allow: /
-Disallow: /high-roller/play/
+Disallow: /the-meridian/play/
 Disallow: /hadal/play/
 
 Sitemap: https://spindecks.app/sitemap.xml
