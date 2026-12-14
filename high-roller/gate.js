@@ -3,9 +3,9 @@
 // else sees a "Go Premium" invitation rather than being turned away, so the page
 // doubles as the upsell. Owner status is decided server-side (highroller-chat
 // Edge Function), so no owner email ships in the browser.
-import { isSiteOwner } from "/js/supa.js?v=20261211v";
-import { promoActive, PROMO_LABEL } from "/js/supa-config.js?v=20261211v";
-import { mountPromo } from "/js/promo.js?v=20261211v";
+import { isSiteOwner } from "/js/supa.js?v=20261211w";
+import { promoActive, PROMO_LABEL } from "/js/supa-config.js?v=20261211w";
+import { mountPromo } from "/js/promo.js?v=20261211w";
 
 const cta = document.querySelector("#hrCta");
 const note = document.querySelector("#hrNote");
