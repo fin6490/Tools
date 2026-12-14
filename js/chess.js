@@ -3,10 +3,10 @@
 // (full legal rules, check/checkmate/stalemate, castling, en passant, promotion),
 // with undo, flip, optional auto-flip, a move list and resume-on-refresh. Daily
 // puzzles and a maths variant build on the same engine.
-import { el, escapeHtml } from "./quizkit.js?v=20261211q";
-import { getState, save } from "./storage.js?v=20261211q";
-import * as sound from "./sound.js?v=20261211q";
-import { initialState, legalMoves, makeMove, status, moveSAN, toFEN, parseFEN, CHESS_TEST } from "./chesslib.js?v=20261211q";
+import { el, escapeHtml } from "./quizkit.js?v=20261211r";
+import { getState, save } from "./storage.js?v=20261211r";
+import * as sound from "./sound.js?v=20261211r";
+import { initialState, legalMoves, makeMove, status, moveSAN, toFEN, parseFEN, CHESS_TEST } from "./chesslib.js?v=20261211r";
 
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const sqName = CHESS_TEST.SQNAME;

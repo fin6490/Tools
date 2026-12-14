@@ -1,0 +1,105 @@
+// puzzleboard.js — a shared daily leaderboard block for the puzzle games
+// (Maths Connections, Maths Pips, Chess daily puzzle). No sign-in: every player
+// auto-lands on the board under a display name they can edit. Reads/writes the
+// public puzzle_scores table via supa.js. Renders into a mount element: a name
+// row, the player's rank, and today's top list. Daily runs only are ranked;
+// practice runs show the board read-only. Safe no-op when Supabase is off.
+import { el, escapeHtml } from "./quizkit.js?v=20261211r";
+import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct } from "./supa.js?v=20261211r";
+
+const NAME_KEY = "spindeck.name";
+const ADJ = ["Swift", "Clever", "Prime", "Golden", "Cosmic", "Brave", "Sharp", "Lucky", "Mega", "Quantum", "Nimble", "Bright", "Bold", "Rapid", "Sly", "Zen"];
+const NOUN = ["Otter", "Falcon", "Comet", "Fox", "Panther", "Cipher", "Vector", "Raptor", "Badger", "Phoenix", "Lynx", "Sparrow", "Dragon", "Tiger", "Owl", "Wolf"];
+
+// A stable per-browser display name, generated once and kept across games.
+export function displayName() {
+  try {
+    let n = localStorage.getItem(NAME_KEY);
+    if (!n) { n = ADJ[Math.floor(Math.random() * ADJ.length)] + " " + NOUN[Math.floor(Math.random() * NOUN.length)] + " " + (10 + Math.floor(Math.random() * 90)); localStorage.setItem(NAME_KEY, n); }
+    return n;
+  } catch { return "Anon"; }
+}
+function setName(n) { try { localStorage.setItem(NAME_KEY, String(n || "").trim().slice(0, 24) || "Anon"); } catch {} }
+
+const fmtTime = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const medal = (i) => (i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : (i + 1) + ".");
+
+// Render the board into `mount`. opts: { game, day, score, secs, moves, practice,
+// detail } — detail is a short extra column label per row builder (optional).
+export async function renderPuzzleBoard(mount, opts) {
+  const { game, day, score = 0, secs = 0, moves = 0, practice = false } = opts || {};
+  if (!mount) return;
+  if (!supaEnabled) { mount.hidden = true; return; }
+  mount.hidden = false;
+  mount.innerHTML = "";
+  const box = el("div", "lb");
+  box.appendChild(el("p", "lb-ttl", "🏆 Today's leaderboard"));
+  const body = el("div", "lb-body");
+  box.appendChild(body);
+  mount.appendChild(box);
+
+  const submittedKey = `spindeck.lb.${game}.${day}`;
+  const alreadySubmitted = () => { try { return localStorage.getItem(submittedKey) === "1"; } catch { return false; } };
+  const markSubmitted = () => { try { localStorage.setItem(submittedKey, "1"); } catch {} };
+
+  const list = el("div", "lb-list");
+  const status = el("p", "lb-status muted");
+
+  async function drawList() {
+    const rows = await topPuzzleScores({ game, day, scope: "today", limit: 10 });
+    list.innerHTML = "";
+    if (!rows.length) { list.appendChild(el("p", "muted lb-empty", "No scores yet today — be the first!")); return; }
+    const myName = displayName();
+    rows.forEach((r, i) => {
+      const mine = r.name === myName;
+      const row = el("div", "lb-row" + (mine ? " me" : ""));
+      row.innerHTML = `<span class="lb-rank">${medal(i)}</span><span class="lb-name">${escapeHtml(r.name)}</span><span class="lb-score">${(+r.score || 0)} pts</span><span class="lb-secs">${fmtTime(r.secs)}</span>`;
+      list.appendChild(row);
+    });
+  }
+
+  async function drawRank() {
+    const rp = await puzzleRankPct({ game, score, day });
+    if (rp && rp.total >= 3) status.textContent = `You scored ${score} pts — better than ${rp.pct}% of today's ${rp.total} players.`;
+    else status.textContent = `You scored ${score} pts.`;
+  }
+
+  if (practice) {
+    body.appendChild(el("p", "muted lb-note", "Practice runs aren't ranked — here's today's daily board:"));
+    body.appendChild(list);
+    await drawList();
+    return;
+  }
+
+  // Name row (editable) + submit. Auto-submit once per day so everyone lands on
+  // the board; changing the name posts an updated run.
+  const nameRow = el("div", "lb-namerow");
+  const label = el("span", "lb-namelbl", "Playing as");
+  const input = el("input", "lb-nameinput"); input.type = "text"; input.maxLength = 24; input.value = displayName();
+  const saveBtn = el("button", "btn ghost lb-save", "Save & post");
+  nameRow.append(label, input, saveBtn);
+  body.append(nameRow, status, list);
+
+  async function post() {
+    saveBtn.disabled = true;
+    const nm = (input.value || "").trim().slice(0, 24) || displayName();
+    setName(nm);
+    try {
+      await submitPuzzleScore({ game, name: nm, score, secs, moves, day, mode: "daily" });
+      markSubmitted();
+      saveBtn.textContent = "Posted ✓";
+      await drawRank();
+      await drawList();
+    } catch (e) {
+      status.textContent = "Couldn't post your score — you can try again.";
+    } finally {
+      setTimeout(() => { saveBtn.disabled = false; saveBtn.textContent = "Save & post"; }, 1400);
+    }
+  }
+  saveBtn.addEventListener("click", post);
+
+  await drawRank();
+  await drawList();
+  // Auto-submit once per day (unless already done this device/day).
+  if (!alreadySubmitted()) post();
+}

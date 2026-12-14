@@ -6,9 +6,17 @@
 // every region's rule is read off that solution — so the dominoes you're given
 // always have at least one valid placement. Seeded by the date (same for all),
 // resumes on refresh, spoiler-free shareable result. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261211q";
-import { getState, save } from "./storage.js?v=20261211q";
-import * as sound from "./sound.js?v=20261211q";
+import { el, escapeHtml } from "./quizkit.js?v=20261211r";
+import { getState, save } from "./storage.js?v=20261211r";
+import * as sound from "./sound.js?v=20261211r";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261211r";
+
+// Points for a solved board: 1000 base, −40 per move spent beyond the minimum
+// (one placement per domino), and a small time penalty (−1 per 2s, capped).
+function scorePips(moves, nDominoes, secs) {
+  const waste = Math.max(0, (moves || 0) - (nDominoes || 0));
+  return Math.max(200, 1000 - waste * 40 - Math.min(400, Math.floor((secs || 0) / 2)));
+}
 
 /* ---------- seeded RNG (shared daily) ---------- */
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -162,13 +170,13 @@ export function initPips(root) {
   let moves = 0;
 
   const cellVal = () => { const m = {}; placements.forEach((p) => { m[p.cells[0]] = p.vals[0]; m[p.cells[1]] = p.vals[1]; }); return m; };
-  const persist = () => { if (state && !state.practice) { state.placements = placements.map((p) => ({ ...p })); cfg().game = state; save(); } };
+  const persist = () => { if (state && !state.practice) { state.placements = placements.map((p) => ({ ...p })); state.moves = moves; cfg().game = state; save(); } };
 
   function startGame(practice) {
     const seed = practice ? ((Math.floor(Math.random() * 2 ** 31) >>> 0) || 9) : dateSeed();
     puzzle = puzzleForSeed(seed);
     placements = []; trayLeft = puzzle.tray.map((d) => d.id); selId = null; orient = 0; moves = 0;
-    state = { seed, placements: [], practice: !!practice, won: false };
+    state = { seed, placements: [], practice: !!practice, won: false, startedAt: Date.now() };
     if (!practice) { cfg().game = state; cfg().played += 1; save(); }
     renderGame();
   }
@@ -180,7 +188,7 @@ export function initPips(root) {
       placements = (d.game.placements || []).map((p) => ({ ...p }));
       const used = new Set(placements.map((p) => p.dominoId));
       trayLeft = puzzle.tray.map((t) => t.id).filter((id) => !used.has(id));
-      state = d.game; selId = null; orient = 0; renderGame();
+      state = d.game; selId = null; orient = 0; moves = state.moves || placements.length; renderGame();
       return;
     }
     renderLobby();
@@ -370,6 +378,8 @@ export function initPips(root) {
     turn.addEventListener("click", () => { orient = (orient + 1) % 4; fx(sound.tick); if (drag) renderGhost(); redraw(); });
 
     function endGame(won) {
+      state.secs = Math.round((Date.now() - (state.startedAt || Date.now())) / 1000);
+      state.score = won ? scorePips(moves, puzzle.nDominoes, state.secs) : 0;
       if (!state.practice) {
         const d = cfg();
         if (won) {
@@ -394,6 +404,7 @@ export function initPips(root) {
     const res = el("div", "pips-results");
     res.appendChild(el("p", "pips-res-ttl", "🎉 Solved it!"));
     res.appendChild(el("p", "pips-res-sub muted", `Every region satisfied in ${moves} placement${moves === 1 ? "" : "s"}.`));
+    if (typeof state.score === "number") res.appendChild(el("p", "pips-res-score", `${state.score} points`));
 
     // Spoiler-free share: a green square per solved region + the move count.
     const squares = puzzle.regions.map(() => "🟩").join("");
@@ -409,6 +420,11 @@ export function initPips(root) {
     practice.addEventListener("click", () => startGame(true));
     const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
     btns.append(share, practice, back); res.appendChild(btns);
+
+    const lbMount = el("div", "pips-board-lb");
+    res.appendChild(lbMount);
+    renderPuzzleBoard(lbMount, { game: "pips", day: dayNumber(), score: state.score || 0, secs: state.secs || 0, moves, practice: state.practice });
+
     wrap.appendChild(res);
     fx(sound.fanfare);
   }
