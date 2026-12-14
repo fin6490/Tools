@@ -3,11 +3,11 @@
 // built-in computer (three strengths), in Classic or the maths variant Points
 // Chess, with an optional game clock for speed chess. Full legal rules, undo,
 // flip, a move list and resume-on-refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261214b";
-import { getState, save } from "./storage.js?v=20261214b";
-import * as sound from "./sound.js?v=20261214b";
-import { initialState, legalMoves, makeMove, status, moveSAN, toFEN, parseFEN } from "./chesslib.js?v=20261214b";
-import { bestMove } from "./chessai.js?v=20261214b";
+import { el, escapeHtml } from "./quizkit.js?v=20261214c";
+import { getState, save } from "./storage.js?v=20261214c";
+import * as sound from "./sound.js?v=20261214c";
+import { initialState, legalMoves, makeMove, status, moveSAN, toFEN, parseFEN } from "./chesslib.js?v=20261214c";
+import { bestMove } from "./chessai.js?v=20261214c";
 
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 
@@ -116,14 +116,14 @@ export function initChess(root) {
     // Game type + Points target
     const targetField = field("Win target", seg([{ v: 10, l: "10" }, { v: 15, l: "15" }, { v: 20, l: "20" }], d.target, (v) => { d.target = v; save(); }));
     targetField.hidden = d.mode !== "points";
-    setup.appendChild(field("Game", seg([{ v: "classic", l: "♟ Classic" }, { v: "points", l: "✨ Points" }], d.mode, (v) => { d.mode = v; save(); targetField.hidden = v !== "points"; })));
+    setup.appendChild(field("Game", seg([{ v: "classic", l: "♟ Classic" }, { v: "points", l: "Points" }], d.mode, (v) => { d.mode = v; save(); targetField.hidden = v !== "points"; })));
     setup.appendChild(targetField);
 
     // Opponent + bot options
-    const sideField = field("You play", seg([{ v: "w", l: "♔ White" }, { v: "b", l: "♚ Black" }, { v: "rand", l: "🎲 Random" }], d.side, (v) => { d.side = v; save(); }, "chess-side"));
+    const sideField = field("You play", seg([{ v: "w", l: "♔ White" }, { v: "b", l: "♚ Black" }, { v: "rand", l: "Random" }], d.side, (v) => { d.side = v; save(); }, "chess-side"));
     const levelField = field("Difficulty", seg([{ v: "easy", l: "Easy" }, { v: "medium", l: "Medium" }, { v: "hard", l: "Hard" }], d.level, (v) => { d.level = v; save(); }));
     const botExtra = el("div", "chess-botextra"); botExtra.append(levelField, sideField); botExtra.hidden = d.opp !== "bot";
-    setup.appendChild(field("Opponent", seg([{ v: "human", l: "👥 2 players" }, { v: "bot", l: "🤖 Computer" }], d.opp, (v) => { d.opp = v; save(); botExtra.hidden = v !== "bot"; })));
+    setup.appendChild(field("Opponent", seg([{ v: "human", l: "2 players" }, { v: "bot", l: "Computer" }], d.opp, (v) => { d.opp = v; save(); botExtra.hidden = v !== "bot"; })));
     setup.appendChild(botExtra);
 
     // Clock
@@ -216,9 +216,9 @@ export function initChess(root) {
       const who = (c) => (vsBot && c === botSide ? "Computer" : (c === "w" ? "White" : "Black"));
       let txt, cls = "";
       if (thinking) { txt = "Computer is thinking…"; }
-      else if (winBy === "time") { txt = `${who(winner)} wins on time! 🏆`; cls = " win"; }
-      else if (mode === "points" && winner) { txt = `${who(winner)} wins on points — ${target}! 🏆`; cls = " win"; }
-      else if (stt === "checkmate") { txt = `Checkmate — ${who(st.turn === "w" ? "b" : "w")} wins! 🏆`; cls = " win"; }
+      else if (winBy === "time") { txt = `${who(winner)} wins on time!`; cls = " win"; }
+      else if (mode === "points" && winner) { txt = `${who(winner)} wins on points — ${target}!`; cls = " win"; }
+      else if (stt === "checkmate") { txt = `Checkmate — ${who(st.turn === "w" ? "b" : "w")} wins!`; cls = " win"; }
       else if (stt === "stalemate" || stt === "draw") {
         if (mode === "points") { const sc = scores[scores.length - 1]; txt = sc.w === sc.b ? "Game over — level on points." : `Game over — ${sc.w > sc.b ? "White" : "Black"} wins on points!`; cls = sc.w === sc.b ? "" : " win"; }
         else txt = stt === "stalemate" ? "Stalemate — it's a draw." : "Draw.";

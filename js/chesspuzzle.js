@@ -3,12 +3,12 @@
 // chesspuzzles.js. Find the forced mate: tap a piece, tap a legal square. A
 // wrong move costs a point but you can try again. Spoiler-free share grid and a
 // daily leaderboard (fewest wrong tries + fastest wins). Resumes on refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261214b";
-import { getState, save } from "./storage.js?v=20261214b";
-import * as sound from "./sound.js?v=20261214b";
-import { parseFEN, toFEN, legalMoves, makeMove, status, CHESS_TEST } from "./chesslib.js?v=20261214b";
-import { PUZZLES } from "./chesspuzzles.js?v=20261214b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214b";
+import { el, escapeHtml } from "./quizkit.js?v=20261214c";
+import { getState, save } from "./storage.js?v=20261214c";
+import * as sound from "./sound.js?v=20261214c";
+import { parseFEN, toFEN, legalMoves, makeMove, status, CHESS_TEST } from "./chesslib.js?v=20261214c";
+import { PUZZLES } from "./chesspuzzles.js?v=20261214c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214c";
 
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const SQ = CHESS_TEST.SQNAME;
@@ -102,7 +102,7 @@ export function initChessPuzzle(root) {
     card.appendChild(go);
     const sr = el("div", "conn-stats");
     const tile = (v, l) => `<div class="conn-stat"><span class="conn-stat-v">${v}</span><span class="conn-stat-l">${l}</span></div>`;
-    sr.innerHTML = tile(d.played, "Played") + tile(d.solved, "Solved") + tile((d.streak || 0) + (d.streak ? " 🔥" : ""), "Streak");
+    sr.innerHTML = tile(d.played, "Played") + tile(d.solved, "Solved") + tile((d.streak || 0) + (d.streak ? "" : ""), "Streak");
     card.appendChild(sr);
     panel.appendChild(card);
   }
@@ -130,7 +130,7 @@ export function initChessPuzzle(root) {
     const flash = (t, cls) => { msg.className = "cpz-msg" + (cls ? " " + cls : ""); msg.textContent = t; };
 
     function drawStatus() {
-      if (over && won) { statusEl.textContent = "Solved! 🏆"; statusEl.className = "chess-status win"; }
+      if (over && won) { statusEl.textContent = "Solved!"; statusEl.className = "chess-status win"; }
       else if (over) { statusEl.textContent = "Solution shown"; statusEl.className = "chess-status"; }
       else if (step === 1) { statusEl.textContent = "Good — now mate in 1"; statusEl.className = "chess-status chk"; }
       else { statusEl.textContent = "Find the mate"; statusEl.className = "chess-status"; }
@@ -238,7 +238,7 @@ export function initChessPuzzle(root) {
       resWrap.innerHTML = "";
       resetBtn.disabled = true; revealBtn.disabled = true;
       const res = el("div", "cpz-res");
-      res.appendChild(el("p", "conn-res-ttl", won ? "🎉 Solved it!" : "Solution shown"));
+      res.appendChild(el("p", "conn-res-ttl", won ? "Solved it!" : "Solution shown"));
       res.appendChild(el("p", "conn-res-sub muted", won
         ? (wrong === 0 ? `First try — mate in ${puz.mate}!` : `Solved with ${wrong} wrong move${wrong === 1 ? "" : "s"}.`)
         : "Here's the mating line. Come back tomorrow for a new puzzle!"));

@@ -5,8 +5,8 @@
 // quiet: collapsed by default, remembers when dismissed, never blocks the page.
 // Self-contained styles so it works on the standalone game pages. Auto-hides
 // once the promo window closes.
-import { promoActive, PROMO_LABEL } from "./supa-config.js?v=20261214b";
-import { submitPromoFeedback } from "./supa.js?v=20261214b";
+import { promoActive, PROMO_LABEL } from "./supa-config.js?v=20261214c";
+import { submitPromoFeedback } from "./supa.js?v=20261214c";
 
 const DISMISS_KEY = "spindeck.promo.dismissed";
 const SENT_KEY = "spindeck.promo.sent";
@@ -29,7 +29,7 @@ function injectStyles() {
   .promo-panel p{margin:0 0 10px;font-size:.92rem;line-height:1.5}
   .promo-panel .muted{opacity:.8;font-size:.85rem}
   .promo-react{display:flex;gap:8px;margin:0 0 10px}
-  .promo-react button{font-size:1.25rem;background:none;border:1px solid var(--line,#3a2e49);border-radius:10px;padding:4px 10px;cursor:pointer}
+  .promo-react button{font:inherit;font-size:.85rem;font-weight:700;color:inherit;background:none;border:1px solid var(--line,#3a2e49);border-radius:10px;padding:6px 12px;cursor:pointer}
   .promo-react button.on{border-color:var(--accent,#c9a6ff);background:var(--accent-soft,rgba(201,166,255,.18))}
   .promo-ta{width:100%;box-sizing:border-box;min-height:66px;resize:vertical;border:1px solid var(--line,#3a2e49);border-radius:10px;background:var(--panel,#1c1526);color:inherit;padding:9px 11px;font:inherit;font-size:.92rem}
   .promo-send{margin-top:10px}
@@ -52,7 +52,7 @@ export function mountPromo({ game } = {}) {
     wrap.className = "promo-wrap";
     wrap.innerHTML = `
       <div class="promo-bar">
-        <span class="promo-bar-txt">🎄 <b>Free for the holidays</b> — ${name} ${game ? "is" : "are"} unlocked until ${PROMO_LABEL}.</span>
+        <span class="promo-bar-txt"><b>Free for the holidays</b> — ${name} ${game ? "is" : "are"} unlocked until ${PROMO_LABEL}.</span>
         <button class="promo-btn" type="button" data-more>What's the plan? ▸</button>
         <button class="promo-x" type="button" aria-label="Dismiss" title="Dismiss">×</button>
       </div>`;
@@ -67,7 +67,7 @@ export function mountPromo({ game } = {}) {
       panel = document.createElement("div");
       panel.className = "promo-panel";
       if (localStorage.getItem(SENT_KEY) === "1") {
-        panel.innerHTML = `<p class="promo-done">Thanks — we've got your note. 🎄</p><p class="muted">Enjoy the games. More coming in the new year.</p>`;
+        panel.innerHTML = `<p class="promo-done">Thanks — we've got your note.</p><p class="muted">Enjoy the games. More coming in the new year.</p>`;
         wrap.appendChild(panel);
         return;
       }
@@ -75,9 +75,9 @@ export function mountPromo({ game } = {}) {
         <p><b>There's more here than two games.</b> The Meridian and HADAL are two parts of something larger — a thread runs between them, and a third and final chapter will complete the trilogy. We're building it now.</p>
         <p class="muted">Spot how they connect? And what would make the finale great?</p>
         <div class="promo-react" role="group" aria-label="How are you finding it">
-          <button type="button" data-r="5" title="Loving it">😍</button>
-          <button type="button" data-r="3" title="It's good">🙂</button>
-          <button type="button" data-r="1" title="Not for me">😐</button>
+          <button type="button" data-r="5">Love it</button>
+          <button type="button" data-r="3">It's good</button>
+          <button type="button" data-r="1">Not for me</button>
         </div>
         <textarea class="promo-ta" maxlength="2000" placeholder="What would you want in the third game? Any thoughts on ${name} so far?"></textarea>
         <button class="btn primary promo-send" type="button">Send</button>`;
@@ -93,7 +93,7 @@ export function mountPromo({ game } = {}) {
         try {
           await submitPromoFeedback({ game: game || "trilogy", wants, rating, message: "" });
           try { localStorage.setItem(SENT_KEY, "1"); } catch {}
-          panel.innerHTML = `<p class="promo-done">Thanks — that really helps shape the finale. 🎄</p>`;
+          panel.innerHTML = `<p class="promo-done">Thanks — that really helps shape the finale.</p>`;
         } catch (e) {
           send.disabled = false; send.textContent = "Send";
           const err = document.createElement("p"); err.className = "muted"; err.textContent = "Couldn't send just now — please try again."; panel.appendChild(err);

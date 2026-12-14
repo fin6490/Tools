@@ -6,10 +6,10 @@
 // every region's rule is read off that solution — so the dominoes you're given
 // always have at least one valid placement. Seeded by the date (same for all),
 // resumes on refresh, spoiler-free shareable result. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261214b";
-import { getState, save } from "./storage.js?v=20261214b";
-import * as sound from "./sound.js?v=20261214b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214b";
+import { el, escapeHtml } from "./quizkit.js?v=20261214c";
+import { getState, save } from "./storage.js?v=20261214c";
+import * as sound from "./sound.js?v=20261214c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214c";
 
 // Points for a solved board: 1000 base, −40 per move spent beyond the minimum
 // (one placement per domino), and a small time penalty (−1 per 2s, capped).
@@ -217,9 +217,9 @@ export function initPips(root) {
     const stats = cfg();
     const sr = el("div", "pips-stats");
     const tile = (v, l) => `<div class="pips-stat"><span class="pips-stat-v">${v}</span><span class="pips-stat-l">${l}</span></div>`;
-    sr.innerHTML = tile(stats.played, "Played") + tile(stats.solved, "Solved") + tile((stats.streak || 0) + (stats.streak ? " 🔥" : ""), "Streak");
+    sr.innerHTML = tile(stats.played, "Played") + tile(stats.solved, "Solved") + tile((stats.streak || 0) + (stats.streak ? "" : ""), "Streak");
     card.appendChild(sr);
-    const practice = el("button", "btn ghost pips-practice", "🎲 Random practice puzzle");
+    const practice = el("button", "btn ghost pips-practice", "Random practice puzzle");
     practice.addEventListener("click", () => { fx(sound.beep); startGame(true); });
     card.appendChild(practice);
     panel.appendChild(card);
@@ -402,7 +402,7 @@ export function initPips(root) {
     const wrap = panel.querySelector(".pips-game");
     const old = panel.querySelector(".pips-results"); if (old) old.remove();
     const res = el("div", "pips-results");
-    res.appendChild(el("p", "pips-res-ttl", "🎉 Solved it!"));
+    res.appendChild(el("p", "pips-res-ttl", "Solved it!"));
     res.appendChild(el("p", "pips-res-sub muted", `Every region satisfied in ${moves} placement${moves === 1 ? "" : "s"}.`));
     if (typeof state.score === "number") res.appendChild(el("p", "pips-res-score", `${state.score} points`));
 
@@ -416,7 +416,7 @@ export function initPips(root) {
       try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
       try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
     });
-    const practice = el("button", "btn ghost", "🎲 Practice puzzle");
+    const practice = el("button", "btn ghost", "Practice puzzle");
     practice.addEventListener("click", () => startGame(true));
     const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
     btns.append(share, practice, back); res.appendChild(btns);

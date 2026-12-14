@@ -15,10 +15,10 @@
 // Questions are either generated locally (guaranteed-correct maths) or written by
 // AI for ANY topic (via the codebreaker-gen Edge Function, answers validated as
 // whole numbers). Zero deps.
-import { el, escapeHtml, shuffle, mathHtml } from "./quizkit.js?v=20261214b";
-import { getState, save } from "./storage.js?v=20261214b";
-import * as sound from "./sound.js?v=20261214b";
-import { codebreakerQuestions } from "./supa.js?v=20261214b";
+import { el, escapeHtml, shuffle, mathHtml } from "./quizkit.js?v=20261214c";
+import { getState, save } from "./storage.js?v=20261214c";
+import * as sound from "./sound.js?v=20261214c";
+import { codebreakerQuestions } from "./supa.js?v=20261214c";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % Math.max(1, n); };
 const rnd = (lo, hi) => lo + rint(hi - lo + 1);
@@ -237,7 +237,7 @@ export function initCodebreaker(root) {
     card.appendChild(el("p", "cb-step", "2 · What should they solve?"));
     const srcTabs = el("div", "cb-srctabs");
     const tabTopic = el("button", "cb-srctab" + (c.source === "topic" ? " on" : ""), "Built-in maths");
-    const tabAI = el("button", "cb-srctab" + (c.source === "ai" ? " on" : ""), "✨ AI topic (any subject)");
+    const tabAI = el("button", "cb-srctab" + (c.source === "ai" ? " on" : ""), "AI topic (any subject)");
     srcTabs.append(tabTopic, tabAI);
     card.appendChild(srcTabs);
 
@@ -289,14 +289,14 @@ export function initCodebreaker(root) {
     // --- 3. Make it ---
     card.appendChild(el("p", "cb-step", "3 · Make it"));
     const actions = el("div", "cb-actions");
-    const sheetBtn = el("button", "btn primary cb-make", "📄 Teacher worksheet");
-    const playBtn = el("button", "btn cb-make", "💻 Play online");
+    const sheetBtn = el("button", "btn primary cb-make", "Teacher worksheet");
+    const playBtn = el("button", "btn cb-make", "Play online");
     sheetBtn.addEventListener("click", () => launch(msg.value, "sheet"));
     playBtn.addEventListener("click", () => launch(msg.value, "play"));
     actions.append(sheetBtn, playBtn);
     card.appendChild(actions);
 
-    const surprise = el("button", "btn ghost cb-surprise", "🎲 Surprise me — play a hidden joke");
+    const surprise = el("button", "btn ghost cb-surprise", "Surprise me — play a hidden joke");
     surprise.addEventListener("click", () => { const i = rint(JOKES.length); c.message = fullJoke(i); save(); launch(fullJoke(i), "play", { surprise: true }); });
     card.appendChild(surprise);
 
@@ -318,16 +318,16 @@ export function initCodebreaker(root) {
     edit.addEventListener("click", () => renderLobby());
     const regen = el("button", "btn ghost", "↻ New questions");
     regen.addEventListener("click", () => launch(data.message, interactive ? "play" : "sheet"));
-    const modeBtn = el("button", "btn ghost", interactive ? "📄 Worksheet" : "💻 Play online");
+    const modeBtn = el("button", "btn ghost", interactive ? "Worksheet" : "Play online");
     modeBtn.addEventListener("click", () => renderPuzzleSwitch(data, !interactive));
-    const shareBtn = el("button", "btn ghost", "🔗 Copy play link");
+    const shareBtn = el("button", "btn ghost", "Copy play link");
     shareBtn.addEventListener("click", () => {
       const payload = encodePuzzle({ m: data.message, src: c.source, t: c.topic, d: c.diff, ti: c.title, ai: c.aiTopic });
       const url = `${location.origin}${location.pathname}#cb=${payload}`;
       try { navigator.clipboard.writeText(url); toast("Play link copied — the player won't see the message."); } catch { toast(url); }
     });
     const keyBtn = el("button", "btn ghost", "Show answers");
-    const printBtn = el("button", "btn primary", "🖨 Print A4");
+    const printBtn = el("button", "btn primary", "Print A4");
     printBtn.addEventListener("click", () => window.print());
     bar.append(edit, regen, modeBtn, shareBtn);
     if (!interactive) bar.append(keyBtn, printBtn);
@@ -422,9 +422,9 @@ export function initCodebreaker(root) {
       if (!interactive) return;
       if (cells.every((x) => Number(x.inp.value.trim()) === x.t.a)) {
         banner.hidden = false; banner.innerHTML = "";
-        banner.appendChild(el("p", "cb-win-ttl", "🎉 Cracked it!"));
+        banner.appendChild(el("p", "cb-win-ttl", "Cracked it!"));
         banner.appendChild(el("p", "cb-win-msg", data.message));
-        const again = el("button", "btn ghost", "🎲 New puzzle");
+        const again = el("button", "btn ghost", "New puzzle");
         again.addEventListener("click", () => launch(data.message, "play"));
         const lobby = el("button", "btn ghost", "Make your own");
         lobby.addEventListener("click", () => renderLobby());
