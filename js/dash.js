@@ -7,12 +7,12 @@
 // you go the faster, busier AND harder it gets: speed keeps climbing, hazards pack
 // in and cluster, and the maths questions scale up level by level. Global board.
 // Zero deps, canvas 2D.
-import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261214f";
-import { SUPPORT } from "./support.js?v=20261214f";
-import { getState, save } from "./storage.js?v=20261214f";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261214f";
-import { topDashScores, submitDashScore } from "./supa.js?v=20261214f";
-import * as sound from "./sound.js?v=20261214f";
+import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261214g";
+import { SUPPORT } from "./support.js?v=20261214g";
+import { getState, save } from "./storage.js?v=20261214g";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261214g";
+import { topDashScores, submitDashScore } from "./supa.js?v=20261214g";
+import * as sound from "./sound.js?v=20261214g";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
@@ -459,13 +459,13 @@ export function initDash(root) {
       more.appendChild(el("p", "dash-more-ttl", "More games to play"));
       const mgrid = el("div", "dash-more-grid");
       [
-        ["🌊", "Deep Dive", "A maths rarity game — how deep can you get?", "/deep-dive/"],
-        ["🦞", "Lobster Pots", "Our mascot's own fishing game.", "/lobster-pots/play/"],
-        ["🔤", "Lexicon", "A new word puzzle every day.", "/lexicon/"],
-        ["🔢", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
-      ].forEach(([ico, name, desc, href]) => {
+        ["deep-dive", "Deep Dive", "A maths rarity game — how deep can you get?", "/deep-dive/"],
+        ["lobster-pots", "Lobster Pots", "Our mascot's own fishing game.", "/lobster-pots/play/"],
+        ["lexicon", "Lexicon", "A new word puzzle every day.", "/lexicon/"],
+        ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
+      ].forEach(([shot, name, desc, href]) => {
         const a = el("a", "dash-more-card"); a.href = href;
-        a.innerHTML = `<span class="dash-more-ico" aria-hidden="true">${ico}</span><span class="dash-more-body"><span class="dash-more-name">${escapeHtml(name)}</span><span class="dash-more-desc">${escapeHtml(desc)}</span></span>`;
+        a.innerHTML = `<span class="dash-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214g)" aria-hidden="true"></span><span class="dash-more-body"><span class="dash-more-name">${escapeHtml(name)}</span><span class="dash-more-desc">${escapeHtml(desc)}</span></span>`;
         mgrid.appendChild(a);
       });
       more.appendChild(mgrid);

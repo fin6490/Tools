@@ -3,9 +3,9 @@
 // else sees a "Go Premium" invitation rather than being turned away, so the page
 // doubles as the upsell. Owner status is decided server-side (highroller-chat
 // Edge Function), so no owner email ships in the browser.
-import { isSiteOwner } from "/js/supa.js?v=20261214f";
-import { promoActive, PROMO_LABEL } from "/js/supa-config.js?v=20261214f";
-import { mountPromo } from "/js/promo.js?v=20261214f";
+import { isSiteOwner } from "/js/supa.js?v=20261214g";
+import { promoActive, PROMO_LABEL } from "/js/supa-config.js?v=20261214g";
+import { mountPromo } from "/js/promo.js?v=20261214g";
 
 const cta = document.querySelector("#hrCta");
 const note = document.querySelector("#hrNote");
@@ -19,7 +19,7 @@ const render = () => {
   const btn = document.createElement(canPlay ? "a" : "button");
   btn.className = "btn primary hr-cta-btn";
   if (canPlay) {
-    btn.href = "/high-roller/play/";
+    btn.href = "/the-meridian/play/";
     btn.textContent = "Play The Meridian";
     note.textContent = (owner && plan !== "premium") ? "Owner access. Your saves stay on this device." : "Premium is active. Your saves stay on this device.";
   } else {

@@ -73,7 +73,7 @@ const TAB_GROUPS = [
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
-  { label: "Games", slugs: ["maths-connections", "maths-pips", "chess", "chess-puzzle", "countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/high-roller/", nav: "The Meridian", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
+  { label: "Games", slugs: ["maths-connections", "maths-pips", "chess", "chess-puzzle", "countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/the-meridian/", nav: "The Meridian", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
 
@@ -779,11 +779,11 @@ function toolCopy(t) {
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
       const name = rt.nav || rt.h1.replace(/ —.*/, "");
-      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261214f)"></span>` : "";
+      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261214g)"></span>` : "";
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .concat(PREMIUM_RELATED.map((g) => {
-      const shot = existsSync(`assets/shots/${g.shot}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${g.shot}.jpg?v=20261214f)"></span>` : "";
+      const shot = existsSync(`assets/shots/${g.shot}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${g.shot}.jpg?v=20261214g)"></span>` : "";
       // Shipped hidden; app.js reveals these during the holiday promo (when the
       // premium games are free for everyone) or for premium subscribers/owner.
       return `<a class="related-card${shot ? " has-shot" : ""}" href="${g.href}" data-premium-card hidden>${shot}<span class="related-card-name">${g.name}</span></a>`;
@@ -822,7 +822,7 @@ function toolCopy(t) {
 // for premium/owner). They live at standalone pages, not in the TOOLS list.
 const PREMIUM_RELATED = [
   { name: "HADAL", href: "/hadal/", shot: "hadal" },
-  { name: "The Meridian", href: "/high-roller/", shot: "high-roller" },
+  { name: "The Meridian", href: "/the-meridian/", shot: "high-roller" },
 ];
 
 // Internal links to related tools — same hub category first (padded with other
@@ -955,7 +955,7 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261214f)"></span>` : "";
+    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261214g)"></span>` : "";
     return `        <a class="hub-card${shot ? " has-shot" : ""}" href="/${t.slug}/">
           ${shot}<span class="hub-card-body"><span class="hub-card-title">${title}</span>
           <span class="hub-card-desc">${desc}</span></span>
@@ -995,7 +995,7 @@ ${simpleHeader()}
     <span class="hub-card-title">SpinDecks Live — whole-class quiz</span>
     <span class="hub-card-desc">Host a quiz on the board; your class joins from their own phones or laptops with a PIN and races to answer. Works with every question pack — GCSE maths and any topic.</span>
   </a>
-  <a id="hrHubCard" class="hub-card hr-feature" href="/high-roller/" data-premium-card hidden>
+  <a id="hrHubCard" class="hub-card hr-feature" href="/the-meridian/" data-premium-card hidden>
     <span class="hr-badge">Premium</span>
     <span class="hub-card-title">The Meridian — a casino story game</span>
     <span class="hub-card-desc">Walk a neon town, play nine table games, slots, darts and poker, and solve the mystery of Sal's last hand. Every character talks back with AI.</span>
@@ -1022,13 +1022,13 @@ ${SW_REG}
 }
 
 // High Roller: a premium-only game. The page is a public teaser; the button (gate.js)
-// opens the account modal or, for premium accounts, the game at /high-roller/play/.
+// opens the account modal or, for premium accounts, the game at /the-meridian/play/.
 const HIGH_ROLLER = {
   title: "The Meridian — Casino Story Game with AI Characters | SpinDecks Premium",
   description: "A walkable casino town with nine table games, slots, darts and poker, a four-act mystery, and characters you can talk to in your own words. Included with SpinDecks Premium. Play money only.",
 };
 function highRollerPage() {
-  const h = head({ title: HIGH_ROLLER.title, description: HIGH_ROLLER.description, canonicalPath: "/high-roller/" });
+  const h = head({ title: HIGH_ROLLER.title, description: HIGH_ROLLER.description, canonicalPath: "/the-meridian/" });
   const shots = [["town", "Walk the town and step inside every building"], ["table", "Real casino rules, side bets and progressives"], ["chat", "Ask anyone anything: every character answers in their own voice"], ["case", "Crack the case file of Sal's last hand"]];
   return `<!doctype html>
 <html lang="en">
@@ -1043,7 +1043,7 @@ ${simpleHeader()}
   <p class="lede">Your uncle Sal left you a silver dollar, a dented flask and a debt to a loan shark. Work your way from a dive bar to the high-limit salon, and find out what really happened at Sal's last hand.</p>
   <div class="hr-cta"><div id="hrCta"></div><p id="hrNote" class="muted"></p></div>
   <div class="hr-shots">
-${shots.map(([k, cap]) => `    <figure><img src="/high-roller/shots/${k}.png" alt="${cap}" loading="lazy" width="390" height="700" /><figcaption>${cap}</figcaption></figure>`).join("\n")}
+${shots.map(([k, cap]) => `    <figure><img src="/the-meridian/shots/${k}.png" alt="${cap}" loading="lazy" width="390" height="700" /><figcaption>${cap}</figcaption></figure>`).join("\n")}
   </div>
   <h2>What's inside</h2>
   <ul class="hr-list">
@@ -1057,7 +1057,7 @@ ${shots.map(([k, cap]) => `    <figure><img src="/high-roller/shots/${k}.png" al
 </main>
 ${footer()}
 ${SITE_JS}
-<script type="module" src="/high-roller/gate.js?v=${T}"></script>
+<script type="module" src="/the-meridian/gate.js?v=${T}"></script>
 ${SW_REG}
 </body>
 </html>`;
@@ -1187,7 +1187,7 @@ ${SW_REG}
 const DAILY_SLUGS = new Set(["deep-dive", "maths-connections", "maths-pips", "chess-puzzle", "lexicon"]);
 function sitemap() {
   const lastmod = new Date().toISOString().slice(0, 10);
-  const urls = ["/", "/high-roller/", "/hadal/", ...TOOLS.filter((t) => !t.hidden).flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), "/about/", "/privacy/", "/terms/"];
+  const urls = ["/", "/the-meridian/", "/hadal/", ...TOOLS.filter((t) => !t.hidden).flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), "/about/", "/privacy/", "/terms/"];
   const body = urls
     .map((u) => {
       const slug = u.replace(/^\/|\/$/g, "");
@@ -1200,7 +1200,7 @@ function sitemap() {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>`;
 }
 
-const ROBOTS = `User-agent: *\nAllow: /\nDisallow: /high-roller/play/\nDisallow: /hadal/play/\n\nSitemap: ${SITE.origin}/sitemap.xml`;
+const ROBOTS = `User-agent: *\nAllow: /\nDisallow: /the-meridian/play/\nDisallow: /hadal/play/\n\nSitemap: ${SITE.origin}/sitemap.xml`;
 
 /* ---------- run ---------- */
 
@@ -1212,7 +1212,7 @@ function routesJs() {
 }
 
 write("index.html", hubPage());
-write("high-roller/index.html", highRollerPage());
+write("the-meridian/index.html", highRollerPage());
 write("hadal/index.html", hadalPage());
 write("js/routes.js", routesJs());
 for (const t of TOOLS) write(`${t.slug}/index.html`, toolPage(t));
