@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261211t";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261211u";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -508,6 +508,45 @@ export async function submitPuzzleScore({ game, name, score, secs, moves, day, m
     body: JSON.stringify(row),
   });
   if (!res.ok) { let d = {}; try { d = await res.json(); } catch {} throw new Error(d.message || "Couldn't post your score."); }
+  return true;
+}
+
+/* ---------- Holiday promo: private telemetry + feedback ----------
+   INSERT-only tables (no public SELECT), so "who plays" and suggestions are
+   readable only by the owner via the Supabase dashboard. All best-effort and
+   fire-and-forget: a failure never affects gameplay. */
+
+// Record that someone opened a premium game during the promo. game: "meridian"|"hadal".
+export async function logPlay(game) {
+  try {
+    const uid = session && session.user && session.user.id;
+    await fetch(`${SUPABASE_URL}/rest/v1/promo_events`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ game, kind: "open", user_id: uid || null, device_id: deviceId() }),
+    });
+  } catch {}
+  return true;
+}
+
+// Submit holiday feedback / a suggestion for the third game. Returns true on
+// success, throws with a friendly message otherwise.
+export async function submitPromoFeedback({ game, message, wants, rating }) {
+  const uid = session && session.user && session.user.id;
+  const row = {
+    game: ["meridian", "hadal", "trilogy"].includes(game) ? game : "trilogy",
+    message: String(message || "").slice(0, 2000),
+    wants: String(wants || "").slice(0, 2000),
+    rating: rating == null ? null : Math.max(0, Math.min(5, Math.round(+rating))),
+    user_id: uid || null,
+    device_id: deviceId(),
+  };
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/promo_feedback`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify(row),
+  });
+  if (!res.ok) { let d = {}; try { d = await res.json(); } catch {} throw new Error(d.message || "Couldn't send — please try again."); }
   return true;
 }
 

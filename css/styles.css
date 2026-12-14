@@ -2641,6 +2641,9 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 @media (max-width: 420px) { .pips-cell { width: 52px; height: 52px; } .pips-pip { width: 38px; height: 38px; font-size: 1.2rem; } }
 .conn-res-score, .pips-res-score { font-weight: 900; font-size: 1.15rem; margin: 0 0 12px; color: var(--accent, #c9a6ff); }
 
+/* Holiday promo ribbon on premium hub cards */
+.promo-ribbon { position: absolute; top: 8px; right: 8px; z-index: 2; background: linear-gradient(90deg, #ff5b52, #ffcf4d); color: #1b0f12; font-weight: 900; font-size: .68rem; letter-spacing: .02em; padding: 3px 8px; border-radius: 999px; box-shadow: 0 1px 4px rgba(0,0,0,.3); pointer-events: none; }
+
 /* ===== Shared puzzle leaderboard (puzzleboard.js) ===== */
 .lb { max-width: 420px; margin: 22px auto 0; text-align: left; background: var(--card-2, var(--panel, #241a2e)); border: 1px solid var(--line, #3a2e49); border-radius: 14px; padding: 14px 16px; }
 .lb-ttl { font-weight: 900; margin: 0 0 10px; text-align: center; }

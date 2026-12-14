@@ -3,10 +3,10 @@
 // (local-only, offline, no tracking). Signed in, you can unlock premium with a
 // code and back your whole SpinDecks library up to your account and restore it
 // on any device.
-import { el } from "./quizkit.js?v=20261211t";
-import { exportAll, importAll } from "./storage.js?v=20261211t";
-import * as supa from "./supa.js?v=20261211t";
-import { PAYMENTS_ENABLED, PRICE_LABELS, GOOGLE_ENABLED } from "./supa-config.js?v=20261211t";
+import { el } from "./quizkit.js?v=20261211u";
+import { exportAll, importAll } from "./storage.js?v=20261211u";
+import * as supa from "./supa.js?v=20261211u";
+import { PAYMENTS_ENABLED, PRICE_LABELS, GOOGLE_ENABLED, promoActive } from "./supa-config.js?v=20261211u";
 
 const AUTOSYNC_KEY = "spindeck.supa.autosync";
 const BRAND_KEY = "spindeck.brand";
@@ -19,7 +19,10 @@ let pushTimer = null;
 
 // The published premium signal: the <html data-plan> attribute. Other modules
 // read it (directly or via isPremium) to gate perks — no import of internals.
-const planNow = () => (profile && profile.plan === "premium") ? "premium" : (user ? "free" : "guest");
+// During the holiday promo, any signed-in account counts as premium (the games
+// unlock, cloud sync and branding included) until PROMO_END — no payment. It
+// reverts automatically when the window closes.
+const planNow = () => (profile && profile.plan === "premium") ? "premium" : ((user && promoActive()) ? "premium" : (user ? "free" : "guest"));
 export const isPremium = () => document.documentElement.dataset.plan === "premium";
 export const openAccount = () => { ensureModal(); renderBody(); modal.hidden = false; };
 // Prompt an upgrade: a toast plus the account modal (used by gated features).
