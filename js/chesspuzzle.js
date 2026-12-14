@@ -3,12 +3,12 @@
 // chesspuzzles.js. Find the forced mate: tap a piece, tap a legal square. A
 // wrong move costs a point but you can try again. Spoiler-free share grid and a
 // daily leaderboard (fewest wrong tries + fastest wins). Resumes on refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261214e";
-import { getState, save } from "./storage.js?v=20261214e";
-import * as sound from "./sound.js?v=20261214e";
-import { parseFEN, toFEN, legalMoves, makeMove, status, CHESS_TEST } from "./chesslib.js?v=20261214e";
-import { PUZZLES } from "./chesspuzzles.js?v=20261214e";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214e";
+import { el, escapeHtml } from "./quizkit.js?v=20261214f";
+import { getState, save } from "./storage.js?v=20261214f";
+import * as sound from "./sound.js?v=20261214f";
+import { parseFEN, toFEN, legalMoves, makeMove, status, CHESS_TEST } from "./chesslib.js?v=20261214f";
+import { PUZZLES } from "./chesspuzzles.js?v=20261214f";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214f";
 
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const SQ = CHESS_TEST.SQNAME;

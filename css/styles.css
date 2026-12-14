@@ -140,6 +140,7 @@ body:has(#app[data-greenscreen="true"]) { background: #00ff00 !important; }
 .tip-top:hover { filter: brightness(1.06); }
 .tip-top:active { transform: translateY(3px); box-shadow: 0 0 0 #b8871f; }
 .tip-top-emoji { font-size: 15px; line-height: 1; }
+.tip-top-ico { display: block; flex: none; }
 .icon-btn {
   width: 40px; height: 40px; border-radius: 10px; border: 2px solid var(--line);
   background: var(--panel); color: var(--ink); cursor: pointer; font-size: 18px;
