@@ -72,7 +72,7 @@ ${ld}`;
 const TAB_GROUPS = [
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
-  { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "a-level-maths-krillion", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
+  { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
   { label: "Games", slugs: ["maths-connections", "maths-pips", "chess", "chess-puzzle", "countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/high-roller/", nav: "High Roller", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
@@ -187,7 +187,6 @@ function footer() {
     "bt-dojo": "The BT Dojo",
     "reveal-cards": "Reveal cards",
     "deep-dive": "Deep Dive",
-    "a-level-maths-krillion": "A-level Maths Krillion",
     "maths-connections": "Maths Connections",
     "maths-pips": "Maths Pips",
     "chess": "Chess",
@@ -688,10 +687,6 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <main class="view view-deepdive" data-view-panel="deepdive" hidden>
     <section class="panel deepdive-panel" aria-label="Deep Dive maths rarity game"></section>
   </main>
-  <!-- A-LEVEL DEEP DIVE (same engine, A-level maths pack; deepdive.js builds the screens) -->
-  <main class="view view-aleveldive" data-view-panel="aleveldive" hidden>
-    <section class="panel aleveldive-panel" aria-label="A-level Deep Dive maths rarity game"></section>
-  </main>
   <!-- MATHS CONNECTIONS (daily NYT-style grouping puzzle; connections.js builds the screens) -->
   <main class="view view-connections" data-view-panel="connections" hidden>
     <section class="panel connections-panel" aria-label="Maths Connections daily puzzle"></section>
@@ -891,7 +886,7 @@ ${SW_REG}
 // Hub layout: tools grouped into clear categories with a short one-line blurb
 // each (kept here so the cards stay tight without touching every tool's content).
 const HUB_CATS = [
-  { label: "Maths games", slugs: ["deep-dive", "a-level-maths-krillion", "maths-connections", "maths-pips", "numberwang", "maths-pirates", "quiz-dash", "axiom"] },
+  { label: "Maths games", slugs: ["deep-dive", "maths-connections", "maths-pips", "numberwang", "maths-pirates", "quiz-dash", "axiom"] },
   { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
   { label: "Word & puzzle games", slugs: ["chess", "chess-puzzle", "lexicon", "hangman", "countdown", "noughts-and-crosses"] },
   { label: "Classroom pickers", slugs: ["wheel-of-names", "random-team-generator", "first-player-picker", "slot-machine", "dice-roller", "random-number-generator", "tournament-bracket"] },
@@ -900,7 +895,6 @@ const HUB_CATS = [
 ];
 const HUB_BLURB = {
   "deep-dive": "A Krillion-style maths game — rarer answers dive deeper. Daily puzzle & leaderboard.",
-  "a-level-maths-krillion": "A-level Krillion: name rare answers across calculus, trig, logs, proof & stats.",
   "maths-connections": "Daily grouping puzzle — sort 16 tiles into 4 hidden maths groups in 4 mistakes.",
   "maths-pips": "Daily domino puzzle — fill the board so each region hits its sum, product or inequality.",
   "chess": "Play chess against the computer or a friend — all the real rules, every move highlighted. Add a clock for speed chess.",
@@ -1171,7 +1165,7 @@ ${SW_REG}
 /* ---------- sitemap / robots ---------- */
 
 // Pages with a fresh daily puzzle — crawl them daily, rank them a touch higher.
-const DAILY_SLUGS = new Set(["deep-dive", "a-level-maths-krillion", "maths-connections", "maths-pips", "chess-puzzle", "lexicon"]);
+const DAILY_SLUGS = new Set(["deep-dive", "maths-connections", "maths-pips", "chess-puzzle", "lexicon"]);
 function sitemap() {
   const lastmod = new Date().toISOString().slice(0, 10);
   const urls = ["/", "/high-roller/", "/hadal/", ...TOOLS.filter((t) => !t.hidden).flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), "/about/", "/privacy/", "/terms/"];
