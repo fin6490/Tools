@@ -73,7 +73,7 @@ const TAB_GROUPS = [
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "a-level-maths-krillion", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
-  { label: "Games", slugs: ["maths-connections", "maths-pips", "chess", "countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/high-roller/", nav: "High Roller", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
+  { label: "Games", slugs: ["maths-connections", "maths-pips", "chess", "chess-puzzle", "countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/high-roller/", nav: "High Roller", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
 
@@ -701,6 +701,9 @@ const PANELS = String.raw`  <!-- WHEEL -->
     <section class="panel pips-panel" aria-label="Maths Pips daily domino puzzle"></section>
   </main>
   <!-- CHESS (2-player chess on the chesslib.js engine; chess.js builds the screens) -->
+  <main class="view view-chesspuzzle" data-view-panel="chesspuzzle" hidden>
+    <section class="panel chesspuzzle-panel" aria-label="Daily chess puzzle"></section>
+  </main>
   <main class="view view-chess" data-view-panel="chess" hidden>
     <section class="panel chess-panel" aria-label="Chess board game"></section>
   </main>
@@ -890,7 +893,7 @@ ${SW_REG}
 const HUB_CATS = [
   { label: "Maths games", slugs: ["deep-dive", "a-level-maths-krillion", "maths-connections", "maths-pips", "numberwang", "maths-pirates", "quiz-dash", "axiom"] },
   { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
-  { label: "Word & puzzle games", slugs: ["chess", "lexicon", "hangman", "countdown", "noughts-and-crosses"] },
+  { label: "Word & puzzle games", slugs: ["chess", "chess-puzzle", "lexicon", "hangman", "countdown", "noughts-and-crosses"] },
   { label: "Classroom pickers", slugs: ["wheel-of-names", "random-team-generator", "first-player-picker", "slot-machine", "dice-roller", "random-number-generator", "tournament-bracket"] },
   { label: "Scoreboards & timers", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Seasonal", slugs: ["christmas-quiz", "christmas-treasure", "great-elf-game"] },
@@ -900,7 +903,8 @@ const HUB_BLURB = {
   "a-level-maths-krillion": "A-level Krillion: name rare answers across calculus, trig, logs, proof & stats.",
   "maths-connections": "Daily grouping puzzle — sort 16 tiles into 4 hidden maths groups in 4 mistakes.",
   "maths-pips": "Daily domino puzzle — fill the board so each region hits its sum, product or inequality.",
-  "chess": "Play a full game of chess, two players on one screen. All the real rules, moves highlighted.",
+  "chess": "Play chess against the computer or a friend — all the real rules, every move highlighted. Add a clock for speed chess.",
+  "chess-puzzle": "A new mate-in-one or mate-in-two every day — find the forced checkmate and top the leaderboard.",
   "numberwang": "A daft, fast maths game show. That's Numberwang!",
   "maths-pirates": "A pirate maths board game — answer to sail and race for treasure.",
   "quiz-dash": "Run, jump and answer — an endless maths runner. Beat your distance.",
@@ -1167,7 +1171,7 @@ ${SW_REG}
 /* ---------- sitemap / robots ---------- */
 
 // Pages with a fresh daily puzzle — crawl them daily, rank them a touch higher.
-const DAILY_SLUGS = new Set(["deep-dive", "a-level-maths-krillion", "maths-connections", "maths-pips", "lexicon"]);
+const DAILY_SLUGS = new Set(["deep-dive", "a-level-maths-krillion", "maths-connections", "maths-pips", "chess-puzzle", "lexicon"]);
 function sitemap() {
   const lastmod = new Date().toISOString().slice(0, 10);
   const urls = ["/", "/high-roller/", "/hadal/", ...TOOLS.filter((t) => !t.hidden).flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), "/about/", "/privacy/", "/terms/"];

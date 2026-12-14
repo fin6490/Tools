@@ -2713,6 +2713,13 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .chess-clock b { font-size: 1.15rem; font-variant-numeric: tabular-nums; color: var(--ink, #fff); }
 .chess-clock.active { border-color: var(--accent, #c9a6ff); box-shadow: 0 0 0 2px var(--accent-soft, rgba(201,166,255,.25)); color: var(--ink, #fff); }
 .chess-clock.low b { color: #e05a5a; }
+/* Daily chess puzzle */
+.cpz-sub { text-align: center; margin: 0 0 10px; font-size: .9rem; font-weight: 700; }
+.cpz-msg { text-align: center; min-height: 1.2em; margin: 10px 0 0; font-weight: 700; font-size: .92rem; }
+.cpz-msg.ok { color: #2bbf75; } .cpz-msg.bad { color: #e05a5a; } .cpz-msg.warn { color: #e0a92b; }
+.cpz-results:empty { display: none; }
+.cpz-res { text-align: center; margin-top: 16px; }
+.cpz-lb { margin-top: 4px; }
 .dd-submitrow { display: flex; gap: 8px; max-width: 460px; margin: 0 auto 4px; }
 .dd-nameinput { flex: 1; }
 .dd-namerow { align-items: center; }
