@@ -19,3 +19,12 @@ export const PRICE_LABELS = { monthly: "£0.99 / month", lifetime: "£20 once" }
 // Google sign-in. Flip to true once the Google provider is configured in
 // Supabase (Authentication → Providers → Google) — see supabase/AUTH_SETUP.md.
 export const GOOGLE_ENABLED = false;
+
+// Holiday promo: the premium games (The Meridian, HADAL) are free for any
+// signed-in account during this window. Date-based, so it switches itself off
+// with no redeploy. Keep PROMO_END in sync with the same constant in the
+// highroller-chat Edge Function. (Ends at 00:00 UTC on the 29th = free through
+// the 28th.)
+export const PROMO_END = Date.parse("2026-12-29T00:00:00Z");
+export const PROMO_LABEL = "28 December";
+export const promoActive = () => Date.now() < PROMO_END;
