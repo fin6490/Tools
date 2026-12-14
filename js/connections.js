@@ -6,9 +6,19 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261211q";
-import { getState, save } from "./storage.js?v=20261211q";
-import * as sound from "./sound.js?v=20261211q";
+import { el, escapeHtml } from "./quizkit.js?v=20261211r";
+import { getState, save } from "./storage.js?v=20261211r";
+import * as sound from "./sound.js?v=20261211r";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261211r";
+
+// Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
+// −120 per mistake, and a small time penalty (−1 per 2s, capped). A failed
+// puzzle still scores for groups found, always below any solve.
+function scoreConn(won, mistakes, secs, groupsFound) {
+  if (!won) return groupsFound * 60;
+  const s = 1000 + (mistakes === 0 ? 200 : 0) - mistakes * 120 - Math.min(400, Math.floor((secs || 0) / 2));
+  return Math.max(200, s);
+}
 
 /* ---------- maths helpers (membership tests) ---------- */
 const isPrime = (n) => { if (!Number.isInteger(n) || n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
@@ -130,7 +140,7 @@ export function initConnections(root) {
   function startGame(practice) {
     const seed = practice ? ((Math.floor(Math.random() * 2 ** 31) >>> 0) || 7) : dateSeed();
     puzzle = puzzleForSeed(seed);
-    state = { seed, found: [], history: [], mistakes: 0, over: false, won: false, practice: !!practice };
+    state = { seed, found: [], history: [], mistakes: 0, over: false, won: false, practice: !!practice, startedAt: Date.now() };
     selection = [];
     if (!practice) { cfg().game = state; cfg().played += 1; save(); }
     renderGame();
@@ -251,6 +261,8 @@ export function initConnections(root) {
 
     const endGame = (won) => {
       state.over = true; state.won = won;
+      state.secs = Math.round((Date.now() - (state.startedAt || Date.now())) / 1000);
+      state.score = scoreConn(won, state.mistakes, state.secs, state.found.length);
       if (!state.practice) {
         const d = cfg();
         if (won) {
@@ -330,6 +342,7 @@ export function initConnections(root) {
     res.appendChild(el("p", "conn-res-sub muted", won
       ? (state.mistakes === 0 ? "Flawless — no mistakes!" : `Solved with ${state.mistakes} mistake${state.mistakes === 1 ? "" : "s"}.`)
       : "Here's the full solution above. Come back tomorrow for a new puzzle!"));
+    if (typeof state.score === "number") res.appendChild(el("p", "conn-res-score", `${state.score} points`));
 
     // Spoiler-free share grid: a square per tile in each guess, coloured by its
     // true group — no numbers or category names revealed.
@@ -354,6 +367,12 @@ export function initConnections(root) {
     // Preview of the share grid.
     const prev = el("pre", "conn-sharegrid", grid || "—");
     res.appendChild(prev);
+
+    // Daily leaderboard (auto-posts your score; practice runs show it read-only).
+    const lbMount = el("div", "conn-board-lb");
+    res.appendChild(lbMount);
+    renderPuzzleBoard(lbMount, { game: "connections", day: dayNumber(), score: state.score || 0, secs: state.secs || 0, moves: state.mistakes || 0, practice: state.practice });
+
     wrap.appendChild(res);
     fx(won ? sound.fanfare : sound.buzz);
   }

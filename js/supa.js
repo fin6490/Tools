@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261211q";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261211r";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -449,6 +449,66 @@ export async function quizRound(topic, year, count) {
     }
     return out.length >= 5 ? out : null;
   } catch { return null; }
+}
+
+/* ---------- Puzzle leaderboards (Connections / Pips / Chess puzzle) ----------
+   One public board table keyed by `game`. No sign-in: anyone can read the top
+   runs and post their own, clamped by RLS. Ranked by score desc, then time asc
+   (a faster solve wins ties). Returns [] on any error so the UI can shrug it off. */
+
+const PUZZLE_GAMES = ["connections", "pips", "chess-puzzle"];
+
+// Top runs for a game's daily board. scope "today" = just today's puzzle (pass
+// `day`); "all" = all daily runs, highest first.
+export async function topPuzzleScores({ game, limit = 12, scope = "today", day } = {}) {
+  if (!PUZZLE_GAMES.includes(game)) return [];
+  try {
+    const n = Math.max(1, Math.min(50, limit | 0));
+    let q = `select=name,score,secs,moves,day,created_at&game=eq.${game}&mode=eq.daily&order=score.desc,secs.asc,created_at.desc&limit=${n}`;
+    if (scope === "today" && Number.isFinite(+day)) q += `&day=eq.${+day}`;
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/puzzle_scores?${q}`, { headers: { apikey: SUPABASE_ANON_KEY } });
+    if (!res.ok) return [];
+    return await res.json();
+  } catch { return []; }
+}
+
+// Where a score ranks among today's solvers: { pct, total } where pct is the
+// share of runs strictly below `score` (so a higher score beats more). Returns
+// null offline or with too few runs.
+export async function puzzleRankPct({ game, score, day } = {}) {
+  if (!PUZZLE_GAMES.includes(game)) return null;
+  try {
+    const q = `select=score&game=eq.${game}&mode=eq.daily&day=eq.${+day}&limit=5000`;
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/puzzle_scores?${q}`, { headers: { apikey: SUPABASE_ANON_KEY } });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    if (!Array.isArray(rows) || rows.length < 3) return null;
+    const below = rows.filter((r) => (+r.score || 0) < score).length;
+    return { pct: Math.round((below / rows.length) * 100), total: rows.length };
+  } catch { return null; }
+}
+
+// Post a run. Clamps/sanitises so a bad value can't 400 the user. mode "practice"
+// is stored but never shown on the (daily-only) boards.
+export async function submitPuzzleScore({ game, name, score, secs, moves, day, mode = "daily" }) {
+  if (!PUZZLE_GAMES.includes(game)) throw new Error("Unknown game.");
+  const row = {
+    game,
+    name: String(name || "Anon").trim().slice(0, 24) || "Anon",
+    score: Math.max(0, Math.min(100000, Math.round(+score || 0))),
+    secs: Math.max(0, Math.min(86400, Math.round(+secs || 0))),
+    moves: Math.max(0, Math.min(100000, Math.round(+moves || 0))),
+    day: Math.max(0, Math.min(1000000, Math.round(+day || 0))),
+    mode: mode === "practice" ? "practice" : "daily",
+    device_id: deviceId(),
+  };
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/puzzle_scores`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify(row),
+  });
+  if (!res.ok) { let d = {}; try { d = await res.json(); } catch {} throw new Error(d.message || "Couldn't post your score."); }
+  return true;
 }
 
 /* ---------- Deep Dive stats (streaks + achievements), synced to any account ----------
