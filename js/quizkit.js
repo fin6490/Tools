@@ -2,9 +2,9 @@
 // Pairs, Class quiz, Grid claim…). They all reuse the question sets that the
 // BT Dojo editor + AI generator produce, plus a tiny maths renderer so fractions
 // and powers show properly. The Dojo keeps its own copies; new games use these.
-import { STARTER_PACKS } from "./dojo-packs.js?v=20261214a";
-import { getState, save } from "./storage.js?v=20261214a";
-import { SUPPORT } from "./support.js?v=20261214a";
+import { STARTER_PACKS } from "./dojo-packs.js?v=20261214b";
+import { getState, save } from "./storage.js?v=20261214b";
+import { SUPPORT } from "./support.js?v=20261214b";
 
 export function rint(n) { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; }
 export function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -45,10 +45,16 @@ export function mathHtml(str) {
   s = s.replace(/\\pmod\s*\{([^{}]*)\}/g, "(mod $1)").replace(/\\(?:left|right|big|bigg|Big|Bigg)\b\s*/g, "");
   // fractions: \frac{a}{b} (and \dfrac / \tfrac)
   s = s.replace(/\\[dt]?frac\s*\{([^{}]*)\}\{([^{}]*)\}/g, '<span class="mfrac"><span class="mnum">$1</span><span class="mden">$2</span></span>');
-  // square roots: \sqrt{..}, \sqrt(..), sqrt(..), or \sqrt 9
-  s = s.replace(/\\?sqrt\s*\{([^{}]*)\}/g, '<span class="msqrt">$1</span>');
-  s = s.replace(/\\?sqrt\s*\(([^()]*)\)/g, '<span class="msqrt">$1</span>');
-  s = s.replace(/\\sqrt\s*(\d+(?:\.\d+)?)/g, '<span class="msqrt">$1</span>');
+  // square roots: \sqrt{..}, \sqrt(..), sqrt(..), or \sqrt 9. Render as √6 for a
+  // simple number/variable, √(…) otherwise — no overline, which read ambiguously.
+  const sqrtWrap = (inner) => {
+    const t = String(inner).trim();
+    const simple = /^[0-9]+(\.[0-9]+)?$/.test(t) || /^[a-zA-Z]$/.test(t);
+    return '<span class="msqrt">' + (simple ? t : "(" + t + ")") + "</span>";
+  };
+  s = s.replace(/\\?sqrt\s*\{([^{}]*)\}/g, (_m, g) => sqrtWrap(g));
+  s = s.replace(/\\?sqrt\s*\(([^()]*)\)/g, (_m, g) => sqrtWrap(g));
+  s = s.replace(/\\sqrt\s*(\d+(?:\.\d+)?)/g, (_m, g) => sqrtWrap(g));
   // super / subscripts (braced group, then a single token)
   s = s.replace(/\^\{([^{}]*)\}/g, "<sup>$1</sup>").replace(/_\{([^{}]*)\}/g, "<sub>$1</sub>");
   s = s.replace(/\^(-?[0-9A-Za-z])/g, "<sup>$1</sup>").replace(/_(-?[0-9A-Za-z])/g, "<sub>$1</sub>");
