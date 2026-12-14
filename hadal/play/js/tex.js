@@ -58,9 +58,16 @@ export function paintCard(c, card, { foe = false, hurt = false, boost = 0 } = {}
   paper(g, 1, 1, w - 2, h - 2, base, card.id + (foe ? "f" : ""));
   g.fillStyle = "rgba(255,255,240,.35)"; g.fillRect(2, 2, w - 4, 1); g.fillRect(2, 2, 1, h - 4);
   g.fillStyle = "rgba(40,25,10,.25)"; g.fillRect(2, h - 3, w - 4, 1); g.fillRect(w - 3, 2, 1, h - 4);
-  // name
+  // name — squeezed horizontally to fit the card if it would overrun the edge
   const name = (card.short || card.name).toUpperCase();
-  drawTextC(g, name, w / 2, 5, "#1b1a16");
+  const avail = w - 6, nw = textWidth(name, 1);
+  if (nw > avail) {
+    g.save(); g.translate(w / 2, 0); g.scale(avail / nw, 1);
+    drawText(g, name, -nw / 2, 5, "#1b1a16", 1);
+    g.restore();
+  } else {
+    drawTextC(g, name, w / 2, 5, "#1b1a16");
+  }
   // portrait
   const px = 5, py = 15, pw = 78, ph = 58;
   g.fillStyle = "#1a140e"; g.fillRect(px - 1, py - 1, pw + 2, ph + 2);
