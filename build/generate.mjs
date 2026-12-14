@@ -779,11 +779,11 @@ function toolCopy(t) {
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
       const name = rt.nav || rt.h1.replace(/ —.*/, "");
-      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261214i)"></span>` : "";
+      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261214j)"></span>` : "";
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .concat(PREMIUM_RELATED.map((g) => {
-      const shot = existsSync(`assets/shots/${g.shot}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${g.shot}.jpg?v=20261214i)"></span>` : "";
+      const shot = existsSync(`assets/shots/${g.shot}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${g.shot}.jpg?v=20261214j)"></span>` : "";
       // Shipped hidden; app.js reveals these during the holiday promo (when the
       // premium games are free for everyone) or for premium subscribers/owner.
       return `<a class="related-card${shot ? " has-shot" : ""}" href="${g.href}" data-premium-card hidden>${shot}<span class="related-card-name">${g.name}</span></a>`;
@@ -955,7 +955,7 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261214i)"></span>` : "";
+    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261214j)"></span>` : "";
     return `        <a class="hub-card${shot ? " has-shot" : ""}" href="/${t.slug}/">
           ${shot}<span class="hub-card-body"><span class="hub-card-title">${title}</span>
           <span class="hub-card-desc">${desc}</span></span>
