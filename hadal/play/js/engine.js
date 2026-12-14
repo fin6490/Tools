@@ -154,7 +154,10 @@ function emit(s, events, ev) { events.push({ ...ev, snap: snap(s) }); }
 function startTurn(s, events) {
   // a running bilge pump on your side gives a Breath each turn
   const pumps = s.board.player.reduce((n, c) => n + (has(c, "pump") ? (combo(c, "gills") ? 2 : 1) : 0), 0);
-  s.breath = Math.min(s.turn, BREATH_MAX) + s.carry + pumps;
+  // You start one Breath ahead of the turn count so the opening isn't a scramble:
+  // turn 1 gives 2, turn 2 gives 3 … converging on the cap by turn 5. MOTHER's
+  // pre-placed board attacks from the first round, so this buys room to answer it.
+  s.breath = Math.min(s.turn + 1, BREATH_MAX) + s.carry + pumps;
   // regrowing creatures heal a little every turn
   if (s.enc.rule !== "cold") for (const sd of ["player", "mother"]) s.board[sd].forEach((c, l) => {
     if (c && has(c, "regrow") && c.hp < c.maxHp) { c.hp++; emit(s, events, { type: "heal", side: sd, lane: l }); }
