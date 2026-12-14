@@ -3,7 +3,7 @@
 //   index.html (hub), <slug>/index.html per tool, privacy/terms/about pages,
 //   404.html, sitemap.xml, robots.txt. Commit the output — the Pages deploy
 //   uploads static files as-is, so there is no build step in CI.
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SITE, TOOLS, HUB, PAGES } from "./content.mjs";
@@ -776,7 +776,12 @@ function toolCopy(t) {
   // who-it's-for, FAQ) behind one quiet toggle so the tool itself stays the
   // focus. All the copy stays in the DOM for search engines.
   const related = relatedFor(t.slug)
-    .map((s) => `<li><a href="/${s}/">${TOOL_BY_SLUG[s].nav || TOOL_BY_SLUG[s].h1.replace(/ —.*/, "")}</a></li>`)
+    .map((s) => {
+      const rt = TOOL_BY_SLUG[s];
+      const name = rt.nav || rt.h1.replace(/ —.*/, "");
+      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261211z)"></span>` : "";
+      return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
+    })
     .join("\n          ");
   return `<section class="tool-copy">
       <h1>${t.h1}</h1>
@@ -800,9 +805,9 @@ function toolCopy(t) {
       </details>
       <nav class="tool-related" aria-label="More games and tools">
         <h2>More tools to try</h2>
-        <ul>
+        <div class="related-grid">
           ${related}
-        </ul>
+        </div>
       </nav>
     </section>`;
 }
@@ -937,9 +942,10 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    return `        <a class="hub-card" href="/${t.slug}/">
-          <span class="hub-card-title">${title}</span>
-          <span class="hub-card-desc">${desc}</span>
+    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261211z)"></span>` : "";
+    return `        <a class="hub-card${shot ? " has-shot" : ""}" href="/${t.slug}/">
+          ${shot}<span class="hub-card-body"><span class="hub-card-title">${title}</span>
+          <span class="hub-card-desc">${desc}</span></span>
         </a>`;
   };
   const cards = HUB_CATS.map((c) => `      <section class="hub-cat">
