@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261211x";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261211y";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -464,11 +464,22 @@ export async function topPuzzleScores({ game, limit = 12, scope = "today", day }
   if (!PUZZLE_GAMES.includes(game)) return [];
   try {
     const n = Math.max(1, Math.min(50, limit | 0));
-    let q = `select=name,score,secs,moves,day,created_at&game=eq.${game}&mode=eq.daily&order=score.desc,secs.asc,created_at.desc&limit=${n}`;
+    // Fetch a wide window (already best-first) and keep only ONE best entry per
+    // player, so re-posting can never flood the board or push other players off.
+    let q = `select=name,score,secs,moves,day,created_at,device_id&game=eq.${game}&mode=eq.daily&order=score.desc,secs.asc,created_at.desc&limit=500`;
     if (scope === "today" && Number.isFinite(+day)) q += `&day=eq.${+day}`;
     const res = await fetch(`${SUPABASE_URL}/rest/v1/puzzle_scores?${q}`, { headers: { apikey: SUPABASE_ANON_KEY } });
     if (!res.ok) return [];
-    return await res.json();
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return [];
+    const seen = new Set(); const out = [];
+    for (const r of rows) {
+      const id = String(r.device_id || ("n:" + (r.name || "")));
+      if (seen.has(id)) continue;
+      seen.add(id); out.push(r);
+      if (out.length >= n) break;
+    }
+    return out;
   } catch { return []; }
 }
 

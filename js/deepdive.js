@@ -7,12 +7,12 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261211x";
-import { getState, save } from "./storage.js?v=20261211x";
-import * as sound from "./sound.js?v=20261211x";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211x";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261211x";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261211x";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261211y";
+import { getState, save } from "./storage.js?v=20261211y";
+import * as sound from "./sound.js?v=20261211y";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211y";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261211y";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261211y";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -133,7 +133,7 @@ const DAILY_THEMES = [
   "chemical elements", "the planets and moons", "famous scientists", "SI units",
   "types of graph or chart", "polygons", "ways to measure temperature", "coins and money",
   "famous number puzzles", "shapes with symmetry", "big numbers", "ways to show data",
-  "types of average", "calculus words", "geometry words", "famous equations",
+  "types of average", "geometry words", "famous equations",
   "number bases", "transformations in maths", "types of angle", "sorting and sets",
 ];
 const themeForDay = () => DAILY_THEMES[dayNumber() % DAILY_THEMES.length];
