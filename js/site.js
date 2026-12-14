@@ -1,10 +1,10 @@
 // site.js — lightweight bootstrap for the hub and legal pages (which don't load
 // the full app.js). Wires the theme toggle and mounts the optional Account UI so
 // people can sign in and go premium from the landing page.
-import { getState, save } from "./storage.js?v=20261214b";
-import { initAccount } from "./account.js?v=20261214b";
-import { isSiteOwner } from "./supa.js?v=20261214b";
-import { promoActive, PROMO_LABEL } from "./supa-config.js?v=20261214b";
+import { getState, save } from "./storage.js?v=20261214c";
+import { initAccount } from "./account.js?v=20261214c";
+import { isSiteOwner } from "./supa.js?v=20261214c";
+import { promoActive, PROMO_LABEL } from "./supa-config.js?v=20261214c";
 
 const state = getState();
 const applyTheme = () => { document.documentElement.dataset.theme = state.theme || "dark"; };
@@ -34,7 +34,7 @@ initAccount(document, { toast });
 const premiumCards = [...document.querySelectorAll("[data-premium-card]")];
 if (premiumCards.length) {
   const promo = promoActive();
-  const addRibbon = (c) => { if (!promo || c.querySelector(".promo-ribbon")) return; const r = document.createElement("span"); r.className = "promo-ribbon"; r.textContent = "🎄 Free"; c.style.position = c.style.position || "relative"; c.appendChild(r); };
+  const addRibbon = (c) => { if (!promo || c.querySelector(".promo-ribbon")) return; const r = document.createElement("span"); r.className = "promo-ribbon"; r.textContent = "Free"; c.style.position = c.style.position || "relative"; c.appendChild(r); };
   const show = () => premiumCards.forEach((c) => { c.hidden = false; addRibbon(c); });
   const reveal = () => { if (document.documentElement.dataset.plan === "premium") show(); };
   // During the holiday promo the premium games are free, so surface them to

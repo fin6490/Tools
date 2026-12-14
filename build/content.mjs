@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261214b",
+  token: "20261214c",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -939,7 +939,7 @@ export const TOOLS = [
       "Add team names if you want to keep score (optional), then press “Start the quiz”.",
       "Read each question off the screen; hit “Reveal answer” (or the space bar) when teams have answered.",
       "At the end of each round, swap answer sheets, mark them, and type each team's round score — totals update automatically.",
-      "Use the ← → arrow keys to move between slides and rounds. On the Pop Culture and News rounds, hit “✨ Freshen” for this year's questions.",
+      "Use the ← → arrow keys to move between slides and rounds. On the Pop Culture and News rounds, hit “Freshen” for this year's questions.",
     ],
     whoFor: [
       ["Teachers", "an end-of-term quiz that's ready to go — no prep, big slides, swap-and-mark team scoring and a printable answer key."],
@@ -949,11 +949,11 @@ export const TOOLS = [
     faq: [
       ["What rounds are there?", "Ten: Christmas Crackers (trivia, with harder questions mixed in), Finish the Lyric, Guess the Song (audio-free clues), Festive Emoji Films, Christmas Puzzles (anagrams & riddles), Logic & Riddles (brain-teasers), Guess the Celebrity, Pop Culture, The Year in News, and General Knowledge."],
       ["How does scoring work?", "Pub-quiz style: teams answer a whole round, then you swap answer sheets and mark them, and enter each team's score for that round once (not after every question). The running totals and final standings keep themselves. Scoring is optional."],
-      ["Can I do a photo 'Guess the Celebrity' round?", "Yes — tap “📷 Celebrity photos” on the start screen and add your own pictures (we can't include famous faces ourselves for copyright). Each photo is automatically disguised with a Santa hat and sunglasses, and reveals the full picture on click. Photos are stored only on your device; if you add none, the round uses written clues."],
-      ["How does it “update each year”?", "The hand-written rounds stay reliable, and the two topical rounds — Pop Culture and The Year in News — have a “✨ Freshen” button that writes brand-new questions for the current year with AI (and caches them). So the 2026 edition can become the 2027 edition with a click."],
+      ["Can I do a photo 'Guess the Celebrity' round?", "Yes — tap “Celebrity photos” on the start screen and add your own pictures (we can't include famous faces ourselves for copyright). Each photo is automatically disguised with a Santa hat and sunglasses, and reveals the full picture on click. Photos are stored only on your device; if you add none, the round uses written clues."],
+      ["How does it “update each year”?", "The hand-written rounds stay reliable, and the two topical rounds — Pop Culture and The Year in News — have a “Freshen” button that writes brand-new questions for the current year with AI (and caches them). So the 2026 edition can become the 2027 edition with a click."],
       ["How do I host it?", "Put it on the whiteboard or a shared screen. Each question shows large; press “Reveal answer” (or Space) for the answer, and the arrow keys move between slides. There's a printable answer key for the quizmaster."],
       ["Are the AI questions always right?", "The AI rounds are auto-generated and usually spot-on, but give them a quick read before the quiz — the built-in questions are hand-checked."],
-      ["Is it free and private?", "Completely — no ads, no sign-up. The core quiz works offline; the “✨ Freshen” buttons need an internet connection."],
+      ["Is it free and private?", "Completely — no ads, no sign-up. The core quiz works offline; the “Freshen” buttons need an internet connection."],
     ],
   },
   {

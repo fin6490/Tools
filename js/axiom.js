@@ -7,10 +7,10 @@
 // cards live in the operations deck (5 drawn each turn); using an action or a
 // ×2 / Gift never uses up one of your two placements. Rules engine lives in
 // axiom-engine.js (pure, unit-tested). Zero deps.
-import { el } from "./quizkit.js?v=20261214b";
-import { getState, save } from "./storage.js?v=20261214b";
-import * as sound from "./sound.js?v=20261214b";
-import { parseLine, scoreLine, relTrue, classifyLine } from "./axiom-engine.js?v=20261214b";
+import { el } from "./quizkit.js?v=20261214c";
+import { getState, save } from "./storage.js?v=20261214c";
+import * as sound from "./sound.js?v=20261214c";
+import { parseLine, scoreLine, relTrue, classifyLine } from "./axiom-engine.js?v=20261214c";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -746,7 +746,7 @@ export function initAxiom(root) {
     const wrap = el("div", "axiom-game axiom-light");
     wrap.appendChild(el("div", "dojo-toprow", `<span class="dojo-set">Axiom — final</span><span class="dojo-topbtns"><button class="btn ghost" id="axAgain">Play again</button><button class="btn ghost" id="axLobby">Lobby</button></span>`));
     const ranked = g.names.map((nm, i) => ({ nm, i, s: g.scores[i] })).sort((a, b) => b.s - a.s);
-    wrap.appendChild(el("p", "axiom-winner", `🏆 ${escapeH(ranked[0].nm)} wins with ${ranked[0].s}!`));
+    wrap.appendChild(el("p", "axiom-winner", `${escapeH(ranked[0].nm)} wins with ${ranked[0].s}!`));
     const list = el("ol", "axiom-finallist");
     ranked.forEach((r) => { const li = el("li", "axiom-finalrow " + PLAYER_CLASS[r.i]); li.innerHTML = `<span>${escapeH(r.nm)}</span><span class="axiom-finalscore">${r.s}</span>`; list.appendChild(li); });
     wrap.appendChild(list);

@@ -3,9 +3,9 @@
 // else sees a "Go Premium" invitation rather than being turned away, so the page
 // doubles as the upsell. Owner status is decided server-side (highroller-chat
 // Edge Function), so no owner email ships in the browser.
-import { isSiteOwner } from "/js/supa.js?v=20261214b";
-import { promoActive, PROMO_LABEL } from "/js/supa-config.js?v=20261214b";
-import { mountPromo } from "/js/promo.js?v=20261214b";
+import { isSiteOwner } from "/js/supa.js?v=20261214c";
+import { promoActive, PROMO_LABEL } from "/js/supa-config.js?v=20261214c";
+import { mountPromo } from "/js/promo.js?v=20261214c";
 
 const cta = document.querySelector("#hrCta");
 const note = document.querySelector("#hrNote");
@@ -27,7 +27,7 @@ const render = () => {
     const promo = promoActive();
     btn.textContent = promo ? "Sign in to play free" : (plan === "free" ? "Go Premium to play" : "Sign in to play");
     note.textContent = promo
-      ? `🎄 Free for the holidays until ${PROMO_LABEL} — sign in with your email (it's free) and play The Meridian, no payment needed.`
+      ? `Free for the holidays until ${PROMO_LABEL} — sign in with your email (it's free) and play The Meridian, no payment needed.`
       : (plan === "free"
         ? "The Meridian is included with SpinDecks Premium, along with cloud sync and custom branding."
         : "Sign in with your email, then go Premium to unlock The Meridian.");

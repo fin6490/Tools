@@ -4,8 +4,8 @@
 // public puzzle_scores table via supa.js. Renders into a mount element: a name
 // row, the player's rank, and today's top list. Daily runs only are ranked;
 // practice runs show the board read-only. Safe no-op when Supabase is off.
-import { el, escapeHtml } from "./quizkit.js?v=20261214b";
-import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct } from "./supa.js?v=20261214b";
+import { el, escapeHtml } from "./quizkit.js?v=20261214c";
+import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct } from "./supa.js?v=20261214c";
 
 const NAME_KEY = "spindeck.name";
 const ADJ = ["Swift", "Clever", "Prime", "Golden", "Cosmic", "Brave", "Sharp", "Lucky", "Mega", "Quantum", "Nimble", "Bright", "Bold", "Rapid", "Sly", "Zen"];
@@ -22,7 +22,7 @@ export function displayName() {
 function setName(n) { try { localStorage.setItem(NAME_KEY, String(n || "").trim().slice(0, 24) || "Anon"); } catch {} }
 
 const fmtTime = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
-const medal = (i) => (i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : (i + 1) + ".");
+const medal = (i) => (i + 1) + ".";
 
 // Render the board into `mount`. opts: { game, day, score, secs, moves, practice,
 // detail } — detail is a short extra column label per row builder (optional).
@@ -33,7 +33,7 @@ export async function renderPuzzleBoard(mount, opts) {
   mount.hidden = false;
   mount.innerHTML = "";
   const box = el("div", "lb");
-  box.appendChild(el("p", "lb-ttl", "🏆 Today's leaderboard"));
+  box.appendChild(el("p", "lb-ttl", "Today's leaderboard"));
   const body = el("div", "lb-body");
   box.appendChild(body);
   mount.appendChild(box);

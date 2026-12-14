@@ -6,10 +6,10 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261214b";
-import { getState, save } from "./storage.js?v=20261214b";
-import * as sound from "./sound.js?v=20261214b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214b";
+import { el, escapeHtml } from "./quizkit.js?v=20261214c";
+import { getState, save } from "./storage.js?v=20261214c";
+import * as sound from "./sound.js?v=20261214c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214c";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, and a small time penalty (−1 per 2s, capped). A failed
@@ -180,10 +180,10 @@ export function initConnections(root) {
     const stats = cfg();
     const sr = el("div", "conn-stats");
     const tile = (v, l) => `<div class="conn-stat"><span class="conn-stat-v">${v}</span><span class="conn-stat-l">${l}</span></div>`;
-    sr.innerHTML = tile(stats.played, "Played") + tile(stats.solved, "Solved") + tile((stats.streak || 0) + (stats.streak ? " 🔥" : ""), "Streak");
+    sr.innerHTML = tile(stats.played, "Played") + tile(stats.solved, "Solved") + tile((stats.streak || 0) + (stats.streak ? "" : ""), "Streak");
     card.appendChild(sr);
 
-    const practice = el("button", "btn ghost conn-practice", "🎲 Random practice puzzle");
+    const practice = el("button", "btn ghost conn-practice", "Random practice puzzle");
     practice.addEventListener("click", () => { fx(sound.beep); startGame(true); });
     card.appendChild(practice);
 
@@ -338,7 +338,7 @@ export function initConnections(root) {
 
     const wrap = panel.querySelector(".conn-game");
     const res = el("div", "conn-results");
-    res.appendChild(el("p", "conn-res-ttl", won ? "🎉 Solved it!" : "Out of guesses"));
+    res.appendChild(el("p", "conn-res-ttl", won ? "Solved it!" : "Out of guesses"));
     res.appendChild(el("p", "conn-res-sub muted", won
       ? (state.mistakes === 0 ? "Flawless — no mistakes!" : `Solved with ${state.mistakes} mistake${state.mistakes === 1 ? "" : "s"}.`)
       : "Here's the full solution above. Come back tomorrow for a new puzzle!"));
@@ -357,7 +357,7 @@ export function initConnections(root) {
       try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
       try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
     });
-    const practice = el("button", "btn ghost", "🎲 Practice puzzle");
+    const practice = el("button", "btn ghost", "Practice puzzle");
     practice.addEventListener("click", () => startGame(true));
     const back = el("button", "btn ghost", "Back");
     back.addEventListener("click", () => renderLobby());
