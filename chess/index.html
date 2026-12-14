@@ -3,27 +3,27 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Chess — Play Free 2-Player Chess Online | SpinDecks</title>
-<meta name="description" content="Play free chess online — two players on one screen, no sign-up. Full rules with every legal move highlighted: castling, en passant, promotion, check and checkmate. Undo, flip the board and auto-flip for pass-and-play. Works offline." />
+<title>Chess — Play Free Chess vs Computer or 2 Players | SpinDecks</title>
+<meta name="description" content="Play free chess online — against the computer (easy, medium or hard) or two players on one screen, no sign-up. Full rules, every legal move highlighted. Add a clock for speed chess, or try Points Chess. Works offline." />
 <meta name="author" content="SpinDecks" />
 <meta name="theme-color" content="#17131d" />
 <link rel="canonical" href="https://spindecks.app/chess/" />
 
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="SpinDecks" />
-<meta property="og:title" content="Chess — Play Free 2-Player Chess Online | SpinDecks" />
-<meta property="og:description" content="Play free chess online — two players on one screen, no sign-up. Full rules with every legal move highlighted: castling, en passant, promotion, check and checkmate. Undo, flip the board and auto-flip for pass-and-play. Works offline." />
+<meta property="og:title" content="Chess — Play Free Chess vs Computer or 2 Players | SpinDecks" />
+<meta property="og:description" content="Play free chess online — against the computer (easy, medium or hard) or two players on one screen, no sign-up. Full rules, every legal move highlighted. Add a clock for speed chess, or try Points Chess. Works offline." />
 <meta property="og:url" content="https://spindecks.app/chess/" />
 <meta property="og:image" content="https://spindecks.app/assets/og-image.png?v=4" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Chess — Play Free 2-Player Chess Online | SpinDecks" />
-<meta name="twitter:description" content="Play free chess online — two players on one screen, no sign-up. Full rules with every legal move highlighted: castling, en passant, promotion, check and checkmate. Undo, flip the board and auto-flip for pass-and-play. Works offline." />
+<meta name="twitter:title" content="Chess — Play Free Chess vs Computer or 2 Players | SpinDecks" />
+<meta name="twitter:description" content="Play free chess online — against the computer (easy, medium or hard) or two players on one screen, no sign-up. Full rules, every legal move highlighted. Add a clock for speed chess, or try Points Chess. Works offline." />
 <meta name="twitter:image" content="https://spindecks.app/assets/og-image.png?v=4" />
 
-<link rel="stylesheet" href="/css/styles.css?v=20261211r" />
+<link rel="stylesheet" href="/css/styles.css?v=20261211s" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='.6' y='.6' width='30.8' height='30.8' rx='7' fill='%231b0f12'/%3E%3Cg transform='rotate(-27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%233fd0c9' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Cg transform='rotate(27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ffcf4d' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ff5b52' stroke='%23150c0e' stroke-width='.9'/%3E%3Ccircle cx='16' cy='12.4' r='1.5' fill='%232b0b09'/%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
@@ -33,7 +33,7 @@
   "@context": "https://schema.org",
   "@type": "WebApplication",
   "name": "Chess",
-  "description": "Play free chess online — two players on one screen, no sign-up. Full rules with every legal move highlighted: castling, en passant, promotion, check and checkmate. Undo, flip the board and auto-flip for pass-and-play. Works offline.",
+  "description": "Play free chess online — against the computer (easy, medium or hard) or two players on one screen, no sign-up. Full rules, every legal move highlighted. Add a clock for speed chess, or try Points Chess. Works offline.",
   "url": "https://spindecks.app/chess/",
   "applicationCategory": "GameApplication",
   "operatingSystem": "Any",
@@ -86,7 +86,15 @@
       "name": "Can I play against the computer?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Not yet — this version is two-player pass-and-play on one screen (classic chess or Points Chess). A daily chess puzzle is coming next."
+        "text": "Yes — pick “Computer” in the lobby and choose a strength (easy, medium or hard) and which colour you want. The bot plays legal, sensible chess — easy gives beginners a real chance, hard looks a few moves ahead. You can also play two-player pass-and-play on one screen."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I play speed chess with a clock?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes — pick a clock in the lobby: 1-minute bullet, 3｜2, 5-minute blitz or 10｜5. Each side has its own timer with a Fischer increment added after every move, and if your flag falls you lose on time."
       }
     },
     {
@@ -94,7 +102,7 @@
       "name": "Can I undo or flip the board?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes — Undo takes back moves one at a time, Flip turns the board around, and “flip each turn” auto-rotates so the player to move always sees their side."
+        "text": "Yes — Undo takes back moves one at a time (both your move and the computer's), Flip turns the board around, and “flip each turn” auto-rotates so the player to move always sees their side."
       }
     },
     {
@@ -743,22 +751,23 @@
 </div>
 <section class="tool-copy">
       <h1>Chess</h1>
-      <p class="tool-intro">A clean, fast game of chess you can play right in your browser — two players sharing one screen, passing the device back and forth. It plays by all the real rules: pieces move legally, castling, en passant and pawn promotion all work, and the game knows check, checkmate and stalemate. Tap one of your pieces and every legal move lights up, so beginners can learn as they play and no illegal move ever slips through. You can undo a move, flip the board, or switch on “flip each turn” so whoever is to move always sees their own side at the bottom — ideal for two people around a phone or on the whiteboard. A running move list keeps track of the game, and it all saves in your browser so you can pick a game back up later. No ads, no account, and it works offline once loaded. There's also <b>Points Chess</b> — a maths mode where every capture banks its piece value (pawn 1, knight and bishop 3, rook 5, queen 9) and the first to a target total wins, so every trade is a sum. (A daily chess puzzle is on the way.)</p>
+      <p class="tool-intro">A clean, fast game of chess you can play right in your browser — against a built-in computer opponent or with a friend on one screen. Choose your strength (easy, medium or hard) and which colour you play, or pass the device back and forth for two players. It plays by all the real rules: castling, en passant and pawn promotion all work, and the game knows check, checkmate and stalemate. Tap one of your pieces and every legal move lights up, so beginners can learn as they play and no illegal move ever slips through. Add a <b>clock</b> for speed chess — 1-minute bullet, 3｜2, 5-minute blitz or 10｜5 — with a Fischer increment and flag detection. You can undo a move, flip the board, or switch on “flip each turn” for pass-and-play. A running move list keeps track of the game, and it all saves in your browser so you can pick a game back up later. No ads, no account, and it works offline once loaded. There's also <b>Points Chess</b> — a maths mode where every capture banks its piece value (pawn 1, knight and bishop 3, rook 5, queen 9) and the first to a target total wins, so every trade is a sum.</p>
       <details class="tool-more">
         <summary>How to use it, who it's for &amp; FAQ</summary>
         <div class="tool-more-body">
           <h2>How to use it</h2>
           <ol class="tool-steps">
-            <li>Press Play 2-player. White moves first.</li>
+            <li>Press Start game. Pick your opponent (computer or 2 players), game type and an optional clock.</li>
         <li>Tap one of your pieces — its legal moves light up — then tap a highlighted square to move.</li>
         <li>Castle by moving the king two squares; promote a pawn and pick the piece you want.</li>
-        <li>Pass the device to your opponent (or tick “flip each turn” so the board turns for you).</li>
+        <li>Beat the computer, or pass the device to your opponent for 2-player.</li>
           </ol>
           <h2>Who it's for</h2>
           <ul class="tool-who">
-            <li><strong>Two players:</strong> a proper game of chess on one device, with the rules enforced so you can just play.</li>
+            <li><strong>Solo players:</strong> play the computer at easy, medium or hard — a quick game whenever you want one, no opponent needed.</li>
+        <li><strong>Two players:</strong> a proper game of chess on one device, with the rules enforced so you can just play.</li>
+        <li><strong>Speed-chess fans:</strong> add a bullet or blitz clock with increment for fast, timed games.</li>
         <li><strong>Learners:</strong> every legal move is shown, so it's a friendly way to learn how the pieces move and what's legal.</li>
-        <li><strong>Teachers:</strong> a no-fuss chess board for the classroom or club — on the whiteboard or a shared screen.</li>
           </ul>
           <h2>FAQ</h2>
           <div class="tool-faq">
@@ -776,11 +785,15 @@
         </details>
         <details>
           <summary>Can I play against the computer?</summary>
-          <p>Not yet — this version is two-player pass-and-play on one screen (classic chess or Points Chess). A daily chess puzzle is coming next.</p>
+          <p>Yes — pick “Computer” in the lobby and choose a strength (easy, medium or hard) and which colour you want. The bot plays legal, sensible chess — easy gives beginners a real chance, hard looks a few moves ahead. You can also play two-player pass-and-play on one screen.</p>
+        </details>
+        <details>
+          <summary>Can I play speed chess with a clock?</summary>
+          <p>Yes — pick a clock in the lobby: 1-minute bullet, 3｜2, 5-minute blitz or 10｜5. Each side has its own timer with a Fischer increment added after every move, and if your flag falls you lose on time.</p>
         </details>
         <details>
           <summary>Can I undo or flip the board?</summary>
-          <p>Yes — Undo takes back moves one at a time, Flip turns the board around, and “flip each turn” auto-rotates so the player to move always sees their side.</p>
+          <p>Yes — Undo takes back moves one at a time (both your move and the computer's), Flip turns the board around, and “flip each turn” auto-rotates so the player to move always sees their side.</p>
         </details>
         <details>
           <summary>Is my game saved?</summary>
@@ -871,8 +884,8 @@
     </div>
     <p class="footer-legal muted">© 2026 SpinDecks · no ads · no accounts · your data stays in your browser</p>
   </footer>
-  <script type="module" src="/js/suggest.js?v=20261211r"></script>
-<script type="module" src="/js/app.js?v=20261211r"></script>
+  <script type="module" src="/js/suggest.js?v=20261211s"></script>
+<script type="module" src="/js/app.js?v=20261211s"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
 </body>
 </html>

@@ -92,8 +92,8 @@ export const ROUTES = {
   },
   "chess": {
     "slug": "chess",
-    "title": "Chess — Play Free 2-Player Chess Online | SpinDecks",
-    "description": "Play free chess online — two players on one screen, no sign-up. Full rules with every legal move highlighted: castling, en passant, promotion, check and checkmate. Undo, flip the board and auto-flip for pass-and-play. Works offline."
+    "title": "Chess — Play Free Chess vs Computer or 2 Players | SpinDecks",
+    "description": "Play free chess online — against the computer (easy, medium or hard) or two players on one screen, no sign-up. Full rules, every legal move highlighted. Add a clock for speed chess, or try Points Chess. Works offline."
   },
   "codebreaker": {
     "slug": "codebreaker",

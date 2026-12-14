@@ -1,15 +1,31 @@
 // chess.js — Chess on SpinDecks. A clean, fast, dependency-free board built on the
-// perft-validated engine in chesslib.js. This first version is 2-player pass-and-play
-// (full legal rules, check/checkmate/stalemate, castling, en passant, promotion),
-// with undo, flip, optional auto-flip, a move list and resume-on-refresh. Daily
-// puzzles and a maths variant build on the same engine.
-import { el, escapeHtml } from "./quizkit.js?v=20261211r";
-import { getState, save } from "./storage.js?v=20261211r";
-import * as sound from "./sound.js?v=20261211r";
-import { initialState, legalMoves, makeMove, status, moveSAN, toFEN, parseFEN, CHESS_TEST } from "./chesslib.js?v=20261211r";
+// perft-validated engine in chesslib.js. Play 2-player pass-and-play or against a
+// built-in computer (three strengths), in Classic or the maths variant Points
+// Chess, with an optional game clock for speed chess. Full legal rules, undo,
+// flip, a move list and resume-on-refresh.
+import { el, escapeHtml } from "./quizkit.js?v=20261211s";
+import { getState, save } from "./storage.js?v=20261211s";
+import * as sound from "./sound.js?v=20261211s";
+import { initialState, legalMoves, makeMove, status, moveSAN, toFEN, parseFEN } from "./chesslib.js?v=20261211s";
+import { bestMove } from "./chessai.js?v=20261211s";
 
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
-const sqName = CHESS_TEST.SQNAME;
+
+// Time controls for speed chess: base minutes + Fischer increment (seconds).
+const TIME_CONTROLS = [
+  { id: "off", label: "No clock" },
+  { id: "1+0", label: "1 min", base: 60, inc: 0 },
+  { id: "3+2", label: "3｜2", base: 180, inc: 2 },
+  { id: "5+0", label: "5 min", base: 300, inc: 0 },
+  { id: "10+5", label: "10｜5", base: 600, inc: 5 },
+];
+const tcById = (id) => TIME_CONTROLS.find((t) => t.id === id) || TIME_CONTROLS[0];
+
+function fmtClock(ms) {
+  ms = Math.max(0, ms);
+  if (ms >= 10000) { const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; }
+  return (ms / 1000).toFixed(1);
+}
 
 export function initChess(root) {
   const panel = root.querySelector(".chess-panel");
@@ -21,24 +37,42 @@ export function initChess(root) {
     const s = getState(); if (!s.chess) s.chess = {};
     const d = s.chess;
     if (typeof d.autoflip !== "boolean") d.autoflip = false;
-    if (typeof d.game !== "object") d.game = null; // { mode, target, fens:[], sans:[], scores:[], winner }
+    if (typeof d.game !== "object") d.game = null;
     if (typeof d.target !== "number") d.target = 15;
+    if (typeof d.opp !== "string") d.opp = "human";      // "human" | "bot"
+    if (typeof d.level !== "string") d.level = "medium";  // easy | medium | hard
+    if (typeof d.side !== "string") d.side = "w";         // player's side vs bot: w | b | rand
+    if (typeof d.tc !== "string") d.tc = "off";           // time control id
+    if (typeof d.mode !== "string") d.mode = "classic";   // classic | points
     return d;
   };
-  // Piece values for Points Chess (king is never captured).
   const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
   const capturedValue = (s, m) => (m.flag === "ep" ? 1 : (s.board[m.to] ? VAL[s.board[m.to].toLowerCase()] : 0));
 
-  let st, history, sans, selected, flipped, over, mode, target, scores, winner;
+  // game state (shared across renders of the same game)
+  let st, history, sans, over, mode, target, scores, winner, winBy;
+  let vsBot, botSide, botLevel, timed, tc, clock, clocks, clockRunning;
+  let gen = 0; // bumped whenever we leave a game, so stale bot timers no-op
 
-  function newGame(m) {
-    mode = m === "points" ? "points" : "classic";
-    target = cfg().target;
+  let ticker = null;
+  const stopTicker = () => { if (ticker) { clearInterval(ticker); ticker = null; } };
+
+  function newGame(opp, modeIn) {
+    const d = cfg();
+    mode = modeIn === "points" ? "points" : "classic";
+    target = d.target;
+    vsBot = opp === "bot";
+    botLevel = d.level;
+    let side = d.side; if (side === "rand") side = Math.random() < 0.5 ? "w" : "b";
+    botSide = vsBot ? (side === "w" ? "b" : "w") : null;
+    const t = tcById(d.tc); timed = t.id !== "off"; tc = { base: (t.base || 0) * 1000, inc: (t.inc || 0) * 1000 };
     st = initialState(); history = [st]; sans = []; scores = [{ w: 0, b: 0 }];
-    selected = null; over = false; winner = null; flipped = false;
-    cfg().game = null; save();
+    clock = { w: tc.base, b: tc.base }; clocks = [{ ...clock }];
+    over = false; winner = null; winBy = null; clockRunning = false;
+    persist();
     renderGame();
   }
+
   function resumeOrLobby() {
     const g = cfg().game;
     if (g && Array.isArray(g.fens) && g.fens.length) {
@@ -46,46 +80,63 @@ export function initChess(root) {
         history = g.fens.map(parseFEN); st = history[history.length - 1]; sans = g.sans || [];
         mode = g.mode === "points" ? "points" : "classic"; target = g.target || 15;
         scores = (Array.isArray(g.scores) && g.scores.length === g.fens.length) ? g.scores.map((x) => ({ ...x })) : [{ w: 0, b: 0 }];
-        winner = g.winner || null;
-        selected = null; flipped = false;
+        vsBot = !!g.vsBot; botSide = g.botSide || null; botLevel = g.botLevel || "medium";
+        timed = !!g.timed; tc = g.tc || { base: 0, inc: 0 };
+        clocks = (Array.isArray(g.clocks) && g.clocks.length === g.fens.length) ? g.clocks.map((x) => ({ ...x })) : history.map(() => ({ w: tc.base, b: tc.base }));
+        clock = { ...clocks[clocks.length - 1] };
+        winner = g.winner || null; winBy = g.winBy || null; clockRunning = false;
         over = !!winner || ["checkmate", "stalemate", "draw"].includes(status(st));
-        renderGame(); return;
+        renderGame();
+        return;
       } catch { /* fall through */ }
     }
     renderLobby();
   }
-  const persist = () => { cfg().game = { mode, target, fens: history.map(toFEN), sans, scores, winner }; save(); };
+  const persist = () => { cfg().game = { mode, target, vsBot, botSide, botLevel, timed, tc, fens: history.map(toFEN), sans, scores, clocks, winner, winBy }; save(); };
 
   /* ---------- lobby ---------- */
   function renderLobby() {
+    gen++; stopTicker();
     panel.innerHTML = "";
+    const d = cfg();
     const card = el("div", "chess-lobby");
-    card.appendChild(el("p", "dojo-eyebrow", "Board game · 2 players"));
+    card.appendChild(el("p", "dojo-eyebrow", "Board game"));
     card.appendChild(el("h2", "dojo-title", "Chess"));
-    card.appendChild(el("p", "dojo-lede", "Play a full game of chess on one screen — pass the device back and forth. All the real rules: castling, en passant, promotion, check and checkmate, with every legal move highlighted for you. Free, no sign-up, works offline."));
-    const how = el("div", "chess-how");
-    how.innerHTML = `<p class="chess-how-ttl">How to play</p>
-      <ul class="chess-how-list">
-        <li>Tap one of your pieces — its legal moves light up.</li>
-        <li>Tap a highlighted square to move there.</li>
-        <li>Promote a pawn and you'll be asked which piece to make.</li>
-        <li>Use <b>Flip</b> to turn the board, or tick <b>flip each turn</b> so the player to move always sees their side.</li>
-      </ul>`;
-    card.appendChild(how);
-    const go = el("button", "btn primary dojo-begin", "▶ Play 2-player");
-    go.addEventListener("click", () => { fx(sound.beep); newGame("classic"); });
+    card.appendChild(el("p", "dojo-lede", "Play a full game of chess — against a friend or the computer, with every legal move highlighted. All the real rules: castling, en passant, promotion, check and checkmate. Add a clock for speed chess, or try the maths twist, Points Chess. Free, no sign-up, works offline."));
+
+    const seg = (opts, cur, onPick, cls) => {
+      const s = el("div", "seg-toggle " + (cls || ""));
+      opts.forEach((o) => { const b = el("button", "seg" + (cur === o.v ? " is-active" : ""), o.l); b.addEventListener("click", () => { onPick(o.v); [...s.children].forEach((c) => c.classList.remove("is-active")); b.classList.add("is-active"); }); s.appendChild(b); });
+      return s;
+    };
+    const field = (label, control) => { const f = el("div", "chess-field"); f.appendChild(el("p", "chess-field-lbl", label)); f.appendChild(control); return f; };
+
+    const setup = el("div", "chess-setup");
+
+    // Game type + Points target
+    const targetField = field("Win target", seg([{ v: 10, l: "10" }, { v: 15, l: "15" }, { v: 20, l: "20" }], d.target, (v) => { d.target = v; save(); }));
+    targetField.hidden = d.mode !== "points";
+    setup.appendChild(field("Game", seg([{ v: "classic", l: "♟ Classic" }, { v: "points", l: "✨ Points" }], d.mode, (v) => { d.mode = v; save(); targetField.hidden = v !== "points"; })));
+    setup.appendChild(targetField);
+
+    // Opponent + bot options
+    const sideField = field("You play", seg([{ v: "w", l: "♔ White" }, { v: "b", l: "♚ Black" }, { v: "rand", l: "🎲 Random" }], d.side, (v) => { d.side = v; save(); }, "chess-side"));
+    const levelField = field("Difficulty", seg([{ v: "easy", l: "Easy" }, { v: "medium", l: "Medium" }, { v: "hard", l: "Hard" }], d.level, (v) => { d.level = v; save(); }));
+    const botExtra = el("div", "chess-botextra"); botExtra.append(levelField, sideField); botExtra.hidden = d.opp !== "bot";
+    setup.appendChild(field("Opponent", seg([{ v: "human", l: "👥 2 players" }, { v: "bot", l: "🤖 Computer" }], d.opp, (v) => { d.opp = v; save(); botExtra.hidden = v !== "bot"; })));
+    setup.appendChild(botExtra);
+
+    // Clock
+    setup.appendChild(field("Clock", seg(TIME_CONTROLS.map((t) => ({ v: t.id, l: t.label })), d.tc, (v) => { d.tc = v; save(); }, "chess-tc")));
+
+    card.appendChild(setup);
+
+    const go = el("button", "btn primary dojo-begin", "▶ Start game");
+    go.addEventListener("click", () => { fx(sound.beep); newGame(d.opp, d.mode); });
     card.appendChild(go);
 
-    // Points Chess — the maths variant: captures bank their piece value.
     const pts = el("div", "chess-mode");
-    pts.appendChild(el("p", "chess-mode-ttl", "✨ Points Chess"));
-    pts.appendChild(el("p", "chess-mode-sub muted", "A maths twist: every capture banks its piece value — pawn 1, knight & bishop 3, rook 5, queen 9. First to the target total wins, so every trade is a sum worth weighing. (Checkmate still wins instantly.)"));
-    const seg = el("div", "seg-toggle chess-target");
-    [10, 15, 20].forEach((t) => { const b = el("button", "seg" + (cfg().target === t ? " is-active" : ""), "First to " + t); b.addEventListener("click", () => { cfg().target = t; save(); [...seg.children].forEach((c) => c.classList.remove("is-active")); b.classList.add("is-active"); }); seg.appendChild(b); });
-    pts.appendChild(seg);
-    const goP = el("button", "btn chess-pointsgo", "♟ Play Points Chess");
-    goP.addEventListener("click", () => { fx(sound.beep); newGame("points"); });
-    pts.appendChild(goP);
+    pts.appendChild(el("p", "chess-mode-sub muted", "Points Chess is the maths twist: every capture banks its piece value — pawn 1, knight & bishop 3, rook 5, queen 9. First to the target total wins, so every trade is a sum worth weighing. (Checkmate still wins instantly.)"));
     card.appendChild(pts);
 
     panel.appendChild(card);
@@ -93,7 +144,14 @@ export function initChess(root) {
 
   /* ---------- game ---------- */
   function renderGame() {
+    gen++;
+    const myGen = gen;
+    stopTicker();
     panel.innerHTML = "";
+    let selected = null, thinking = false, turnStart = performance.now();
+    // Keep the human's side at the bottom vs the bot; else respect auto-flip.
+    let flipped = vsBot ? botSide === "w" : (cfg().autoflip ? st.turn === "b" : false);
+
     const wrap = el("div", "chess-game");
     const top = el("div", "chess-top");
     const statusEl = el("span", "chess-status");
@@ -101,6 +159,7 @@ export function initChess(root) {
     top.append(statusEl, back); wrap.appendChild(top);
 
     const scoreEl = el("div", "chess-score"); scoreEl.hidden = mode !== "points"; wrap.appendChild(scoreEl);
+    const clockEl = el("div", "chess-clocks"); clockEl.hidden = !timed; wrap.appendChild(clockEl);
     const boardEl = el("div", "chess-board"); wrap.appendChild(boardEl);
 
     const bar = el("div", "chess-bar");
@@ -109,25 +168,31 @@ export function initChess(root) {
     const neu = el("button", "btn ghost", "New game");
     const afLabel = el("label", "chess-autoflip");
     const af = el("input"); af.type = "checkbox"; af.checked = cfg().autoflip;
-    af.addEventListener("change", () => { cfg().autoflip = af.checked; save(); if (af.checked) { flipped = st.turn === "b"; drawBoard(); } });
+    af.addEventListener("change", () => { cfg().autoflip = af.checked; save(); if (af.checked && !vsBot) { flipped = st.turn === "b"; drawBoard(); } });
     afLabel.append(af, document.createTextNode(" flip each turn"));
-    bar.append(undo, flip, neu, afLabel); wrap.appendChild(bar);
+    bar.append(undo, flip, neu);
+    if (!vsBot) bar.append(afLabel);
+    wrap.appendChild(bar);
 
     const moveList = el("div", "chess-moves"); wrap.appendChild(moveList);
     panel.appendChild(wrap);
 
-    undo.addEventListener("click", () => {
-      if (history.length <= 1) return;
-      history.pop(); sans.pop(); if (scores.length > 1) scores.pop();
-      st = history[history.length - 1]; selected = null; winner = null; over = false;
-      if (cfg().autoflip) flipped = st.turn === "b";
-      fx(sound.tick); persist(); drawBoard(); drawStatus(); drawMoves();
-    });
-    flip.addEventListener("click", () => { flipped = !flipped; fx(sound.tick); drawBoard(); });
-    neu.addEventListener("click", () => { if (confirm("Start a new game?")) newGame(); });
-
     let legal = [];
     const recompute = () => { legal = over ? [] : legalMoves(st); };
+
+    undo.addEventListener("click", () => {
+      if (history.length <= 1 || thinking) return;
+      do {
+        history.pop(); sans.pop(); if (scores.length > 1) scores.pop(); if (clocks.length > 1) clocks.pop();
+        st = history[history.length - 1];
+      } while (history.length > 1 && vsBot && st.turn === botSide);
+      clock = { ...clocks[clocks.length - 1] };
+      selected = null; winner = null; winBy = null; over = false; clockRunning = false;
+      if (cfg().autoflip && !vsBot) flipped = st.turn === "b";
+      fx(sound.tick); persist(); recompute(); drawBoard(); drawStatus(); drawMoves(); startTickerIfNeeded();
+    });
+    flip.addEventListener("click", () => { flipped = !flipped; fx(sound.tick); drawBoard(); });
+    neu.addEventListener("click", () => { if (confirm("Start a new game?")) renderLobby(); });
 
     function drawScore() {
       if (mode !== "points") { scoreEl.hidden = true; return; }
@@ -135,22 +200,35 @@ export function initChess(root) {
       const sc = scores[scores.length - 1];
       scoreEl.innerHTML = `<span class="chess-score-side w">♟ White ${sc.w}</span><span class="chess-score-tgt">first to ${target}</span><span class="chess-score-side b">Black ${sc.b} ♟</span>`;
     }
+    function drawClocks() {
+      if (!timed) { clockEl.hidden = true; return; }
+      clockEl.hidden = false;
+      const mk = (c) => {
+        const live = (c === st.turn && clockRunning && !over) ? clock[c] - (performance.now() - turnStart) : clock[c];
+        const low = live <= 10000;
+        return `<span class="chess-clock ${c}${c === st.turn && !over ? " active" : ""}${low ? " low" : ""}">${c === "w" ? "White" : "Black"} <b>${fmtClock(live)}</b></span>`;
+      };
+      clockEl.innerHTML = mk("w") + mk("b");
+    }
     function drawStatus() {
       const stt = status(st);
       const side = st.turn === "w" ? "White" : "Black";
+      const who = (c) => (vsBot && c === botSide ? "Computer" : (c === "w" ? "White" : "Black"));
       let txt, cls = "";
-      if (mode === "points" && winner) { txt = `${winner === "w" ? "White" : "Black"} wins on points — ${target}! 🏆`; cls = " win"; }
-      else if (stt === "checkmate") { txt = `Checkmate — ${st.turn === "w" ? "Black" : "White"} wins! 🏆`; cls = " win"; }
+      if (thinking) { txt = "Computer is thinking…"; }
+      else if (winBy === "time") { txt = `${who(winner)} wins on time! 🏆`; cls = " win"; }
+      else if (mode === "points" && winner) { txt = `${who(winner)} wins on points — ${target}! 🏆`; cls = " win"; }
+      else if (stt === "checkmate") { txt = `Checkmate — ${who(st.turn === "w" ? "b" : "w")} wins! 🏆`; cls = " win"; }
       else if (stt === "stalemate" || stt === "draw") {
         if (mode === "points") { const sc = scores[scores.length - 1]; txt = sc.w === sc.b ? "Game over — level on points." : `Game over — ${sc.w > sc.b ? "White" : "Black"} wins on points!`; cls = sc.w === sc.b ? "" : " win"; }
         else txt = stt === "stalemate" ? "Stalemate — it's a draw." : "Draw.";
       }
-      else if (stt === "check") { txt = `${side} to move — in check!`; cls = " chk"; }
-      else txt = `${side} to move`;
+      else if (stt === "check") { txt = `${who(st.turn)} to move — in check!`; cls = " chk"; }
+      else txt = `${who(st.turn)} to move`;
       statusEl.textContent = txt;
       statusEl.className = "chess-status" + cls;
       over = !!winner || ["checkmate", "stalemate", "draw"].includes(stt);
-      drawScore();
+      drawScore(); drawClocks();
     }
     function drawMoves() {
       moveList.innerHTML = "";
@@ -162,19 +240,31 @@ export function initChess(root) {
       moveList.scrollTop = moveList.scrollHeight;
     }
 
+    function commitClock(mover) {
+      if (!timed || !clockRunning) return;
+      clock[mover] = Math.max(0, clock[mover] - (performance.now() - turnStart));
+      clock[mover] += tc.inc;
+    }
+
     function doMove(m) {
       const san = moveSAN(st, m);
       const gain = mode === "points" ? capturedValue(st, m) : 0;
       const mover = st.turn;
+      commitClock(mover);
       st = makeMove(st, m); history.push(st); sans.push(san);
       const ns = { ...scores[scores.length - 1] }; if (gain) ns[mover] += gain; scores.push(ns);
+      clocks.push({ ...clock });
       selected = null;
       if (mode === "points" && ns[mover] >= target) winner = mover;
       const stt = status(st);
       over = !!winner || ["checkmate", "stalemate", "draw"].includes(stt);
-      if (cfg().autoflip && !over) flipped = st.turn === "b";
+      turnStart = performance.now();
+      if (timed && !over) clockRunning = true;
+      if (cfg().autoflip && !vsBot && !over) flipped = st.turn === "b";
       fx(over ? sound.fanfare : (stt === "check" ? sound.buzz : sound.tick));
       persist(); recompute(); drawBoard(); drawStatus(); drawMoves();
+      startTickerIfNeeded();
+      maybeBot();
     }
 
     function askPromotion(from, to, cb) {
@@ -190,9 +280,11 @@ export function initChess(root) {
     }
 
     function onSquare(i) {
-      if (over) return;
+      if (over || thinking) return;
+      if (vsBot && st.turn === botSide) return; // not your turn
       const movesFrom = legal.filter((m) => m.from === selected && m.to === i);
       if (selected != null && movesFrom.length) {
+        if (timed && !clockRunning) { clockRunning = true; turnStart = performance.now(); startTickerIfNeeded(); }
         if (movesFrom.length > 1 && movesFrom[0].promo) askPromotion(selected, i, (pr) => doMove(movesFrom.find((m) => m.promo === pr)));
         else doMove(movesFrom[0]);
         return;
@@ -219,7 +311,38 @@ export function initChess(root) {
       }
     }
 
+    function flagLoss(side) {
+      clock[side] = 0; over = true; winner = side === "w" ? "b" : "w"; winBy = "time";
+      clockRunning = false; stopTicker();
+      fx(sound.fanfare); persist(); drawStatus(); drawBoard();
+    }
+    function startTickerIfNeeded() {
+      stopTicker();
+      if (!timed || over || !clockRunning) { drawClocks(); return; }
+      ticker = setInterval(() => {
+        if (myGen !== gen) { stopTicker(); return; }
+        if (!clockRunning || over) { drawClocks(); return; }
+        const live = clock[st.turn] - (performance.now() - turnStart);
+        if (live <= 0) { flagLoss(st.turn); return; }
+        drawClocks();
+      }, 100);
+    }
+
+    function maybeBot() {
+      if (over || !vsBot || thinking || st.turn !== botSide) return;
+      thinking = true; drawStatus();
+      setTimeout(() => {
+        if (myGen !== gen) return; // left the game
+        const m = bestMove(st, botLevel);
+        thinking = false;
+        if (!m) { drawStatus(); return; }
+        doMove(m);
+      }, 220);
+    }
+
     recompute(); drawBoard(); drawStatus(); drawMoves();
+    startTickerIfNeeded();
+    maybeBot(); // if the computer (or a resumed game) is to move first
   }
 
   resumeOrLobby();

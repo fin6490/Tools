@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261211r",
+  token: "20261211s",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -557,30 +557,32 @@ export const TOOLS = [
     slug: "chess",
     view: "chess",
     nav: "Chess",
-    title: "Chess — Play Free 2-Player Chess Online | SpinDecks",
+    title: "Chess — Play Free Chess vs Computer or 2 Players | SpinDecks",
     description:
-      "Play free chess online — two players on one screen, no sign-up. Full rules with every legal move highlighted: castling, en passant, promotion, check and checkmate. Undo, flip the board and auto-flip for pass-and-play. Works offline.",
+      "Play free chess online — against the computer (easy, medium or hard) or two players on one screen, no sign-up. Full rules, every legal move highlighted. Add a clock for speed chess, or try Points Chess. Works offline.",
     h1: "Chess",
-    hubDesc: "Play a full game of chess, two players on one screen. All the real rules, every legal move highlighted. No sign-up, works offline.",
+    hubDesc: "Play chess against the computer or a friend — all the real rules, every legal move highlighted. Add a clock for speed chess. No sign-up, works offline.",
     intro:
-      "A clean, fast game of chess you can play right in your browser — two players sharing one screen, passing the device back and forth. It plays by all the real rules: pieces move legally, castling, en passant and pawn promotion all work, and the game knows check, checkmate and stalemate. Tap one of your pieces and every legal move lights up, so beginners can learn as they play and no illegal move ever slips through. You can undo a move, flip the board, or switch on “flip each turn” so whoever is to move always sees their own side at the bottom — ideal for two people around a phone or on the whiteboard. A running move list keeps track of the game, and it all saves in your browser so you can pick a game back up later. No ads, no account, and it works offline once loaded. There's also <b>Points Chess</b> — a maths mode where every capture banks its piece value (pawn 1, knight and bishop 3, rook 5, queen 9) and the first to a target total wins, so every trade is a sum. (A daily chess puzzle is on the way.)",
+      "A clean, fast game of chess you can play right in your browser — against a built-in computer opponent or with a friend on one screen. Choose your strength (easy, medium or hard) and which colour you play, or pass the device back and forth for two players. It plays by all the real rules: castling, en passant and pawn promotion all work, and the game knows check, checkmate and stalemate. Tap one of your pieces and every legal move lights up, so beginners can learn as they play and no illegal move ever slips through. Add a <b>clock</b> for speed chess — 1-minute bullet, 3｜2, 5-minute blitz or 10｜5 — with a Fischer increment and flag detection. You can undo a move, flip the board, or switch on “flip each turn” for pass-and-play. A running move list keeps track of the game, and it all saves in your browser so you can pick a game back up later. No ads, no account, and it works offline once loaded. There's also <b>Points Chess</b> — a maths mode where every capture banks its piece value (pawn 1, knight and bishop 3, rook 5, queen 9) and the first to a target total wins, so every trade is a sum.",
     steps: [
-      "Press Play 2-player. White moves first.",
+      "Press Start game. Pick your opponent (computer or 2 players), game type and an optional clock.",
       "Tap one of your pieces — its legal moves light up — then tap a highlighted square to move.",
       "Castle by moving the king two squares; promote a pawn and pick the piece you want.",
-      "Pass the device to your opponent (or tick “flip each turn” so the board turns for you).",
+      "Beat the computer, or pass the device to your opponent for 2-player.",
     ],
     whoFor: [
+      ["Solo players", "play the computer at easy, medium or hard — a quick game whenever you want one, no opponent needed."],
       ["Two players", "a proper game of chess on one device, with the rules enforced so you can just play."],
+      ["Speed-chess fans", "add a bullet or blitz clock with increment for fast, timed games."],
       ["Learners", "every legal move is shown, so it's a friendly way to learn how the pieces move and what's legal."],
-      ["Teachers", "a no-fuss chess board for the classroom or club — on the whiteboard or a shared screen."],
     ],
     faq: [
       ["How do I move a piece?", "Tap one of your pieces and its legal moves are highlighted; tap a highlighted square to move there. Only legal moves are allowed, so you can't accidentally leave your king in check."],
       ["Does it support all the special moves?", "Yes — castling (move the king two squares towards a rook), en passant pawn captures, and pawn promotion (you choose the piece). Check, checkmate and stalemate are all detected, plus the 50-move and insufficient-material draws."],
       ["What is Points Chess?", "A maths twist on the game: instead of (only) checkmate, every capture banks that piece's value — pawn 1, knight and bishop 3, rook 5, queen 9 — and the first player to a target total (10, 15 or 20) wins. The running scores are shown live, so every trade becomes a quick sum: is giving up a bishop (3) to win a rook (5) worth it? Checkmate still wins instantly. It's a great way to learn piece values."],
-      ["Can I play against the computer?", "Not yet — this version is two-player pass-and-play on one screen (classic chess or Points Chess). A daily chess puzzle is coming next."],
-      ["Can I undo or flip the board?", "Yes — Undo takes back moves one at a time, Flip turns the board around, and “flip each turn” auto-rotates so the player to move always sees their side."],
+      ["Can I play against the computer?", "Yes — pick “Computer” in the lobby and choose a strength (easy, medium or hard) and which colour you want. The bot plays legal, sensible chess — easy gives beginners a real chance, hard looks a few moves ahead. You can also play two-player pass-and-play on one screen."],
+      ["Can I play speed chess with a clock?", "Yes — pick a clock in the lobby: 1-minute bullet, 3｜2, 5-minute blitz or 10｜5. Each side has its own timer with a Fischer increment added after every move, and if your flag falls you lose on time."],
+      ["Can I undo or flip the board?", "Yes — Undo takes back moves one at a time (both your move and the computer's), Flip turns the board around, and “flip each turn” auto-rotates so the player to move always sees their side."],
       ["Is my game saved?", "Yes — the current game is saved in your browser, so you can close the tab and come back to it. There's no account and nothing leaves your device."],
       ["Is it free?", "Completely — no ads, no sign-up, and it works offline once loaded."],
     ],
