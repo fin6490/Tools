@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=n0e";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0e";
-import { drawIcon } from "./font.js?v=n0e";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0e";
-import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0e";
+import * as E from "./engine.js?v=n0f";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0f";
+import { drawIcon } from "./font.js?v=n0f";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0f";
+import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0f";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -20,19 +20,19 @@ function setKeeper(podKey) {
   TB.setLensColour(k && k.name !== "MOTHER" ? k.col : null);
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=n0e";
-import * as R from "./run.js?v=n0e";
-import * as CH from "./chart.js?v=n0e";
-import * as A from "./audio.js?v=n0e";
-import { checkAccess } from "./access.js?v=n0e";
-import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0e";
-import * as TB from "./table.js?v=n0e";
-import { setMood } from "./mood.js?v=n0e";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0e";
-import { buildRoom17 } from "./room17.js?v=n0e";
-import * as CO from "./corridor.js?v=n0e";
-import * as PR from "./podrooms.js?v=n0e";
-import * as PP from "./podpuzzles.js?v=n0e";
+import * as PZ from "./puzzles.js?v=n0f";
+import * as R from "./run.js?v=n0f";
+import * as CH from "./chart.js?v=n0f";
+import * as A from "./audio.js?v=n0f";
+import { checkAccess } from "./access.js?v=n0f";
+import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0f";
+import * as TB from "./table.js?v=n0f";
+import { setMood } from "./mood.js?v=n0f";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0f";
+import { buildRoom17 } from "./room17.js?v=n0f";
+import * as CO from "./corridor.js?v=n0f";
+import * as PR from "./podrooms.js?v=n0f";
+import * as PP from "./podpuzzles.js?v=n0f";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -1123,17 +1123,20 @@ async function runNode(node) {
 const BOSS_LINES = { first: "bossFirst", core: "bossCore", matron: "bossMatron", deacon: "bossDeacon", cook: "bossCook", dredger: "boss", lamplighter: "bossLamplighter", smoker: "bossSmoker", foreman: "bossForeman", mother: "bossMother" };
 async function runBattle(node) {
   const enc = R.encounterFor(run, node);
-  let lines = node.type === "boss" ? RUN_LINES[BOSS_LINES[enc.key]] : node.type === "elite" || node.type === "gate" ? [pick(RUN_LINES.elite)] : run.won === 0 && !mem.battles ? ["Breathe in. Breathe out. Now: draw."] : [pick(RUN_LINES.battle)];
+  let lines = run.pod && enc.edge >= 2 && node.type !== "boss" ? [pick(RUN_LINES.matched)] : node.type === "boss" ? RUN_LINES[BOSS_LINES[enc.key]] : node.type === "elite" || node.type === "gate" ? [pick(RUN_LINES.elite)] : run.won === 0 && !mem.battles ? ["Breathe in. Breathe out. Now: draw."] : [pick(RUN_LINES.battle)];
   for (;;) {
     const r = await startBattle(enc, lines);
     if (r === "win") {
       run.won++;
+      // in a pod, an easy win is noticed: the next exercises come to meet you
+      if (run.pod && S) run.ease = Math.max(0, Math.min(3, (run.ease || 0) + (S.ballast.player <= 2 ? 1 : S.ballast.player >= 5 ? -1 : 0)));
       if (node.type === "elite") { speak(RUN_LINES.eliteWon); await stationTrawl(node, { rich: true }); return; }
       if (node.type === "boss") return bossBeaten(enc.key);
       if (node.type === "gate") { await stationTrawl(node, { rich: true }); return levelDown(enc.name); }
       return;
     }
     run.lives--;
+    run.ease = 0;
     TB.setLives(Math.max(0, run.lives));
     setNav();
     if (run.lives < 0) return run.pod ? podFailed() : finishRun(false);

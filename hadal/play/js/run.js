@@ -1,9 +1,9 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0e";
-import { rng } from "./engine.js?v=n0e";
-import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0e";
+import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0f";
+import { rng } from "./engine.js?v=n0f";
+import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0f";
 
 export const LANES = 5;          // the chart is five lanes wide
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again
@@ -266,6 +266,29 @@ export function encounterFor(run, node) {
   return { name: elite ? "The hunt" : `Exercise ${run.won + 1}`, elite, setup: { front, deep }, script, improv: pool, rate: RATE[t], terrain: terrainFor(r, run.act === 0 && node.row <= 2 ? 0 : t) };
 }
 
+// How strong your deck has grown: your six best creatures, by strength,
+// health (capped where the pod caps it) and sigils.
+export function deckHeft(run, cap = 99) {
+  const v = run.deck.filter((s) => (s.power || 0) + (s.hp || 0) > 0).map((s) => (s.power || 0) + 0.6 * Math.min(s.hp || 0, cap) + 0.5 * (s.sigils?.length || 0)).sort((a, b) => b - a).slice(0, 6);
+  return v.reduce((a, b) => a + b, 0) / 6;
+}
+// A pod keeps pace with you. Every level down its creatures come hardier and
+// then sharper; and if your deck has grown past what the level expects, or
+// you've been winning easily, they grow to meet it.
+export function podEdge(run, pod = podByKey(run.pod)) {
+  const L = levelOf(run), lv = levelsOf(run), p = lv > 1 ? L / (lv - 1) : 1;
+  const k = [0.5, 0.75, 1, 1, 1][(pod.level || 1) - 1] ?? 1;
+  const heft = deckHeft(run, pod.rule === "small" ? 3 : 99);
+  const expect = 3.6 + 0.35 * (pod.level || 1) + 1.6 * p;
+  const over = Math.max(0, Math.floor((heft - expect) / 1.1)) + (run.ease >= 2 ? 1 : 0) + (run.ease >= 3 ? 1 : 0);
+  const edge = Math.min(4, over);
+  return {
+    heft, edge,
+    tough: Math.round(k * ((p >= 0.35 ? 1 : 0) + (p >= 0.8 ? 1 : 0))) + Math.ceil(edge / 2),
+    might: Math.round(k * (p >= 0.65 ? 1 : 0)) + Math.floor(edge / 2),
+  };
+}
+
 // An exercise inside a pod: its own creatures, and its rule.
 function podEncounter(run, node) {
   const pod = podByKey(run.pod);
@@ -275,7 +298,9 @@ function podEncounter(run, node) {
   const tough = pod.tough || 0;
   const hull = Math.min(10, (pod.hull || 8) + (L >= 4 ? 1 : 0));
   const rateUp = (pod.rateUp || 0) + L * 0.025;
-  if (node.type === "boss") { const b = POD_BOSSES[pod.boss]; return { ...b, twist: b.twistLate ? null : pod.twist, tough }; }
+  const ed = podEdge(run, pod);
+  // a pod's boss is set for the pod; it only answers a deck that's outgrown it
+  if (node.type === "boss") { const b = POD_BOSSES[pod.boss]; return { ...b, twist: b.twistLate ? null : pod.twist, tough: tough + Math.ceil(ed.edge / 2), might: Math.floor(ed.edge / 2), edge: ed.edge }; }
   const r = rng(node.seed);
   const half = node.tier - pod.tierAct * 2;
   const easy = pod.foes[0], hard = pod.foes[1] || pod.foes[0];
@@ -298,7 +323,7 @@ function podEncounter(run, node) {
   const waves = gate ? [...WAVES[t], ...(p >= 0.5 ? [2, 1, 2] : [1, 2])] : WAVES[t];
   const script = waves.map((n) => Array.from({ length: n }, () => [pick(), Math.floor(r() * 4)]));
   const name = gate ? gateInfo(run).name : elite ? pod.names?.elite || `${pod.short}: the hunt` : lv > 1 ? `${pod.short}, level ${L + 1}` : `${pod.short}, exercise ${run.won + 1}`;
-  return { name, elite: gate || elite, setup: { front, deep }, script, improv: pool, rate: RATE[t] + rateUp + (gate ? 0.04 : elite ? 0.02 : 0) + (run.watch || 0) * 0.08, rule: pod.rule, twist: pod.twist, hull, tough: tough + (gate && L >= 3 && p >= 0.7 ? 1 : 0), terrain: terrainFor(r, t) };
+  return { name, elite: gate || elite, setup: { front, deep }, script, improv: pool, rate: RATE[t] + rateUp + (gate ? 0.04 : elite ? 0.02 : 0) + (run.watch || 0) * 0.08, rule: pod.rule, twist: pod.twist, hull, tough: tough + ed.tough + (gate && L >= 3 && p >= 0.7 ? 1 : 0), might: ed.might, edge: ed.edge, terrain: terrainFor(r, t) };
 }
 
 // The sea floor under the table: 0-2 features, dealt fresh for each exercise.

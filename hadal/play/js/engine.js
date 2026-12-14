@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS, COMBOS } from "./cards.js?v=n0e";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS, COMBOS } from "./cards.js?v=n0f";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -130,6 +130,8 @@ function foe(s, id) {
   const c = makeCard(id, { side: "mother" });
   const t = s.enc.tough || 0;
   if (t && c.hp > 0) { c.hp += t; c.maxHp += t; }
+  const m = s.enc.might || 0;
+  if (m && c.power > 0) c.power += m;
   return c;
 }
 function setupMother(s, setup) {

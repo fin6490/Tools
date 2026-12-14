@@ -125,6 +125,7 @@ export const RUN_LINES = {
   elite: ["Something big is in this one. Be brave.", "This one hunts."],
   eliteWon: ["You beat it. The net is full of strange things."],
   levelDown: ["Down a level, Occupant. It gets harder from here.", "Deeper. Mind the step."],
+  matched: ["You've been feeding your creatures, Occupant. I've been feeding mine.", "You're strong now. I noticed. So did they."],
   wreck: ["A wreck. Another pod, from before. Take what you need.", "Someone else's things. They won't mind now."],
   wreckFull: ["Your pockets are full, Occupant."],
   airPocket: ["An air pocket. Breathe while you can.", "Rest here. I'll wait."],
