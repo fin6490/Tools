@@ -4,8 +4,8 @@
 // public puzzle_scores table via supa.js. Renders into a mount element: a name
 // row, the player's rank, and today's top list. Daily runs only are ranked;
 // practice runs show the board read-only. Safe no-op when Supabase is off.
-import { el, escapeHtml } from "./quizkit.js?v=20261211x";
-import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct } from "./supa.js?v=20261211x";
+import { el, escapeHtml } from "./quizkit.js?v=20261211y";
+import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct } from "./supa.js?v=20261211y";
 
 const NAME_KEY = "spindeck.name";
 const ADJ = ["Swift", "Clever", "Prime", "Golden", "Cosmic", "Brave", "Sharp", "Lucky", "Mega", "Quantum", "Nimble", "Bright", "Bold", "Rapid", "Sly", "Zen"];
@@ -80,26 +80,44 @@ export async function renderPuzzleBoard(mount, opts) {
   nameRow.append(label, input, saveBtn);
   body.append(nameRow, status, list);
 
-  async function post() {
-    saveBtn.disabled = true;
-    const nm = (input.value || "").trim().slice(0, 24) || displayName();
+  // Once posted, the board keeps only your best entry (deduped server-side on
+  // read), so re-posting can't flood it. We still lock the button after a
+  // successful post to avoid pointless repeat rows — editing the name posts once more.
+  function lockPosted(nm) {
+    nameRow.innerHTML = "";
+    nameRow.append(el("span", "lb-namelbl", "On the board as"), el("b", "lb-postedname", nm));
+    const edit = el("button", "btn ghost lb-edit", "Change name");
+    edit.addEventListener("click", () => { markUnsubmittedUI(); });
+    nameRow.append(edit);
+  }
+  function markUnsubmittedUI() {
+    nameRow.innerHTML = "";
+    const input2 = el("input", "lb-nameinput"); input2.type = "text"; input2.maxLength = 24; input2.value = displayName();
+    const save2 = el("button", "btn ghost lb-save", "Save & post");
+    save2.addEventListener("click", () => post(input2, save2));
+    nameRow.append(el("span", "lb-namelbl", "Playing as"), input2, save2);
+  }
+
+  async function post(inp, btn) {
+    inp = inp || input; btn = btn || saveBtn;
+    btn.disabled = true;
+    const nm = (inp.value || "").trim().slice(0, 24) || displayName();
     setName(nm);
     try {
       await submitPuzzleScore({ game, name: nm, score, secs, moves, day, mode: "daily" });
       markSubmitted();
-      saveBtn.textContent = "Posted ✓";
       await drawRank();
       await drawList();
+      lockPosted(nm);
     } catch (e) {
       status.textContent = "Couldn't post your score — you can try again.";
-    } finally {
-      setTimeout(() => { saveBtn.disabled = false; saveBtn.textContent = "Save & post"; }, 1400);
+      btn.disabled = false;
     }
   }
-  saveBtn.addEventListener("click", post);
+  saveBtn.addEventListener("click", () => post(input, saveBtn));
 
   await drawRank();
   await drawList();
-  // Auto-submit once per day (unless already done this device/day).
-  if (!alreadySubmitted()) post();
+  if (alreadySubmitted()) { lockPosted(displayName()); }
+  else { post(input, saveBtn); } // auto-submit once per day so everyone lands on the board
 }
