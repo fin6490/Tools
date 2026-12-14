@@ -1728,8 +1728,9 @@ async function stationGraft() {
     CH.dim(() => false);
     for (const c of cards) if (c.uid !== a.uid && c.uid !== b.uid && CH.spreadRec(c.uid)) CH.stow(c.uid);
     await Promise.all([CH.moveTo(a.uid, -0.18, -0.08, 1.25), CH.moveTo(b.uid, 0.18, -0.08, 1.25)]);
-    const c = await waitFor({ buttons: [{ id: "graft", label: "Graft", primary: true }, { id: "leave", label: "Leave it" }], hint: "Graft them? The one on the left is gone for good." });
+    const c = await waitFor({ buttons: [{ id: "graft", label: "Graft", primary: true }, { id: "back", label: "Choose again" }, { id: "leave", label: "Leave it" }], hint: "Graft them? The one on the left is gone for good." });
     if (c.id === "leave") return leaveStation(RUN_LINES.left);
+    if (c.id === "back") { ui.detail.innerHTML = ""; CH.dim(() => false); await CH.spreadCards(cards, deckGrid(cards.length)); continue; }
     const host = R.graft(run, a.uid, b.uid);
     A.sfx.bubble(); W.shake = 0.01;
     await CH.destroy(a.uid, "burn");
@@ -1748,29 +1749,32 @@ async function stationBrood() {
   const tank = CH.mark("BROOD", 0, -0.36);
   const cards = pairs.flat().map(R.asCard);
   await CH.spreadCards(cards, deckGrid(cards.length));
-  const res = await pickFromDeck({ hint: "Choose a creature. It and its twin become one.", buttons: [{ id: "leave", label: "Leave it" }] });
-  if (res.type === "button") return leaveStation(RUN_LINES.left);
-  const a = R.findSpec(run, res.uid);
-  const twin = run.deck.find((s) => s.id === a.id && s.uid !== a.uid);
-  if (!twin) return leaveStation();
-  A.sfx.slide();
-  for (const c of cards) if (c.uid !== a.uid && c.uid !== twin.uid) CH.stow(c.uid);
-  await Promise.all([CH.moveTo(a.uid, tank.x, tank.z, 1), CH.moveTo(twin.uid, tank.x + 0.02, tank.z + 0.01, 1)]);
-  CH.clearMarks();
-  await Promise.all([CH.moveTo(a.uid, -0.13, -0.06, 1.3), CH.moveTo(twin.uid, 0.13, -0.06, 1.3)]);
-  const ok = await waitFor({ buttons: [{ id: "fuse", label: "Put them in the tank", primary: true }, { id: "leave", label: "Leave it" }], hint: "Both go in. One comes out, with both their strength." });
-  if (ok.id === "leave") return leaveStation(RUN_LINES.left);
-  A.sfx.bubble();
-  await CH.moveTo(twin.uid, -0.11, -0.05, 1.3);
-  await CH.shake(twin.uid, 0.008, 400);
-  await CH.destroy(twin.uid, "burn");
-  const fused = R.fuse(run, a.uid);
-  CH.repaint(a.uid, R.asCard(fused)); A.sfx.win();
-  await CH.moveTo(a.uid, 0, -0.06, 1.5);
-  await CH.glow(a.uid, [1.6, 0.9, 1.4]);
-  speak(pick(RUN_LINES.fused));
-  await wait(700);
-  return leaveStation();
+  for (;;) {
+    const res = await pickFromDeck({ hint: "Choose a creature. It and its twin become one.", buttons: [{ id: "leave", label: "Leave it" }] });
+    if (res.type === "button") return leaveStation(RUN_LINES.left);
+    const a = R.findSpec(run, res.uid);
+    const twin = run.deck.find((s) => s.id === a.id && s.uid !== a.uid);
+    if (!twin) return leaveStation();
+    A.sfx.slide();
+    for (const c of cards) if (c.uid !== a.uid && c.uid !== twin.uid) CH.stow(c.uid);
+    await Promise.all([CH.moveTo(a.uid, tank.x, tank.z, 1), CH.moveTo(twin.uid, tank.x + 0.02, tank.z + 0.01, 1)]);
+    await Promise.all([CH.moveTo(a.uid, -0.13, -0.06, 1.3), CH.moveTo(twin.uid, 0.13, -0.06, 1.3)]);
+    const ok = await waitFor({ buttons: [{ id: "fuse", label: "Put them in the tank", primary: true }, { id: "back", label: "Choose another" }, { id: "leave", label: "Leave it" }], hint: "Both go in. One comes out, with both their strength." });
+    if (ok.id === "leave") return leaveStation(RUN_LINES.left);
+    if (ok.id === "back") { await CH.spreadCards(cards, deckGrid(cards.length)); continue; }
+    CH.clearMarks();
+    A.sfx.bubble();
+    await CH.moveTo(twin.uid, -0.11, -0.05, 1.3);
+    await CH.shake(twin.uid, 0.008, 400);
+    await CH.destroy(twin.uid, "burn");
+    const fused = R.fuse(run, a.uid);
+    CH.repaint(a.uid, R.asCard(fused)); A.sfx.win();
+    await CH.moveTo(a.uid, 0, -0.06, 1.5);
+    await CH.glow(a.uid, [1.6, 0.9, 1.4]);
+    speak(pick(RUN_LINES.fused));
+    await wait(700);
+    return leaveStation();
+  }
 }
 
 async function stationChute() {
@@ -1820,8 +1824,9 @@ async function stationSplice() {
     const pa = R.findSpec(run, a.uid), pb = R.findSpec(run, b.uid), pv = R.splicePreview(pa, pb);
     const lost = pb.sigils.filter((x) => !pv.sigils.includes(x));
     ui.detail.innerHTML = `<b>${CARDS[pa.id].name}</b> becomes <b>${pv.power}/${pv.hp}</b>` + (pv.sigils.length ? `, with ${pv.sigils.map((k) => SIGILS[k].glyph + " " + SIGILS[k].name).join(", ")}` : "") + "." + (lost.length ? ` No room for ${lost.map((k) => SIGILS[k].name).join(", ")}.` : "") + ` <b>${CARDS[pb.id].name}</b> is gone.`;
-    const c = await waitFor({ buttons: [{ id: "splice", label: "Splice them", primary: true }, { id: "leave", label: "Leave it" }], hint: "Splice them? The one on the right is gone for good." });
+    const c = await waitFor({ buttons: [{ id: "splice", label: "Splice them", primary: true }, { id: "back", label: "Choose again" }, { id: "leave", label: "Leave it" }], hint: "Splice them? The one on the right is gone for good." });
     if (c.id === "leave") return leaveStation(RUN_LINES.left);
+    if (c.id === "back") { ui.detail.innerHTML = ""; CH.dim(() => false); await CH.spreadCards(cards, deckGrid(cards.length)); continue; }
     const host = R.splice(run, a.uid, b.uid);
     if (!host) return leaveStation();
     A.sfx.bubble(); W.shake = 0.01;
@@ -1882,36 +1887,40 @@ async function stationMutate(node) {
   const cards = deckCards();
   await CH.spreadCards(cards, deckGrid(cards.length));
   ui.detail.innerHTML = "Choose a creature for the vat. It will be offered three sigils, and keeps the one you choose. <i>A sigil that makes a resonance with one it already has is marked ✧.</i>";
-  const res = await pickFromDeck({ hint: "Choose a creature to put in the vat. Hold a card to read it.", buttons: [{ id: "leave", label: "Leave it" }] });
-  if (res.type === "button") return leaveStation(RUN_LINES.left);
-  const uid = res.uid, sp = R.findSpec(run, uid);
-  A.sfx.slide();
-  for (const c of cards) if (c.uid !== uid) CH.stow(c.uid);
-  await CH.moveTo(uid, vat.x, vat.z, 1); CH.clearMarks();
-  await CH.moveTo(uid, 0, -0.06, 1.5);
-  A.sfx.bubble(); await CH.shake(uid, 0.006, 700);
-  const offer = R.mutateOffer(run, node, uid);
-  const desc = (k) => { const mk = R.wouldMake(sp.sigils, k); return sigLine(k) + (mk.length ? "<br>" + mk.map(comboLine).join("<br>") : ""); };
-  ui.detail.innerHTML = offer.map(desc).join("<br>");
-  const full = sp.sigils.length >= R.MAX_SIGILS;
-  const r2 = await waitFor({ buttons: [...offer.map((k) => ({ id: k, label: `${R.wouldMake(sp.sigils, k).length ? "✧ " : ""}${SIGILS[k].glyph} ${SIGILS[k].name}`, primary: R.wouldMake(sp.sigils, k).length > 0 })), { id: "leave", label: "Take it out" }], hint: full ? `It already carries ${R.MAX_SIGILS} sigils: to grow a new one it will have to lose one.` : "Choose the sigil it grows." });
-  if (r2.id === "leave") return leaveStation(RUN_LINES.left);
-  let drop = null;
-  if (full) {
-    ui.detail.innerHTML = `To grow <b>${SIGILS[r2.id].name}</b>, it has to lose one of these:<br>` + sp.sigils.map(sigLine).join("<br>");
-    const r3 = await waitFor({ buttons: [...sp.sigils.map((k) => ({ id: k, label: `Lose ${SIGILS[k].name}` })), { id: "leave", label: "Take it out" }], hint: "Choose the sigil it loses." });
-    if (r3.id === "leave") return leaveStation(RUN_LINES.left);
-    drop = r3.id;
+  for (;;) {
+    const res = await pickFromDeck({ hint: "Choose a creature to put in the vat. Hold a card to read it.", buttons: [{ id: "leave", label: "Leave it" }] });
+    if (res.type === "button") return leaveStation(RUN_LINES.left);
+    const uid = res.uid, sp = R.findSpec(run, uid);
+    A.sfx.slide();
+    for (const c of cards) if (c.uid !== uid) CH.stow(c.uid);
+    await CH.moveTo(uid, vat.x, vat.z, 1);
+    await CH.moveTo(uid, 0, -0.06, 1.5);
+    A.sfx.bubble(); await CH.shake(uid, 0.006, 700);
+    const offer = R.mutateOffer(run, node, uid);
+    const desc = (k) => { const mk = R.wouldMake(sp.sigils, k); return sigLine(k) + (mk.length ? "<br>" + mk.map(comboLine).join("<br>") : ""); };
+    ui.detail.innerHTML = offer.map(desc).join("<br>");
+    const full = sp.sigils.length >= R.MAX_SIGILS;
+    const r2 = await waitFor({ buttons: [...offer.map((k) => ({ id: k, label: `${R.wouldMake(sp.sigils, k).length ? "✧ " : ""}${SIGILS[k].glyph} ${SIGILS[k].name}`, primary: R.wouldMake(sp.sigils, k).length > 0 })), { id: "back", label: "Choose another" }, { id: "leave", label: "Take it out" }], hint: full ? `It already carries ${R.MAX_SIGILS} sigils: to grow a new one it will have to lose one.` : "Choose the sigil it grows." });
+    if (r2.id === "leave") return leaveStation(RUN_LINES.left);
+    if (r2.id === "back") { ui.detail.innerHTML = "Choose a creature for the vat. It will be offered three sigils, and keeps the one you choose. <i>A sigil that makes a resonance with one it already has is marked ✧.</i>"; await CH.spreadCards(cards, deckGrid(cards.length)); continue; }
+    let drop = null;
+    if (full) {
+      ui.detail.innerHTML = `To grow <b>${SIGILS[r2.id].name}</b>, it has to lose one of these:<br>` + sp.sigils.map(sigLine).join("<br>");
+      const r3 = await waitFor({ buttons: [...sp.sigils.map((k) => ({ id: k, label: `Lose ${SIGILS[k].name}` })), { id: "leave", label: "Take it out" }], hint: "Choose the sigil it loses." });
+      if (r3.id === "leave") return leaveStation(RUN_LINES.left);
+      drop = r3.id;
+    }
+    CH.clearMarks();
+    const out = R.mutate(run, uid, r2.id, drop);
+    A.sfx.bubble(); W.shake = 0.01;
+    CH.repaint(uid, R.asCard(out)); A.sfx.win();
+    await CH.glow(uid, [0.7, 1.7, 0.9]);
+    const made = R.wouldMake(out.sigils.filter((k) => k !== r2.id), r2.id);
+    ui.detail.innerHTML = sigLine(r2.id) + (made.length ? "<br>" + made.map(comboLine).join("<br>") : "");
+    speak(made.length ? `${COMBOS[made[0]].name}. Two sigils, singing to each other. I didn't teach it that, Occupant.` : "It grew something. It's still deciding whether it likes it.");
+    await wait(900);
+    return leaveStation();
   }
-  const out = R.mutate(run, uid, r2.id, drop);
-  A.sfx.bubble(); W.shake = 0.01;
-  CH.repaint(uid, R.asCard(out)); A.sfx.win();
-  await CH.glow(uid, [0.7, 1.7, 0.9]);
-  const made = R.wouldMake(out.sigils.filter((k) => k !== r2.id), r2.id);
-  ui.detail.innerHTML = sigLine(r2.id) + (made.length ? "<br>" + made.map(comboLine).join("<br>") : "");
-  speak(made.length ? `${COMBOS[made[0]].name}. Two sigils, singing to each other. I didn't teach it that, Occupant.` : "It grew something. It's still deciding whether it likes it.");
-  await wait(900);
-  return leaveStation();
 }
 async function stationMoult() {
   enterStation([pick(STATION_LINES.moult)]);
@@ -1920,23 +1929,27 @@ async function stationMoult() {
   await CH.spreadCards(cards, deckGrid(cards.length));
   CH.dim((c) => !R.findSpec(run, c.uid)?.sigils.length);
   ui.detail.innerHTML = "Choose a creature with a sigil you don't want. It sheds that sigil and comes out <b>+1 attack, +1 health</b>.";
-  const res = await pickFromDeck({ hint: "Choose a creature to moult.", ok: (sp) => sp.sigils.length > 0, buttons: [{ id: "leave", label: "Leave it" }] });
-  if (res.type === "button") return leaveStation(RUN_LINES.left);
-  const uid = res.uid, sp = R.findSpec(run, uid);
-  CH.dim(() => false); A.sfx.slide();
-  for (const c of cards) if (c.uid !== uid) CH.stow(c.uid);
-  await CH.moveTo(uid, tank.x, tank.z, 1); CH.clearMarks();
-  await CH.moveTo(uid, 0, -0.06, 1.5);
-  ui.detail.innerHTML = sp.sigils.map(sigLine).join("<br>");
-  const r2 = await waitFor({ buttons: [...sp.sigils.map((k) => ({ id: k, label: `Shed ${SIGILS[k].name}` })), { id: "leave", label: "Take it out" }], hint: "Choose the sigil it leaves behind." });
-  if (r2.id === "leave") return leaveStation(RUN_LINES.left);
-  const out = R.moult(run, uid, r2.id);
-  A.sfx.creak(); await CH.shake(uid, 0.01, 600);
-  CH.repaint(uid, R.asCard(out)); A.sfx.win();
-  await CH.glow(uid, [1.6, 1.4, 0.8]);
-  speak("It climbs out of its old skin. Bigger. Lighter. It doesn't look back at what it left.");
-  await wait(800);
-  return leaveStation();
+  for (;;) {
+    const res = await pickFromDeck({ hint: "Choose a creature to moult.", ok: (sp) => sp.sigils.length > 0, buttons: [{ id: "leave", label: "Leave it" }] });
+    if (res.type === "button") return leaveStation(RUN_LINES.left);
+    const uid = res.uid, sp = R.findSpec(run, uid);
+    CH.dim(() => false); A.sfx.slide();
+    for (const c of cards) if (c.uid !== uid) CH.stow(c.uid);
+    await CH.moveTo(uid, tank.x, tank.z, 1);
+    await CH.moveTo(uid, 0, -0.06, 1.5);
+    ui.detail.innerHTML = sp.sigils.map(sigLine).join("<br>");
+    const r2 = await waitFor({ buttons: [...sp.sigils.map((k) => ({ id: k, label: `Shed ${SIGILS[k].name}` })), { id: "back", label: "Choose another" }, { id: "leave", label: "Take it out" }], hint: "Choose the sigil it leaves behind." });
+    if (r2.id === "leave") return leaveStation(RUN_LINES.left);
+    if (r2.id === "back") { CH.dim((c) => !R.findSpec(run, c.uid)?.sigils.length); ui.detail.innerHTML = "Choose a creature with a sigil you don't want. It sheds that sigil and comes out <b>+1 attack, +1 health</b>."; await CH.spreadCards(cards, deckGrid(cards.length)); continue; }
+    CH.clearMarks();
+    const out = R.moult(run, uid, r2.id);
+    A.sfx.creak(); await CH.shake(uid, 0.01, 600);
+    CH.repaint(uid, R.asCard(out)); A.sfx.win();
+    await CH.glow(uid, [1.6, 1.4, 0.8]);
+    speak("It climbs out of its old skin. Bigger. Lighter. It doesn't look back at what it left.");
+    await wait(800);
+    return leaveStation();
+  }
 }
 async function stationClone() {
   enterStation([pick(STATION_LINES.clone)]);
@@ -1945,23 +1958,27 @@ async function stationClone() {
   await CH.spreadCards(cards, deckGrid(cards.length));
   CH.dim((c) => !R.canClone(R.findSpec(run, c.uid)));
   ui.detail.innerHTML = "Choose a creature to copy. The copy keeps every sigil, but comes out <b>1 attack and 1 health smaller</b>. (It needs at least 2 health to spare.)";
-  const res = await pickFromDeck({ hint: "Choose a creature to copy.", ok: R.canClone, buttons: [{ id: "leave", label: "Leave it" }] });
-  if (res.type === "button") return leaveStation(RUN_LINES.left);
-  const uid = res.uid;
-  CH.dim(() => false); A.sfx.slide();
-  for (const c of cards) if (c.uid !== uid) CH.stow(c.uid);
-  await CH.moveTo(uid, pool.x, pool.z, 1); CH.clearMarks();
-  const r2 = await waitFor({ buttons: [{ id: "copy", label: "Copy it", primary: true }, { id: "leave", label: "Take it out" }], hint: "Make the copy?" });
-  if (r2.id === "leave") return leaveStation(RUN_LINES.left);
-  const copy = R.clone(run, uid);
-  A.sfx.bubble(); await CH.shake(uid, 0.008, 600);
-  await CH.clearSpread();
-  const pair = [R.asCard(R.findSpec(run, uid)), R.asCard(copy)];
-  await CH.spreadCards(pair, [{ x: -0.16, z: -0.04, scale: 1.2 }, { x: 0.16, z: -0.04, scale: 1.2 }], { stagger: 200 });
-  A.sfx.win(); await CH.glow(copy.uid, [0.8, 1.3, 1.8]);
-  speak("Two of them now. You won't always be able to tell which one came first. Neither will they.");
-  await wait(900);
-  return leaveStation();
+  for (;;) {
+    const res = await pickFromDeck({ hint: "Choose a creature to copy.", ok: R.canClone, buttons: [{ id: "leave", label: "Leave it" }] });
+    if (res.type === "button") return leaveStation(RUN_LINES.left);
+    const uid = res.uid;
+    CH.dim(() => false); A.sfx.slide();
+    for (const c of cards) if (c.uid !== uid) CH.stow(c.uid);
+    await CH.moveTo(uid, pool.x, pool.z, 1);
+    const r2 = await waitFor({ buttons: [{ id: "copy", label: "Copy it", primary: true }, { id: "back", label: "Choose another" }, { id: "leave", label: "Take it out" }], hint: "Make the copy?" });
+    if (r2.id === "leave") return leaveStation(RUN_LINES.left);
+    if (r2.id === "back") { CH.dim((c) => !R.canClone(R.findSpec(run, c.uid))); ui.detail.innerHTML = "Choose a creature to copy. The copy keeps every sigil, but comes out <b>1 attack and 1 health smaller</b>. (It needs at least 2 health to spare.)"; await CH.spreadCards(cards, deckGrid(cards.length)); continue; }
+    CH.clearMarks();
+    const copy = R.clone(run, uid);
+    A.sfx.bubble(); await CH.shake(uid, 0.008, 600);
+    await CH.clearSpread();
+    const pair = [R.asCard(R.findSpec(run, uid)), R.asCard(copy)];
+    await CH.spreadCards(pair, [{ x: -0.16, z: -0.04, scale: 1.2 }, { x: 0.16, z: -0.04, scale: 1.2 }], { stagger: 200 });
+    A.sfx.win(); await CH.glow(copy.uid, [0.8, 1.3, 1.8]);
+    speak("Two of them now. You won't always be able to tell which one came first. Neither will they.");
+    await wait(900);
+    return leaveStation();
+  }
 }
 
 // A wreck: salvage one item, to be used up in some later exercise.

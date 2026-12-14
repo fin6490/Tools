@@ -7,12 +7,12 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214j";
-import { getState, save } from "./storage.js?v=20261214j";
-import * as sound from "./sound.js?v=20261214j";
-import { SUPABASE_ENABLED, promoActive } from "./supa-config.js?v=20261214j";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214j";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261214j";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214k";
+import { getState, save } from "./storage.js?v=20261214k";
+import * as sound from "./sound.js?v=20261214k";
+import { SUPABASE_ENABLED, promoActive } from "./supa-config.js?v=20261214k";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214k";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261214k";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1160,7 +1160,7 @@ function createDive(root, CFG) {
     );
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214j)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214k)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
