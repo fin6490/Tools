@@ -1309,8 +1309,7 @@ a.tab { display: block; }
 .mfrac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 .15em; }
 .mfrac .mnum { border-bottom: 2px solid currentColor; padding: 0 .28em; line-height: 1.1; }
 .mfrac .mden { padding: 0 .28em; line-height: 1.1; }
-.msqrt { border-top: 2px solid currentColor; padding: 0 .1em; }
-.msqrt::before { content: "√"; border-top: 0; margin-right: .05em; }
+.msqrt::before { content: "√"; margin-right: .04em; }
 
 @media (max-width: 760px) {
   .dojo-arena { grid-template-columns: 1fr; }
