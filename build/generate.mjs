@@ -73,7 +73,7 @@ const TAB_GROUPS = [
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "deep-dive", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
-  { label: "Games", slugs: ["maths-connections", "maths-pips", "chess", "chess-puzzle", "countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/high-roller/", nav: "High Roller", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
+  { label: "Games", slugs: ["maths-connections", "maths-pips", "chess", "chess-puzzle", "countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", { href: "/high-roller/", nav: "The Meridian", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
 
@@ -129,6 +129,9 @@ function topbar(active) {
     ${BRAND}
     ${tabs(active)}
     <div class="topbar-actions">
+      <a id="tipTopBtn" class="tip-top" hidden target="_blank" rel="noopener" title="Support SpinDecks with a tip">
+        <svg class="tip-top-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h12v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z"/><path d="M16 9h2.2a2 2 0 0 1 0 4H16"/><path d="M7 2.6c.5.8.2 1.4-.1 2.1M11 2.6c.5.8.2 1.4-.1 2.1"/></svg><span class="tip-top-label">Buy me a coffee</span>
+      </a>
       <button id="themeToggle" class="icon-btn" title="Toggle theme" aria-label="Toggle light/dark theme">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>
       </button>
@@ -776,11 +779,11 @@ function toolCopy(t) {
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
       const name = rt.nav || rt.h1.replace(/ —.*/, "");
-      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261214e)"></span>` : "";
+      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261214f)"></span>` : "";
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .concat(PREMIUM_RELATED.map((g) => {
-      const shot = existsSync(`assets/shots/${g.shot}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${g.shot}.jpg?v=20261214e)"></span>` : "";
+      const shot = existsSync(`assets/shots/${g.shot}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${g.shot}.jpg?v=20261214f)"></span>` : "";
       // Shipped hidden; app.js reveals these during the holiday promo (when the
       // premium games are free for everyone) or for premium subscribers/owner.
       return `<a class="related-card${shot ? " has-shot" : ""}" href="${g.href}" data-premium-card hidden>${shot}<span class="related-card-name">${g.name}</span></a>`;
@@ -819,7 +822,7 @@ function toolCopy(t) {
 // for premium/owner). They live at standalone pages, not in the TOOLS list.
 const PREMIUM_RELATED = [
   { name: "HADAL", href: "/hadal/", shot: "hadal" },
-  { name: "High Roller", href: "/high-roller/", shot: "high-roller" },
+  { name: "The Meridian", href: "/high-roller/", shot: "high-roller" },
 ];
 
 // Internal links to related tools — same hub category first (padded with other
@@ -952,7 +955,7 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261214e)"></span>` : "";
+    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261214f)"></span>` : "";
     return `        <a class="hub-card${shot ? " has-shot" : ""}" href="/${t.slug}/">
           ${shot}<span class="hub-card-body"><span class="hub-card-title">${title}</span>
           <span class="hub-card-desc">${desc}</span></span>
@@ -994,7 +997,7 @@ ${simpleHeader()}
   </a>
   <a id="hrHubCard" class="hub-card hr-feature" href="/high-roller/" data-premium-card hidden>
     <span class="hr-badge">Premium</span>
-    <span class="hub-card-title">High Roller — a casino story game</span>
+    <span class="hub-card-title">The Meridian — a casino story game</span>
     <span class="hub-card-desc">Walk a neon town, play nine table games, slots, darts and poker, and solve the mystery of Sal's last hand. Every character talks back with AI.</span>
   </a>
   <a id="hadalHubCard" class="hub-card hr-feature hd-feature" href="/hadal/" data-premium-card hidden>
@@ -1021,7 +1024,7 @@ ${SW_REG}
 // High Roller: a premium-only game. The page is a public teaser; the button (gate.js)
 // opens the account modal or, for premium accounts, the game at /high-roller/play/.
 const HIGH_ROLLER = {
-  title: "High Roller — Casino Story Game with AI Characters | SpinDecks Premium",
+  title: "The Meridian — Casino Story Game with AI Characters | SpinDecks Premium",
   description: "A walkable casino town with nine table games, slots, darts and poker, a four-act mystery, and characters you can talk to in your own words. Included with SpinDecks Premium. Play money only.",
 };
 function highRollerPage() {
@@ -1036,7 +1039,7 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hr-main">
   <span class="hr-badge">SpinDecks Premium</span>
-  <h1>High Roller</h1>
+  <h1>The Meridian</h1>
   <p class="lede">Your uncle Sal left you a silver dollar, a dented flask and a debt to a loan shark. Work your way from a dive bar to the high-limit salon, and find out what really happened at Sal's last hand.</p>
   <div class="hr-cta"><div id="hrCta"></div><p id="hrNote" class="muted"></p></div>
   <div class="hr-shots">
@@ -1123,8 +1126,8 @@ ${SW_REG}
 const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you as possible. In normal use it collects <strong>nothing at all</strong>: there are no accounts, no cookies, no analytics and no tracking, and your wheels, lists, scores and settings are stored only in your own browser (in <code>localStorage</code>). They never leave your device and we cannot see them.</p>
   <h2>The one thing we do collect</h2>
   <p>If you choose to join the <strong>Pro waitlist</strong>, you give us your email address. That address is sent to a third-party form provider (Formspree) purely so we can email you when the Pro tier launches. We do not sell it, share it, or use it for anything else, and you can ask us to delete it at any time.</p>
-  <h2>High Roller (premium game)</h2>
-  <p>High Roller saves your game in your own browser. Its AI chat only works for signed-in premium accounts: when you type to a character, your message, the recent conversation and some game context (including anything you chose to enter in the game's “Your file”) are sent through our server to Anthropic, whose Claude model writes the reply. We keep a count of how many chats you've sent each day so we can apply the daily limit, but we don't store what you said. Optional “natural voices” send the characters' lines to OpenAI using a key you provide yourself.</p>
+  <h2>The Meridian (premium game)</h2>
+  <p>The Meridian saves your game in your own browser. Its AI chat only works for signed-in premium accounts: when you type to a character, your message, the recent conversation and some game context (including anything you chose to enter in the game's “Your file”) are sent through our server to Anthropic, whose Claude model writes the reply. We keep a count of how many chats you've sent each day so we can apply the daily limit, but we don't store what you said. Optional “natural voices” send the characters' lines to OpenAI using a key you provide yourself.</p>
   <h2>Lobster Pots (free game)</h2>
   <p>Lobster Pots saves your progress, streaks and achievements in your own browser. If you play the <strong>Daily Catch</strong>, your result is posted to a worldwide leaderboard so you can compare it with other players: the nickname you choose, your score, your finishing place, whether you were locked up, the date, and a random ID created by the game in your browser. The random ID only stops the same browser posting twice in a day; it isn't linked to your name, email or device, and a scrambled version of it adds up your monthly league points. The leaderboard is stored with Supabase (in London, UK) and anyone can see the nicknames and scores on it. Don't use your real name as a nickname if you'd rather not. To have an entry removed, email us with the nickname and date.</p>
   <h2>Third-party links</h2>

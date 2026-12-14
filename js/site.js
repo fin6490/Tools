@@ -1,10 +1,10 @@
 // site.js — lightweight bootstrap for the hub and legal pages (which don't load
 // the full app.js). Wires the theme toggle and mounts the optional Account UI so
 // people can sign in and go premium from the landing page.
-import { getState, save } from "./storage.js?v=20261214e";
-import { initAccount } from "./account.js?v=20261214e";
-import { isSiteOwner } from "./supa.js?v=20261214e";
-import { promoActive, PROMO_LABEL } from "./supa-config.js?v=20261214e";
+import { getState, save } from "./storage.js?v=20261214f";
+import { initAccount } from "./account.js?v=20261214f";
+import { isSiteOwner } from "./supa.js?v=20261214f";
+import { promoActive, PROMO_LABEL } from "./supa-config.js?v=20261214f";
 
 const state = getState();
 const applyTheme = () => { document.documentElement.dataset.theme = state.theme || "dark"; };
@@ -27,7 +27,7 @@ function toast(msg) {
 
 initAccount(document, { toast });
 
-// Premium games (High Roller / The Meridian, HADAL) are Premium features: their
+// Premium games (The Meridian, HADAL) are Premium features: their
 // hub cards ship hidden and are revealed for premium subscribers (via the
 // published data-plan signal) and for the site owner (confirmed server-side).
 // They stay hidden for the free/guest classroom audience.
