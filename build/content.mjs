@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261211z",
+  token: "20261214a",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -1123,12 +1123,12 @@ export const TOOLS = [
 
 // The hub (/) — not a tool, a landing page linking to everything.
 export const HUB = {
-  title: "SpinDecks — Free Ad-Free Random Pickers, Timers & Scoreboards",
+  title: "SpinDecks — Gaming & Teacher Tools That Just Work",
   description:
-    "Free tools that just work: wheel of names, dice roller, random team maker, darts scoreboard, number generator, timer, counters and more. No ads, no login, works offline.",
-  h1: "Free, ad-free tools that just work",
+    "Games, daily puzzles and classroom tools that just work: chess, maths games, quizzes, wheel of names, timers, scoreboards and more. No ads, no login, works offline.",
+  h1: "Gaming and teacher tools that just work",
   intro:
-    "SpinDecks is a set of simple, fast tools for whatever you need to pick, time or count. No ads, no accounts, no tracking — everything runs in your browser and works offline. Pick a tool to get started.",
+    "SpinDecks is a growing collection of games, daily puzzles and classroom tools — all free, in your browser, with no ads, no sign-up and no tracking. Pick something below to get started.",
 };
 
 // Legal / info pages. Sole trader; contact via hello@spindecks.app.
