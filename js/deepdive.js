@@ -7,12 +7,12 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261211u";
-import { getState, save } from "./storage.js?v=20261211u";
-import * as sound from "./sound.js?v=20261211u";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211u";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261211u";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261211u";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261211v";
+import { getState, save } from "./storage.js?v=20261211v";
+import * as sound from "./sound.js?v=20261211v";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261211v";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261211v";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261211v";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1168,235 +1168,8 @@ function createDive(root, CFG) {
   syncStats();
 }
 
-/* ============================================================================
-   A-LEVEL MATHS pack — the same dive engine, pitched at UK A-level (ages 16–18):
-   calculus, trig identities, logs, series, proof, mechanics and statistics.
-   Rarity still rules — any correct answer scores, the obscurer ones sink deeper.
-   ============================================================================ */
 
-// Parse a radian answer typed as a multiple of π ("pi", "π", "3pi/4", "0.5pi",
-// "pi/2") or a decimal. Returns a number of radians, or null.
-function parseRadians(raw) {
-  let s = String(raw).trim().toLowerCase().replace(/π/g, "pi").replace(/\s+/g, "").replace(/×/g, "*").replace(/÷/g, "/");
-  if (!s) return null;
-  if (s.includes("pi")) {
-    s = s.replace(/pi/g, "");
-    if (s === "" || s === "+") return Math.PI;
-    if (s === "-") return -Math.PI;
-    if (/^[*/]/.test(s)) s = "1" + s;   // "pi/2" -> "1/2", "pi*3" -> "1*3"
-    s = s.replace(/[*/]$/, "");          // drop a dangling trailing operator
-    if (!/^[-+*/(). 0-9]+$/.test(s)) return null;
-    try { const c = Function('"use strict";return (' + s + ")")(); return typeof c === "number" && isFinite(c) ? c * Math.PI : null; } catch { return null; }
-  }
-  const n = numOf(s); return Number.isFinite(n) ? n : null;
-}
-
-const ALEVEL_FACTS = [
-  "The derivative of eˣ is eˣ — it is the only function (up to a constant multiple) that is its own derivative.",
-  "Euler's identity, e^(iπ) + 1 = 0, links five of the most important numbers in maths in a single line.",
-  "The fundamental theorem of calculus says differentiation and integration are inverse operations — Newton and Leibniz discovered it independently.",
-  "A radian is the angle that cuts off an arc equal in length to the radius. A full circle is exactly 2π radians.",
-  "e ≈ 2.71828 is the base of natural logarithms, and the limit of (1 + 1/n)ⁿ as n grows without bound.",
-  "The binomial theorem lets you expand (a + b)ⁿ using the numbers in Pascal's triangle as coefficients.",
-  "In the normal distribution, about 68% of data lies within one standard deviation of the mean, 95% within two.",
-  "Proof by induction works like dominoes: show the first case, then show each case forces the next.",
-  "The quadratic formula's discriminant, b² − 4ac, tells you the number of real roots without solving.",
-  "i, the imaginary unit, satisfies i² = −1 — it extends the real numbers to the complex plane.",
-  "SUVAT equations describe motion under constant acceleration — the backbone of A-level mechanics.",
-  "sin²θ + cos²θ = 1 for every angle θ — the Pythagorean identity, straight from the unit circle.",
-  "A geometric series with |r| < 1 sums to a/(1 − r), even though it has infinitely many terms.",
-  "ln(x) is the area under the curve y = 1/t from t = 1 to t = x.",
-];
-
-const ALEVEL_TF = [
-  ["True or false: the derivative of eˣ is eˣ.", true, "True — eˣ is its own derivative."],
-  ["True or false: ∫ 1/x dx = ln|x| + c.", true, "True — the modulus matters, so it works for negative x too."],
-  ["True or false: sin(2x) = 2 sin x cos x.", true, "True — the double-angle identity for sine."],
-  ["True or false: the derivative of ln x is 1/x.", true, "True — for x > 0."],
-  ["True or false: cos(0) = 0.", false, "False — cos(0) = 1. It's sin(0) that is 0."],
-  ["True or false: a function and its inverse are reflections of each other in the line y = x.", true, "True — that's the geometric meaning of an inverse."],
-  ["True or false: if the discriminant b² − 4ac is negative, the quadratic has two real roots.", false, "False — a negative discriminant means no real roots (two complex ones)."],
-  ["True or false: ∫ from a to a of f(x) dx = 0.", true, "True — zero width, zero area."],
-  ["True or false: differentiating a polynomial lowers its degree by one.", true, "True — xⁿ becomes n·xⁿ⁻¹."],
-  ["True or false: tan(90°) is undefined.", true, "True — cos(90°) = 0, and you can't divide by zero."],
-  ["True or false: log(ab) = log a + log b.", true, "True — the product law of logarithms."],
-  ["True or false: at a maximum point, the gradient of the curve is zero.", true, "True — it's a stationary point, so dy/dx = 0."],
-  ["True or false: i² = 1.", false, "False — i² = −1. That's the whole point of the imaginary unit."],
-  ["True or false: e is a rational number.", false, "False — e is irrational (and in fact transcendental)."],
-  ["True or false: the sum of an infinite geometric series always exists.", false, "False — only when the common ratio satisfies |r| < 1."],
-];
-
-const ALEVEL_RECALL = [
-  ["What is the derivative of sin x?", ["cos x", "cosx", "cos(x)"], "d/dx sin x = cos x.", 2],
-  ["What is the derivative of cos x?", ["-sin x", "-sinx", "minus sin x", "negative sin x", "-sin(x)"], "d/dx cos x = −sin x.", 3],
-  ["What is the exact value of sin 30°?", ["1/2", "0.5", "½"], "sin 30° = 1/2.", 2],
-  ["What is the exact value of cos 60°?", ["1/2", "0.5", "½"], "cos 60° = 1/2.", 2],
-  ["What is log base 10 of 1000?", ["3", "three"], "10³ = 1000, so log₁₀1000 = 3.", 2],
-  ["What is the value of 0! (zero factorial)?", ["1", "one"], "0! = 1 by definition.", 2],
-  ["At most how many real roots can a cubic have?", ["3", "three"], "A cubic has at most 3 real roots.", 2],
-  ["What is the derivative of any constant?", ["0", "zero"], "A constant doesn't change, so its derivative is 0.", 1],
-  ["What is the gradient of the line y = 3x + 2?", ["3", "three"], "In y = mx + c the gradient is m = 3.", 1],
-  ["How many radians are there in a full circle?", ["2pi", "2π", "6.28", "6.28319", "two pi"], "A full turn is 2π radians.", 3],
-  ["What is the exact value of tan 45°?", ["1", "one"], "tan 45° = 1.", 2],
-  ["In the expansion of (a + b)ⁿ, which triangle gives the coefficients?", ["pascal", "pascals triangle", "pascal's triangle", "pascals"], "Pascal's triangle.", 3],
-];
-
-const ALEVEL_FACTORIES = [
-  // ===== Breadth of A-level knowledge — obscurer answers sink deeper =====
-  F("know", L("Name a method of integration", "e.g. substitution, by parts…", [
-    [0, "substitution, by parts, integration by parts, u substitution"],
-    [1, "partial fractions, reverse chain rule, trig identities, standard results"],
-    [2, "trigonometric substitution, trig substitution, parametric, by inspection"],
-    [3, "reduction formula, reduction formulae, weierstrass substitution, t substitution"],
-    [4, "differentiation under the integral sign, contour integration, numerical integration"],
-    [5, "feynman technique, residue theorem, risch algorithm"],
-  ])),
-  F("know", L("Name a rule or method of differentiation", "e.g. chain rule, product rule…", [
-    [0, "power rule, chain rule, product rule, quotient rule"],
-    [1, "implicit differentiation, first principles, parametric differentiation"],
-    [2, "logarithmic differentiation, second derivative, differentiating from first principles"],
-    [3, "leibniz rule, partial differentiation, total derivative"],
-    [4, "faa di bruno, directional derivative"],
-    [5, "frechet derivative, gateaux derivative"],
-  ])),
-  F("know", L("Name a trigonometric identity", "e.g. sin²+cos²=1, double angle…", [
-    [0, "pythagorean identity, sin squared plus cos squared, double angle, tan is sin over cos"],
-    [1, "compound angle, addition formula, sin2x, cos2x, reciprocal identities"],
-    [2, "sec squared identity, cosec squared identity, half angle, r formula, harmonic form"],
-    [3, "factor formulae, sum to product, product to sum, triple angle"],
-    [4, "mollweide, prosthaphaeresis, weierstrass"],
-    [5, "ptolemy, chebyshev identities"],
-  ])),
-  F("know", L("Name a type of sequence or series", "e.g. arithmetic, geometric…", [
-    [0, "arithmetic, geometric, fibonacci"],
-    [1, "quadratic sequence, harmonic, binomial series, convergent, divergent"],
-    [2, "power series, maclaurin series, taylor series, telescoping"],
-    [3, "p series, alternating series, geometric progression, recurrence relation"],
-    [4, "fourier series, laurent series, dirichlet series"],
-    [5, "grandi series, ramanujan summation, lacunary series"],
-  ])),
-  F("know", L("Name a named theorem or rule in A-level maths", "e.g. factor theorem, binomial theorem…", [
-    [0, "pythagoras, factor theorem, binomial theorem, remainder theorem"],
-    [1, "fundamental theorem of calculus, sine rule, cosine rule, quadratic formula"],
-    [2, "de moivre, de moivres theorem, mean value theorem, chain rule, intermediate value theorem"],
-    [3, "rolles theorem, rolle, taylors theorem, squeeze theorem, sandwich theorem"],
-    [4, "lagrange, cauchy mean value theorem, fundamental theorem of algebra"],
-    [5, "bolzano weierstrass, heine borel, stokes theorem"],
-  ])),
-  F("know", L("Name a statistical distribution", "e.g. binomial, normal…", [
-    [0, "binomial, normal, uniform"],
-    [1, "poisson, geometric, bernoulli"],
-    [2, "exponential, continuous uniform, discrete uniform"],
-    [3, "negative binomial, hypergeometric, gaussian"],
-    [4, "chi squared, students t, t distribution, gamma distribution, beta distribution"],
-    [5, "weibull, cauchy distribution, log normal, pareto distribution"],
-  ])),
-  F("know", L("Name a term used in mechanics", "e.g. velocity, force, friction…", [
-    [0, "velocity, acceleration, force, speed, mass, weight"],
-    [1, "momentum, friction, tension, gravity, displacement, reaction"],
-    [2, "resultant, impulse, thrust, normal reaction, resolving, equilibrium"],
-    [3, "coefficient of friction, moment, centre of mass, newtons laws, projectile"],
-    [4, "angular velocity, couple, restitution, work energy principle"],
-    [5, "hamiltonian, lagrangian, moment of inertia, simple harmonic motion"],
-  ])),
-  F("know", L("Name a type of function", "e.g. quadratic, exponential…", [
-    [0, "linear, quadratic, cubic, exponential"],
-    [1, "logarithmic, trigonometric, reciprocal, polynomial, modulus"],
-    [2, "rational, piecewise, composite, inverse, even function, odd function"],
-    [3, "hyperbolic, implicit, parametric, periodic, surjective, injective"],
-    [4, "bijective, transcendental, step function, signum"],
-    [5, "gamma function, zeta function, bessel function, dirac delta"],
-  ])),
-  F("know", L("Name a method of mathematical proof", "e.g. induction, contradiction…", [
-    [0, "induction, contradiction, counter example"],
-    [1, "deduction, exhaustion, direct proof, proof by induction"],
-    [2, "proof by contradiction, proof by exhaustion, disproof by counter example"],
-    [3, "strong induction, contrapositive, infinite descent"],
-    [4, "diagonal argument, probabilistic method, combinatorial proof"],
-    [5, "proof without words, forcing, pigeonhole principle"],
-  ])),
-  F("know", L("Name a feature you can find on the graph of a function", "e.g. asymptote, turning point…", [
-    [0, "root, intercept, gradient, maximum, minimum, turning point"],
-    [1, "asymptote, stationary point, y intercept, x intercept, vertex"],
-    [2, "point of inflection, inflexion, axis of symmetry, local maximum, local minimum"],
-    [3, "horizontal asymptote, vertical asymptote, oblique asymptote, saddle point"],
-    [4, "cusp, discontinuity, removable discontinuity, critical point"],
-    [5, "singularity, essential singularity, envelope"],
-  ])),
-  F("know", L("Name a measure used in statistics", "e.g. mean, standard deviation…", [
-    [0, "mean, median, mode, range"],
-    [1, "standard deviation, variance, quartile, interquartile range"],
-    [2, "correlation, regression, outlier, percentile, skew"],
-    [3, "covariance, product moment correlation coefficient, spearman, residual"],
-    [4, "kurtosis, coefficient of variation, z score, confidence interval"],
-    [5, "mahalanobis, heteroscedasticity, mean absolute deviation"],
-  ])),
-  // ===== Insight numbers — the clever answer is NOT the biggest one =====
-  F("num", () => { const m = new Map([[2, 0], [4, 0], [8, 1], [16, 1], [32, 2], [64, 2], [128, 3], [256, 4], [512, 5], [1024, 5]]);
-    return { text: "Name a power of 2", example: "2, 4, 8, 16… the bigger ones sink deeper", deep: deepFromMap(m),
-      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
-  F("num", () => { const m = new Map([[1, 0], [2, 0], [6, 1], [24, 2], [120, 3], [720, 4], [5040, 5]]);
-    return { text: "Name a factorial value (n! for some whole n)", example: "1, 2, 6, 24… (n! = n×(n−1)×…×1)", deep: deepFromMap(m),
-      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
-  F("num", () => { const fib = [2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233]; const m = new Map(fib.map((v, i) => [v, Math.min(5, Math.floor(i / 2))]));
-    return { text: "Name a term of the Fibonacci sequence (above 1)", example: "2, 3, 5, 8, 13… later terms go deeper", deep: deepFromMap(m),
-      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
-  F("num", () => { // perfect powers a^b (b≥2) up to 400
-    const m = new Map();
-    for (let a = 2; a <= 20; a++) for (let b = 2, v = a * a; v <= 400; b++, v = Math.pow(a, b)) { const e = Math.round(b); const tier = e === 2 ? (v <= 36 ? 1 : v <= 144 ? 2 : 3) : e === 3 ? 3 : 4; if (!m.has(v) || tier < m.get(v)) m.set(v, Math.max(1, tier)); }
-    return { text: "Name a perfect power under 400 (a square, cube, …)", example: "4, 8, 9, 27, 64… higher powers sink deeper", deep: deepFromMap(m),
-      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
-  F("num", () => { const primes = [101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199];
-    const m = new Map(primes.map((p, i) => [p, Math.min(5, 1 + Math.floor(i / 4))]));
-    return { text: "Name a prime number between 100 and 200", example: "101, 103, 107… the later ones go deeper", deep: deepFromMap(m),
-      score(raw) { const n = numOf(raw); if (!isPrime(n) || n <= 100 || n >= 200) return -1; return m.has(n) ? m.get(n) : 5; } }; }),
-  F("num", () => ({ text: "Make 60 — type a calculation that equals 60", example: "cleverer sums sink deeper: 3 × 4 × 5 beats 60 + 0",
-    deep: `💡 A longer product (e.g. with × and several steps) sinks deeper than a plain sum`,
-    score(raw) { const v = evalExpr(raw); if (v === null || Math.abs(v - 60) > 1e-9) return -1; const c = (String(raw).match(/[-+*/×÷]/g) || []).length; let t = c <= 1 ? 0 : c === 2 ? 2 : c === 3 ? 3 : c === 4 ? 4 : 5; if (/[*/×÷]/.test(String(raw))) t = Math.min(5, t + 1); return t; } })),
-  // ===== One-shot facts — no second try =====
-  F("fact", (rng) => { const [q, ans, reveal] = pick(rng, ALEVEL_TF);
-    return { text: q, example: "Type true or false — one shot, so think it through", oneShot: true, reveal,
-      score(raw) { const s = normA(raw); const t = s === "true" || s === "t" || s === "yes"; const f = s === "false" || s === "f" || s === "no"; if (!t && !f) return -2; return ((t && ans) || (f && !ans)) ? 2 : -1; } }; }),
-  F("fact", (rng) => { const [q, ans, reveal, tier] = pick(rng, ALEVEL_RECALL);
-    return { text: q, example: "One answer — there's no second try", oneShot: true, reveal,
-      score(raw) { const s = normA(raw).replace(/[°\s]/g, ""); if (!s) return -1; return ans.some((a) => { const k = normA(a).replace(/[°\s]/g, ""); return k === s || (/^[a-z][a-z'-]*$/.test(k) && closeWord(normA(raw), normA(a))); }) ? tier : -1; } }; }),
-  // ===== Drawn diagrams — read the picture, one guess =====
-  F("img", (rng) => {
-    const kinds = [[90, "π/2", 2], [180, "π", 2], [45, "π/4", 3], [60, "π/3", 3], [30, "π/6", 3], [120, "2π/3", 4], [135, "3π/4", 4], [270, "3π/2", 4]];
-    const [deg, rad, tier] = pick(rng, kinds); const target = deg * Math.PI / 180;
-    return { text: `This angle is ${deg}°. What is it in radians?`, example: "as a multiple of π — type “pi” for π, e.g. pi/2, 3pi/4", svg: svgAngle(deg), oneShot: true, tier,
-      reveal: `${deg}° = ${rad} radians.`,
-      score(raw) { const v = parseRadians(raw); return v !== null && Math.abs(v - target) < 1e-3 ? tier : -1; } }; }),
-  F("img", (rng) => {
-    const n = pick(rng, [5, 6, 7, 8, 9, 10, 12]); const sum = (n - 2) * 180;
-    const tier = n <= 6 ? 1 : n <= 8 ? 2 : n <= 10 ? 3 : 4;
-    return { text: "What do the interior angles of this polygon add up to? (degrees)", example: "use (n − 2) × 180", svg: svgPolygon(n), oneShot: true, tier,
-      reveal: `${n} sides: (${n} − 2) × 180 = ${sum}°.`,
-      score(raw) { return numOf(raw) === sum ? tier : -1; } }; }),
-  F("img", (rng) => {
-    const px = 1 + rint(rng, 5), py = 1 + rint(rng, 5); const g2 = gcdN(px, py); const grad = py / px;
-    const tier = py % px === 0 ? 1 : (px === g2 || py === g2) ? 3 : 2;
-    const frac = `${py / g2}/${px / g2}`;
-    return { text: "A line through the origin passes through this point. What is its gradient?", example: "rise ÷ run — a whole number, fraction (a/b) or decimal", svg: svgGridPoint(px, py), oneShot: true, tier,
-      reveal: `Gradient = ${py} ÷ ${px} = ${frac === `${py}/${px}` && py % px === 0 ? py / px : frac}.`,
-      score(raw) { const s = String(raw).trim().replace(/\s/g, ""); const mm = s.match(/^(-?\d+)\/(-?\d+)$/); if (mm && +mm[2] !== 0 && Math.abs(+mm[1] / +mm[2] - grad) < 1e-9) return tier; const n = numOf(raw); return Number.isFinite(n) && Math.abs(n - grad) < 1e-9 ? tier : -1; } }; }),
-];
-
-// Days-based A-level theme of the day (offset so it doesn't track the KS3 one).
-const ALEVEL_THEMES = [
-  "methods of integration", "differentiation rules", "trigonometric identities",
-  "types of sequence and series", "named theorems in maths", "statistical distributions",
-  "terms used in mechanics", "types of function", "methods of mathematical proof",
-  "conic sections", "properties of logarithms", "features of a graph",
-  "transformations of graphs", "types of stationary point", "famous mathematical constants",
-  "terms used in calculus", "hypothesis testing terms", "measures of spread",
-  "types of correlation", "standard integrals", "standard derivatives", "exact trig values",
-  "parts of a vector", "famous mathematicians", "radian measure", "binomial expansion terms",
-  "complex number terms", "the Greek alphabet in maths", "types of matrix", "kinematics terms",
-];
-const alevelThemeForDay = () => ALEVEL_THEMES[dayNumber() % ALEVEL_THEMES.length];
-
-/* ---------- the two configured games ---------- */
+/* ---------- the configured game ---------- */
 const DEEPDIVE_CFG = {
   panelSel: ".deepdive-panel", storeKey: "deepdive", board: "ks3", cloudStats: true,
   factories: FACTORIES, facts: FACTS, themeForDay, aiPrefix: "",
@@ -1404,16 +1177,5 @@ const DEEPDIVE_CFG = {
   lede: "Seven maths prompts, 25 seconds each — numbers, shapes, famous names, true-or-false facts and drawn diagrams. Every right answer scores, but the rarer and cleverer it is, the deeper you sink. Chain good answers together for a multiplier that takes you past the trench floor. How far down can you get?",
   boardTitle: "Deepest dives", shareName: "Deep Dive", shareUrl: "spindecks.app/deep-dive",
 };
-const ALEVEL_CFG = {
-  panelSel: ".aleveldive-panel", storeKey: "alevelDive", board: "alevel", cloudStats: false,
-  factories: ALEVEL_FACTORIES, facts: ALEVEL_FACTS, themeForDay: alevelThemeForDay, aiPrefix: "A-level ",
-  eyebrow: "A-level Maths · Krillion-style", title: "A-level Maths Krillion",
-  lede: "Seven A-level maths prompts, 25 seconds each — calculus, trig identities, logs, series, proof, mechanics and statistics. Every correct answer scores, but the rarer and cleverer it is, the deeper you sink. Chain answers for a multiplier that takes you past the trench floor. How deep can you go?",
-  boardTitle: "Deepest A-level dives", shareName: "A-level Maths Krillion", shareUrl: "spindecks.app/a-level-maths-krillion",
-};
-
-// Exposed for unit tests.
-export const AL_TEST = { ALEVEL_FACTORIES, ALEVEL_THEMES, ALEVEL_TF, ALEVEL_RECALL, parseRadians, alevelThemeForDay };
 
 export function initDeepDive(root) { createDive(root, DEEPDIVE_CFG); }
-export function initALevelDive(root) { createDive(root, ALEVEL_CFG); }
