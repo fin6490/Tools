@@ -129,9 +129,6 @@ function topbar(active) {
     ${BRAND}
     ${tabs(active)}
     <div class="topbar-actions">
-      <a id="tipTopBtn" class="tip-top" hidden target="_blank" rel="noopener" title="Support SpinDecks with a tip">
-        <span class="tip-top-emoji" aria-hidden="true"></span><span class="tip-top-label">Buy me a coffee</span>
-      </a>
       <button id="themeToggle" class="icon-btn" title="Toggle theme" aria-label="Toggle light/dark theme">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>
       </button>
@@ -779,9 +776,15 @@ function toolCopy(t) {
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
       const name = rt.nav || rt.h1.replace(/ —.*/, "");
-      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261214d)"></span>` : "";
+      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261214e)"></span>` : "";
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
+    .concat(PREMIUM_RELATED.map((g) => {
+      const shot = existsSync(`assets/shots/${g.shot}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${g.shot}.jpg?v=20261214e)"></span>` : "";
+      // Shipped hidden; app.js reveals these during the holiday promo (when the
+      // premium games are free for everyone) or for premium subscribers/owner.
+      return `<a class="related-card${shot ? " has-shot" : ""}" href="${g.href}" data-premium-card hidden>${shot}<span class="related-card-name">${g.name}</span></a>`;
+    }))
     .join("\n          ");
   return `<section class="tool-copy">
       <h1>${t.h1}</h1>
@@ -811,6 +814,13 @@ function toolCopy(t) {
       </nav>
     </section>`;
 }
+
+// The premium trilogy games, surfaced in the related grid during the promo (and
+// for premium/owner). They live at standalone pages, not in the TOOLS list.
+const PREMIUM_RELATED = [
+  { name: "HADAL", href: "/hadal/", shot: "hadal" },
+  { name: "High Roller", href: "/high-roller/", shot: "high-roller" },
+];
 
 // Internal links to related tools — same hub category first (padded with other
 // maths games). Keeps every tool page linked into the site rather than a dead end.
@@ -942,7 +952,7 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261214d)"></span>` : "";
+    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261214e)"></span>` : "";
     return `        <a class="hub-card${shot ? " has-shot" : ""}" href="/${t.slug}/">
           ${shot}<span class="hub-card-body"><span class="hub-card-title">${title}</span>
           <span class="hub-card-desc">${desc}</span></span>
