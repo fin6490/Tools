@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261211s",
+  token: "20261211t",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -585,6 +585,36 @@ export const TOOLS = [
       ["Can I undo or flip the board?", "Yes — Undo takes back moves one at a time (both your move and the computer's), Flip turns the board around, and “flip each turn” auto-rotates so the player to move always sees their side."],
       ["Is my game saved?", "Yes — the current game is saved in your browser, so you can close the tab and come back to it. There's no account and nothing leaves your device."],
       ["Is it free?", "Completely — no ads, no sign-up, and it works offline once loaded."],
+    ],
+  },
+  {
+    slug: "chess-puzzle",
+    view: "chesspuzzle",
+    nav: "Daily Chess Puzzle",
+    title: "Daily Chess Puzzle — Free Mate-in-One & Mate-in-Two | SpinDecks",
+    description:
+      "A free daily chess puzzle — the same for everyone, every day. White to move: find the forced checkmate (mate in one or mate in two). Play it on the board, solve it in as few tries as you can, and climb the daily leaderboard. No sign-up, works offline.",
+    h1: "Daily Chess Puzzle",
+    hubDesc: "A new mate-in-one or mate-in-two every day, the same for everyone. Find the forced checkmate and top the daily leaderboard.",
+    intro:
+      "A fresh chess puzzle every day — the same one for everyone, so you can compare with friends. You're always <b>White to move</b>, and your job is to find the <b>forced checkmate</b>: some days it's mate in one, some days mate in two. Tap a piece and its legal moves light up; tap a square to play it. On a mate-in-two you play the key move, your opponent makes its best defence, and then you finish the mate. Every puzzle is engine-verified, so there's always a real, forced solution — and the first move is unique. A wrong move costs you a point but you can keep trying, and the fewer tries (and the faster) you solve it, the higher you land on the day's leaderboard. There's a spoiler-free result you can share, a daily streak to keep up, and of course it's free, needs no account, and works offline once loaded. Want a full game instead? Try <a href=\"/chess/\">Chess</a> — against the computer or a friend.",
+    steps: [
+      "Press Play today's puzzle. You're White, to move.",
+      "Read how many moves the mate takes (shown above the board).",
+      "Tap a piece to light up its legal moves, then tap a square to move.",
+      "Deliver checkmate in as few tries as you can — then share your result.",
+    ],
+    whoFor: [
+      ["Daily players", "a quick, satisfying brain-teaser every day — the same puzzle for everyone, with a leaderboard and a streak."],
+      ["Improvers", "spotting forced mates trains the single most useful tactical skill in chess."],
+      ["Teachers & clubs", "a ready daily starter for a chess club or a maths-logic warm-up."],
+    ],
+    faq: [
+      ["What's the daily chess puzzle?", "Each day everyone gets the same position with White to move and a forced checkmate to find — either mate in one or mate in two. A new puzzle appears every day."],
+      ["How is it scored?", "You start at 1000 points for the day. Each wrong move costs 200, with a small time penalty, and solving cleanly (no wrong moves) scores highest. Your score goes on the day's leaderboard, ranked by points then speed."],
+      ["What's a mate in two?", "A forced checkmate in two of your moves: you play one key move, your opponent makes any legal reply, and then you have a checkmate. On this puzzle the key first move is always unique."],
+      ["Are the puzzles real?", "Yes — every puzzle is verified by the game's own chess engine, so the forced mate always exists and the solution is sound."],
+      ["Do I need an account?", "No. Everyone can play and appear on the leaderboard under a name you choose — no sign-up, and it works offline once loaded."],
     ],
   },
   {

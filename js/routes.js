@@ -95,6 +95,11 @@ export const ROUTES = {
     "title": "Chess — Play Free Chess vs Computer or 2 Players | SpinDecks",
     "description": "Play free chess online — against the computer (easy, medium or hard) or two players on one screen, no sign-up. Full rules, every legal move highlighted. Add a clock for speed chess, or try Points Chess. Works offline."
   },
+  "chesspuzzle": {
+    "slug": "chess-puzzle",
+    "title": "Daily Chess Puzzle — Free Mate-in-One & Mate-in-Two | SpinDecks",
+    "description": "A free daily chess puzzle — the same for everyone, every day. White to move: find the forced checkmate (mate in one or mate in two). Play it on the board, solve it in as few tries as you can, and climb the daily leaderboard. No sign-up, works offline."
+  },
   "codebreaker": {
     "slug": "codebreaker",
     "title": "Maths Codebreaker — Free Worksheet & Quiz Generator | SpinDecks",
