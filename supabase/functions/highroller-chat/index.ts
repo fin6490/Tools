@@ -16,10 +16,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2?target=deno
 const MODEL = "claude-haiku-5-5";
 const CAP = 100;          // chats per player per day
 const OWNER_CAP = 1000;   // the owner plays a lot
-// Holiday promo: every signed-in account is entitled to the premium games
-// (and AI chat, capped per account) until this moment. Keep in sync with
-// PROMO_END in js/supa-config.js. Switches itself off automatically.
-const PROMO_END = Date.parse("2026-12-29T00:00:00Z");
+// The Meridian is premium-only: no holiday-promo free unlock (unlike HADAL).
 const ORIGINS = ["https://spindecks.app", "https://www.spindecks.app", "http://localhost:8123"];
 // the game's name in its prompts: the new one, and the old one for pages still cached
 const GAME = ['in "The Meridian", a casino game', 'in "High Roller", a casino game'];
@@ -68,15 +65,14 @@ Deno.serve(async (req) => {
     const realPremium = prof?.plan === "premium";
     const owners = (Deno.env.get("HIGHROLLER_OWNER_EMAILS") || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
     const owner = !!user.email && owners.includes(user.email.toLowerCase());
-    // Holiday promo: any signed-in account is entitled until PROMO_END.
-    const promo = Date.now() < PROMO_END;
-    const premium = realPremium || promo;
+    // Premium-only: paying subscribers and the owner. No promo free unlock.
+    const premium = realPremium;
     const cap = owner ? OWNER_CAP : CAP;
 
     const body = await req.json().catch(() => ({}));
     if (body.kind === "status") {
       const { data: used } = await admin.rpc("hr_usage_today", { p_user: user.id });
-      return json({ premium: premium || owner, owner, promo, cap, left: Math.max(0, cap - (used || 0)), chat: !!Deno.env.get("ANTHROPIC_API_KEY") }, 200, origin);
+      return json({ premium: premium || owner, owner, promo: false, cap, left: Math.max(0, cap - (used || 0)), chat: !!Deno.env.get("ANTHROPIC_API_KEY") }, 200, origin);
     }
     if (!premium && !owner) return json({ code: "not_premium" }, 403, origin);
     const ask = validate(body);
