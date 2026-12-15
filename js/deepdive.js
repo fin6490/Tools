@@ -1,18 +1,19 @@
 // deepdive.js — Deep Dive: a Krillion-style maths game, tuned to be the pinnacle
-// maths version. Each dive is 7 prompts with (mostly) many valid answers; any
-// correct answer scores, but the rarer / cleverer it is, the deeper you sink —
-// six tiers from Plankton (10) to One in a krillion (100). Chain scoring answers
-// together for a multiplier that can take you past the trench floor into the
-// Abyss. Prompts span curated knowledge, insight numbers, one-shot maths facts
-// AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
-// worked out from the maths, so it's deterministic and fair. Daily & all-time
-// global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214q";
-import { getState, save } from "./storage.js?v=20261214q";
-import * as sound from "./sound.js?v=20261214q";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261214q";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214q";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261214q";
+// maths version. Each dive is 7 open "name one of these" prompts: every prompt
+// takes many valid answers and any correct one scores, but the rarer / cleverer
+// it is, the deeper you sink — six tiers from Plankton (10) to One in a krillion
+// (100). Chain scoring answers together for a multiplier that can take you past
+// the trench floor into the Abyss. Prompts span curated knowledge and insight
+// numbers; when an answer isn't in the local list the player can insist, and the
+// Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
+// worked out from the maths, so scoring is deterministic and fair. Daily &
+// all-time global leaderboards. Zero deps, local only.
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214r";
+import { getState, save } from "./storage.js?v=20261214r";
+import * as sound from "./sound.js?v=20261214r";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261214r";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214r";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261214r";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -275,7 +276,11 @@ function topFromGroups(groups) {
   for (const t of [5, 4, 3, 2, 1, 0]) { if (byTier.has(t)) out.push(prettyAns(byTier.get(t)) + (TIERS[t] ? " (" + TIERS[t].name + ")" : "")); if (out.length >= 3) break; }
   return out;
 }
-const L = (text, example, groups, extra = {}) => () => ({ text, example, score: tierScorer(groups), deep: deepFromGroups(groups), top: topFromGroups(groups), ...extra });
+// Flatten tiered groups into the 6-slot CSV array the AI grader expects, so a
+// built-in open prompt can ask the Dive-Master to rate a valid-but-unlisted
+// answer against the same rarity examples the local matcher uses.
+const tiersOf = (groups) => { const a = ["", "", "", "", "", ""]; groups.forEach(([t, w]) => { if (t >= 0 && t < 6) a[t] = String(w); }); return a; };
+const L = (text, example, groups, extra = {}) => () => ({ text, example, score: tierScorer(groups), deep: deepFromGroups(groups), top: topFromGroups(groups), tiers: tiersOf(groups), ...extra });
 
 // Turn an AI theme-pack prompt ({ text, example, tiers:[csv×6], reveal? }) into the
 // same prompt shape the dive engine plays, scored locally by the shared tier scorer.
@@ -593,17 +598,14 @@ const FACTORIES = [
 // Exposed for unit tests (scoring correctness).
 export const DD_TEST = { FACTORIES, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
 
-// Build a balanced set of 7: guarantee ≥1 image and ≥1 fact, cap each at 2.
+// Build a dive of N open "name one — rarer answers score more" prompts. Only the
+// open rarity factories (know/num) are dealt: every prompt takes any valid answer
+// and scores by how obscure it is, and an unlisted answer can be escalated to the
+// Dive-Master. The old one-shot fact/img prompts are kept in FACTORIES for the unit
+// tests but are no longer dealt into a dive.
 function buildPrompts(rng, factories) {
-  const FACTORIES = factories;
-  const by = (c) => shuffleR(rng, FACTORIES.filter((f) => f.cat === c));
-  const imgs = by("img"), facts = by("fact"), core = shuffleR(rng, FACTORIES.filter((f) => f.cat === "know" || f.cat === "num"));
-  const chosen = [];
-  if (imgs[0]) chosen.push(imgs[0]);
-  if (facts[0]) chosen.push(facts[0]);
-  const extra = shuffleR(rng, [...core, imgs[1], facts[1]].filter(Boolean));
-  for (const f of extra) { if (chosen.length >= N_PROMPTS) break; if (!chosen.includes(f)) chosen.push(f); }
-  return shuffleR(rng, chosen.slice(0, N_PROMPTS)).map((f) => f.make(rng));
+  const core = shuffleR(rng, factories.filter((f) => f.cat === "know" || f.cat === "num"));
+  return shuffleR(rng, core.slice(0, N_PROMPTS)).map((f) => f.make(rng));
 }
 
 function createDive(root, CFG) {
@@ -727,7 +729,7 @@ function createDive(root, CFG) {
     let pack = null;
     if (SUPABASE_ENABLED) { try { pack = await divePack(CFG.aiPrefix ? CFG.aiPrefix + theme : theme); } catch { pack = null; } }
     // Always base the daily on a VARIED local dive (mathematicians, shapes,
-    // numbers, facts, diagrams) so the seven prompts never feel same-y, then
+    // number types, insight numbers…) so the seven prompts never feel same-y, then
     // sprinkle in up to two fresh AI "theme of the day" prompts for daily novelty.
     const base = buildPrompts(rng, CFG.factories);
     if (!pack || pack.length < 3) {
@@ -920,7 +922,8 @@ function createDive(root, CFG) {
     setTimeout(() => input.focus(), 30);
 
     let done = false; // locked once this prompt is scored/passed
-    let grading = false; // awaiting an AI grade on a practice dive
+    let grading = false; // awaiting an AI grade
+    let asked = false; // the Dive-Master has already been asked to adjudicate this prompt
     const finish = (res, msg, cls, hold) => {
       if (done) return; done = true; stopTimer();
       g.results.push(res); if (res.tier >= 0) g.depth += res.gain || 0;
@@ -956,21 +959,32 @@ function createDive(root, CFG) {
       }
       if (tier < 0) {
         if (p.oneShot) { breakChain(); finish({ answer: raw, tier: -1, gain: 0, prompt: p.text, reveal: p.reveal }, p.reveal ? `<b>Not this time.</b> ${mathHtml(p.reveal)}` : "Not quite · 0 m", "dim", 2200); fx(sound.buzz); return; }
-        // Practice (AI theme) dive: the local banks can't list every valid answer,
-        // so ask the Dive-Master to judge it. The clock keeps running; if it runs
-        // out first the prompt is already locked and the late result is ignored.
-        if (g.ai && p.aiGraded) {
-          grading = true;
-          fb.className = "dd-feedback"; fb.textContent = "Asking the Dive-Master…"; dive.disabled = true;
-          gradeDiveAnswer({ theme: g.theme, prompt: p.text, tiers: p.tiers, answer: raw }).then((gt) => {
-            grading = false; dive.disabled = false;
-            if (done) return;
-            if (gt >= 0) scoreWith(gt, ` <span class="muted">(AI-judged)</span>`);
-            else { fb.className = "dd-feedback bad"; fb.textContent = "Not a valid answer — the clock's still running, try another."; input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz); }
+        // Open prompt, answer not in the local banks. If this prompt carries example
+        // rarity banks (every knowledge prompt and AI-theme prompt does), the player
+        // can INSIST: the Dive-Master checks their answer is a genuine, on-topic one
+        // the list simply missed, and rates how rare it is. Numeric prompts have no
+        // banks (their matcher is already complete), so they fall through to a retry.
+        if (p.tiers && p.tiers.length && !asked) {
+          fb.className = "dd-feedback bad";
+          fb.innerHTML = `Not in our list — the clock's still running. `;
+          const askBtn = el("button", "btn ghost dd-ask", "🔎 Insist it counts"); askBtn.type = "button";
+          fb.appendChild(askBtn);
+          input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz);
+          askBtn.addEventListener("click", () => {
+            if (done || grading || asked) return;
+            const cand = input.value.trim(); if (!cand) { input.focus(); return; }
+            asked = true; grading = true;
+            fb.className = "dd-feedback"; fb.textContent = "Asking the Dive-Master to check…"; dive.disabled = pass.disabled = true;
+            gradeDiveAnswer({ theme: g.theme || "general maths", prompt: p.text, tiers: p.tiers, answer: cand }).then((gt) => {
+              grading = false; dive.disabled = pass.disabled = false;
+              if (done) return;
+              if (gt >= 0) scoreWith(gt, ` <span class="muted">(Dive-Master approved)</span>`);
+              else { fb.className = "dd-feedback bad"; fb.textContent = "The Dive-Master says that's not a valid answer. The clock's still running — try another."; input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz); }
+            }).catch(() => { grading = false; dive.disabled = pass.disabled = false; if (done) return; fb.className = "dd-feedback bad"; fb.textContent = "Couldn't reach the Dive-Master — try another answer."; });
           });
           return;
         }
-        fb.className = "dd-feedback bad"; fb.textContent = "Not a valid answer — the clock's still running, try another.";
+        fb.className = "dd-feedback bad"; fb.textContent = asked ? "Still not recognised — the clock's still running, try another." : "Not a valid answer — the clock's still running, try another.";
         input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz); return;
       }
       const t = TIERS[tier], { gain, mult } = applyScore(tier);
@@ -1155,7 +1169,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214q)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214r)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
