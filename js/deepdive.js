@@ -7,12 +7,12 @@
 // AND drawn SVG diagrams (angles, shapes, fractions, coordinates…). Rarity is
 // worked out from the maths, so it's deterministic and fair. Daily & all-time
 // global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214l";
-import { getState, save } from "./storage.js?v=20261214l";
-import * as sound from "./sound.js?v=20261214l";
-import { SUPABASE_ENABLED, promoActive } from "./supa-config.js?v=20261214l";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214l";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261214l";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214m";
+import { getState, save } from "./storage.js?v=20261214m";
+import * as sound from "./sound.js?v=20261214m";
+import { SUPABASE_ENABLED, promoActive, PROMO_LABEL } from "./supa-config.js?v=20261214m";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats, logPlay } from "./supa.js?v=20261214m";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261214m";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1143,6 +1143,32 @@ function createDive(root, CFG) {
     row.append(again, share, back);
     wrap.appendChild(row);
 
+    // During the holiday promo, feature the (free) premium games prominently —
+    // this is the most engaged moment, right after a dive. Hidden for premium
+    // accounts, who already have them. logPlay() records impressions and clicks
+    // in promo_events so the funnel (shown → click → sign-up) can be measured.
+    if (promoActive() && document.documentElement.dataset.plan !== "premium") {
+      const signedIn = isSignedIn();
+      const games = [
+        ["hadal", "HADAL", "A horror card game, 900 m down.", "/hadal/"],
+        ["high-roller", "The Meridian", "A casino story game with AI characters.", "/the-meridian/"],
+      ];
+      const promo = el("div", "dd-promo");
+      promo.innerHTML =
+        `<p class="dd-promo-kicker">Free this fortnight · until ${escapeHtml(PROMO_LABEL)}</p>` +
+        `<h3 class="dd-promo-ttl">Our two premium games are free right now</h3>` +
+        `<p class="dd-promo-sub">${signedIn ? "They're unlocked on your account — dive in." : "Make a free account to unlock them, and keep your dive streak across devices."}</p>` +
+        `<div class="dd-promo-cards">` +
+        games.map(([shot, name, desc, href]) => `<a class="dd-promo-card" href="${href}"><span class="dd-promo-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214m)"></span><span class="dd-promo-name">${escapeHtml(name)}</span><span class="dd-promo-desc">${escapeHtml(desc)}</span></a>`).join("") +
+        `</div>` +
+        (signedIn ? "" : `<button class="btn primary dd-promo-cta" type="button">Create a free account — it's free</button>`);
+      try { logPlay("deepdive_promo_shown"); } catch {}
+      const cta = promo.querySelector(".dd-promo-cta");
+      if (cta) cta.addEventListener("click", () => { try { logPlay("deepdive_promo_click"); } catch {} document.querySelector("#accountBtn")?.click(); });
+      promo.querySelectorAll(".dd-promo-card").forEach((a) => a.addEventListener("click", () => { try { logPlay("deepdive_promo_card"); } catch {} }));
+      wrap.appendChild(promo);
+    }
+
     // Discovery: a few more games to try after a dive.
     const more = el("div", "dd-more");
     more.appendChild(el("p", "dd-more-ttl", "More games to play"));
@@ -1153,14 +1179,9 @@ function createDive(root, CFG) {
       ["lexicon", "Lexicon", "A new word puzzle every day.", "/lexicon/"],
       ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
     ];
-    // During the holiday promo the premium games are free, so suggest them too.
-    if (promoActive()) moreGames.push(
-      ["high-roller", "The Meridian", "A casino story game — free this fortnight.", "/the-meridian/"],
-      ["hadal", "HADAL", "A horror card game under the sea — free this fortnight.", "/hadal/"],
-    );
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214l)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214m)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
