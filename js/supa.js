@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261214n";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261214o";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -94,8 +94,10 @@ async function apiFetch(path, { method = "GET", body, headers = {}, retry = true
 
 /* ---------- auth ---------- */
 
-// Send a magic link. The email link returns to `redirectTo` with tokens in the
-// URL hash, which handleRedirect() picks up on the next page load.
+// Send a one-time sign-in email. With the email template carrying {{ .Token }}
+// it contains a 6-digit code (verify it with verifyEmailCode); it also carries
+// the magic link back to `redirectTo`, which handleRedirect() picks up — so
+// either the code or the link signs the user in.
 export async function signInWithEmail(email, redirectTo) {
   const q = redirectTo ? `?redirect_to=${encodeURIComponent(redirectTo)}` : "";
   const res = await fetch(`${SUPABASE_URL}/auth/v1/otp${q}`, {
@@ -112,6 +114,24 @@ export async function signInWithEmail(email, redirectTo) {
     throw new Error(raw || "Couldn't send the sign-in email.");
   }
   return true;
+}
+
+// Verify the 6-digit code from the sign-in email and start a session.
+export async function verifyEmailCode(email, token) {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/verify`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ type: "email", email, token }),
+  });
+  if (!res.ok) {
+    let data = {}; try { data = await res.json(); } catch {}
+    const raw = data.msg || data.error_description || data.error || "";
+    if (/expired/i.test(raw)) throw new Error("That code has expired — tap Resend code for a new one.");
+    throw new Error(raw || "That code didn't work — check it and try again.");
+  }
+  const s = saveTokens(await res.json());
+  if (!s) throw new Error("Sign-in didn't complete — please try again.");
+  return s;
 }
 
 // Redirect to Google's OAuth consent; Supabase handles the handshake and sends
