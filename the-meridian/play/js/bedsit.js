@@ -1045,9 +1045,10 @@ const L3 = (() => {
     valeCard();
   }
   function valeCard() {
-    const o = h('div.l3-end.good', h('div.l3-end-box', h('small', 'The third door'), h('h2', 'VALE'), h('p', 'You left the room.'), h('p.muted', 'To be continued.'),
+    const o = h('div.l3-end.good', h('div.l3-end-box', h('small', 'The third door'), h('h2', 'VALE'), h('p', 'You left the room.'), h('p.muted', 'Across the road the queue for the machines is already out of the door. Over the rooftops, the tower.'),
       h('div.l3-end-btns',
-        h('button.l3-btn', { onclick: () => { o.remove(); fade(0, 10); unmount(); const st = S(); if (st) st.pos = { x: 4.61, z: RD - .9, yaw: 0 }; App.save(); Router.go('bedsit'); } }, '↩ Back into the room'),
+        h('button.l3-btn', { onclick: () => { location.href = '../../vale/play/'; } }, '🏙 Out onto Meridian Road'),
+        h('button.l3-btn.ghost', { onclick: () => { o.remove(); fade(0, 10); unmount(); const st = S(); if (st) st.pos = { x: 4.61, z: RD - .9, yaw: 0 }; App.save(); Router.go('bedsit'); } }, '↩ Back into the room'),
         h('button.l3-btn.ghost', { onclick: () => { location.href = '../../hadal/play/'; } }, '🌊 Back down to HADAL'),
         h('button.l3-btn.ghost', { onclick: () => { o.remove(); fade(0, 10); unmount(); Router.go('title'); } }, 'Title'))));
     document.body.append(o);
