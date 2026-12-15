@@ -8,12 +8,12 @@
 // Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
 // worked out from the maths, so scoring is deterministic and fair. Daily &
 // all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214r";
-import { getState, save } from "./storage.js?v=20261214r";
-import * as sound from "./sound.js?v=20261214r";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261214r";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214r";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261214r";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214s";
+import { getState, save } from "./storage.js?v=20261214s";
+import * as sound from "./sound.js?v=20261214s";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261214s";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214s";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261214s";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -539,6 +539,152 @@ const FACTORIES = [
   F("num", () => { const m = new Map([[2, 0], [3, 0], [5, 0], [7, 1], [11, 1], [13, 2], [17, 2], [19, 2], [23, 3], [29, 3], [31, 3], [37, 4], [41, 4], [43, 4], [47, 4], [53, 5], [59, 5], [61, 5], [67, 5], [71, 5], [73, 5], [79, 5], [83, 5], [89, 5], [97, 5]]);
     return { text: "Name a two-digit prime number", example: "11, 13, 17… the awkward ones go deeper", deep: deepFromMap(m),
       score(raw) { const n = numOf(raw); if (!isPrime(n) || n < 10 || n > 99) return -1; return m.has(n) ? m.get(n) : 5; } }; }),
+  // ===== More breadth — part of the open rarity pool =====
+  F("know", L("Name a part of a circle", "e.g. radius, diameter, circumference…", [
+    [0, "radius, diameter, circumference, centre, center"],
+    [1, "arc, sector, chord"],
+    [2, "segment, tangent, semicircle"],
+    [3, "secant, quadrant, apothem"],
+    [4, "annulus, latus rectum, circular sector"],
+    [5, "osculating circle, radical axis, power of a point, directrix"],
+  ])),
+  F("know", L("Name a type of triangle", "e.g. equilateral, isosceles, scalene…", [
+    [0, "equilateral, isosceles, scalene"],
+    [1, "right, right-angled, right angled, acute"],
+    [2, "obtuse, equiangular"],
+    [3, "acute-angled, obtuse-angled, oblique"],
+    [4, "degenerate, pedal, medial"],
+    [5, "heronian, orthic, golden triangle"],
+  ])),
+  F("know", L("Name a type of quadrilateral", "e.g. square, rectangle, rhombus…", [
+    [0, "square, rectangle"],
+    [1, "rhombus, parallelogram, trapezium, trapezoid"],
+    [2, "kite, oblong"],
+    [3, "isosceles trapezium, right trapezium, cyclic quadrilateral"],
+    [4, "tangential quadrilateral, orthodiagonal quadrilateral, crossed quadrilateral"],
+    [5, "bicentric quadrilateral, harmonic quadrilateral, ex-tangential quadrilateral"],
+  ])),
+  F("know", L("Name a trigonometric function", "e.g. sine, cosine, tangent…", [
+    [0, "sin, sine, cos, cosine, tan, tangent"],
+    [1, "cosec, cosecant, csc, sec, secant, cot, cotangent"],
+    [2, "arcsin, arccos, arctan, inverse sine, inverse cosine, inverse tangent"],
+    [3, "sinh, cosh, tanh, hyperbolic sine, hyperbolic cosine"],
+    [4, "arsinh, arcosh, artanh, cosech, sech, coth"],
+    [5, "versine, haversine, exsecant, coversine"],
+  ])),
+  F("know", L("Name an average or a measure of spread", "e.g. mean, median, mode, range…", [
+    [0, "mean, average, median, mode, range"],
+    [1, "quartile, interquartile range, iqr"],
+    [2, "variance, standard deviation, percentile"],
+    [3, "weighted mean, geometric mean, harmonic mean"],
+    [4, "mean absolute deviation, root mean square, midrange"],
+    [5, "skewness, kurtosis, trimmed mean, winsorized mean"],
+  ])),
+  F("know", L("Name a type of graph or chart", "e.g. bar chart, pie chart, line graph…", [
+    [0, "bar chart, bar graph, pie chart, line graph"],
+    [1, "pictogram, scatter graph, scatter plot, frequency table"],
+    [2, "histogram, frequency polygon, dot plot"],
+    [3, "box plot, box and whisker, cumulative frequency, stem and leaf"],
+    [4, "bubble chart, radar chart, population pyramid"],
+    [5, "violin plot, ogive, pareto chart, nightingale rose"],
+  ])),
+  F("know", L("Name a geometric transformation", "e.g. translation, rotation, reflection…", [
+    [0, "translation, rotation, reflection"],
+    [1, "enlargement, scaling, dilation"],
+    [2, "stretch, shear"],
+    [3, "glide reflection, spiral similarity"],
+    [4, "homothety, similarity transformation"],
+    [5, "inversion, mobius transformation, affine transformation"],
+  ])),
+  F("know", L("Name a famous maths problem or conjecture", "e.g. the Goldbach conjecture…", [
+    [0, "goldbach, goldbach conjecture, goldbach's conjecture"],
+    [1, "collatz, collatz conjecture, twin prime, twin prime conjecture"],
+    [2, "riemann hypothesis, p versus np, p vs np"],
+    [3, "navier-stokes, navier stokes, poincare conjecture, hodge conjecture"],
+    [4, "birch and swinnerton-dyer, yang-mills, yang mills, abc conjecture"],
+    [5, "beal conjecture, legendre's conjecture, erdos-straus, four exponentials"],
+  ])),
+  F("know", L("Name a number base or numeral system", "e.g. binary, decimal, hexadecimal…", [
+    [0, "binary, decimal, base 10, base ten, base 2, base two"],
+    [1, "hexadecimal, hex, base 16, octal, base 8"],
+    [2, "roman numerals, tally, unary"],
+    [3, "duodecimal, base 12, ternary, base 3, quaternary"],
+    [4, "vigesimal, base 20, senary, base 6, septenary"],
+    [5, "sexagesimal, base 60, balanced ternary, negabinary, factorial base"],
+  ])),
+  F("know", L("Name a type of angle", "e.g. acute, right, obtuse, reflex…", [
+    [0, "acute, right, obtuse"],
+    [1, "reflex, straight"],
+    [2, "full turn, complete angle, complementary, supplementary"],
+    [3, "vertically opposite, alternate, corresponding, co-interior"],
+    [4, "exterior, interior, adjacent, oblique"],
+    [5, "dihedral, solid angle, subtended, inscribed angle"],
+  ])),
+  F("know", L("Name a set theory or logic term", "e.g. union, intersection, subset…", [
+    [0, "set, element, union, intersection"],
+    [1, "subset, empty set, null set, member"],
+    [2, "complement, universal set, venn diagram, disjoint"],
+    [3, "cardinality, power set, proper subset, superset"],
+    [4, "bijection, injection, surjection, countable"],
+    [5, "aleph null, continuum, well-ordering, transfinite, axiom of choice"],
+  ])),
+  F("know", L("Name a word for the result of a calculation", "e.g. sum, difference, product…", [
+    [0, "sum, difference, product, total"],
+    [1, "quotient, remainder, factor, multiple"],
+    [2, "power, square, cube, root, square root"],
+    [3, "reciprocal, modulus, absolute value"],
+    [4, "residue, determinant, logarithm"],
+    [5, "cross product, dot product, wedge product"],
+  ])),
+  F("know", L("Name a type of symmetry", "e.g. line symmetry, rotational symmetry…", [
+    [0, "line symmetry, reflective symmetry, rotational symmetry"],
+    [1, "reflection symmetry, mirror symmetry, point symmetry"],
+    [2, "translational symmetry, axis of symmetry, order of rotational symmetry"],
+    [3, "plane of symmetry, radial symmetry, bilateral symmetry"],
+    [4, "glide symmetry, scale symmetry, chiral symmetry"],
+    [5, "fractal symmetry, gauge symmetry, crystallographic symmetry"],
+  ])),
+  F("know", L("Name a named large number", "e.g. million, billion, googol…", [
+    [0, "hundred, thousand, million"],
+    [1, "billion, trillion, milliard"],
+    [2, "quadrillion, quintillion, googol"],
+    [3, "sextillion, septillion, octillion, googolplex"],
+    [4, "nonillion, decillion, centillion"],
+    [5, "graham's number, tree three, tree(3), skewes number, moser's number"],
+  ])),
+  F("know", L("Name a unit of angle", "e.g. degree, radian…", [
+    [0, "degree, degrees, radian, radians"],
+    [1, "right angle, turn, revolution"],
+    [2, "gradian, grad, gon, arcminute, minute of arc"],
+    [3, "arcsecond, second of arc, milliradian, mil"],
+    [4, "quadrant, sextant, octant, point"],
+    [5, "binary radian, brad, angular mil"],
+  ])),
+  // ===== More insight numbers — part of the open rarity pool =====
+  F("num", () => { const m = new Map([[1, 0], [4, 0], [9, 0], [16, 0], [25, 1], [36, 1], [49, 1], [64, 2], [81, 2], [100, 2], [121, 3], [144, 3], [169, 4], [196, 5]]);
+    return { text: "Name a square number (under 200)", example: "1, 4, 9, 16… the bigger ones go deeper", deep: deepFromMap(m),
+      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+  F("num", () => { const m = new Map([[1, 0], [8, 0], [27, 1], [64, 2], [125, 3], [216, 3], [343, 4], [512, 4], [729, 5]]);
+    return { text: "Name a cube number (under 1000)", example: "1, 8, 27, 64…", deep: deepFromMap(m),
+      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+  F("num", () => { const m = new Map([[2, 0], [4, 0], [8, 0], [16, 1], [32, 1], [64, 2], [128, 3], [256, 3], [512, 4], [1024, 5]]);
+    return { text: "Name a power of 2", example: "2, 4, 8, 16… doubling each time", deep: deepFromMap(m),
+      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+  F("num", () => { const vals = [9, 18, 27, 36, 45, 54, 63, 72, 81, 90, 99]; const m = new Map(vals.map((v, i) => [v, Math.min(5, Math.round(i / (vals.length - 1) * 5))]));
+    return { text: "Name a multiple of 9 (under 100)", example: "9, 18, 27…", deep: deepFromMap(m),
+      score(raw) { const n = numOf(raw); return n % 9 === 0 && n >= 9 && n < 100 ? (m.has(n) ? m.get(n) : 3) : -1; } }; }),
+  F("num", () => { const m = new Map([[1, 0], [2, 0], [3, 0], [5, 1], [8, 1], [13, 2], [21, 2], [34, 3], [55, 3], [89, 4], [144, 4], [233, 5], [377, 5]]);
+    return { text: "Name a Fibonacci number", example: "1, 2, 3, 5, 8, 13… add the last two", deep: deepFromMap(m),
+      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+  F("num", () => { const m = new Map([[6, 0], [28, 1], [496, 3], [8128, 5]]);
+    return { text: "Name a perfect number — it equals the sum of its factors", example: "6 = 1 + 2 + 3…", deep: deepFromMap(m),
+      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+  F("num", () => { const m = new Map([[1, 0], [2, 0], [6, 1], [24, 2], [120, 3], [720, 4], [5040, 5]]);
+    return { text: "Name a factorial (1, 2, 6, 24…)", example: "1×2×3×… — 3! = 6", deep: deepFromMap(m),
+      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+  F("num", () => { const primes = [53, 59, 61, 67, 71, 73, 79, 83, 89, 97]; const m = new Map(primes.map((v, i) => [v, Math.min(5, 1 + Math.round(i / (primes.length - 1) * 4))]));
+    return { text: "Name a prime number between 50 and 100", example: "53, 59, 61…", deep: deepFromMap(m),
+      score(raw) { const n = numOf(raw); return isPrime(n) && n > 50 && n < 100 ? (m.has(n) ? m.get(n) : 3) : -1; } }; }),
   // ===== Maths facts — one guess, no second try =====
   F("fact", (rng) => { const [q, ans, reveal] = pick(rng, TF);
     return { text: q, example: "Type true or false — one shot, so think it through", oneShot: true, reveal,
@@ -767,7 +913,7 @@ function createDive(root, CFG) {
     // Today's theme — the daily dive is a fresh AI "theme of the day" (same for
     // everyone, changes every day). Shown only in Daily mode when AI is on.
     const brief = el("div", "dd-briefing"); brief.hidden = true;
-    brief.innerHTML = `<p class="dd-brief-ttl">✨ Today's twist</p><p class="dd-brief-body">A couple of fresh <b>${escapeHtml(CFG.themeForDay())}</b> prompts, mixed into a varied daily dive. Rarer answers sink deeper!</p>`;
+    brief.innerHTML = `<p class="dd-brief-ttl">✨ Today's twist</p><p class="dd-brief-body">Fresh <b>${escapeHtml(CFG.themeForDay())}</b> prompts in today's dive.</p>`;
     const syncBrief = () => { brief.hidden = !(cfg().daily && SUPABASE_ENABLED); };
 
     const modeRow = el("div", "dojo-field dojo-field-inline");
@@ -809,7 +955,7 @@ function createDive(root, CFG) {
     if (SUPABASE_ENABLED) {
       const ai = el("div", "dd-aidive");
       ai.appendChild(el("p", "dd-aidive-ttl", "✨ AI theme dive"));
-      ai.appendChild(el("p", "dd-aidive-sub muted", "Type any theme — the Dive-Master writes you a one-off dive on it. Practice mode, just for fun."));
+      ai.appendChild(el("p", "dd-aidive-sub muted", "Any theme — a one-off practice dive."));
       const row = el("div", "dd-aidive-row");
       const inp = el("input", "dojo-input"); inp.maxLength = 60; inp.placeholder = "e.g. space · prime numbers · Greek myths · the periodic table"; inp.value = cfg().theme || "";
       inp.addEventListener("input", () => { cfg().theme = inp.value; save(); });
@@ -877,8 +1023,7 @@ function createDive(root, CFG) {
         <div class="dd-bubbles">${"<span></span>".repeat(10)}</div>
         <div class="dd-intro-lob">${LOBSTER}</div>
       </div>
-      <p class="dd-intro-ttl">Down we go…</p>
-      <p class="dd-fact"><b>Did you know?</b> ${escapeHtml(randFact())}</p>`;
+      <p class="dd-intro-ttl">Down we go…</p>`;
     const skip = el("button", "btn ghost dd-skip", "Start diving ▸");
     sc.appendChild(skip);
     panel.appendChild(sc);
@@ -959,12 +1104,13 @@ function createDive(root, CFG) {
       }
       if (tier < 0) {
         if (p.oneShot) { breakChain(); finish({ answer: raw, tier: -1, gain: 0, prompt: p.text, reveal: p.reveal }, p.reveal ? `<b>Not this time.</b> ${mathHtml(p.reveal)}` : "Not quite · 0 m", "dim", 2200); fx(sound.buzz); return; }
-        // Open prompt, answer not in the local banks. If this prompt carries example
-        // rarity banks (every knowledge prompt and AI-theme prompt does), the player
-        // can INSIST: the Dive-Master checks their answer is a genuine, on-topic one
-        // the list simply missed, and rates how rare it is. Numeric prompts have no
-        // banks (their matcher is already complete), so they fall through to a retry.
-        if (p.tiers && p.tiers.length && !asked) {
+        // Open prompt, answer not in the local banks. On the DAILY dive (and in the
+        // AI-theme practice mode), if this prompt carries example rarity banks the
+        // player can INSIST: the Dive-Master checks their answer is a genuine,
+        // on-topic one the list simply missed, and rates how rare it is. Plain Random
+        // dives stay purely local/deterministic, and numeric prompts have no banks
+        // (their matcher is already complete), so both fall through to a retry.
+        if ((g.daily || g.ai) && p.tiers && p.tiers.length && !asked) {
           fb.className = "dd-feedback bad";
           fb.innerHTML = `Not in our list — the clock's still running. `;
           const askBtn = el("button", "btn ghost dd-ask", "🔎 Insist it counts"); askBtn.type = "button";
@@ -1053,7 +1199,6 @@ function createDive(root, CFG) {
     // count the big number up
     { const dur = 900, t0 = performance.now(); const tick = (now) => { const k = Math.min(1, (now - t0) / dur); finalEl.textContent = Math.round(m * (1 - (1 - k) * (1 - k))) + " m"; if (k < 1) requestAnimationFrame(tick); else finalEl.textContent = m + " m"; }; requestAnimationFrame(tick); }
 
-    wrap.appendChild(el("p", "dd-fact", `<b>Did you know?</b> ${escapeHtml(randFact())}`));
 
     const list = el("div", "dd-breakdown");
     g.results.forEach((r, i) => {
@@ -1169,7 +1314,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214r)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214s)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
@@ -1189,7 +1334,7 @@ const DEEPDIVE_CFG = {
   panelSel: ".deepdive-panel", storeKey: "deepdive", board: "ks3", cloudStats: true,
   factories: FACTORIES, facts: FACTS, themeForDay, aiPrefix: "",
   eyebrow: "Maths · Krillion-style", title: "Deep Dive",
-  lede: "Seven maths prompts, 25 seconds each — numbers, shapes, famous names, true-or-false facts and drawn diagrams. Every right answer scores, but the rarer and cleverer it is, the deeper you sink. Chain good answers together for a multiplier that takes you past the trench floor. How far down can you get?",
+  lede: "Name one of each — any right answer scores, rarer ones sink deeper. How deep can you go?",
   boardTitle: "Deepest dives", shareName: "Deep Dive", shareUrl: "spindecks.app/deep-dive",
 };
 
