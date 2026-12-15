@@ -2792,6 +2792,20 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .dd-more-card:hover { border-color: #63c6e6; transform: translateY(-1px); background: color-mix(in srgb, #63c6e6 8%, var(--card-2, #241a2e)); }
 .dd-more-promo { grid-column: 1 / -1; border-color: #63c6e6; background: linear-gradient(90deg, color-mix(in srgb, #63c6e6 14%, var(--card-2, #241a2e)), var(--card-2, #241a2e)); }
 .dd-more-promo .dd-more-name::after { content: "Free"; margin-left: 7px; font-size: .7rem; font-weight: 800; letter-spacing: .03em; color: #0b1a1f; background: #63c6e6; border-radius: 999px; padding: 1px 7px; vertical-align: middle; }
+/* Holiday promo pop-up after a dive */
+.dd-pop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(6, 10, 14, .72); backdrop-filter: blur(4px); animation: dd-pop-in .18s ease; }
+@keyframes dd-pop-in { from { opacity: 0; } to { opacity: 1; } }
+.dd-pop-card { position: relative; width: 100%; max-width: 360px; text-align: center; background: var(--card-2, #241a2e); border: 1px solid #63c6e6; border-radius: 16px; padding: 0 20px 20px; overflow: hidden; box-shadow: 0 16px 42px rgba(0,0,0,.5); animation: dd-pop-rise .22s ease; }
+@keyframes dd-pop-rise { from { transform: translateY(14px) scale(.98); } to { transform: none; } }
+.dd-pop-x { position: absolute; top: 8px; right: 10px; z-index: 2; background: rgba(0,0,0,.42); border: 0; color: #fff; font-size: 1.3rem; line-height: 1; width: 30px; height: 30px; border-radius: 999px; cursor: pointer; }
+.dd-pop-x:hover { background: rgba(0,0,0,.66); }
+.dd-pop-shot { display: block; height: 150px; margin: 0 -20px 14px; background-size: cover; background-position: center; background-color: #0b1a1f; }
+.dd-pop-kicker { margin: 0 0 4px; font-family: var(--mono); font-weight: 800; font-size: 11px; letter-spacing: .5px; color: #63c6e6; text-transform: uppercase; }
+.dd-pop-ttl { margin: 0 0 6px; font-size: 1.3rem; font-weight: 900; }
+.dd-pop-sub { margin: 0 0 14px; font-size: .9rem; opacity: .85; line-height: 1.45; }
+.dd-pop-cta { display: block; width: 100%; margin: 0 0 8px; }
+.dd-pop-later { background: none; border: 0; color: inherit; opacity: .6; font: inherit; font-size: .85rem; cursor: pointer; padding: 6px; }
+.dd-pop-later:hover { opacity: 1; }
 .dd-more-ico { font-size: 1.5rem; line-height: 1; flex: 0 0 auto; }
 .dd-more-shot { flex: 0 0 auto; width: 64px; height: 44px; border-radius: 7px; background-size: cover; background-position: center top; background-color: var(--card, #1b1424); border: 1px solid var(--line, #3a2e49); }
 /* Holiday promo: the free premium games, featured after a dive */
