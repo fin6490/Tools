@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261214k",
+  token: "20261214l",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -429,9 +429,9 @@ export const TOOLS = [
     slug: "deep-dive",
     view: "deepdive",
     nav: "Deep Dive",
-    title: "Deep Dive — Maths Rarity Game (Krillion-Style) | SpinDecks",
+    title: "Deep Dive — Maths Rarity Game, the Math Version of Krillion | SpinDecks",
     description:
-      "A free Krillion-style maths game. Seven prompts, 25 seconds each — numbers, shapes, famous mathematicians, true-or-false facts and drawn diagrams — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline.",
+      "A free Krillion-style maths game — Krillion for maths, and the math version too. Seven prompts, 25 seconds each — numbers, shapes, famous mathematicians, true-or-false facts and drawn diagrams — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline.",
     h1: "Deep Dive — the maths rarity game",
     hubDesc: "A Krillion-style maths game: seven prompts — numbers, shapes, famous names, facts and diagrams — where the rarer and cleverer your answer, the deeper you dive.",
     intro:
@@ -455,6 +455,7 @@ export const TOOLS = [
       ["Can I dive on any topic?", "Yes — type a theme (space, prime numbers, Greek myths, the periodic table…) into the AI theme dive and the Dive-Master writes you a one-off set of seven rarity prompts on it, with common-to-obscure answers tiered just like the built-in game. These are practice dives — scored the same way in your browser, but kept off the shared leaderboard since each theme's answers differ. The built-in Daily and Random dives work offline; AI theme dives need a connection."],
       ["Is there a leaderboard?", "Yes — two, in fact: a Today board for today's daily dive so your class can compete head-to-head, and an all-time board of the deepest dives ever. Post with a name of your choice, no account needed. Between prompts and on the results screen you'll also get niche maths facts and history to read — and our Lobster Pots mascot takes the plunge with you, sinking to your final depth."],
       ["Are there streaks and achievements?", "Yes. Play the daily dive on consecutive days to build a streak, and collect badges for milestones — reaching each ocean zone, landing a top-tier answer, a five-long chain, a clean sweep of all seven prompts, and more. Your best depth, streak and badges are saved on your device, and you can share a dive as a Wordle-style result (your depth plus a coloured square for each prompt). Make a free account to keep your streak and badges safe across devices."],
+      ["Is this the maths (or math) version of Krillion?", "Yes. Deep Dive is an independent, free take on the quiz game Krillion, rebuilt around maths — or math, if you spell it the American way. So whether you searched for a maths Krillion, the math version of Krillion, or just “Krillion for maths”, this is it: the same idea that a rarer, cleverer answer sinks you deeper, pitched at the classroom from KS2 to GCSE."],
       ["Is it free and private?", "Completely — no ads, and you can play with no sign-up; your progress stays in your browser. A free account is optional, just to sync your streak and badges across devices. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
     ],
   },
@@ -996,8 +997,9 @@ export const TOOLS = [
     description:
       "A print-and-play Christmas business maths game. Each company runs a Christmas-tree business over the 24 days of advent with a team of elves: send them to the Nearby Woods, the Faraway Forest or the Forest Far Beyond, survive the weather and dodge the Tax Man. The teacher rolls the weather and fires the event cards. Free, no sign-up, works offline.",
     h1: "The Great Elf Game — print-and-play Christmas game",
+    hubDesc: "A free print-and-play Christmas maths game: run an elf Christmas-tree business through advent — a festive end-of-term favourite.",
     intro:
-      "Run a Christmas-tree business through the 24 days of advent and end with the biggest running total. Each day, companies split their elves between the Nearby Woods (a safe £10 a tree), the risky Faraway Forest (£20 — but nothing in a blizzard) and, once the Mountain Pass opens, the Forest Far Beyond (£50 — but a blizzard loses those elves). The teacher rolls the daily weather, fires event cards — a Mutiny in the ranks, the Tax Man, the Christmas Lottery, buying extra elves off a truck or by drone — and can draw random surprise cards to shake things up. Biscoes Bank lends to anyone who loses all their elves. A festive context for money, multiplication and a bit of nerve.",
+      "The Great Elf Game is a free, print-and-play Christmas maths game and a favourite end-of-term activity: run a Christmas-tree business through the 24 days of advent and end with the biggest running total. Each day, companies split their elves between the Nearby Woods (a safe £10 a tree), the risky Faraway Forest (£20 — but nothing in a blizzard) and, once the Mountain Pass opens, the Forest Far Beyond (£50 — but a blizzard loses those elves). The teacher rolls the daily weather, fires event cards — a Mutiny in the ranks, the Tax Man, the Christmas Lottery, buying extra elves off a truck or by drone — and can draw random surprise cards to shake things up. Biscoes Bank lends to anyone who loses all their elves. A festive context for money, multiplication and a bit of nerve.",
     steps: [
       "Set the days of advent and elves per company, then “Print accounts sheets” — one per company.",
       "Each day, companies split their elves between the three woods on their sheet, before the weather is rolled.",
@@ -1016,6 +1018,7 @@ export const TOOLS = [
       ["What if I lose all my elves?", "Biscoes Bank lends emergency money on the board so you can buy more. Interest is 50% a day and the debt grows automatically as the days pass, so whatever's still owed at the end comes off your final total — borrow carefully."],
       ["What are the event and surprise cards?", "Scheduled events fire on a timetable: a Mutiny in the ranks, the Tax Man (pay 10% now or gamble on 20% later), the Grand Christmas Lottery, the Mountain Pass opening, and the truck and drone elf sales. On top of those, random surprise cards — a reindeer delivery boost, elf flu, a golden tree, frostbite and more — pop up on their own now and then as you roll the daily weather (and the teacher can draw one any time), to keep every game different."],
       ["Do I need to print anything?", "Yes — print an accounts sheet for each company. The teacher board has the weather roller, the event and surprise cards with their dice and calculators, and the bank ledger, so there's nothing to print for that."],
+      ["Is it good for the end of the Christmas term?", "Yes — The Great Elf Game is built for exactly that: a festive, low-prep maths activity for the last weeks of the Christmas term. Print an accounts sheet per company, put the teacher board on the whiteboard, and a class can play it in a single lesson or as a run of December advent starters."],
       ["Is it free and private?", "Completely — no ads, no sign-up, and it works offline once loaded."],
     ],
   },
