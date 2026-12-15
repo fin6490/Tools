@@ -1,8 +1,8 @@
 // puzzles.js — two places on Meridian Road between the blocks: the launderette,
 // where an old machine has its reels chained together, and the gas main behind
 // the arcade, where the Daze comes from.
-import { GLYPH } from "./glyphs.js?v=va1";
-import { S } from "./sfx.js?v=va1";
+import { GLYPH } from "./glyphs.js?v=va2";
+import { S } from "./sfx.js?v=va2";
 
 const h = (html) => { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstElementChild; };
 

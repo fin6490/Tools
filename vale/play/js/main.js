@@ -1,12 +1,12 @@
 // main.js — VALE on the screen: the street, the machine, the pawnshop, the
 // workbench, and the story between them. The rules live in engine.js.
-import * as E from "./engine.js?v=va1";
-import { MARKS, MARK, KINDS, KIND_ORDER, CARDS, ABILITY, STAMPS, TRIGS, EFFS, RIGS, TOKENS, STREET, RULES, DEMAND } from "./data.js?v=va1";
-import { GLYPH } from "./glyphs.js?v=va1";
-import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=va1";
-import { prologue, HOWTO, OPS, ARREARS_INTRO, ending, LOST } from "./story.js?v=va1";
-import { runEvent } from "./puzzles.js?v=va1";
-import { checkAccess } from "./access.js?v=va1";
+import * as E from "./engine.js?v=va2";
+import { MARKS, MARK, KINDS, KIND_ORDER, CARDS, ABILITY, STAMPS, TRIGS, EFFS, RIGS, TOKENS, STREET, RULES, DEMAND } from "./data.js?v=va2";
+import { GLYPH } from "./glyphs.js?v=va2";
+import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=va2";
+import { prologue, HOWTO, OPS, ARREARS_INTRO, ending, LOST } from "./story.js?v=va2";
+import { runEvent } from "./puzzles.js?v=va2";
+import { checkAccess } from "./access.js?v=va2";
 
 const $ = (s) => document.querySelector(s);
 const RUN_KEY = "vale.run.v1", MEM_KEY = "vale.v1";

@@ -1,7 +1,7 @@
 // engine.js — VALE's rules, with no screen: the reels, the paylines, the score,
 // the rigs, the Daze, the gamble, the pawnshop and the workbench. Everything that
 // changes the run goes through here, so it can be played by a script as well.
-import { MARKS, KINDS, KIND_ORDER, LINES, V_LINES, CARDS, STARTER, STOCK, STAMPS, TRIGS, EFFS, PART_TRIGS, PART_EFFS, RIGS, RIG_POOL, TOKENS, TOKEN_POOL, STREET, DEMAND } from "./data.js?v=va1";
+import { MARKS, KINDS, KIND_ORDER, LINES, V_LINES, CARDS, STARTER, STOCK, STAMPS, TRIGS, EFFS, PART_TRIGS, PART_EFFS, RIGS, RIG_POOL, TOKENS, TOKEN_POOL, STREET, DEMAND } from "./data.js?v=va2";
 
 export const MIN_REEL = 9;
 export const MAX_RIGS = 5, MAX_TOKENS = 3, MAX_PARTS = 4;
