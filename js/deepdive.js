@@ -8,12 +8,12 @@
 // Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
 // worked out from the maths, so scoring is deterministic and fair. Daily &
 // all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214s";
-import { getState, save } from "./storage.js?v=20261214s";
-import * as sound from "./sound.js?v=20261214s";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261214s";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214s";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261214s";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214t";
+import { getState, save } from "./storage.js?v=20261214t";
+import * as sound from "./sound.js?v=20261214t";
+import { SUPABASE_ENABLED, promoActive } from "./supa-config.js?v=20261214t";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214t";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261214t";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1307,14 +1307,20 @@ function createDive(root, CFG) {
     more.appendChild(el("p", "dd-more-ttl", "More games to play"));
     const grid = el("div", "dd-more-grid");
     const moreGames = [
-      ["quiz-dash", "Quiz Dash", "Run, jump and answer — beat your distance.", "/quiz-dash/"],
-      ["lobster-pots", "Lobster Pots", "Our mascot's own fishing game.", "/lobster-pots/play/"],
-      ["lexicon", "Lexicon", "A new word puzzle every day.", "/lexicon/"],
-      ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
+      ["quiz-dash", "Quiz Dash", "Run, jump and answer — beat your distance.", "/quiz-dash/", false],
+      ["lobster-pots", "Lobster Pots", "Our mascot's own fishing game.", "/lobster-pots/play/", false],
+      ["lexicon", "Lexicon", "A new word puzzle every day.", "/lexicon/", false],
+      ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/", false],
     ];
-    moreGames.forEach(([shot, name, desc, href]) => {
-      const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214s)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+    // Holiday promo: surface HADAL (free to play during the promo window) as a
+    // prominent card after a dive. HADAL's own 13+ age gate still guards entry,
+    // and the card disappears automatically once the promo window closes.
+    if (promoActive()) {
+      moreGames.unshift(["hadal", "HADAL", "Our underwater horror card game — unlocked for the holidays (13+).", "/hadal/", true]);
+    }
+    moreGames.forEach(([shot, name, desc, href, promo]) => {
+      const a = el("a", "dd-more-card" + (promo ? " dd-more-promo" : "")); a.href = href;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214t)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
