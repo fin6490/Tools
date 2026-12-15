@@ -1,49 +1,47 @@
 // app.js — wires the UI to storage, wheel, timer and counters.
-import * as store from "./storage.js?v=20261214o";
-import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261214o";
-import * as sound from "./sound.js?v=20261214o";
-import { burst } from "./confetti.js?v=20261214o";
-import { initTimer } from "./timer.js?v=20261214o";
-import { initCounters } from "./counter.js?v=20261214o";
-import { initGroups } from "./groups.js?v=20261214o";
-import { initImages } from "./images.js?v=20261214o";
-import { initScores } from "./scores.js?v=20261214o";
-import { initSlots } from "./slots.js?v=20261214o";
-import { initNumbers } from "./numbers.js?v=20261214o";
-import { initDice } from "./dice.js?v=20261214o";
-import { initFirstPlayer } from "./firstplayer.js?v=20261214o";
-import { initScorepad } from "./scorepad.js?v=20261214o";
-import { initChessClock } from "./chessclock.js?v=20261214o";
-import { initBracket } from "./bracket.js?v=20261214o";
-import { initDojo } from "./dojo.js?v=20261214o";
-import { initReveal } from "./reveal.js?v=20261214o";
-import { initPairs } from "./pairs.js?v=20261214o";
-import { initBingo } from "./bingo.js?v=20261214o";
-import { initClassQuiz } from "./classquiz.js?v=20261214o";
-import { initGridClaim } from "./gridclaim.js?v=20261214o";
-import { initCountdown } from "./countdown.js?v=20261214o";
-import { initHangman } from "./hangman.js?v=20261214o";
-import { initNoughts } from "./noughts.js?v=20261214o";
-import { initLexicon } from "./lexicon.js?v=20261214o";
-import { initNumberwang } from "./numberwang.js?v=20261214o";
-import { initPirates, initXmas } from "./pirates.js?v=20261214o";
-import { initXQuiz } from "./xquiz.js?v=20261214o";
-import { initLobster } from "./lobster.js?v=20261214o";
-import { initElf } from "./elf.js?v=20261214o";
-import { initDash } from "./dash.js?v=20261214o";
-import { initClash } from "./clash.js?v=20261214o";
-import { initDeepDive } from "./deepdive.js?v=20261214o";
-import { initCodebreaker } from "./codebreaker.js?v=20261214o";
-import { initConnections } from "./connections.js?v=20261214o";
-import { initPips } from "./pips.js?v=20261214o";
-import { initChess } from "./chess.js?v=20261214o";
-import { initChessPuzzle } from "./chesspuzzle.js?v=20261214o";
-import { initAxiom } from "./axiom.js?v=20261214o";
-import { initSupport } from "./support.js?v=20261214o";
-import { initAccount, isPremium, upsell } from "./account.js?v=20261214o";
-import { isSiteOwner } from "./supa.js?v=20261214o";
-import { promoActive } from "./supa-config.js?v=20261214o";
-import { ROUTES } from "./routes.js?v=20261214o";
+import * as store from "./storage.js?v=20261214p";
+import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261214p";
+import * as sound from "./sound.js?v=20261214p";
+import { burst } from "./confetti.js?v=20261214p";
+import { initTimer } from "./timer.js?v=20261214p";
+import { initCounters } from "./counter.js?v=20261214p";
+import { initGroups } from "./groups.js?v=20261214p";
+import { initImages } from "./images.js?v=20261214p";
+import { initScores } from "./scores.js?v=20261214p";
+import { initSlots } from "./slots.js?v=20261214p";
+import { initNumbers } from "./numbers.js?v=20261214p";
+import { initDice } from "./dice.js?v=20261214p";
+import { initFirstPlayer } from "./firstplayer.js?v=20261214p";
+import { initScorepad } from "./scorepad.js?v=20261214p";
+import { initChessClock } from "./chessclock.js?v=20261214p";
+import { initBracket } from "./bracket.js?v=20261214p";
+import { initDojo } from "./dojo.js?v=20261214p";
+import { initReveal } from "./reveal.js?v=20261214p";
+import { initPairs } from "./pairs.js?v=20261214p";
+import { initBingo } from "./bingo.js?v=20261214p";
+import { initClassQuiz } from "./classquiz.js?v=20261214p";
+import { initGridClaim } from "./gridclaim.js?v=20261214p";
+import { initCountdown } from "./countdown.js?v=20261214p";
+import { initHangman } from "./hangman.js?v=20261214p";
+import { initNoughts } from "./noughts.js?v=20261214p";
+import { initLexicon } from "./lexicon.js?v=20261214p";
+import { initNumberwang } from "./numberwang.js?v=20261214p";
+import { initPirates, initXmas } from "./pirates.js?v=20261214p";
+import { initXQuiz } from "./xquiz.js?v=20261214p";
+import { initLobster } from "./lobster.js?v=20261214p";
+import { initElf } from "./elf.js?v=20261214p";
+import { initDash } from "./dash.js?v=20261214p";
+import { initClash } from "./clash.js?v=20261214p";
+import { initDeepDive } from "./deepdive.js?v=20261214p";
+import { initCodebreaker } from "./codebreaker.js?v=20261214p";
+import { initConnections } from "./connections.js?v=20261214p";
+import { initPips } from "./pips.js?v=20261214p";
+import { initChess } from "./chess.js?v=20261214p";
+import { initChessPuzzle } from "./chesspuzzle.js?v=20261214p";
+import { initAxiom } from "./axiom.js?v=20261214p";
+import { initSupport } from "./support.js?v=20261214p";
+import { initAccount, isPremium, upsell } from "./account.js?v=20261214p";
+import { ROUTES } from "./routes.js?v=20261214p";
 
 const $ = (sel) => document.querySelector(sel);
 const app = $("#app");
@@ -601,20 +599,6 @@ initAxiom(document);
 slots = initSlots(document, { soundOn: () => state.soundOn });
 support = initSupport(document, { toast });
 initAccount(document, { toast });
-
-// The two premium games (The Meridian, HADAL) are suggested in the
-// "More tools to try" grid only while the holiday promo is on (when they're free
-// for everyone), or to premium subscribers / the site owner. They ship hidden.
-(() => {
-  const cards = [...document.querySelectorAll(".related-card[data-premium-card]")];
-  if (!cards.length) return;
-  const show = () => cards.forEach((c) => { c.hidden = false; });
-  if (promoActive()) show();
-  if (document.documentElement.dataset.plan === "premium") show();
-  new MutationObserver(() => { if (document.documentElement.dataset.plan === "premium") show(); })
-    .observe(document.documentElement, { attributes: true, attributeFilter: ["data-plan"] });
-  isSiteOwner().then((owner) => { if (owner) show(); }).catch(() => {});
-})();
 
 initImages(document, {
   getLabels: () => parseEntries(store.activeWheel().text).map((s) => s.label),
