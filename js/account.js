@@ -3,10 +3,10 @@
 // (local-only, offline, no tracking). Signed in, you can unlock premium with a
 // code and back your whole SpinDecks library up to your account and restore it
 // on any device.
-import { el } from "./quizkit.js?v=20261214m";
-import { exportAll, importAll } from "./storage.js?v=20261214m";
-import * as supa from "./supa.js?v=20261214m";
-import { PAYMENTS_ENABLED, PRICE_LABELS, GOOGLE_ENABLED, promoActive } from "./supa-config.js?v=20261214m";
+import { el } from "./quizkit.js?v=20261214n";
+import { exportAll, importAll } from "./storage.js?v=20261214n";
+import * as supa from "./supa.js?v=20261214n";
+import { PAYMENTS_ENABLED, PRICE_LABELS, GOOGLE_ENABLED, promoActive } from "./supa-config.js?v=20261214n";
 
 const AUTOSYNC_KEY = "spindeck.supa.autosync";
 const BRAND_KEY = "spindeck.brand";
@@ -250,7 +250,9 @@ function renderSignedOut(body) {
   }
   const form = el("div", "account-form");
   const email = el("input", "dojo-input"); email.type = "email"; email.placeholder = "you@school.org"; email.autocomplete = "email";
-  const send = el("button", "btn primary", "Email me a sign-in link");
+  // When Google sign-in is on it's the primary option, so the email link demotes
+  // to a secondary button; with Google off, email stays the prominent primary.
+  const send = el("button", GOOGLE_ENABLED ? "btn" : "btn primary", "Email me a sign-in link");
   const note = el("p", "muted account-note"); note.hidden = true;
   const doSend = async () => {
     const v = email.value.trim();
@@ -258,7 +260,7 @@ function renderSignedOut(body) {
     send.disabled = true; send.textContent = "Sending…";
     try {
       await supa.signInWithEmail(v, location.origin + location.pathname);
-      note.hidden = false; note.textContent = "Check your inbox for a sign-in link, then open it on this device.";
+      note.hidden = false; note.textContent = "Sent! Check your inbox — and your spam folder — for the sign-in link (it can take a minute), then open it on this device.";
     } catch (e) {
       note.hidden = false; note.textContent = e.message || "Couldn't send the email.";
     }
