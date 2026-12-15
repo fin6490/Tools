@@ -1,13 +1,14 @@
-// dive-grade — grade a single free-typed answer for an AI theme dive in Deep Dive
-// (the maths rarity game) on spindecks.app. On a practice (AI theme) dive the
-// accepted-answer banks are generated and can't cover every valid answer, so when
-// the local fuzzy matcher doesn't recognise what a player typed, the client asks
-// here: is this a genuinely correct answer to the prompt, and if so, how rare is
-// it (tier 0 = obvious .. 5 = obscure-but-correct)? Returns -1 if it's wrong or
-// off-topic. Used ONLY on practice dives (off the shared leaderboard), so a
-// model call at play time never affects the deterministic Daily/Random scoring.
-// Anonymous (verify_jwt off): inputs are length-bounded and each call is cheap
-// (haiku, low effort).
+// dive-grade — grade a single free-typed answer in Deep Dive (the maths rarity
+// game) on spindecks.app. Every dive is now open "name one of these" prompts, and
+// no list of accepted answers can cover every valid one. When the local fuzzy
+// matcher doesn't recognise what a player typed, the player can INSIST, and the
+// client asks here: is this a genuinely correct, on-topic answer to the prompt,
+// and if so, how rare is it (tier 0 = obvious .. 5 = obscure-but-correct)? Returns
+// -1 if it's wrong, made up or off-topic. The player must opt in per prompt, so a
+// model call happens only when someone argues for an unlisted answer; it can only
+// ever ACCEPT a genuinely correct answer the banks missed, never change a scored
+// one. Anonymous (verify_jwt off): inputs are length-bounded and each call is
+// cheap (haiku, low effort).
 //
 // POST { theme, prompt, tiers: [csv x6], answer } -> { tier: 0..5 | -1 }
 import Anthropic from "npm:@anthropic-ai/sdk@0.132.0";
