@@ -779,15 +779,9 @@ function toolCopy(t) {
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
       const name = rt.nav || rt.h1.replace(/ —.*/, "");
-      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261214o)"></span>` : "";
+      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261214p)"></span>` : "";
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
-    .concat(PREMIUM_RELATED.map((g) => {
-      const shot = existsSync(`assets/shots/${g.shot}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${g.shot}.jpg?v=20261214o)"></span>` : "";
-      // Shipped hidden; app.js reveals these during the holiday promo (when the
-      // premium games are free for everyone) or for premium subscribers/owner.
-      return `<a class="related-card${shot ? " has-shot" : ""}" href="${g.href}" data-premium-card hidden>${shot}<span class="related-card-name">${g.name}</span></a>`;
-    }))
     .join("\n          ");
   return `<section class="tool-copy">
       <h1>${t.h1}</h1>
@@ -817,13 +811,6 @@ function toolCopy(t) {
       </nav>
     </section>`;
 }
-
-// The premium trilogy games, surfaced in the related grid during the promo (and
-// for premium/owner). They live at standalone pages, not in the TOOLS list.
-const PREMIUM_RELATED = [
-  { name: "HADAL", href: "/hadal/", shot: "hadal" },
-  { name: "The Meridian", href: "/the-meridian/", shot: "high-roller" },
-];
 
 // Internal links to related tools — same hub category first (padded with other
 // maths games). Keeps every tool page linked into the site rather than a dead end.
@@ -955,7 +942,7 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261214o)"></span>` : "";
+    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261214p)"></span>` : "";
     return `        <a class="hub-card${shot ? " has-shot" : ""}" href="/${t.slug}/">
           ${shot}<span class="hub-card-body"><span class="hub-card-title">${title}</span>
           <span class="hub-card-desc">${desc}</span></span>
@@ -1038,7 +1025,7 @@ ${h}
 <body class="page-static">
 ${simpleHeader()}
 <main class="static-main hr-main">
-  <span class="hr-badge">SpinDecks Premium</span>
+  <span class="hr-badge">SpinDecks Premium</span> <span class="age-badge">18+ · casino themes</span>
   <h1>The Meridian</h1>
   <p class="lede">Your uncle Sal left you a silver dollar, a dented flask and a debt to a loan shark. Work your way from a dive bar to the high-limit salon, and find out what really happened at Sal's last hand.</p>
   <div class="hr-cta"><div id="hrCta"></div><p id="hrNote" class="muted"></p></div>
@@ -1080,7 +1067,7 @@ ${h}
 <body class="page-static">
 ${simpleHeader()}
 <main class="static-main hr-main">
-  <span class="hr-badge">SpinDecks Premium · early access</span>
+  <span class="hr-badge">SpinDecks Premium · early access</span> <span class="age-badge">13+ · horror</span>
   <h1>HADAL</h1>
   <p class="lede">Forty years ago the sky turned, and everyone went down. You wake in Pod 7-Hadal, nine hundred metres below the surface. The caretaker, MOTHER, says the city is in lockdown and that a card game will keep you calm. Every card you play costs the cabin's air.</p>
   <div class="hr-cta"><div id="hdCta"></div><p id="hdNote" class="muted"></p></div>

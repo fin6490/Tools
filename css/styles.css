@@ -2306,6 +2306,11 @@ a.tab { display: block; }
 .hr-shots figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
 .hr-list li { margin-bottom: 8px; }
 .hr-feature .hr-badge { align-self: flex-start; }
+.age-badge { display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #ffd0cc; background: rgba(176,40,30,.22); border: 1px solid rgba(220,80,70,.55); border-radius: 999px; padding: 2px 9px; vertical-align: middle; }
+.age-gate { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; max-width: 460px; }
+.age-gate-msg { margin: 0; font-size: 14px; color: var(--ink); opacity: .9; }
+.age-gate .btn { align-self: flex-start; }
+.age-gate-back { opacity: .8; }
 .hr-shots { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 
 /* Lobster Pots online game (/lobster-pots/play/): hub feature card and the play banner */
