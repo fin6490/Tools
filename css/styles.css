@@ -2092,6 +2092,8 @@ a.tab { display: block; }
 .account-body { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
 .account-form { display: flex; gap: 8px; flex-wrap: wrap; }
 .account-form .dojo-input { flex: 1 1 200px; }
+.account-code { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.account-code .dojo-input { flex: 1 1 140px; letter-spacing: 3px; font-weight: 700; }
 .account-note { margin: 0; }
 .account-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .account-email { font-weight: 700; color: var(--ink); word-break: break-all; }

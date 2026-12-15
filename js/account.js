@@ -3,10 +3,10 @@
 // (local-only, offline, no tracking). Signed in, you can unlock premium with a
 // code and back your whole SpinDecks library up to your account and restore it
 // on any device.
-import { el } from "./quizkit.js?v=20261214n";
-import { exportAll, importAll } from "./storage.js?v=20261214n";
-import * as supa from "./supa.js?v=20261214n";
-import { PAYMENTS_ENABLED, PRICE_LABELS, GOOGLE_ENABLED, promoActive } from "./supa-config.js?v=20261214n";
+import { el } from "./quizkit.js?v=20261214o";
+import { exportAll, importAll } from "./storage.js?v=20261214o";
+import * as supa from "./supa.js?v=20261214o";
+import { PAYMENTS_ENABLED, PRICE_LABELS, GOOGLE_ENABLED, promoActive } from "./supa-config.js?v=20261214o";
 
 const AUTOSYNC_KEY = "spindeck.supa.autosync";
 const BRAND_KEY = "spindeck.brand";
@@ -232,7 +232,7 @@ function renderSignedOut(body) {
     const hint = el("p", "muted account-note"); hint.hidden = true;
     const startBuy = (plan) => {
       try { localStorage.setItem(PENDING_KEY, plan); } catch {}
-      hint.hidden = false; hint.textContent = "Pop your email in below and open the sign-in link — we'll take you straight to checkout.";
+      hint.hidden = false; hint.textContent = "Enter your email below, then the 6-digit code we send you — we'll take you straight to checkout.";
       const em = modal.querySelector(".account-form input[type=email]"); if (em) em.focus();
     };
     m.addEventListener("click", () => startBuy("monthly"));
@@ -250,26 +250,56 @@ function renderSignedOut(body) {
   }
   const form = el("div", "account-form");
   const email = el("input", "dojo-input"); email.type = "email"; email.placeholder = "you@school.org"; email.autocomplete = "email";
-  // When Google sign-in is on it's the primary option, so the email link demotes
-  // to a secondary button; with Google off, email stays the prominent primary.
-  const send = el("button", GOOGLE_ENABLED ? "btn" : "btn primary", "Email me a sign-in link");
+  // When Google sign-in is on it's the primary option, so email demotes to a
+  // secondary button; with Google off, email stays the prominent primary.
+  const send = el("button", GOOGLE_ENABLED ? "btn" : "btn primary", "Email me a code");
   const note = el("p", "muted account-note"); note.hidden = true;
+  // Step 2: enter the 6-digit code, revealed once the email is on its way.
+  const codeWrap = el("div", "account-code"); codeWrap.hidden = true;
+  const code = el("input", "dojo-input"); code.type = "text"; code.inputMode = "numeric"; code.autocomplete = "one-time-code"; code.maxLength = 6; code.placeholder = "6-digit code";
+  const verify = el("button", "btn primary", "Verify & sign in");
+  codeWrap.append(code, verify);
+
   const doSend = async () => {
     const v = email.value.trim();
     if (!/.+@.+\..+/.test(v)) { email.focus(); return; }
     send.disabled = true; send.textContent = "Sending…";
     try {
       await supa.signInWithEmail(v, location.origin + location.pathname);
-      note.hidden = false; note.textContent = "Sent! Check your inbox — and your spam folder — for the sign-in link (it can take a minute), then open it on this device.";
+      note.hidden = false; note.textContent = "We've emailed you a 6-digit code — check your inbox (and your spam folder). Pop it in below. It can take a minute to arrive.";
+      codeWrap.hidden = false; send.textContent = "Resend code"; code.focus();
     } catch (e) {
-      note.hidden = false; note.textContent = e.message || "Couldn't send the email.";
+      note.hidden = false; note.textContent = e.message || "Couldn't send the code.";
+      send.textContent = "Email me a code";
     }
-    send.disabled = false; send.textContent = "Email me a sign-in link";
+    send.disabled = false;
+  };
+  const doVerify = async () => {
+    const c = code.value.replace(/\D/g, "");
+    if (c.length < 6) { code.focus(); return; }
+    verify.disabled = true; verify.textContent = "Checking…";
+    try {
+      await supa.verifyEmailCode(email.value.trim(), c);
+      try {
+        user = supa.getSession().user || (await supa.fetchUser());
+        if (user) profile = await supa.getProfile();
+        if (profile && profile.branding && Object.keys(profile.branding).length) { writeBrand(profile.branding); applyBranding(profile.branding); }
+      } catch { /* offline/transient — still signed in locally */ }
+      setPlanAttr(); updateBtn();
+      toast("Signed in ✓");
+      renderBody();
+      maybeResumeUpgrade();
+    } catch (e) {
+      note.hidden = false; note.textContent = e.message || "That code didn't work — check it and try again.";
+      verify.disabled = false; verify.textContent = "Verify & sign in";
+    }
   };
   send.addEventListener("click", doSend);
   email.addEventListener("keydown", (e) => { if (e.key === "Enter") doSend(); });
+  code.addEventListener("keydown", (e) => { if (e.key === "Enter") doVerify(); });
+  verify.addEventListener("click", doVerify);
   form.append(email, send);
-  body.append(form, note);
+  body.append(form, codeWrap, note);
 }
 
 function renderSignedIn(body) {
