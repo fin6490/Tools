@@ -1,86 +1,85 @@
-// story.js — what VALE says: the waking, the street's operators, and the end of
-// Meridian Road. The operators are machines; they talk like statements.
+// story.js — what's said on Meridian Road. You, Dex, the robots, the street.
+// No real names: you're the account number, or the copy.
 
-// Your copy number, if HADAL gave you one.
 export function copyNo() {
-  try { const m = JSON.parse(localStorage.getItem("hadal.v1") || "null"); if (m && m.copy) return Number(m.copy).toLocaleString("en-GB"); } catch {}
-  return null;
+  try { const h = JSON.parse(localStorage.getItem("hadal.v1") || "{}"); return Number(h.copy) || 4120; } catch { return 4120; }
 }
+const n = (x) => x.toLocaleString("en-GB");
 
-export function prologue() {
-  const n = copyNo();
-  return [
-    { k: "The bedsit", t: ["You wake up on top of the covers with your shoes on.", "The air in the room is just air. No sweetness at the back of the throat. No hum in the vent above the door. Someone has taped it over from the inside, with your handwriting on the tape: <i>DON'T BREATHE THE NICE SMELL.</i>"] },
-    { k: "The window", t: ["Across the road, the sign over the bookmaker's says MERIDIAN BETS. Under it, people are queuing for the machines at seven in the morning. Nobody talks. Every one of them is smiling a little.", "Over the rooftops: the tower. VALE in red letters forty floors up. Every streetlight, every shop sign, every machine on this road has a cable, and every cable runs the same way."] },
-    { k: "The letter", t: ["On the mat, a red-topped envelope. <b>VALE COLLECTIONS · ACCOUNT 17 · ARREARS.</b>", `<i>Our records show this account was settled in full. Our records also show you. Please present yourself at any Vale machine${n ? `, Copy ${n},` : ""} so the discrepancy can be resolved.</i>`, "It's not money they want. Every pull on every machine on this road is a watt in the tower. The more you owe, the harder you play. The harder you play, the brighter it burns."] },
-    { k: "Meridian Road", t: ["So you'll play. But not the way they want.", "Every machine runs off a fuse. Push enough power through one and it blows. Blow every fuse on Meridian Road and the street goes dark. Then the tower has to come down to street level to see what happened.", "<b>Build your reel. Rig the machine. Blow the fuses.</b>"] },
-  ];
-}
-
+export const INTRO = [
+  { k: "MERIDIAN ROAD", t: ["For the first time in months you open the front door and go down the stairs.", "It's night. It's always night now. Nobody's seen the sun since the grid went up; the smog is what's left of everything they burned before they started burning us."] },
+  { k: "YOUR ARM", t: ["Your left forearm itches. There's a little steel port in it, set under the skin, with a blue light that blinks when you breathe.", "You don't remember getting it. You don't remember not having it."] },
+  { k: "THE STREET", t: ["Cables run from every building, over the road, to the tower at the end of it. They hum.", "Dex has a lock-up down on the left, past the launderette. Dex fixed the arcade machines, back when the machines needed fixing. Dex will know what this is."] },
+];
+export const AGAIN = (copy) => [
+  { k: `COPY ${copy.toLocaleString("en-GB")}`, t: ["You open your eyes in the bedsit. The laptop's open. The vent's quiet.", "Your arm itches. The port's blinking. You've done this before; you can feel the shape of it, like a word on the tip of your tongue."] },
+  { k: "MERIDIAN ROAD", t: ["Down the stairs. Out of the door. The rain hasn't stopped.", "Dex is still at the lock-up. The robots are back at their posts, as if nothing happened. For them, nothing did."] },
+];
 export const HOWTO = [
-  { k: "The machine", t: ["Pull the lever: your reel spins into a 3×3 window. <b>Lines pay</b>: three of a mark, three values climbing or falling, or three of the same value, across a row or a diagonal.", "Each paying line adds <b>Current</b> and <b>Voltage</b>. <b>Current × Voltage = Power</b>. Power goes into the fuse. Fill it before your pulls run out."] },
-  { k: "Cheating, legally", t: ["Before you collect, you can <b>nudge</b> a reel up or down one, or <b>hold</b> reels and <b>respin</b> the rest. You can see a card above and below each reel: use them.", "Every spin feeds you more <b>Daze</b>. Too much and you stop seeing straight. Win with pulls to spare and the machine pays you for each one."] },
+  { k: "THE DUEL", t: ["The robot spins first. You see what it's got: that's the number to beat.", "Then you spin. Lines pay from the left across your reels: three of a mark, a run of values, a set of values. <b>Current × Voltage = power</b>."] },
+  { k: "CHEATING IT", t: ["You start a fight with 2 charge and get 1 more every round. Nudge a reel for 1. Hold reels and respin the rest for 2.", "Short on charge? <b>Burn</b> a card in your window: tap it. It's dead for the rest of the fight, and you get 1 charge."] },
+  { k: "THE DAMAGE", t: ["Whoever has more power hurts the other: the further ahead, the harder. Its Core hits 0 and it's dead. Your Body hits 0 and so are you.", "Your reels face its reels, lane by lane. Some of your cards reach across the lane. Your pockets work mid-fight."] },
 ];
 
-// What the operators say. {n} is your copy number where there is one.
-export const OPS = {
-  TERMINAL: {
-    sub: "fixed-odds unit · Meridian Bets",
-    hello: ["Welcome back. Your seat was kept warm.", "Insert yourself to continue.", "Good morning. You are already playing."],
-    spin: ["Spinning.", "Good luck. Luck is good.", "The reels are fair. The reels are always fair."],
-    big: ["That is a significant payout. Please continue.", "Exceptional. The tower thanks you for your contribution."],
-    zero: ["No win. Please play again.", "Near miss. Near misses are encouraging.", "Nothing. You were so close."],
-    won: ["Fuse failure. Unit offline. Unit off—", "Abnormal draw on this terminal. Reporting."],
-    lost: ["Account updated. Please take a seat."],
-  },
-  "THE KNOCK": {
-    sub: "bailiff unit · doorstep collections",
-    hello: ["Knock knock, account seventeen. We know you're home. We can hear you breathing.", "You weren't in, so we let ourselves in."],
-    spin: ["One of these is face down. That's ours. You'll see it when we've counted it.", "Knock knock."],
-    big: ["That's more than you're worth. Where did you get that?"],
-    zero: ["Nothing behind the door. Nothing in the wallet."],
-    won: ["The door. The door's coming off its—"],
-    lost: ["Thank you for your cooperation. Mind your head on the way down."],
-  },
-  "CHANGE UNIT": {
-    sub: "arcade change booth · token exchange",
-    hello: ["Tokens only beyond this point. You are tokens now.", "Change given. Change is good. Nothing changes."],
-    spin: ["Round and round.", "The coins are falling. Catch them.", "Penny falls. Everyone falls."],
-    big: ["Payout exceeds float. Please wait. Please wait."],
-    zero: ["The coin is on the edge. It will fall next time."],
-    won: ["Float empty. Float emp—"],
-    lost: ["Exchange complete. You have been exchanged."],
-  },
-  "THE CLAMP": {
-    sub: "enforcement unit · vehicle and person",
-    hello: ["Your reels have been clamped. Release fee: everything.", "Nothing moves on this street without paying first."],
-    spin: ["No nudging. No wriggling.", "Clamped."],
-    big: ["The clamp is slipping. Tighten the clamp."],
-    zero: ["Stuck. Like everyone else."],
-    won: ["Clamp released. Unauthorised release. Unauth—"],
-    lost: ["Towed."],
-  },
-  ARREARS: {
-    sub: "collections intelligence · Meridian Road",
-    hello: ["Account seventeen. I've been reading your file. It's very long. It ends, and then it starts again.", "I am ARREARS. I keep the street's accounts. Every name on Meridian Road, and what they owe, and what that's worth in watts.", "You've blown my feeders. Do you know how many people were sleeping on those?"],
-    spin: ["Every pull, a watt. Even yours.", "I'll take the best one. I always take the best one.", "Interest is accruing. Interest is always accruing."],
-    big: ["That's not possible on a settled account.", "Where are you getting this from? You don't have anything. I have it all written down."],
-    zero: ["There it is. That's the account I know."],
-    won: ["Account seventeen was settled. The holder signed. The holder was restored. The holder is in the tower. Then who is—", "There are two of you on file. There can't be two of you on file."],
-    lost: ["Back to bed, seventeen. You won't remember this either."],
-  },
+// Dex, first time
+export const DEX_FIRST = (copy) => [
+  { who: "Dex", t: "Seventeen. You're up. You're <i>walking</i>. Nobody walks out of number 17." },
+  { who: "You", t: "What's in my arm, Dex?" },
+  { who: "Dex", t: "Same as everyone's. A port. They fit them in the pods, when they print you. Every pull you made on that laptop, every spin in the bookies: it went down the cable and into the grid. That's what runs the robots now. There's nothing left to burn. There's us." },
+  { who: "Dex", t: `You're not the first of you, either. The file says copy ${n(copy)}. But you're the first that got up.` },
+  { who: "Dex", t: "The robots on this street run machines. Their machines feed the tower. So we beat them at it, with a machine of our own." },
+  { who: "", t: "Dex takes a battered reel machine off the bench and clamps it onto your forearm. Something in it finds the port and bites. The blue light goes red. You feel it in your teeth." },
+  { who: "Dex", t: "It's wired into you now. You're its battery. Lose a duel and it drains you. All of you. Win, and the robot's power is yours." },
+  { who: "Dex", t: "Four of them feed the lift at the tower: TALLY at the bookies, PUSHER at the arcade, LOADER at the depot, and WARDEN on the checkpoint. Kill all four and the lift has to draw from the thing that guards it. ARREARS." },
+  { who: "Dex", t: "Bring me power cells and I'll give you more reels. And build your reels yourself: what's next to what is everything. Go on. TALLY's the soft one." },
+];
+export const DEX_AGAIN = [
+  { who: "Dex", t: "Seventeen. Again. You don't remember me, do you? You never do." },
+  { who: "", t: "Dex clamps the machine onto your arm without asking. The port bites. It feels like coming home." },
+  { who: "Dex", t: "Four robots feed the lift. Kill them, bring me cells, build your reels. Don't die this time. It's getting expensive." },
+];
+export const DEX_IDLE = [
+  "What's next to what is everything. A reel's a sentence. Make it say something.",
+  "Bring me cells. More reels, longer lines, bigger numbers.",
+  "The robots don't think. They spin, they score, they're wired. Same as you. Difference is you can cheat.",
+  "Burn a card if you have to. It comes back after the fight. You might not.",
+  "The fence sells things it shouldn't. Pockets are for using, Seventeen. Mid-fight.",
+];
+
+// the robots
+export const BOT = {
+  tally: { hello: ["TALLY: PORT DETECTED. ACCOUNT 17. YOU HAVE A MACHINE. HOW IRREGULAR.", "TALLY: STAKES ARE THE USUAL. YOU LOSE, YOU FEED THE GRID."], win: "TALLY: TALLY... TALLY... T—", lose: "TALLY: BALANCE SETTLED." },
+  pusher: { hello: ["PUSHER: HELLO. HELLO. COIN IN. HELLO.", "PUSHER: EVERYTHING FALLS EVENTUALLY. YOU FIRST."], win: "PUSHER: ...NO MORE CHANGE.", lose: "PUSHER: OVER THE EDGE." },
+  loader: { hello: ["LOADER: LIFTING. LIFTING. YOU ARE A LOAD.", "LOADER: I SPIN TWICE. I KEEP THE BETTER. THAT IS EFFICIENCY."], win: "LOADER: PUT... ME... DOWN.", lose: "LOADER: LOADED." },
+  warden: { hello: ["WARDEN: HALT. CHECKPOINT. YOUR REELS ARE CLAMPED.", "WARDEN: NOBODY GOES TO THE TOWER WHO ISN'T CARRIED."], win: "WARDEN: CHECK... POINT...", lose: "WARDEN: CARRY IT AWAY." },
+  arrears: { hello: ["ARREARS: ACCOUNT 17. THERE ARE TWO OF YOU ON FILE.", "ARREARS: THERE CANNOT BE TWO OF YOU ON FILE. ONE OF YOU WILL BE REPOSSESSED."], win: "ARREARS: ACCOUNT... CLOSED...", lose: "ARREARS: REPOSSESSED." },
+};
+export const NO_MACHINE = {
+  tally: "TALLY's face turns to you. NO MACHINE DETECTED. MOVE ALONG, 17.",
+  pusher: "PUSHER rocks on its feet. HELLO. NO COIN. NO MACHINE. GOODBYE.",
+  loader: "LOADER looks you up and down. UNLOADED. NOT WORTH LIFTING.",
+  warden: "WARDEN: CHECKPOINT CLOSED. NO MACHINE, NO PASSAGE.",
+  arrears: "ARREARS doesn't look at you. It's looking at the ledger.",
+};
+export const ARREARS_WAIT = (left) => [`ARREARS: THE LIFT DRAWS FROM FOUR ACCOUNTS ON THIS STREET. ${left} OF THEM ARE STILL IN CREDIT.`, "ARREARS: COME BACK WHEN THEY ARE NOT."];
+
+export const LOOK = {
+  bedsit: ["The door to number 17. Upstairs is the room, the laptop, the vent. Nothing up there for you now."],
+  bookies: ["Through the glass: rows of terminals, a person at every one, a cable from every forearm. The odds board says the same in every slot: <b>VALE 1/1000</b>."],
+  plugged: ["Three people at the arcade machines, cables running from their forearms into the cabinets. Their eyes are open. The reels spin on their own.", "You say hello. Nobody blinks. The cabinets hum, and somewhere up the cables, the tower takes it."],
+  body: ["A man face down in the gutter. His port's torn half out of his forearm and it's still sparking.", "Somebody pulled the plug on him. Or he did."],
+  bodyLoot: "In his coat pocket: a <b>Fuse</b>. He won't need it.",
+  billboard: ["<b>EVERY PULL POWERS THE CITY.</b> VALE ENERGY THANKS YOU FOR YOUR CONTRIBUTION.", "Under it, in marker: <i>what city</i>"],
+  liftDead: ["The lift's dead. Its lamp is red. It draws from the four machines on the street."],
 };
 
-export const ARREARS_INTRO = [
-  { k: "The Substation", t: ["The last fuse box on Meridian Road is the size of a house. It hums so loud your teeth ache. Every cable on the street comes in here and goes out again towards the tower in one fat black trunk.", "A screen lights up on the front of it. No face. Just a ledger, scrolling. Your account at the top, in red."] },
+// the end of the street
+export const ENDING = (copy) => [
+  { k: "ARREARS", t: ["ARREARS goes over backwards. Its chest machine runs down like a fruit machine with the plug out, and the ledger on its face keeps scrolling.", "It has found the line it was looking for."] },
+  { k: "THE LEDGER", t: [`<i>ACCOUNT 17. HOLDER: COPY ${n(copy)}. STATUS: SETTLED. ORIGINAL: RETAINED. LOCATION: VALE TOWER, FLOOR 40.</i>`, "Original. Retained. The man who first lived in number 17 is still alive, up there, at the top. You're a copy, wired into the grid like everyone else, sent back to sleep in his bed."] },
+  { k: "THE LIFT", t: ["The lamp over the lift goes green. The doors open. Inside, one button is lit.", "<b>FLOOR 1 · THE TRADING FLOOR.</b>"] },
 ];
-
-export function ending() {
-  const n = copyNo();
-  return [
-    { k: "Lights out", t: ["The substation goes with a sound like the whole street breathing in.", "Then the lights go. Down the road, one sign at a time: MERIDIAN BETS, the arcade, the launderette, the lamps. The machines stop mid-spin. In the queues, people blink. Somebody starts crying. Somebody laughs and can't stop."] },
-    { k: "ARREARS", t: ["The ledger on the cracked screen is still scrolling. It has found the line it was looking for.", `<i>ACCOUNT 17. HOLDER: VOLUNTEER 7-HADAL. STATUS: SETTLED. HOLDER RESTORED ${n ? `(COPY ${n})` : "(COPY)"}. ORIGINAL: RETAINED. LOCATION: VALE TOWER, FLOOR 40.</i>`, "Original. Retained. The man who signed the letter is still alive, up there, at the top. You're the copy they sent back to sleep in his bed."] },
-    { k: "The tower", t: ["Every light on Meridian Road is out. The tower isn't. It's never been brighter.", "At its foot, a service lift opens on its own, as if someone upstairs wants to meet you.", "<b>VALE TOWER · FLOOR 1 · THE TRADING FLOOR.</b>"] },
-  ];
-}
-export const LOST = ["The sweet smell comes back first. Then the hum.", "You wake up on top of the covers with your shoes on, and you don't remember any of this. But the tape on the vent is still there, in your handwriting."];
+export const DEATH = (copy) => [
+  { k: "FLATLINE", t: ["The machine on your arm drinks the last of you. The reels slow. The street goes quiet, then goes.", "Up the cables, the tower takes it."] },
+  { k: "SOMEWHERE ELSE", t: [`Under the city a vat drains, and a new copy opens its eyes in a bedsit over a bookmaker's.`, `<b>COPY ${n(copy + 1)}</b>`] },
+];
