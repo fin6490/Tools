@@ -1,8 +1,8 @@
 // puzzles.js — two places on Meridian Road between the blocks: the launderette,
 // where an old machine has its reels chained together, and the gas main behind
 // the arcade, where the Daze comes from.
-import { GLYPH } from "./glyphs.js?v=va2";
-import { S } from "./sfx.js?v=va2";
+import { GLYPH } from "./glyphs.js?v=vb1";
+import { S } from "./sfx.js?v=vb1";
 
 const h = (html) => { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstElementChild; };
 
@@ -42,8 +42,8 @@ function launderette(el, done) {
     if (off.every((o, i) => STRIPS[i][(o + 1) % 5] === "coin")) {
       over = true; S.blow();
       const win = h(`<div class="ev"><p><b>Three coins.</b> The Golden Grid lets out a sound like a fire alarm in a cathedral and spits a spring-loaded part into the tray. Every sleeper in the launderette twitches at once. The man with your face opens his eyes, looks straight at you, and says, very clearly: <i>"Don't let him keep you."</i> Then he's asleep again.</p>
-        <p>You take the part. It's a <b>Loaded Spring</b>: one more nudge on every account. And £5 in tokens.</p><div class="row-btns"><button class="btn primary" id="go">Back out to the street</button></div></div>`);
-      box.append(win); win.querySelector("#go").onclick = () => done({ rig: "spring", cash: 5, text: "Loaded Spring fitted. +£5." });
+        <p>In the tray: two <b>power cells</b>, still warm, and £5 in tokens. Dex will want the cells.</p><div class="row-btns"><button class="btn primary" id="go">Back out to the street</button></div></div>`);
+      box.append(win); win.querySelector("#go").onclick = () => done({ cells: 2, cash: 5, text: "+2 power cells. +£5." });
     } else if (left <= 0) S.bad();
   }
   box.querySelector("#reset").onclick = () => { if (over) return; off = [...START]; left = CREDITS; S.click(); draw(); };
@@ -105,8 +105,8 @@ function gasmain(el, done) {
   function win() {
     over = true; S.gas(); S.blow();
     const w = h(`<div class="ev"><p><b>The pipes groan and the hiss changes note.</b> Somewhere under your feet, the gas goes down into the river instead of up through the gratings. Out on the street, the sweetness starts to thin.</p>
-      <p>The Daze takes <b>1 more</b> to get to you, for the rest of Meridian Road. On a hook by the door, someone's left £4 and a pair of goggles. You take the money.</p><div class="row-btns"><button class="btn primary" id="go">Back out to the street</button></div></div>`);
-    box.append(w); w.querySelector("#go").onclick = () => done({ mask: 1, cash: 4, text: "The gas is off. Daze takes 1 more to reach you. +£4." });
+      <p>You breathe in properly for the first time in years. Your chest opens; the port in your arm stops itching. <b>+5 most Body</b>, and you heal. On a hook by the door, someone's left £4. You take it.</p><div class="row-btns"><button class="btn primary" id="go">Back out to the street</button></div></div>`);
+    box.append(w); w.querySelector("#go").onclick = () => done({ body: 5, cash: 4, text: "+5 most Body. +£4." });
   }
   box.querySelector("#skip").onclick = () => done(null);
   draw();

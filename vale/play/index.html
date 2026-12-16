@@ -2,111 +2,53 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
 <title>VALE | SpinDecks Premium</title>
-<meta name="robots" content="noindex" />
+<meta name="robots" content="noindex, nofollow" />
 <meta name="theme-color" content="#07060a" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307060a'/%3E%3Cpath d='M9 7l7 18 7-18' fill='none' stroke='%23ff4f6d' stroke-width='3'/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="/vale/play/css/vale.css?v=va2" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307060a'/%3E%3Cpath d='M9 7l7 18 7-18' fill='none' stroke='%23ff3b5c' stroke-width='3.4' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/vale/play/css/vale.css?v=vb1" />
 </head>
-<body data-phase="intro">
-<div class="haze" aria-hidden="true"></div>
+<body>
+<div id="worldHost"></div>
 
-<header class="topbar">
-  <a class="home" href="https://spindecks.app/" title="Back to SpinDecks">← SpinDecks</a>
-  <span class="title">VALE</span>
-  <span class="toggles">
-    <button id="payBtn" type="button" class="tbtn" title="What pays, and how">Paytable</button>
-    <button id="muteBtn" type="button" class="tbtn" aria-pressed="false" title="Sound">Sound</button>
-  </span>
-</header>
+<div class="hud" id="hud">
+  <div class="hud-l">
+    <div class="hbar"><i id="hBody"></i><span>BODY <b id="hBodyT"></b></span></div>
+    <div class="hmoney"><span id="hCash">£0</span><span id="hCells">⚡0</span></div>
+  </div>
+  <div class="hud-r">
+    <button id="machBtn" class="hbtn" title="The machine on your arm" hidden>🦾</button>
+    <button id="muteBtn" class="hbtn" title="Sound">♪</button>
+  </div>
+  <div class="hobj" id="hObj"></div>
+</div>
+<div id="op" hidden></div>
+<div id="prompt" hidden></div>
+<button id="useBtn" class="usebtn" aria-label="Use">✋</button>
+<div id="stick" hidden><i></i></div>
 
-<section class="op" aria-live="polite">
-  <p class="who"><b id="opName">VALE</b> <span id="opSub">· Meridian Road</span></p>
-  <p id="opText" class="op-text"></p>
-</section>
+<div id="duel" hidden></div>
+<div id="event" class="event" hidden></div>
+<div id="say" hidden></div>
+<div id="story" class="story" hidden><div class="story-box"><small id="storyK"></small><div id="storyText"></div><button class="btn primary" id="storyBtn">Go on</button></div></div>
+<div id="sheet" class="sheet" hidden></div>
+<div id="endView" class="endview" hidden></div>
+<div id="toast" hidden></div>
 
-<main id="app">
-  <!-- the street -->
-  <section id="mapView" class="view">
-    <div id="street" class="street"></div>
-    <div id="mapInfo" class="map-info"></div>
-    <div class="row-btns"><button id="deckBtn" type="button" class="btn">Your reel</button><button id="goBtn" type="button" class="btn primary">Go in</button></div>
-  </section>
-
-  <!-- an account: the machine -->
-  <section id="roundView" class="view">
-    <div class="fuse-wrap">
-      <div class="fuse-top"><span id="accName" class="acc-name"></span><span class="fuse-n"><b id="fuseN">0</b> / <span id="targetN">0</span></span></div>
-      <div class="fuse"><i id="fuseBar"></i><em id="fuseGhost"></em></div>
-      <p id="ruleLine" class="rule-line" hidden></p>
-    </div>
-    <div class="counters">
-      <span class="ctr"><small>Pulls</small><b id="pullsN">4</b></span>
-      <span class="ctr"><small>Respins</small><b id="respinsN">2</b></span>
-      <span class="ctr"><small>Nudges</small><b id="nudgesN">3</b></span>
-      <span class="ctr daze"><small>Daze</small><span id="dazePips" class="daze-pips"></span></span>
-      <span class="ctr cash"><small>Cash</small><b id="cashN">£0</b></span>
-    </div>
-    <div id="rigRow" class="rig-row"></div>
-    <div class="machine-wrap">
-      <div id="machine" class="machine">
-        <div class="lines-l" id="linesL"></div>
-        <div class="reels" id="reels"></div>
-        <div class="lines-r" id="linesR"></div>
-      </div>
-    </div>
-    <div class="readout">
-      <span class="cur"><small>Current</small><b id="curN">0</b></span>
-      <span class="x">×</span>
-      <span class="volt"><small>Voltage</small><b id="voltN">0</b></span>
-      <span class="x">=</span>
-      <span class="pow"><small>Power</small><b id="powN">0</b></span>
-    </div>
-    <div id="controls" class="controls"></div>
-    <div id="tokRow" class="tok-row"></div>
-  </section>
-
-  <!-- the pawnshop and workbench -->
-  <section id="shopView" class="view">
-    <div class="shop-head"><h2>Pawnshop</h2><span class="cash-big" id="shopCash">£0</span></div>
-    <p class="shop-sub">Everything on Meridian Road ends up in here eventually.</p>
-    <div id="shopSlots" class="shop-slots"></div>
-    <div class="row-btns"><button id="rerollBtn" type="button" class="btn">Restock</button><button id="reelBtn" type="button" class="btn">Your reel</button></div>
-    <h3>Workbench</h3>
-    <div id="bench" class="bench"></div>
-    <h3>Your machine</h3>
-    <div id="shopRigs" class="rig-row big"></div>
-    <div id="shopToks" class="tok-row"></div>
-    <div id="shopParts" class="part-row"></div>
-    <div class="row-btns"><button id="leaveBtn" type="button" class="btn primary">Back out to the street</button></div>
-  </section>
-
-  <section id="salvageView" class="view">
-    <h2>Salvage</h2>
-    <p class="shop-sub" id="salvageSub">The bailiff's kit is all over the pavement. Take one thing.</p>
-    <div id="salvage" class="salvage"></div>
-  </section>
-
-  <section id="eventView" class="view"><div id="event"></div></section>
-
-  <section id="endView" class="view"><div id="end" class="end"></div></section>
-</main>
-
-<div id="story" class="overlay story" hidden><div class="story-box"><p class="story-k" id="storyK"></p><div id="storyText" class="story-text"></div><button id="storyBtn" type="button" class="btn primary">Go on</button></div></div>
-<div id="sheet" class="overlay sheet" hidden><div class="sheet-box"><button id="sheetX" type="button" class="x-btn" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
-<div id="toast" class="toast" hidden></div>
-
-<div id="intro" class="overlay intro">
-  <div class="panel">
-    <p class="kicker">SpinDecks Premium · early access · the third game</p>
+<div id="intro" class="intro">
+  <div class="intro-in">
+    <small>SPINDECKS · THE THIRD GAME</small>
     <h1>VALE</h1>
-    <p>Your debt was never a number on a letter. It's what the lights run on.</p>
-    <p class="small">A deck-building slot machine. Build your reel, rig the machine, and blow every fuse on Meridian Road.<br>Sound on recommended.</p>
-    <button id="startBtn" type="button" class="btn primary big" disabled>Checking your account…</button>
+    <p>Meridian Road. The street under the tower.</p>
+    <button class="btn primary big" id="startBtn" disabled>…</button>
+    <button class="btn ghost" id="newBtn" hidden>Start again as a new copy</button>
+    <p class="muted small">Walk: WASD, the arrows, or the left of the screen. Look: drag. Use: E, Space, ✋ or tap.</p>
+    <a class="muted small" href="/">← SpinDecks</a>
   </div>
 </div>
 
-<script type="module" src="/vale/play/js/main.js?v=va2"></script>
+<script src="/vale/play/vendor/three.min.js?v=r149"></script>
+<script type="module" src="/vale/play/js/main.js?v=vb1"></script>
 </body>
 </html>
