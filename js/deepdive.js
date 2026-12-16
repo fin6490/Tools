@@ -8,12 +8,12 @@
 // Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
 // worked out from the maths, so scoring is deterministic and fair. Daily &
 // all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214u";
-import { getState, save } from "./storage.js?v=20261214u";
-import * as sound from "./sound.js?v=20261214u";
-import { SUPABASE_ENABLED, promoActive } from "./supa-config.js?v=20261214u";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214u";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261214u";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214v";
+import { getState, save } from "./storage.js?v=20261214v";
+import * as sound from "./sound.js?v=20261214v";
+import { SUPABASE_ENABLED, promoActive } from "./supa-config.js?v=20261214v";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214v";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261214v";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -768,6 +768,7 @@ function createDive(root, CFG) {
     if (typeof d.bestChain !== "number") d.bestChain = 0;
     if (typeof d.streak !== "number") d.streak = 0;
     if (typeof d.lastDaily !== "number") d.lastDaily = 0;
+    if (typeof d.dailyDone !== "number") d.dailyDone = 0; // day-seed of the daily we've already completed (one attempt a day)
     if (!Array.isArray(d.achievements)) d.achievements = [];
     return d;
   };
@@ -919,10 +920,15 @@ function createDive(root, CFG) {
     const modeRow = el("div", "dojo-field dojo-field-inline");
     modeRow.appendChild(el("label", "dojo-lbl", "Mode"));
     const seg = el("div", "seg-toggle");
-    const mk = (on, label, title) => { const b = el("button", "seg" + (cfg().daily === on ? " is-active" : ""), label); b.title = title; b.addEventListener("click", () => { cfg().daily = on; save(); [...seg.children].forEach((c) => c.classList.remove("is-active")); b.classList.add("is-active"); syncBrief(); }); return b; };
+    const mk = (on, label, title) => { const b = el("button", "seg" + (cfg().daily === on ? " is-active" : ""), label); b.title = title; b.addEventListener("click", () => { cfg().daily = on; save(); [...seg.children].forEach((c) => c.classList.remove("is-active")); b.classList.add("is-active"); syncBrief(); syncDone(); }); return b; };
     seg.append(mk(true, "Daily dive", "A fresh AI theme of the day — same for everyone today"), mk(false, "Random dive", "7 fresh prompts every time"));
     modeRow.appendChild(seg);
     card.appendChild(modeRow);
+    // Today's daily counts once — once it's posted, the daily can't be replayed
+    // for a fresh score. Players can still practise via Random.
+    const doneNote = el("p", "dd-donenote muted", "✓ You've done today's daily dive. Play Random to keep practising, or come back tomorrow for a new one.");
+    doneNote.hidden = true;
+    card.appendChild(doneNote);
 
     // "Diving as" — a name is auto-assigned so finishing a dive posts straight to
     // the leaderboard; players can edit it here or reroll a new one.
@@ -947,7 +953,16 @@ function createDive(root, CFG) {
     });
     card.appendChild(go);
     card.appendChild(brief);
+    // Lock the daily once it's been completed today: the Begin button can't start
+    // another daily (Random stays open), so answers can't be farmed and replayed.
+    const syncDone = () => {
+      const done = cfg().daily && cfg().dailyDone === dateSeed();
+      doneNote.hidden = !done;
+      go.disabled = done;
+      go.textContent = done ? "✓ Today's daily is done" : "▼ Begin descent ▼";
+    };
     syncBrief();
+    syncDone();
 
     // AI theme dive — type any theme and the Dive-Master writes a fresh pack of
     // rarity prompts for it. Scored locally, so it's a practice dive (off the
@@ -1160,6 +1175,12 @@ function createDive(root, CFG) {
     const c = cfg(); const best = c.best, isBest = !g.ai && m > best;
     if (isBest) c.best = m;
     c.dives += 1; if (g.bestChain > c.bestChain) c.bestChain = g.bestChain;
+    // The daily counts once a day. Finishing it (whatever you score) locks it —
+    // reaching this screen reveals the "deepest answers" review, so a replay would
+    // be farming known answers. Only the first daily each day posts to the board.
+    const todaySeed = dateSeed();
+    const dailyReplay = g.daily && c.dailyDone === todaySeed;
+    if (g.daily && !dailyReplay) { c.dailyDone = todaySeed; save(); }
     // Daily streak: continues if you last played the daily yesterday, else resets.
     if (g.daily) {
       const today = dateSeed();
@@ -1243,46 +1264,57 @@ function createDive(root, CFG) {
       wrap.appendChild(el("p", "dd-practice muted", "Practice dive — AI theme dives aren't on the shared leaderboard. Play the Daily or Random dive to post a score."));
     }
     // global leaderboard — your dive auto-posts under your assigned name, so
-    // everyone lands on the board. You can tweak the name and re-post.
-    if (SUPABASE_ENABLED && m > 0 && !g.ai) {
+    // everyone lands on the board. The DAILY counts once: only your first daily
+    // dive each day posts, so you can't learn the answers and replay to top the
+    // board. A replay still plays (and shows the board), just doesn't post.
+    if (SUPABASE_ENABLED && !g.ai && (dailyReplay || m > 0)) {
       const sub = el("div", "dd-submit");
-      const status = el("p", "dd-substatus muted", "Posting your dive to the leaderboard…");
-      const r = el("div", "dd-submitrow");
-      const nameIn = el("input", "dojo-input dd-nameinput"); nameIn.maxLength = 24; nameIn.value = (c.name || "").trim() || randomDiverName();
-      const send = el("button", "btn", "Rename & re-post");
-      r.append(nameIn, send);
-      const rank = el("p", "dd-rank muted"); rank.hidden = true;
-      const dist = el("div", "dd-dist"); dist.hidden = true;
-      const board = makeBoard();
-      sub.append(status, rank, dist, r, board);
-      wrap.appendChild(sub);
-      const showRank = () => {
-        diveRankPct({ depth: m, board: CFG.board, scope: "week" }).then((res) => {
-          if (!res) return;
-          rank.hidden = false;
-          rank.innerHTML = res.pct >= 50
-            ? `🌊 You dived deeper than <b>${res.pct}%</b> of this week's ${res.total} divers.`
-            : `🫧 Deeper dives await — you're ahead of <b>${res.pct}%</b> of this week's ${res.total} divers.`;
-          if (res.depths && res.depths.length >= 5) { dist.hidden = false; dist.innerHTML = depthHistogram(res.depths, m); }
-        }).catch(() => {});
-      };
-      const post = async (nm) => {
-        c.name = nm; save();
-        send.disabled = true; nameIn.disabled = true; status.classList.remove("ok");
-        status.textContent = "Posting your dive to the leaderboard…";
-        try {
-          await submitDiveScore({ name: nm, depth: m, mode: g.daily ? "daily" : "random", board: CFG.board });
-          status.textContent = `Posted as ${nm} ✓`; status.classList.add("ok");
-          board.setScope(g.daily ? "today" : "all");
-          board.refresh({ name: nm, depth: m });
-          showRank();
-        } catch (e) { status.textContent = "Couldn't post — tap to try again."; }
-        send.disabled = false; nameIn.disabled = false;
-      };
-      const repost = () => { const nm = nameIn.value.trim(); if (!nm) { nameIn.focus(); return; } post(nm); };
-      send.addEventListener("click", repost);
-      nameIn.addEventListener("keydown", (e) => { if (e.key === "Enter") repost(); });
-      post(nameIn.value.trim() || randomDiverName()); // auto-submit on arrival
+      if (dailyReplay) {
+        sub.appendChild(el("p", "dd-substatus ok", "✓ You've already taken today's daily — this run was just for practice, so it won't post. Come back tomorrow for a new daily dive."));
+        const board = makeBoard();
+        sub.appendChild(board);
+        wrap.appendChild(sub);
+        board.setScope("today");
+        board.refresh();
+      } else {
+        const status = el("p", "dd-substatus muted", "Posting your dive to the leaderboard…");
+        const r = el("div", "dd-submitrow");
+        const nameIn = el("input", "dojo-input dd-nameinput"); nameIn.maxLength = 24; nameIn.value = (c.name || "").trim() || randomDiverName();
+        const send = el("button", "btn", "Rename & re-post");
+        r.append(nameIn, send);
+        const rank = el("p", "dd-rank muted"); rank.hidden = true;
+        const dist = el("div", "dd-dist"); dist.hidden = true;
+        const board = makeBoard();
+        sub.append(status, rank, dist, r, board);
+        wrap.appendChild(sub);
+        const showRank = () => {
+          diveRankPct({ depth: m, board: CFG.board, scope: "week" }).then((res) => {
+            if (!res) return;
+            rank.hidden = false;
+            rank.innerHTML = res.pct >= 50
+              ? `🌊 You dived deeper than <b>${res.pct}%</b> of this week's ${res.total} divers.`
+              : `🫧 Deeper dives await — you're ahead of <b>${res.pct}%</b> of this week's ${res.total} divers.`;
+            if (res.depths && res.depths.length >= 5) { dist.hidden = false; dist.innerHTML = depthHistogram(res.depths, m); }
+          }).catch(() => {});
+        };
+        const post = async (nm) => {
+          c.name = nm; save();
+          send.disabled = true; nameIn.disabled = true; status.classList.remove("ok");
+          status.textContent = "Posting your dive to the leaderboard…";
+          try {
+            await submitDiveScore({ name: nm, depth: m, mode: g.daily ? "daily" : "random", board: CFG.board });
+            status.textContent = `Posted as ${nm} ✓`; status.classList.add("ok");
+            board.setScope(g.daily ? "today" : "all");
+            board.refresh({ name: nm, depth: m });
+            showRank();
+          } catch (e) { status.textContent = "Couldn't post — tap to try again."; }
+          send.disabled = false; nameIn.disabled = false;
+        };
+        const repost = () => { const nm = nameIn.value.trim(); if (!nm) { nameIn.focus(); return; } post(nm); };
+        send.addEventListener("click", repost);
+        nameIn.addEventListener("keydown", (e) => { if (e.key === "Enter") repost(); });
+        post(nameIn.value.trim() || randomDiverName()); // auto-submit on arrival
+      }
     }
 
     const row = el("div", "dojo-editbtns");
@@ -1320,7 +1352,7 @@ function createDive(root, CFG) {
     }
     moreGames.forEach(([shot, name, desc, href, promo]) => {
       const a = el("a", "dd-more-card" + (promo ? " dd-more-promo" : "")); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214u)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214v)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
@@ -1346,7 +1378,7 @@ function createDive(root, CFG) {
     ov.innerHTML = `
       <div class="dd-pop-card" role="dialog" aria-modal="true" aria-label="Try HADAL">
         <button class="dd-pop-x" type="button" aria-label="Close">×</button>
-        <span class="dd-pop-shot" style="background-image:url(/assets/shots/hadal.jpg?v=20261214u)" aria-hidden="true"></span>
+        <span class="dd-pop-shot" style="background-image:url(/assets/shots/hadal.jpg?v=20261214v)" aria-hidden="true"></span>
         <p class="dd-pop-kicker">🎁 Free for the holidays</p>
         <p class="dd-pop-ttl">Have you tried HADAL?</p>
         <p class="dd-pop-sub">Our underwater horror card game — a whole different world beneath the dive. Free to play right now (13+).</p>

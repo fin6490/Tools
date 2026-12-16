@@ -2805,6 +2805,7 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .dd-pop-sub { margin: 0 0 14px; font-size: .9rem; opacity: .85; line-height: 1.45; }
 .dd-pop-cta { display: block; width: 100%; margin: 0 0 8px; }
 .dd-pop-later { background: none; border: 0; color: inherit; opacity: .6; font: inherit; font-size: .85rem; cursor: pointer; padding: 6px; }
+.dd-donenote { text-align: center; margin: 8px auto 0; max-width: 420px; font-size: .88rem; }
 .dd-pop-later:hover { opacity: 1; }
 .dd-more-ico { font-size: 1.5rem; line-height: 1; flex: 0 0 auto; }
 .dd-more-shot { flex: 0 0 auto; width: 64px; height: 44px; border-radius: 7px; background-size: cover; background-position: center top; background-color: var(--card, #1b1424); border: 1px solid var(--line, #3a2e49); }
