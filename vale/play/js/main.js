@@ -1,75 +1,88 @@
-// main.js — VALE: Meridian Road. The street in 3D, and everything laid over
-// it: the HUD, what people say, Dex's bench, the fence, your machine and your
-// pockets, the duels, the puzzles, death and the next copy.
-import * as E from "./engine.js?v=vb1";
-import { MARK, MODS, ITEMS, UPGRADES, TRIGS, EFFS, CARDS, MAX_ITEMS, STREET_ROBOTS, ROBOTS } from "./data.js?v=vb1";
-import { initWorld, W, setArm, raiseArm, focusOn, unfocus, setRobot, setRobotChest, setLift, shake, posNow, refreshPrompt, use } from "./world.js?v=vb1";
-import { runDuel, cardHTML, cardInfo } from "./duel.js?v=vb1";
-import { runEvent } from "./puzzles.js?v=vb1";
-import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=vb1";
-import * as T from "./story.js?v=vb1";
-import { checkAccess } from "./access.js?v=vb1";
+// main.js — VALE: the intake floor. You come out of the bedsit's front door into
+// the complex. Everything laid over the 3D: the HUD, what's said, the fitting
+// bay, the labs (breed, splice, mutate, clone, graft), the tanks, the units and
+// their fights, the panels, death and the next copy, the lift.
+import * as E from "./engine.js?v=vc1";
+import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, MAX_SLOTS } from "./data.js?v=vc1";
+import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vc1";
+import { runDuel } from "./duel.js?v=vc1";
+import { specHTML, specInfo, spriteCanvas } from "./specs.js?v=vc1";
+import { runEvent } from "./puzzles.js?v=vc1";
+import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=vc1";
+import * as T from "./story.js?v=vc1";
+import { checkAccess } from "./access.js?v=vc1";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const KEY = "vale.v2.run";
+const KEY = "vale.v3.run";
+const TANKS = { tankF: "common", tankC1: "common", tankC2: "uncommon", tankG: "rare" };
 let run = null;
 
 // ---- saving ----
-function save() { try { if (run) { run.pos = posNow(); localStorage.setItem(KEY, JSON.stringify(run)); } } catch {} }
-function load() { try { const r = JSON.parse(localStorage.getItem(KEY) || "null"); return r && r.v === 2 ? r : null; } catch { return null; } }
+function save() { try { if (run) { if (W.cv && !W.focus) run.pos = posNow(); localStorage.setItem(KEY, JSON.stringify(run)); } } catch {} }
+function load() { try { const r = JSON.parse(localStorage.getItem(KEY) || "null"); return r && r.v === 3 ? r : null; } catch { return null; } }
 const copyShown = () => T.copyNo() + (run.copy - 1);
+const ghost = (sp) => E.makeSpec({ next: 0 }, sp); // a specimen to look at, not one you own
 
-// ---- little overlays ----
+// ---- overlays ----
 let toastT = 0;
-function toast(t, ms = 2000) { const el = $("#toast"); el.innerHTML = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), ms); }
+function toast(t, ms = 2200) { const el = $("#toast"); el.innerHTML = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), ms); }
 let opT = 0;
-function op(t, col) { const el = $("#op"); el.innerHTML = t; el.style.color = col || ""; el.hidden = false; clearTimeout(opT); opT = setTimeout(() => (el.hidden = true), 4200); }
+function op(t) { const el = $("#op"); el.innerHTML = t; el.hidden = false; clearTimeout(opT); opT = setTimeout(() => (el.hidden = true), 4200); }
 function story(pages) {
   return new Promise((res) => {
     let i = 0; const ov = $("#story"); W.busy++;
     clearTimeout(toastT); $("#toast").hidden = true;
     const show = () => { const p = pages[i]; $("#storyK").textContent = p.k || ""; $("#storyText").innerHTML = p.t.map((x) => `<p>${x}</p>`).join(""); $("#storyBtn").textContent = i < pages.length - 1 ? "Go on" : "Right"; };
     ov.hidden = false; show();
-    $("#storyBtn").onclick = () => { S.click(); i++; if (i < pages.length) show(); else { ov.hidden = true; W.busy--; res(); } };
+    $("#storyBtn").onclick = () => { S.click(); i++; if (i < pages.length) show(); else { ov.hidden = true; W.busy--; refreshPrompt(); res(); } };
   });
 }
-// people talking: one line at a time, tap to go on
 function say(lines) {
   return new Promise((res) => {
     const arr = (Array.isArray(lines) ? lines : [lines]).map((l) => (typeof l === "string" ? { who: "", t: l } : l));
     let i = 0; const el = $("#say"); W.busy++;
-    const show = () => { const l = arr[i]; el.innerHTML = `${l.who ? `<b>${l.who}</b>` : ""}<p>${l.t}</p><small>${i < arr.length - 1 ? "tap" : "tap to close"}</small>`; el.classList.toggle("narr", !l.who); };
+    const show = () => { const l = arr[i]; el.innerHTML = `${l.who ? `<b>${l.who}</b>` : ""}<p>${l.t}</p><small>${i < arr.length - 1 ? "tap" : "tap to close"}</small>`; };
     el.hidden = false; show();
     el.onclick = () => { S.click(); i++; if (i < arr.length) show(); else { el.hidden = true; el.onclick = null; W.busy--; refreshPrompt(); res(); } };
   });
 }
-function sheet(html, cls = "") { const el = $("#sheet"); el.className = `sheet ${cls}`; el.innerHTML = `<div class="sheet-in">${html}</div>`; el.hidden = false; W.busy++; return el; }
-function closeSheet() { const el = $("#sheet"); if (el.hidden) return; el.hidden = true; el.innerHTML = ""; W.busy = Math.max(0, W.busy - 1); refreshPrompt(); hud(); }
+// one sheet at a time; it sits over a fight too
+let sheetOpen = 0;
+function sheet(html, cls = "") {
+  const el = $("#sheet"); el.className = `sheet ${cls}`; el.innerHTML = `<div class="sheet-in">${html}</div>`; el.hidden = false;
+  if (!sheetOpen) W.busy++; sheetOpen = 1; el.scrollTop = 0; return el;
+}
+function closeSheet() { const el = $("#sheet"); if (el.hidden) return; el.hidden = true; el.innerHTML = ""; el.onclick = null; if (sheetOpen) { sheetOpen = 0; W.busy = Math.max(0, W.busy - 1); } refreshPrompt(); hud(); }
 function confirm(text, yes = "Yes", no = "No") {
   return new Promise((res) => {
-    const el = sheet(`<p>${text}</p><div class="row-btns"><button class="btn ghost" id="cNo">${no}</button><button class="btn primary" id="cYes">${yes}</button></div>`, "small");
+    const el = sheet(`<div class="cf">${text}</div><div class="row-btns"><button class="btn ghost" id="cNo">${no}</button><button class="btn primary" id="cYes">${yes}</button></div>`, "small");
     el.querySelector("#cYes").onclick = () => { closeSheet(); res(true); };
     el.querySelector("#cNo").onclick = () => { closeSheet(); res(false); };
   });
 }
-function cardSheet(c, actions = []) {
+// a specimen (or anything) with some buttons under it
+function info(html, actions = [], card = null) {
   return new Promise((res) => {
-    const el = sheet(`<div class="cs">${cardHTML(c)}<div>${cardInfo(c)}</div></div><div class="row-btns">${actions.map((a) => `<button class="btn ${a.ghost ? "ghost" : "primary"}" data-a="${a.id}" ${a.off ? "disabled" : ""}>${a.label}</button>`).join("")}<button class="btn ghost" data-a="">Close</button></div>`, "small");
-    el.onclick = (e) => { const b = e.target.closest("[data-a]"); if (!b) { if (e.target === el) { closeSheet(); res(null); } return; } closeSheet(); res(b.dataset.a || null); };
+    const el = sheet(`<div class="si">${card ? `<div class="si-card">${card}</div>` : ""}<div class="si-txt">${html}</div></div><div class="row-btns">${actions.map((a) => `<button class="btn ${a.ghost ? "ghost" : "primary"}" data-a="${a.id}" ${a.off ? "disabled" : ""}>${a.label}</button>`).join("")}<button class="btn ghost" data-a="">Close</button></div>`, "small");
+    el.onclick = (e) => { const b = e.target.closest("[data-a]"); if (!b) { if (e.target === el) { closeSheet(); res(null); } return; } if (b.disabled) return; closeSheet(); res(b.dataset.a || null); };
   });
 }
-// the machine's reels, as columns of cards you can tap
-function reelsHTML(sel = null) {
-  return `<div class="reels" style="--n:${run.machine.reels.length}">${run.machine.reels.map((r, ri) => `<div class="reel"><small>Reel ${ri + 1}</small>${r.map((u) => cardHTML(run.cards[u], {}, u === sel ? "sel" : "")).join("")}</div>`).join("")}</div>`;
+const specCard = (s) => specHTML(s, { cls: "big" });
+
+// the Symbiont's strands and the tank, as columns of specimens you can tap
+function strandsHTML(sel = null, dim = null) {
+  const m = run.machine;
+  const cell = (u) => specHTML(run.specs[u], { cls: `${u === sel ? "sel" : ""} ${dim && !dim(u) ? "dim" : ""}` });
+  return `<div class="strands" style="--n:${m.strands.length}">${m.strands.map((r, ri) => `<div class="strand"><small>Strand ${ri + 1} · ${r.length}</small>${r.map(cell).join("")}</div>`).join("")}</div>
+    <div class="tankrow"><small>Holding tank · ${run.tank.length}/${MAX_TANK}</small><div class="tk">${run.tank.map(cell).join("") || `<span class="muted">Empty.</span>`}</div></div>`;
 }
-function pickCard(title, filter = () => true) {
+function pickSpec(title, filter = () => true, note = "") {
   return new Promise((res) => {
-    const el = sheet(`<h3>${title}</h3>${reelsHTML()}<div class="row-btns"><button class="btn ghost" id="pkX">Cancel</button></div>`);
-    el.querySelectorAll(".cd").forEach((x) => { if (!filter(+x.dataset.uid)) x.classList.add("dim"); });
+    const el = sheet(`<h3>${title}</h3>${note ? `<p class="muted">${note}</p>` : ""}${strandsHTML(null, filter)}<div class="row-btns"><button class="btn ghost" id="pkX">Cancel</button></div>`, "wide");
     el.onclick = (e) => {
-      if (e.target.id === "pkX") { closeSheet(); return res(null); }
-      const c = e.target.closest(".cd"); if (!c || c.classList.contains("dim")) return;
+      if (e.target.id === "pkX" || e.target === el) { closeSheet(); return res(null); }
+      const c = e.target.closest(".sp"); if (!c || c.classList.contains("dim")) return;
       closeSheet(); res(+c.dataset.uid);
     };
   });
@@ -77,93 +90,141 @@ function pickCard(title, filter = () => true) {
 
 // ---- the HUD ----
 function objective() {
-  if (!run.machine) return "Find Dex's lock-up: down the road, on the left.";
-  const left = STREET_ROBOTS.filter((k) => !run.dead[k]);
-  if (left.length) return `Machines feeding the lift: ${4 - left.length}/4 dead. ${left.map((k) => ROBOTS[k].name).join(", ")} left.`;
-  if (!run.dead.arrears) return "The lift's drawing from ARREARS now. It's at the tower.";
-  return "The lift's open.";
+  if (!run.machine) return "The port's pulling you left: the Fitting Bay.";
+  const left = FLOOR_UNITS.filter((k) => !run.dead[k]);
+  if (left.length) return `Units down ${4 - left.length}/4 · still running: ${left.map((k) => UNITS[k].name).join(", ")}`;
+  if (!run.dead.curator) return "Only THE CURATOR holds the lift now: the lobby, end of the corridor.";
+  return "The lift's open. Floor 2.";
 }
 function hud() {
   if (!run) return;
-  $("#hBody").style.width = `${run.body / run.bodyMax * 100}%`;
+  $("#hBody").style.width = `${Math.max(0, run.body) / run.bodyMax * 100}%`;
   $("#hBody").classList.toggle("low", run.body * 3 < run.bodyMax);
   $("#hBodyT").textContent = `${run.body}/${run.bodyMax}`;
-  $("#hCash").textContent = `£${run.cash}`;
+  $("#hBio").textContent = `🧬${run.bio}`;
   $("#hCells").textContent = `⚡${run.cells}`;
   $("#hObj").textContent = objective();
   $("#machBtn").hidden = !run.machine;
-  if (run.machine) setArm(true, run.machine.reels.map((r) => r.slice(0, 3).map((u) => MARK[run.cards[u].mark].col)));
-  else setArm(false);
+  setArm(!!run.machine, run.machine ? run.machine.strands.length : 3);
 }
 
 // ---- what the prompt says, and what using it does ----
 function label(id) {
-  const d = run.dead;
+  if (UNITS[id]) return run.dead[id] ? `${UNITS[id].name} (dead)` : run.machine ? `Plug into ${UNITS[id].name}` : UNITS[id].name;
+  if (TANKS[id]) return run.taken[id]?.done ? null : "A specimen tank";
   switch (id) {
-    case "bedsit": return "Number 17";
-    case "bookies": return "Look in the bookies";
-    case "plugged": return "Look at the people";
-    case "laund": return run.solved.laund ? "The launderette (done)" : "Go into the launderette";
-    case "fence": return "Use the SWAP machine";
-    case "body": return "Look at the body";
-    case "dex": return run.machine ? "Dex's bench" : "Talk to Dex";
-    case "gas": return run.solved.gas ? "The gas main (off)" : "Go into the hut";
-    case "billboard": return "Read the billboard";
-    case "lift": return d.arrears ? "Take the lift" : "The lift";
-    default:
-      if (ROBOTS[id]) return d[id] ? `${ROBOTS[id].name} (dead)` : run.machine ? `Fight ${ROBOTS[id].name}` : `${ROBOTS[id].name}`;
+    case "set17": return "Door 17";
+    case "door15": case "door16": case "door18": case "door19": return `Look through door ${id.slice(4)}`;
+    case "cradle": return run.machine ? "The cradle (empty)" : "The cradle";
+    case "note": return "The woman by the cradle";
+    case "logo": return "The VALE mark";
+    case "gas": return run.solved.gas ? "The gas valves (done)" : "The gas valves";
+    case "fuse": return run.solved.fuse ? "The fuse panel (on)" : "The fuse panel";
+    case "incubator": return "Brood tanks · breed";
+    case "vat": return "Cloning vat · clone";
+    case "splicer": return "The splicer · splice";
+    case "bath": return "Mutagen bath · mutate";
+    case "graft": return "The graft table · organs";
+    case "med": return "Med bay · heal";
+    case "terminal": return "Records terminal";
+    case "bodyRoom": return "The gurney";
+    case "lift": return run.dead.curator ? "Take the lift" : "The lift";
   }
   return null;
 }
 async function onUse(id) {
   if (W.busy) return;
   S.click();
-  if (ROBOTS[id]) return robotUse(id);
+  if (UNITS[id]) return unitUse(id);
+  if (TANKS[id]) return tank(id);
+  const L = T.LOOK;
   switch (id) {
-    case "bedsit": return say(T.LOOK.bedsit);
-    case "bookies": return say(T.LOOK.bookies);
-    case "plugged": return say(T.LOOK.plugged);
-    case "billboard": return say(T.LOOK.billboard);
-    case "body": {
-      await say(T.LOOK.body);
-      if (!run.story.loot && run.items.length < MAX_ITEMS) { run.story.loot = 1; run.items.push("fuse"); save(); await say(T.LOOK.bodyLoot); hud(); }
-      return;
-    }
-    case "dex": return dex();
-    case "fence": return fence();
-    case "laund": return puzzle("laund", "launderette");
-    case "gas": return puzzle("gas", "gasmain");
+    case "set17": return say(L.set17(copyShown()));
+    case "door15": case "door16": case "door18": case "door19": return say(L[id]);
+    case "note": return say(L.note);
+    case "logo": return say(L.logo);
+    case "terminal": return say(L.terminal(copyShown()));
+    case "bodyRoom": return say(L.bodyRoom);
+    case "cradle": return cradle();
+    case "fuse": return puzzle("fuse");
+    case "gas": return puzzle("gas");
     case "lift": return lift();
   }
-}
-async function robotUse(id) {
-  if (run.dead[id]) return say(`${ROBOTS[id].name}'s screen is dark. Its machine's cold. The cable out of its back has gone slack.`);
-  if (!run.machine) return say(T.NO_MACHINE[id]);
-  if (id === "arrears") {
-    const left = STREET_ROBOTS.filter((k) => !run.dead[k]).length;
-    if (left) return say(T.ARREARS_WAIT(left));
+  if (!run.machine) return say("The station hums, waiting for a Symbiont to work on. You haven't got one.");
+  switch (id) {
+    case "incubator": return run.solved.fuse ? incubator() : say(L.noPower);
+    case "vat": return run.solved.fuse ? vat() : say(L.noPower);
+    case "splicer": return splicer();
+    case "bath": return bath();
+    case "graft": return graftTable();
+    case "med": return medBay();
   }
-  return fight(id);
 }
 
-// ---- a fight ----
+// ---- the fitting bay ----
+async function cradle() {
+  if (run.machine) return say("The cradle's empty, and still warm. The screen says BONDED.");
+  W.busy++;
+  await focusOn("cradle", 1.7);
+  W.busy--;
+  await story(run.story.died ? T.FIT_AGAIN(copyShown()) : T.FIT_FIRST(copyShown()));
+  E.fitMachine(run); run.story.fitted = 1;
+  setCradle(true); hud(); save();
+  S.level(); shake(0.06, 400);
+  W.busy++; await unfocus(); await raiseArm(true, 600); await wait(700); await raiseArm(false, 500); W.busy--;
+  if (!run.story.howto) { await story(T.HOWTO); run.story.howto = 1; save(); }
+  toast("The Symbiont's on your arm. 🦾 to look at it.", 3200);
+}
+
+// ---- tanks: take what's in one, or render it ----
+async function tank(key) {
+  const t = E.tankOffer(run, key, TANKS[key]);
+  const s = ghost(t.sp);
+  const why = !run.machine ? `<p class="muted">You've got nothing to put it on yet. You could still drain the tank and take the biomass.</p>` : "";
+  const a = await info(`<p class="muted">A glass tank of green water, humming. Something asleep inside it.</p>${specInfo(s)}${why}`, [
+    { id: "take", label: "Take it", off: !run.machine },
+    { id: "render", label: `Render it · +${COST.render + 1}🧬`, ghost: 1 },
+  ], specCard(s));
+  if (a === "take") {
+    const got = E.takeTank(run, key);
+    if (!got) { S.bad(); toast("Nowhere to put it: the tank and every strand are full."); return; }
+    S.buy(); setTank(key, null, true); save(); hud();
+    toast(got.at.tank ? `${s.name}: into your holding tank. Move it onto a strand from 🦾.` : `${s.name}: onto strand ${got.at.strand + 1}.`, 3000);
+  } else if (a === "render") {
+    const v = E.renderTank(run, key); S.coin(); setTank(key, null, true); save(); hud();
+    toast(`You drain it. +${v} Biomass.`);
+  }
+  refreshPrompt();
+}
+
+// ---- units ----
+async function unitUse(id) {
+  if (run.dead[id]) return say(`${UNITS[id].name} is slumped where it stood, its visor dark, the jars in its chest gone grey. The cable out of its back hangs slack.`);
+  if (!run.machine) return say(T.NO_MACHINE[id]);
+  if (id === "curator" && !E.floorClear(run)) return say(T.CURATOR_WAIT(FLOOR_UNITS.filter((k) => !run.dead[k]).length));
+  return fight(id);
+}
 async function fight(id) {
   W.busy++;
   closeSheet();
-  await focusOn(id, ROBOTS[id].boss ? 3.0 : 2.4);
+  await focusOn(id, UNITS[id].boss ? 3.4 : 2.4);
   await raiseArm(true);
   const res = await runDuel(run, id, ui);
   if (res === "won") {
     const rw = E.winFight(run);
-    setRobot(id, "dead"); save(); hud();
-    toast(`+£${rw.cash} · +${rw.cells} power cells${rw.heal ? ` · +${rw.heal} Body` : ""}`, 2600);
+    setUnit(id, "dead"); save(); hud();
     await raiseArm(false); await unfocus();
     W.busy--;
+    const lines = [`You pull the Symbiont's teeth out of ${UNITS[id].name}'s port. <b>+${rw.bio} Biomass</b>, <b>+${rw.cells} power cells</b>.`];
+    for (const h of rw.hatched) lines.push(`An egg in the brood tank splits. <b>${h.name}</b> crawls out${h.mutation ? `, changed: ${h.mutation.name.toLowerCase()}` : ""}, and goes ${h.at.tank ? "into your holding tank" : `onto strand ${h.at.strand + 1}`}.`);
+    for (const b of rw.bred) lines.push(`The Spawning Bed twitches. <b>${b.name}</b> is born ${b.at.tank ? "into the tank" : `on strand ${b.at.strand + 1}`}.`);
+    if (rw.hungry) lines.push(rw.hungry.ate ? `The Symbiont's hungry and you've no Biomass. It eats your <b>${rw.hungry.ate}</b>.` : `The Symbiont feeds: <b>−${rw.hungry.fed} Biomass</b>, one for each strand.`);
+    await say(lines);
     await salvage();
-    if (E.streetClear(run)) setLift(false);
-    if (id === "arrears") { setLift(true); await story(T.ENDING(copyShown())); run.story.lift = 1; save(); hud(); }
-    else if (E.streetClear(run) && !run.story.cleared) { run.story.cleared = 1; save(); await say(["Somewhere at the end of the street, a lamp over a lift door flickers. Four machines down. The lift's drawing from ARREARS now."]); }
-  } else if (res === "lost") {
+    hud();
+    if (id === "curator") { setLift(true); await story(T.ENDING(copyShown())); run.story.lift = 1; save(); W.busy++; await openLift(); W.busy--; }
+    else if (E.floorClear(run) && !run.story.cleared) { run.story.cleared = 1; save(); await say(["Down at the end of the corridor, the LOCKDOWN sign stutters. The lift's drawing from one machine now: THE CURATOR's."]); }
+    } else if (res === "lost") {
     E.loseFight(run);
     await story(T.DEATH(copyShown()));
     run = E.nextCopy(run); run.story.wake = 1; save();
@@ -176,169 +237,229 @@ async function fight(id) {
   hud(); refreshPrompt();
 }
 const ui = {
-  op, toast, save: () => { save(); hud(); }, story, confirm, cardSheet, pickCard, shake: (a) => shake(a),
-  setChest: (id, cols) => setRobotChest(id, cols),
+  setChest: (id, cols) => setUnitChest(id, cols), shake: (a) => shake(a), save: () => { save(); hud(); }, confirm,
+  info: (html, actions) => info(html, actions), get copy() { return copyShown(); },
 };
 
-// ---- salvage: one thing out of the robot ----
+// ---- salvage: one thing out of the unit ----
+function salvageHTML(o, i) {
+  let tag = "", body = "";
+  if (o.type === "organ") { tag = "Organ"; body = `<b>${ORGANS[o.id].name}</b><p>${ORGANS[o.id].text(1, { n: 0 })}</p>`; }
+  if (o.type === "serum") { tag = "Serum"; body = `<b>${SERUMS[o.id].icon} ${SERUMS[o.id].name}</b><p>${SERUMS[o.id].text}</p>`; }
+  if (o.type === "spec") { const s = ghost(o.sp); tag = "Specimen"; body = `<div class="sv-sp">${specHTML(s)}<div><b>${s.name}</b><p>Pulse ${s.pulse} · Bite ${s.bite} · Hide ${s.hide}</p></div></div>`; }
+  return `<button class="slot slot-${o.type} ${E.canSalvage(run, i) ? "" : "full"}" data-i="${i}"><small>${tag}</small>${body}</button>`;
+}
 function salvage() {
   return new Promise((res) => {
-    const draw = () => {
-      const s = run.salvage; if (!s) { closeSheet(); return res(); }
-      const el = sheet(`<h3>Salvage</h3><p class="muted">Its machine's open. Take one thing.</p><div class="slots">${s.opts.map((o, i) => slotHTML(o, i, E.canSalvage(run, i) ? "" : "full")).join("")}</div><div class="row-btns"><button class="btn ghost" id="svSkip">Strip it for scrap · +£2</button></div>`);
-      el.onclick = async (e) => {
-        if (e.target.id === "svSkip") { E.skipSalvage(run); S.coin(); save(); closeSheet(); return res(); }
-        const b = e.target.closest(".slot"); if (!b) return;
-        const i = +b.dataset.i;
-        if (!E.canSalvage(run, i)) { toast(fullWhy(s.opts[i])); S.bad(); return; }
-        E.takeSalvage(run, i); S.buy(); save(); closeSheet(); res();
-      };
+    const s = run.salvage; if (!s) return res();
+    const el = sheet(`<h3>Salvage</h3><p class="muted">Its chest is open: jars, an organ still beating in a tray. Take one thing. The rest goes for Biomass.</p><div class="slots">${s.opts.map(salvageHTML).join("")}</div><div class="row-btns"><button class="btn ghost" id="svSkip">Render the lot · +3🧬</button></div>`, "wide");
+    el.onclick = (e) => {
+      if (e.target.id === "svSkip") { E.skipSalvage(run); S.coin(); save(); closeSheet(); return res(); }
+      const b = e.target.closest(".slot"); if (!b) return;
+      const i = +b.dataset.i, o = s.opts[i];
+      if (!E.canSalvage(run, i)) { S.bad(); toast(o.type === "serum" ? `Your serum belt's full (${MAX_SERUMS}).` : "No room for another organ: every slot's full and you're carrying 3."); return; }
+      const inSlot = o.type === "organ" && run.machine.organs.length < run.machine.slots;
+      const got = E.takeSalvage(run, i); S.buy(); save(); closeSheet();
+      if (o.type === "organ") toast(inSlot ? `${ORGANS[o.id].name}: grafted straight in.` : `${ORGANS[o.id].name}: in a jar. Graft it at Surgery.`, 2800);
+      if (o.type === "spec") toast(got ? (got.tank ? "Into your holding tank." : `Onto strand ${got.strand + 1}.`) : "Nowhere to put it. It dies on the floor.", 2600);
+      res();
     };
-    draw();
   });
 }
-function fullWhy(o) { return o.type === "mod" ? "Every mod slot's full. Sell one at Dex's, or buy a slot." : o.type === "item" ? "Your pockets are full." : o.type === "part" ? "You can carry 4 parts." : "Every reel's full."; }
-function slotHTML(o, i, extra = "", price = false) {
-  let name = "", body = "", tag = "";
-  if (o.type === "card") { name = CARDS[o.id].name; body = cardHTML({ ...CARDS[o.id], uid: 0, abs: CARDS[o.id].ab ? [CARDS[o.id].ab] : [], xp: 0 }); tag = "Card"; }
-  if (o.type === "mod") { name = MODS[o.id].name; body = `<p>${E.modText({ id: o.id })}</p>`; tag = "Mod"; }
-  if (o.type === "item") { name = ITEMS[o.id].name; body = `<p><span class="ico">${ITEMS[o.id].icon}</span> ${ITEMS[o.id].text}</p>`; tag = "Pocket"; }
-  if (o.type === "part") { name = o.kind === "trig" ? "Trigger part" : "Effect part"; body = `<p>${partText(o)}</p>`; tag = "Part"; }
-  return `<button class="slot slot-${o.type} ${o.sold ? "sold" : ""} ${extra}" data-i="${i}"><small>${tag}</small><b>${name}</b>${body}${price ? `<span class="price">${o.sold ? "SOLD" : "£" + o.cost}</span>` : ""}</button>`;
-}
-const EFF_WORDS = { cur: "+Current", volt: "+Voltage", mult: "×Voltage", cash: "+£", xp: "+xp" };
-function partText(p) { return p.kind === "trig" ? `When: ${TRIGS[p.id].text}` : `Does: ${EFF_WORDS[p.id]} (${EFFS[p.id].amt.join(" / ")} by trigger)`; }
 
-// ---- the fence ----
-function fence() {
-  if (!run.machine) return say(["The SWAP machine's screen lights up: <b>PLEASE CONNECT YOUR PORT.</b> You've got nothing to connect it to."]);
-  E.openShop(run);
-  const draw = () => {
-    const sh = run.shop;
-    const el = sheet(`<h3>SWAP · vending</h3><p class="muted">£${run.cash} · ${run.machine.mods.length}/${run.machine.slots} mods · ${run.items.length}/${MAX_ITEMS} pockets · ${run.parts.length}/4 parts</p>
-      <div class="slots">${sh.slots.map((o, i) => slotHTML(o, i, o.sold ? "" : E.canBuy(run, i) ? "" : "dim", true)).join("")}</div>
-      <div class="row-btns"><button class="btn ghost" id="fRe">Restock · £${sh.restock}</button><button class="btn primary" id="fX">Done</button></div><p class="muted small">Stock changes after every robot you kill.</p>`);
-    el.onclick = (e) => {
-      if (e.target.id === "fX") return closeSheet();
-      if (e.target.id === "fRe") { if (E.restock(run)) { S.buy(); save(); closeSheet(); draw(); } else { S.bad(); toast("Not enough money."); } return; }
-      const b = e.target.closest(".slot"); if (!b) return;
-      const i = +b.dataset.i, o = sh.slots[i];
-      if (o.sold) return;
-      if (!E.canBuy(run, i)) { S.bad(); toast(run.cash < o.cost ? "Not enough money." : fullWhy(o)); return; }
-      E.buy(run, i); S.buy(); save(); closeSheet(); draw();
-    };
-  };
-  draw();
-}
-
-// ---- Dex ----
-async function dex() {
-  if (!run.machine) {
-    await say(run.story.died ? T.DEX_AGAIN : T.DEX_FIRST(copyShown()));
-    E.fitMachine(run); run.story.fitted = 1; save(); hud();
-    S.level(); await raiseArm(true, 500); await wait(600); await raiseArm(false, 500);
-    toast("The machine's on your arm. 🦾 to look at it.", 3200);
-    return;
-  }
-  bench();
-}
-function bench(tab = "up") {
-  const tabs = [["up", "Upgrades"], ["splice", "Splice"], ["craft", "Build a mod"], ["talk", "Talk"]];
-  let body = "";
-  if (tab === "up") {
-    body = `<p class="muted">You have <b>⚡${run.cells}</b> power cells and £${run.cash}.</p><div class="ups">${Object.entries(UPGRADES).map(([k, u]) => `<button class="up" data-u="${k}" ${E.canUpgrade(run, k) ? "" : "disabled"}><b>${u.name}</b><small>${u.need(run) ? u.text : k === "reel5" && run.machine.reels.length < 4 ? "Fit a 4th reel first." : "Done."}</small><span>⚡${u.cost}</span></button>`).join("")}</div>
-      <div class="row-btns"><button class="btn ghost" id="bHeal" ${E.healCost(run) && run.cash >= E.healCost(run) ? "" : "disabled"}>Patch you up · £${E.healCost(run)}</button></div>`;
-  } else if (tab === "splice") {
-    body = `<p class="muted">Splice two cards into one, for £2. The keeper takes the donor's abilities (two at most), its stamp and its experience. Two of exactly the same card come out a value higher.</p><div class="row-btns"><button class="btn primary" id="bSplice" ${run.cash >= 2 ? "" : "disabled"}>Choose the cards</button></div>`;
-  } else if (tab === "craft") {
-    const trigs = run.parts.map((p, i) => [p, i]).filter(([p]) => p.kind === "trig"), effs = run.parts.map((p, i) => [p, i]).filter(([p]) => p.kind === "eff");
-    body = `<p class="muted">A trigger part and an effect part make a mod of your own. Name it.</p>
-      <div class="parts">${run.parts.map((p, i) => `<label class="part"><input type="radio" name="${p.kind}" value="${i}"> ${partText(p)}</label>`).join("") || "<p>No parts. Robots drop them; the SWAP machine sells them.</p>"}</div>
-      ${trigs.length && effs.length ? `<input id="bName" maxlength="20" placeholder="Name it"><div class="row-btns"><button class="btn primary" id="bCraft" ${run.machine.mods.length < run.machine.slots ? "" : "disabled"}>Build it</button></div>${run.machine.mods.length >= run.machine.slots ? `<p class="muted small">Every mod slot's full.</p>` : ""}` : ""}`;
-  } else {
-    body = `<p>“${T.DEX_IDLE[(Math.random() * T.DEX_IDLE.length) | 0]}”</p>`;
-  }
-  const el = sheet(`<h3>Dex's bench</h3><div class="tabs">${tabs.map(([k, n]) => `<button class="${k === tab ? "on" : ""}" data-t="${k}">${n}</button>`).join("")}</div>${body}<div class="row-btns"><button class="btn ghost" id="bMach">🦾 Your machine</button><button class="btn primary" id="bX">Done</button></div>`);
+// ---- the labs ----
+const station = (title, body, extra = "") => sheet(`<h3>${title}</h3>${body}<div class="row-btns">${extra}<button class="btn ghost" id="sMach">🦾 Your Symbiont</button><button class="btn primary" id="sX">Done</button></div>`, "wide");
+function stationClicks(el, handlers) {
   el.onclick = async (e) => {
-    const t = e.target.closest("button, input"); if (!t) return;
-    if (t.dataset.t) { S.click(); closeSheet(); return bench(t.dataset.t); }
-    if (t.id === "bX") return closeSheet();
-    if (t.id === "bMach") { closeSheet(); return machine(); }
-    if (t.dataset.u) { if (E.upgrade(run, t.dataset.u)) { S.level(); save(); toast(`${UPGRADES[t.dataset.u].name}: done.`); closeSheet(); bench("up"); } return; }
-    if (t.id === "bHeal") { if (E.heal(run)) { S.buy(); save(); closeSheet(); bench("up"); } return; }
-    if (t.id === "bSplice") {
-      closeSheet();
-      const keep = await pickCard("Splice: the card to keep"); if (keep == null) return bench("splice");
-      const give = await pickCard("Splice: the donor (it's used up)", (u) => u !== keep); if (give == null) return bench("splice");
-      if (E.splice(run, keep, give)) { S.level(); save(); await cardSheet(run.cards[keep]); } else { S.bad(); toast("That reel can't lose another card (3 at least)."); }
-      return bench("splice");
-    }
-    if (t.id === "bCraft") {
-      const ti = +(el.querySelector('input[name="trig"]:checked')?.value ?? -1), ei = +(el.querySelector('input[name="eff"]:checked')?.value ?? -1);
-      if (ti < 0 || ei < 0) { toast("Pick a trigger and an effect."); return; }
-      const m = E.craft(run, ti, ei, el.querySelector("#bName").value);
-      if (m) { S.level(); save(); toast(`<b>${m.name}</b>: ${E.modText(m)}`, 3200); closeSheet(); bench("craft"); }
-    }
+    const b = e.target.closest("button"); if (!b || b.disabled) { if (e.target === el) closeSheet(); return; }
+    if (b.id === "sX") return closeSheet();
+    if (b.id === "sMach") { closeSheet(); return machine(); }
+    if (handlers[b.id]) { S.click(); closeSheet(); await handlers[b.id](b); }
   };
 }
+const bioLine = () => `<p class="have">You have <b>🧬 ${run.bio} Biomass</b> and <b>⚡ ${run.cells} power cells</b>.</p>`;
+const eggsHTML = () => run.eggs.map((g) => `<div class="egg"><span>🥚</span>${g.o.name}</div>`).join("");
 
-// ---- your machine: reels, mods, pockets ----
-function machine(tab = "reels", sel = null) {
-  const tabs = [["reels", "Reels"], ["mods", "Mods"], ["items", "Pockets"]];
+// Incubation: two of one family make an egg that hatches after your next win.
+function incubator() {
+  const el = station("Brood tanks · breed", `<p>Three glass ovens, amber-lit. Put two specimens of the <b>same family</b> in, and they lay an egg. It hatches after your next win: an offspring with the average of their Pulse, one parent's Bite, the tougher Hide, and a sigil from each. Sometimes it comes out <b>better</b>.</p>
+    ${bioLine()}<p>Breeding costs <b>${COST.breed}🧬</b> (less if a parent has a sigil that likes it). Eggs: ${run.eggs.length}/3</p><div class="eggs">${eggsHTML() || `<span class="muted">No eggs.</span>`}</div>`,
+    `<button class="btn primary" id="sBreed" ${run.eggs.length < 3 ? "" : "disabled"}>Choose two to breed</button>`);
+  stationClicks(el, {
+    sBreed: async () => {
+      const a = await pickSpec("Breed: the first parent", () => true, "Its family decides who it can breed with."); if (a == null) return incubator();
+      const A = run.specs[a];
+      const b = await pickSpec(`Breed: a mate for the ${A.name}`, (u) => u !== a && E.shareFam(A, run.specs[u]), `It has to share a family: ${A.fams.join(" or ")}.`); if (b == null) return incubator();
+      const cost = E.breedCost(run, a, b);
+      if (!E.canBreed(run, a, b)) { S.bad(); toast(run.bio < cost ? `Not enough Biomass (${cost}).` : "They won't breed."); return incubator(); }
+      if (!(await confirm(`<div class="pair">${specHTML(A)}<span>+</span>${specHTML(run.specs[b])}</div><p>Breed the <b>${A.name}</b> with the <b>${run.specs[b].name}</b> for <b>${cost}🧬</b>? Both parents stay on the Symbiont.</p>`, "Breed", "Not yet"))) return incubator();
+      const egg = E.breed(run, a, b); S.level(); save(); hud();
+      toast(`An egg: <b>${egg.o.name}</b>. It hatches after your next win.`, 3000);
+      incubator();
+    },
+  });
+}
+// the cloning vat: an exact copy, a bit thinner-skinned
+function vat() {
+  const el = station("Cloning vat · clone", `<p>The vat's water is clear now. In the middle of it, the thing with your face sleeps, curled up. Around it, little cradles for smaller things.</p><p>Clone a specimen: an exact copy of it, sigils and all, with <b>1 less Hide</b>. It goes onto the same strand if there's room. Copies of one species make <b>Clone</b> bonds, and five make a <b>Colony</b>.</p>${bioLine()}<p>Cloning costs <b>${COST.clone}🧬</b>.</p>`,
+    `<button class="btn primary" id="sClone">Choose one to clone</button>`);
+  stationClicks(el, {
+    sClone: async () => {
+      const u = await pickSpec("Clone which?", (x) => E.canClone(run, x), `${COST.clone}🧬 each.`); if (u == null) return vat();
+      const s = run.specs[u];
+      if (!(await confirm(`<div class="pair">${specHTML(s)}</div><p>Clone the <b>${s.name}</b> for <b>${E.cloneCost(run, u)}🧬</b>?</p>`, "Clone it", "Not yet"))) return vat();
+      const got = E.cloneSpec(run, u);
+      if (!got) { S.bad(); toast("Nowhere to put a copy."); return vat(); }
+      S.level(); save(); hud(); toast(`A second ${s.name}: ${got.at.tank ? "in your holding tank" : `on strand ${got.at.strand + 1}`}.`, 2800);
+      vat();
+    },
+  });
+}
+// the splicer: two become one chimera
+function splicer() {
+  const tum = Object.values(run.specs).some((s) => s.tumour && E.where(run, s.uid));
+  const el = station("The splicer · splice", `<p>A steel arm over a slab, with a needle at the end of it as fine as a hair. Lay two specimens under it and it stitches them into one <b>chimera</b>: both families, the best of their numbers, and up to three sigils (it keeps the pairs that <b>resonate</b>).</p><p>The second one is used up. Splicing costs <b>${COST.splice}🧬</b>. It can also cut a tumour out, for ${COST.mutate}🧬.</p>${bioLine()}`,
+    `<button class="btn ghost" id="sCut" ${tum ? "" : "disabled"}>Cut out a tumour</button><button class="btn primary" id="sSplice">Choose two to splice</button>`);
+  stationClicks(el, {
+    sSplice: async () => {
+      const a = await pickSpec("Splice: the body (it keeps its place)"); if (a == null) return splicer();
+      const b = await pickSpec(`Splice: what goes into the ${run.specs[a].name}? (used up)`, (u) => u !== a); if (b == null) return splicer();
+      const p = E.splicePreview(run, a, b);
+      if (!E.canSplice(run, a, b)) { S.bad(); toast(run.bio < COST.splice ? `Not enough Biomass (${COST.splice}).` : "That strand can't lose another specimen (3 at least)."); return splicer(); }
+      const look = { ...p, uid: 0 };
+      if (!(await confirm(`<div class="pair">${specHTML(run.specs[a])}<span>+</span>${specHTML(run.specs[b])}<span>=</span>${specHTML(look)}</div>${specInfo(look)}<p>Splice them for <b>${COST.splice}🧬</b>?</p>`, "Splice", "Not yet"))) return splicer();
+      const s = E.splice(run, a, b); S.level(); shake(0.03); save(); hud();
+      await info(specInfo(s, `<p class="good">Spliced.</p>`), [], specCard(s));
+      splicer();
+    },
+    sCut: async () => {
+      const u = await pickSpec("Cut a tumour out of which?", (x) => run.specs[x]?.tumour > 0); if (u == null) return splicer();
+      if (E.excise(run, u)) { S.buy(); save(); hud(); toast("Cut out. It'll scar."); } else { S.bad(); toast(`Not enough Biomass (${COST.mutate}).`); }
+      splicer();
+    },
+  });
+}
+// the mutagen bath: roll the dice on a specimen
+function bath() {
+  const odds = MUTATE.map((m) => `<li class="${m.good ? "good" : m.bad ? "bad" : ""}"><b>${m.p}%</b> ${m.name}</li>`).join("");
+  const el = station("Mutagen bath · mutate", `<p>A shallow trough of something yellow that moves on its own. Dip a specimen in and it changes. The stencil on the side says what it can do, and how often:</p><ul class="odds">${odds}</ul><p>A new sigil pushes out the oldest if it already has three. Each dip costs <b>${COST.mutate}🧬</b>.</p>${bioLine()}`,
+    `<button class="btn primary" id="sDip" ${run.bio >= COST.mutate ? "" : "disabled"}>Choose one to dip</button>`);
+  stationClicks(el, {
+    sDip: async () => {
+      let u = await pickSpec("Dip which?", () => true, `${COST.mutate}🧬 a dip.`); if (u == null) return bath();
+      for (;;) {
+        const r = E.mutate(run, u);
+        if (!r) { S.bad(); toast("Not enough Biomass."); break; }
+        const s = run.specs[u], bad = r.id === "tumour";
+        if (bad) S.bad(); else S.level();
+        shake(0.03); save(); hud();
+        const what = r.id === "sigil" ? `It grows a sigil.` : r.id === "fam" ? `Its family shifts: it's <b>${r.fam}</b> now.` : r.name + ".";
+        const a = await info(specInfo(s, `<p class="${bad ? "bad" : "good"}"><b>${what}</b></p>`), [{ id: "again", label: `Dip it again · ${COST.mutate}🧬`, off: run.bio < COST.mutate }], specCard(s));
+        if (a !== "again") break;
+      }
+      bath();
+    },
+  });
+}
+// Surgery: organs in and out, feed them, grow a strand, open a slot
+function graftTable() {
+  const m = run.machine;
+  const organ = (o, i, inBag) => `<div class="organ"><div><b>${ORGANS[o.id].name}</b> <span class="lv">${"●".repeat(o.l)}${"○".repeat(3 - o.l)}</span><p>${E.organText(o)}</p></div><div class="ob">${inBag
+    ? `<button class="btn primary small" data-gr="${i}" ${m.organs.length < m.slots ? "" : "disabled"}>Graft in</button>`
+    : `${o.l < 3 ? `<button class="btn primary small" data-fd="${i}" ${E.canFeed(run, i) ? "" : "disabled"}>Feed · ${E.feedCost(o)}🧬</button>` : `<span class="muted small">Full grown</span>`}<button class="btn ghost small" data-ug="${i}" ${run.bag.length < 3 ? "" : "disabled"}>Take out</button>`}</div></div>`;
+  const sc = E.strandCost(run), nth = m.strands.length + 1;
+  const el = station("The graft table · organs", `<p>A steel table with leather straps and a drain. Organs graft into the Symbiont's body and change how every bond scores. Feed them Biomass to grow them (three sizes).</p>${bioLine()}
+    <h4>Grafted · ${m.organs.length}/${m.slots} slots</h4><div class="organs">${m.organs.map((o, i) => organ(o, i, false)).join("") || `<p class="muted">None yet. Beaten units carry them.</p>`}</div>
+    <h4>In jars · ${run.bag.length}/3</h4><div class="organs">${run.bag.map((o, i) => organ(o, i, true)).join("") || `<p class="muted">Nothing in jars.</p>`}</div>
+    <h4>Grow the Symbiont</h4><div class="grow">
+      <button class="btn ${E.canGrowStrand(run) ? "primary" : "ghost"}" id="sStrand" ${E.canGrowStrand(run) ? "" : "disabled"}>${m.strands.length >= 5 ? "Five strands: it's full grown" : `Grow a ${nth}th strand · ${sc}⚡`}</button>
+      <button class="btn ${E.canAddSlot(run) ? "primary" : "ghost"}" id="sSlot" ${E.canAddSlot(run) ? "" : "disabled"}>${m.slots >= MAX_SLOTS ? "Every organ slot open" : `Open an organ slot · ${COST.slot}⚡`}</button></div>
+    <p class="muted small">A 4th strand lets bonds run four long (Pulse ×1.5, +2 Surge); a 5th, five long (×2, +4). Each strand costs 1🧬 more to feed after every fight.</p>`);
+  el.onclick = (e) => {
+    const b = e.target.closest("button"); if (!b || b.disabled) { if (e.target === el) closeSheet(); return; }
+    if (b.id === "sX") return closeSheet();
+    if (b.id === "sMach") { closeSheet(); return machine(); }
+    let ok = false, msg = "";
+    if (b.dataset.fd != null) { ok = E.feedOrgan(run, +b.dataset.fd); msg = "It swells. Grown."; }
+    else if (b.dataset.gr != null) { ok = E.graft(run, +b.dataset.gr); msg = "Grafted. The Symbiont shudders and takes it."; }
+    else if (b.dataset.ug != null) { ok = E.ungraft(run, +b.dataset.ug); msg = "Out, and into a jar."; }
+    else if (b.id === "sStrand") { ok = E.growStrand(run); msg = "A new strand pushes out of its back, with specimens already budding on it."; }
+    else if (b.id === "sSlot") { ok = E.addSlot(run); msg = "Room for another organ."; }
+    else return;
+    if (ok) { S.level(); save(); hud(); toast(msg, 2600); } else S.bad();
+    closeSheet(); graftTable();
+  };
+}
+function medBay() {
+  const el = station("Med bay · heal", `<p>A dentist's chair with a cable socket in the armrest. Plug a power cell into it and it pumps you full of something: <b>+${COST.heal} Body</b> a cell.</p>${bioLine()}<p>Body <b>${run.body}/${run.bodyMax}</b>.</p>`,
+    `<button class="btn primary" id="sHeal" ${E.canHeal(run) ? "" : "disabled"}>Use a cell · +${COST.heal} Body</button>`);
+  stationClicks(el, { sHeal: async () => { if (E.heal(run)) { S.buy(); save(); hud(); } medBay(); } });
+}
+
+// ---- your Symbiont: strands, organs, serums ----
+function machine(tab = "strands", sel = null) {
+  const tabs = [["strands", "Strands"], ["organs", "Organs"], ["serums", "Serums"]];
+  const m = run.machine;
+  const orgRow = (o) => `<div class="organ"><div><b>${ORGANS[o.id].name}</b> <span class="lv">${"●".repeat(o.l)}${"○".repeat(3 - o.l)}</span><p>${E.organText(o)}</p></div></div>`;
   let body = "";
-  if (tab === "reels") {
-    body = `<p class="muted">Each reel is a strip, top to bottom, and it loops. Tap a card to move it. Lines pay from the left; what's level with what is everything.</p>${reelsHTML(sel)}`;
-  } else if (tab === "mods") {
-    body = `<p class="muted">${run.machine.mods.length}/${run.machine.slots} slots. They fire left to right: order matters.</p><div class="mods">${run.machine.mods.map((m, i) => `<div class="mod"><b>${E.modDef(m).name || m.name}</b><p>${E.modText(m)}</p><div class="row-btns"><button class="btn ghost" data-mv="${i}" data-d="-1" ${i ? "" : "disabled"}>◀</button><button class="btn ghost" data-mv="${i}" data-d="1" ${i < run.machine.mods.length - 1 ? "" : "disabled"}>▶</button><button class="btn ghost" data-sell="${i}">Sell</button></div></div>`).join("") || "<p>No mods yet.</p>"}</div>`;
+  if (tab === "strands") {
+    body = `<p class="muted">Each strand is a reel. It loops top to bottom, and you see three of it at a time. Tap a specimen to read it, move it or cull it.</p>${strandsHTML(sel)}`;
+  } else if (tab === "organs") {
+    body = `<p class="muted">${m.organs.length}/${m.slots} slots. Grafting and feeding happen at Surgery.</p><div class="organs">${m.organs.map(orgRow).join("") || "<p>None yet.</p>"}</div>${run.bag.length ? `<h4>In jars</h4><div class="organs">${run.bag.map(orgRow).join("")}</div>` : ""}${run.eggs.length ? `<h4>Eggs</h4><div class="eggs">${eggsHTML()}</div>` : ""}`;
   } else {
-    body = `<p class="muted">${run.items.length}/${MAX_ITEMS}. Most work mid-fight.</p><div class="items">${run.items.map((id, i) => `<div class="item"><span class="ico">${ITEMS[id].icon}</span><div><b>${ITEMS[id].name}</b><p>${ITEMS[id].text}</p></div><button class="btn ${E.itemUsable(run, i) ? "primary" : "ghost"}" data-use="${i}" ${E.itemUsable(run, i) ? "" : "disabled"}>Use</button><button class="btn ghost" data-drop="${i}">Sell £1</button></div>`).join("") || "<p>Empty.</p>"}</div>`;
+    body = `<p class="muted">${run.serums.length}/${MAX_SERUMS} on your belt. Most are for fights.</p><div class="items">${run.serums.map((id, i) => `<div class="item"><span class="ico">${SERUMS[id].icon}</span><div><b>${SERUMS[id].name}</b><p>${SERUMS[id].text}</p></div><button class="btn ${E.serumUsable(run, i) ? "primary" : "ghost"} small" data-use="${i}" ${E.serumUsable(run, i) ? "" : "disabled"}>Use</button></div>`).join("") || "<p>Empty.</p>"}</div>`;
   }
-  const el = sheet(`<h3>🦾 The machine on your arm</h3><div class="tabs">${tabs.map(([k, n]) => `<button class="${k === tab ? "on" : ""}" data-t="${k}">${n}</button>`).join("")}</div>${body}<div class="row-btns"><button class="btn primary" id="mX">Done</button></div>`, "wide");
+  const el = sheet(`<h3>🦾 The Symbiont</h3><p class="have">Body <b>${run.body}/${run.bodyMax}</b> · 🧬 <b>${run.bio}</b> · ⚡ <b>${run.cells}</b> · it eats ${m.strands.length}🧬 after every fight</p><div class="tabs">${tabs.map(([k, n]) => `<button class="${k === tab ? "on" : ""}" data-t="${k}">${n}</button>`).join("")}</div>${body}<div class="row-btns"><button class="btn primary" id="mX">Done</button></div>`, "wide");
   el.onclick = async (e) => {
-    const t = e.target.closest("button, .cd"); if (!t) return;
+    if (e.target === el) return closeSheet();
+    const t = e.target.closest("button, .sp"); if (!t) return;
     if (t.dataset.t) { S.click(); closeSheet(); return machine(t.dataset.t); }
     if (t.id === "mX") return closeSheet();
-    if (t.classList.contains("cd")) {
-      const uid = +t.dataset.uid, c = run.cards[uid], r = E.reelOf(run, uid), n = run.machine.reels.length;
-      const acts = [
-        { id: "up", label: "▲ Up", ghost: 1 }, { id: "down", label: "▼ Down", ghost: 1 },
-        ...(r > 0 ? [{ id: "left", label: `◀ To reel ${r}` }] : []), ...(r < n - 1 ? [{ id: "right", label: `To reel ${r + 2} ▶` }] : []),
-      ];
+    if (t.classList.contains("sp")) {
+      const uid = +t.dataset.uid, s = run.specs[uid], at = E.where(run, uid); if (!s || !at) return;
+      const n = m.strands.length, acts = [];
+      if (!at.tank) acts.push({ id: "up", label: "▲", ghost: 1 }, { id: "down", label: "▼", ghost: 1 });
+      for (let k = 0; k < n; k++) if (at.tank || k !== at.strand) acts.push({ id: `to${k}`, label: `To strand ${k + 1}`, ghost: 1, off: m.strands[k].length >= MAX_STRAND || (!at.tank && m.strands[at.strand].length <= MIN_STRAND) });
+      if (!at.tank) acts.push({ id: "tank", label: "To the tank", ghost: 1, off: run.tank.length >= MAX_TANK || m.strands[at.strand].length <= MIN_STRAND });
+      acts.push({ id: "cull", label: `Cull · +${COST.cull}🧬`, ghost: 1, off: !E.canCull(run, uid) });
       closeSheet();
-      const a = await cardSheet(c, acts);
+      const a = await info(specInfo(s, `<p class="muted small">${at.tank ? "In your holding tank." : `Strand ${at.strand + 1}, ${m.strands[at.strand].indexOf(uid) + 1} of ${m.strands[at.strand].length}.`}</p>`), acts, specCard(s));
       let ok = true;
-      if (a === "up") ok = E.shiftCard(run, uid, -1);
-      if (a === "down") ok = E.shiftCard(run, uid, 1);
-      if (a === "left") ok = E.moveCard(run, uid, r - 1);
-      if (a === "right") ok = E.moveCard(run, uid, r + 1);
-      if (!ok) { S.bad(); toast("A reel needs 3 cards at least, 8 at most."); } else if (a) { S.click(); save(); }
-      return machine("reels", a ? uid : null);
+      if (a === "up") ok = E.shiftSpec(run, uid, -1);
+      else if (a === "down") ok = E.shiftSpec(run, uid, 1);
+      else if (a === "tank") ok = E.moveSpec(run, uid, "tank");
+      else if (a?.startsWith("to")) ok = E.moveSpec(run, uid, +a.slice(2));
+      else if (a === "cull") { if (await confirm(`Cull the <b>${s.name}</b>? The Symbiont reabsorbs it: +${COST.cull}🧬.`, "Cull it", "Keep it")) { ok = !!E.cull(run, uid); if (ok) S.coin(); } else return machine("strands", uid); }
+      if (!ok) { S.bad(); toast(`A strand needs ${MIN_STRAND} at least and holds ${MAX_STRAND}; the tank holds ${MAX_TANK}.`); } else if (a) { S.click(); save(); hud(); }
+      return machine("strands", a && a !== "cull" ? uid : null);
     }
-    if (t.dataset.mv != null) { E.moveMod(run, +t.dataset.mv, +t.dataset.d); S.click(); save(); closeSheet(); return machine("mods"); }
-    if (t.dataset.sell != null) { const v = E.sell(run, "mod", +t.dataset.sell); S.coin(); toast(`Sold for £${v}.`); save(); closeSheet(); return machine("mods"); }
-    if (t.dataset.drop != null) { E.sell(run, "item", +t.dataset.drop); S.coin(); save(); closeSheet(); return machine("items"); }
     if (t.dataset.use != null) {
-      const i = +t.dataset.use, it = ITEMS[run.items[i]];
+      const i = +t.dataset.use, it = SERUMS[run.serums[i]];
       closeSheet();
-      if (it.pick === "card") { const u = await pickCard(`${it.name}: which card?`); if (u == null) return machine("items"); if (!E.useItem(run, i, u)) { S.bad(); toast("Can't do that to that card."); } else { S.buy(); toast(`${it.name}: done.`); } }
-      else if (E.useItem(run, i)) { S.buy(); toast(`${it.name}: ${it.text}`); }
-      save(); return machine("items");
+      if (it.pick) {
+        const u = await pickSpec(`${it.name}: which specimen?`); if (u == null) return machine("serums");
+        const r = E.useSerum(run, i, u);
+        if (r) { S.level(); save(); await info(specInfo(run.specs[u], `<p class="${r.id === "tumour" ? "bad" : "good"}"><b>${r.name || "Done"}.</b></p>`), [], specCard(run.specs[u])); } else S.bad();
+      } else if (E.useSerum(run, i)) { S.buy(); toast(`${it.name}: ${it.text}`); }
+      save(); hud(); return machine("serums");
     }
   };
 }
 
-// ---- the puzzles ----
-function puzzle(key, id) {
-  if (run.solved[key]) return say(key === "laund" ? ["The Golden Grid's dark. The sleepers are still asleep. You've had what it had."] : ["The pipes hum the right note now. The gas goes to the river."]);
+// ---- the panels ----
+function puzzle(key) {
+  if (run.solved[key]) return say(key === "fuse" ? ["All three breakers on ⚡. Incubation hums."] : ["The valves are turned. The scrubber vent burns blue."]);
   W.busy++;
-  return focusOn(key, 1.6).then(() => new Promise((res) => {
+  return focusOn(key, 1.5).then(() => new Promise((res) => {
     const el = $("#event"); el.hidden = false; el.innerHTML = "";
-    runEvent(id, el, async (reward) => {
+    runEvent(key, el, async (reward) => {
       el.hidden = true; el.innerHTML = "";
       if (reward) {
         run.solved[key] = 1;
-        run.cash += reward.cash || 0; run.cells += reward.cells || 0;
+        run.cells += reward.cells || 0;
         if (reward.body) { run.bodyMax += reward.body; run.body = run.bodyMax; }
+        if (reward.serum && run.serums.length < MAX_SERUMS) run.serums.push(reward.serum);
+        if (reward.power) setPower(true);
         toast(reward.text, 2800); save(); hud();
       }
       await unfocus(); W.busy--; refreshPrompt(); res();
@@ -348,51 +469,57 @@ function puzzle(key, id) {
 
 // ---- the lift ----
 async function lift() {
-  if (!run.dead.arrears) return say(T.LOOK.liftDead);
-  const el = $("#endView");
-  el.innerHTML = `<div class="end"><small>VALE · MERIDIAN ROAD</small><h1>FLOOR 1</h1><h2>THE TRADING FLOOR</h2><p>The doors close. The lift goes up. You can hear the tower breathing.</p><p class="muted">To be continued. Copy ${copyShown().toLocaleString("en-GB")} cleared the street: best power ${run.stats.best.toLocaleString("en-GB")}, ${run.stats.jackpots} jackpots.</p>
-    <div class="row-btns"><button class="btn ghost" id="eBack">Back down to the street</button><button class="btn primary" id="eNew">Start again as a new copy</button></div></div>`;
+  if (!run.dead.curator) return say(T.LOOK.liftDead);
+  const el = $("#endView"), st = run.stats;
+  el.innerHTML = `<div class="end"><small>VALE BIOMECHANICS</small><h1>FLOOR 2</h1><h2>GENETICS</h2><p>The doors close. The lift goes up, slowly. The Symbiont on your arm goes still and listens. Somewhere above you, on floor 40, the original is retained.</p>
+    <p class="muted">To be continued. Copy ${copyShown().toLocaleString("en-GB")} cleared Intake with ${run.machine.strands.length} strands and ${run.machine.organs.length} organs: best total ${st.best.toLocaleString("en-GB")}; ${st.bred} bred, ${st.spliced} spliced, ${st.mutated} mutated.</p>
+    <div class="row-btns"><button class="btn ghost" id="eBack">Back out</button><button class="btn primary" id="eNew">Start again as a new copy</button></div></div>`;
   el.hidden = false; W.busy++;
   el.querySelector("#eBack").onclick = () => { el.hidden = true; W.busy--; };
-  el.querySelector("#eNew").onclick = () => { run = E.nextCopy(run); delete run.story.died; run.story.wake = 1; save(); location.reload(); };
-  try { const t = JSON.parse(localStorage.getItem("spindecks.trilogy") || "{}") || {}; t.vale = t.vale || {}; t.vale.street = t.vale.street || Date.now(); localStorage.setItem("spindecks.trilogy", JSON.stringify(t)); } catch {}
+  el.querySelector("#eNew").onclick = () => { run = E.nextCopy(run); run.story.wake = 1; save(); location.reload(); };
+  try { const t = JSON.parse(localStorage.getItem("spindecks.trilogy") || "{}") || {}; t.vale = t.vale || {}; t.vale.intake = t.vale.intake || Date.now(); localStorage.setItem("spindecks.trilogy", JSON.stringify(t)); } catch {}
 }
 
 // ---- starting up ----
 async function begin() {
   startAudio();
   $("#intro").hidden = true;
-  const host = $("#worldHost");
   const pos = run.pos ? { x: run.pos.x, z: run.pos.z, yaw: run.pos.yaw } : null;
-  initWorld(host, { onUse, label, pos });
+  initWorld($("#worldHost"), { onUse, label, pos, unitCol: Object.fromEntries(Object.entries(UNITS).map(([k, u]) => [k, u.col])) });
   W.promptEl = $("#prompt"); W.stickEl = $("#stick");
-  W.blockKeys = () => !$("#say").hidden || !$("#sheet").hidden || !$("#story").hidden || !$("#duel").hidden;
-  for (const k of Object.keys(run.dead)) setRobot(k, "dead");
-  setLift(!!run.dead.arrears);
-  hud();
+  W.blockKeys = () => !$("#say").hidden || !$("#sheet").hidden || !$("#story").hidden || !$("#duel").hidden || !$("#event").hidden || !$("#endView").hidden;
+  for (const k of Object.keys(run.dead)) setUnit(k, "dead");
+  setPower(!!run.solved.fuse);
+  setCradle(!!run.machine);
+  setLift(!!run.dead.curator);
+  if (run.dead.curator) openLift();
+  for (const [k, tier] of Object.entries(TANKS)) { const t = E.tankOffer(run, k, tier); setTank(k, spriteCanvas(t.sp), t.done); }
+  hud(); save();
   setInterval(() => { if (!W.focus && !W.busy) save(); }, 3000);
-  if (!run.story.intro) { await story(T.INTRO); run.story.intro = 1; save(); }
-  else if (run.story.wake) { await story(T.AGAIN(copyShown())); delete run.story.wake; save(); }
-  op(objective());
+  if (run.story.wake) { await story(T.AGAIN(copyShown())); delete run.story.wake; run.story.intro = 1; save(); }
+  else if (!run.story.intro) { await story(T.INTRO); run.story.intro = 1; save(); }
 }
 function wire() {
   $("#useBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); use(); });
-  $("#machBtn").onclick = () => { if (!W.busy && !W.focus) machine(); };
+  $("#machBtn").onclick = () => { if (!W.busy && !W.focus && run?.machine) { S.click(); machine(); } };
   $("#muteBtn").onclick = () => { setMuted(!isMuted()); $("#muteBtn").classList.toggle("off", isMuted()); };
   $("#muteBtn").classList.toggle("off", isMuted());
-  $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") closeSheet(); });
   $("#startBtn").onclick = begin;
-  $("#newBtn").onclick = async () => { if (!run || (await confirmPlain())) { const c = run ? run.copy : 0; run = E.newRun(); if (c) { run.copy = c + 1; run.story.died = 1; run.story.intro = 1; run.story.wake = 1; } save(); begin(); } };
+  $("#newBtn").onclick = () => {
+    if (run && !window.confirm("Start again as a new copy? This one's Symbiont dies with it.")) return;
+    run = run ? E.nextCopy(run) : E.newRun();
+    if (run.copy > 1) run.story.wake = 1;
+    save(); begin();
+  };
 }
-function confirmPlain() { return Promise.resolve(window.confirm("Start again as a new copy? This one's machine goes with it.")); }
 
 (async function boot() {
   wire();
   const ok = await checkAccess();
   if (!ok) return;
   run = load();
-  if (!run) { run = E.newRun(); save(); $("#newBtn").hidden = true; $("#startBtn").textContent = "Open the front door"; }
+  if (!run) { run = E.newRun(); save(); $("#newBtn").hidden = true; $("#startBtn").textContent = "Step out of the bedsit"; }
   else { $("#startBtn").textContent = "Carry on"; $("#newBtn").hidden = false; }
   $("#startBtn").disabled = false;
-  window.__vale = { get run() { return run; }, set run(r) { run = r; }, E, W, hud, save, fight, onUse };
+  window.__vale = { get run() { return run; }, set run(r) { run = r; }, E, W, POIS, hud, save, fight, onUse, closeSheet };
 })();
