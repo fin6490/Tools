@@ -3,12 +3,12 @@
 // chesspuzzles.js. Find the forced mate: tap a piece, tap a legal square. A
 // wrong move costs a point but you can try again. Spoiler-free share grid and a
 // daily leaderboard (fewest wrong tries + fastest wins). Resumes on refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261214v";
-import { getState, save } from "./storage.js?v=20261214v";
-import * as sound from "./sound.js?v=20261214v";
-import { parseFEN, toFEN, legalMoves, makeMove, status, CHESS_TEST } from "./chesslib.js?v=20261214v";
-import { PUZZLES } from "./chesspuzzles.js?v=20261214v";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214v";
+import { el, escapeHtml } from "./quizkit.js?v=20261214w";
+import { getState, save } from "./storage.js?v=20261214w";
+import * as sound from "./sound.js?v=20261214w";
+import { parseFEN, toFEN, legalMoves, makeMove, status, CHESS_TEST } from "./chesslib.js?v=20261214w";
+import { PUZZLES } from "./chesspuzzles.js?v=20261214w";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214w";
 
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const SQ = CHESS_TEST.SQNAME;
@@ -104,6 +104,9 @@ export function initChessPuzzle(root) {
     const tile = (v, l) => `<div class="conn-stat"><span class="conn-stat-v">${v}</span><span class="conn-stat-l">${l}</span></div>`;
     sr.innerHTML = tile(d.played, "Played") + tile(d.solved, "Solved") + tile((d.streak || 0) + (d.streak ? "" : ""), "Streak");
     card.appendChild(sr);
+    const lbMount = el("div", "cpz-board-lb");
+    card.appendChild(lbMount);
+    renderPuzzleBoard(lbMount, { game: "chess-puzzle", day: dayNumber(), preview: true });
     panel.appendChild(card);
   }
 

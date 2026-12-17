@@ -8,12 +8,12 @@
 // Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
 // worked out from the maths, so scoring is deterministic and fair. Daily &
 // all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214v";
-import { getState, save } from "./storage.js?v=20261214v";
-import * as sound from "./sound.js?v=20261214v";
-import { SUPABASE_ENABLED, promoActive } from "./supa-config.js?v=20261214v";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214v";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261214v";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214w";
+import { getState, save } from "./storage.js?v=20261214w";
+import * as sound from "./sound.js?v=20261214w";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261214w";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214w";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261214w";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -823,7 +823,7 @@ function createDive(root, CFG) {
 
   // Global leaderboard — daily (today's dives) or all-time. Fails quietly offline.
   async function fillBoard(container, scope, highlight) {
-    const rows = await topDiveScores({ limit: 12, scope, board: CFG.board });
+    const rows = await topDiveScores({ limit: 50, scope, board: CFG.board });
     container.querySelector(".dd-boardload")?.remove();
     const old = container.querySelector(".dd-boardlist"); if (old) old.remove();
     const list = el("ol", "dd-boardlist");
@@ -1338,21 +1338,18 @@ function createDive(root, CFG) {
     const more = el("div", "dd-more");
     more.appendChild(el("p", "dd-more-ttl", "More games to play"));
     const grid = el("div", "dd-more-grid");
+    // A quiet, low-key row of other games to try — no interstitials, no featured
+    // promo. HADAL sits among them as a plain link; its own 13+ age gate guards entry.
     const moreGames = [
-      ["quiz-dash", "Quiz Dash", "Run, jump and answer — beat your distance.", "/quiz-dash/", false],
-      ["lobster-pots", "Lobster Pots", "Our mascot's own fishing game.", "/lobster-pots/play/", false],
-      ["lexicon", "Lexicon", "A new word puzzle every day.", "/lexicon/", false],
-      ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/", false],
+      ["quiz-dash", "Quiz Dash", "Run, jump and answer — beat your distance.", "/quiz-dash/"],
+      ["lobster-pots", "Lobster Pots", "Our mascot's own fishing game.", "/lobster-pots/play/"],
+      ["lexicon", "Lexicon", "A new word puzzle every day.", "/lexicon/"],
+      ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
+      ["hadal", "HADAL", "Underwater horror card game (13+).", "/hadal/"],
     ];
-    // Holiday promo: surface HADAL (free to play during the promo window) as a
-    // prominent card after a dive. HADAL's own 13+ age gate still guards entry,
-    // and the card disappears automatically once the promo window closes.
-    if (promoActive()) {
-      moreGames.unshift(["hadal", "HADAL", "Our underwater horror card game — unlocked for the holidays (13+).", "/hadal/", true]);
-    }
-    moreGames.forEach(([shot, name, desc, href, promo]) => {
-      const a = el("a", "dd-more-card" + (promo ? " dd-more-promo" : "")); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214v)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+    moreGames.forEach(([shot, name, desc, href]) => {
+      const a = el("a", "dd-more-card"); a.href = href;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214w)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
@@ -1360,36 +1357,6 @@ function createDive(root, CFG) {
 
     panel.appendChild(wrap);
     fx(sound.fanfare);
-    maybeHadalPop();
-  }
-
-  // Once a day during the promo, actively nudge the player to try HADAL (free for
-  // the holidays) with a dismissible pop-up — the quiet "More games" card wasn't
-  // drawing anyone in. Shows at most once per device per day; HADAL's own 13+ age
-  // gate still guards entry, and it stops appearing when the promo window closes.
-  const HADAL_POP_KEY = "spindeck.dd.hadalpop";
-  function maybeHadalPop() {
-    try {
-      if (!promoActive()) return;
-      if (localStorage.getItem(HADAL_POP_KEY) === String(dateSeed())) return;
-    } catch { return; }
-    try { localStorage.setItem(HADAL_POP_KEY, String(dateSeed())); } catch {}
-    const ov = el("div", "dd-pop");
-    ov.innerHTML = `
-      <div class="dd-pop-card" role="dialog" aria-modal="true" aria-label="Try HADAL">
-        <button class="dd-pop-x" type="button" aria-label="Close">×</button>
-        <span class="dd-pop-shot" style="background-image:url(/assets/shots/hadal.jpg?v=20261214v)" aria-hidden="true"></span>
-        <p class="dd-pop-kicker">🎁 Free for the holidays</p>
-        <p class="dd-pop-ttl">Have you tried HADAL?</p>
-        <p class="dd-pop-sub">Our underwater horror card game — a whole different world beneath the dive. Free to play right now (13+).</p>
-        <a class="btn primary dd-pop-cta" href="/hadal/">Play HADAL →</a>
-        <button class="dd-pop-later" type="button">Maybe later</button>
-      </div>`;
-    const close = () => { try { ov.remove(); } catch {} };
-    ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
-    ov.querySelector(".dd-pop-x").addEventListener("click", close);
-    ov.querySelector(".dd-pop-later").addEventListener("click", close);
-    setTimeout(() => { document.body.appendChild(ov); fx(sound.beep); }, 1100);
   }
 
   renderLobby();

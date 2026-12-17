@@ -6,10 +6,10 @@
 // every region's rule is read off that solution — so the dominoes you're given
 // always have at least one valid placement. Seeded by the date (same for all),
 // resumes on refresh, spoiler-free shareable result. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261214v";
-import { getState, save } from "./storage.js?v=20261214v";
-import * as sound from "./sound.js?v=20261214v";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214v";
+import { el, escapeHtml } from "./quizkit.js?v=20261214w";
+import { getState, save } from "./storage.js?v=20261214w";
+import * as sound from "./sound.js?v=20261214w";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214w";
 
 // Points for a solved board: 1000 base, −40 per move spent beyond the minimum
 // (one placement per domino), and a small time penalty (−1 per 2s, capped).
@@ -222,6 +222,9 @@ export function initPips(root) {
     const practice = el("button", "btn ghost pips-practice", "Random practice puzzle");
     practice.addEventListener("click", () => { fx(sound.beep); startGame(true); });
     card.appendChild(practice);
+    const lbMount = el("div", "pips-board-lb");
+    card.appendChild(lbMount);
+    renderPuzzleBoard(lbMount, { game: "pips", day: dayNumber(), preview: true });
     panel.appendChild(card);
   }
 
