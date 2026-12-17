@@ -779,7 +779,7 @@ function toolCopy(t) {
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
       const name = rt.nav || rt.h1.replace(/ —.*/, "");
-      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261214w)"></span>` : "";
+      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261214x)"></span>` : "";
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .join("\n          ");
@@ -942,7 +942,7 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261214w)"></span>` : "";
+    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261214x)"></span>` : "";
     return `        <a class="hub-card${shot ? " has-shot" : ""}" href="/${t.slug}/">
           ${shot}<span class="hub-card-body"><span class="hub-card-title">${title}</span>
           <span class="hub-card-desc">${desc}</span></span>

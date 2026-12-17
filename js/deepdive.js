@@ -8,12 +8,12 @@
 // Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
 // worked out from the maths, so scoring is deterministic and fair. Daily &
 // all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214w";
-import { getState, save } from "./storage.js?v=20261214w";
-import * as sound from "./sound.js?v=20261214w";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261214w";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214w";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261214w";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214x";
+import { getState, save } from "./storage.js?v=20261214x";
+import * as sound from "./sound.js?v=20261214x";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261214x";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214x";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261214x";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -789,12 +789,21 @@ function createDive(root, CFG) {
     { id: "hadal", icon: "🦑", label: "Hadal zone", desc: "Reach 5,000 m", test: (c) => c.depth >= 5000 },
     { id: "trench", icon: "⚓", label: "Trench floor", desc: "Reach 7,000 m", test: (c) => c.depth >= 7000 },
     { id: "abyss", icon: "🐙", label: "Into the Abyss", desc: "Reach 8,500 m", test: (c) => c.depth >= 8500 },
+    { id: "challenger", icon: "🕳️", label: "Challenger Deep", desc: "Reach 9,500 m", test: (c) => c.depth >= 9500 },
     { id: "krillion", icon: "✨", label: "One in a krillion", desc: "Land a top-tier answer", test: (c) => c.tiers.includes(5) },
+    { id: "rarefind", icon: "🫧", label: "Rare find", desc: "Land a rare answer (tier 4+)", test: (c) => c.tiers.some((t) => t >= 4) },
+    { id: "doublekrill", icon: "💎", label: "Double krillion", desc: "Land two top-tier answers in one dive", test: (c) => c.tiers.filter((t) => t === 5).length >= 2 },
     { id: "chain", icon: "🔥", label: "Chain reaction", desc: "Chain 5 answers in a row", test: (c) => c.diveChain >= 5 },
+    { id: "unbroken", icon: "🧬", label: "Unbroken", desc: "Chain all seven answers", test: (c) => c.diveChain >= 7 },
     { id: "sweep", icon: "🧹", label: "Clean sweep", desc: "Score on all seven prompts", test: (c) => c.allScored },
     { id: "streak3", icon: "📆", label: "Three-day streak", desc: "Play the daily dive 3 days running", test: (c) => c.streak >= 3 },
     { id: "streak7", icon: "🗓️", label: "Weekly diver", desc: "Keep a 7-day daily streak", test: (c) => c.streak >= 7 },
+    { id: "fortnight", icon: "🗓", label: "Fortnight diver", desc: "Keep a 14-day daily streak", test: (c) => c.streak >= 14 },
     { id: "regular", icon: "🦞", label: "Regular", desc: "Complete 10 dives", test: (c) => c.dives >= 10 },
+    { id: "seasoned", icon: "🎖️", label: "Seasoned", desc: "Complete 25 dives", test: (c) => c.dives >= 25 },
+    { id: "veteran", icon: "🏅", label: "Veteran diver", desc: "Complete 50 dives", test: (c) => c.dives >= 50 },
+    { id: "earlybird", icon: "🌅", label: "Early bird", desc: "Among the first three to take today's daily dive", test: (c) => c.place >= 1 && c.place <= 3 },
+    { id: "firstlight", icon: "🐦", label: "First light", desc: "First to take today's daily dive", test: (c) => c.place === 1 },
   ];
   const achById = (id) => ACH.find((a) => a.id === id);
 
@@ -1188,10 +1197,20 @@ function createDive(root, CFG) {
       else if (c.lastDaily === yesterdaySeed()) { c.streak = (c.streak || 0) + 1; c.lastDaily = today; }
       else { c.streak = 1; c.lastDaily = today; }
     }
-    // Evaluate achievements against this dive + the running totals.
-    const actx = { depth: m, tiers: g.results.map((r) => r.tier), diveChain: g.bestChain, allScored: g.results.length === N_PROMPTS && g.results.every((r) => r.tier >= 0), dives: c.dives, streak: c.streak, best: c.best };
-    const newBadges = [];
-    ACH.forEach((a) => { if (!c.achievements.includes(a.id) && a.test(actx)) { c.achievements.push(a.id); newBadges.push(a); } });
+    // Evaluate achievements against this dive + the running totals. `place` is
+    // filled in later (async) once we know how early the player was today.
+    const actx = { depth: m, tiers: g.results.map((r) => r.tier), diveChain: g.bestChain, allScored: g.results.length === N_PROMPTS && g.results.every((r) => r.tier >= 0), dives: c.dives, streak: c.streak, best: c.best, place: 0 };
+    const evalNew = (ctx) => { const got = []; ACH.forEach((a) => { if (!c.achievements.includes(a.id)) { let ok = false; try { ok = a.test(ctx); } catch {} if (ok) { c.achievements.push(a.id); got.push(a); } } }); return got; };
+    // Build the "badge unlocked" celebration node for a set of newly-won badges.
+    const celebrate = (badges) => {
+      if (!badges.length) return null;
+      const nb = el("div", "dd-unlocked");
+      nb.appendChild(el("p", "dd-unlocked-ttl", badges.length === 1 ? "Badge unlocked!" : `${badges.length} badges unlocked!`));
+      const r = el("div", "dd-unlocked-row");
+      badges.forEach((a) => { const b = el("div", "dd-badge is-new"); b.title = a.desc; b.innerHTML = `<span class="dd-badge-ico">${a.icon}</span><span class="dd-badge-name">${escapeHtml(a.label)}</span>`; r.appendChild(b); });
+      nb.appendChild(r); return nb;
+    };
+    const newBadges = evalNew(actx);
     save();
     pushStats();
     panel.innerHTML = "";
@@ -1201,13 +1220,7 @@ function createDive(root, CFG) {
     wrap.appendChild(el("p", "dd-zone", `${zone.name}${isBest ? " · new personal best!" : ""}${g.bestChain >= 3 ? ` · best chain ×${chainMult(g.bestChain).toFixed(1)}` : ""}`));
     if (g.daily && c.streak >= 1) wrap.appendChild(el("p", "dd-streakline", `🔥 ${c.streak}-day daily streak`));
     // Celebrate any badges unlocked by this dive.
-    if (newBadges.length) {
-      const nb = el("div", "dd-unlocked");
-      nb.appendChild(el("p", "dd-unlocked-ttl", newBadges.length === 1 ? "Badge unlocked!" : `${newBadges.length} badges unlocked!`));
-      const r = el("div", "dd-unlocked-row");
-      newBadges.forEach((a) => { const b = el("div", "dd-badge is-new"); b.title = a.desc; b.innerHTML = `<span class="dd-badge-ico">${a.icon}</span><span class="dd-badge-name">${escapeHtml(a.label)}</span>`; r.appendChild(b); });
-      nb.appendChild(r); wrap.appendChild(nb);
-    }
+    { const nb = celebrate(newBadges); if (nb) wrap.appendChild(nb); }
 
     // depth map — the lobster sinks to your depth
     const map = el("div", "dd-map");
@@ -1283,9 +1296,10 @@ function createDive(root, CFG) {
         const send = el("button", "btn", "Rename & re-post");
         r.append(nameIn, send);
         const rank = el("p", "dd-rank muted"); rank.hidden = true;
+        const early = el("p", "dd-early"); early.hidden = true;
         const dist = el("div", "dd-dist"); dist.hidden = true;
         const board = makeBoard();
-        sub.append(status, rank, dist, r, board);
+        sub.append(status, rank, early, dist, r, board);
         wrap.appendChild(sub);
         const showRank = () => {
           diveRankPct({ depth: m, board: CFG.board, scope: "week" }).then((res) => {
@@ -1296,6 +1310,20 @@ function createDive(root, CFG) {
               : `🫧 Deeper dives await — you're ahead of <b>${res.pct}%</b> of this week's ${res.total} divers.`;
             if (res.depths && res.depths.length >= 5) { dist.hidden = false; dist.innerHTML = depthHistogram(res.depths, m); }
           }).catch(() => {});
+          // How early you were to today's daily — and the early-bird badges.
+          if (g.daily) {
+            divePlayPlace({ board: CFG.board }).then((pl) => {
+              if (!pl || !pl.place) return;
+              if (pl.place <= 3) {
+                early.hidden = false;
+                early.textContent = pl.place === 1 ? "🥇 You were the 1st to dive today!"
+                  : pl.place === 2 ? "🥈 You were the 2nd to dive today!"
+                  : "🥉 You were the 3rd to dive today!";
+              }
+              const extra = evalNew({ ...actx, place: pl.place });
+              if (extra.length) { save(); pushStats(); const nb = celebrate(extra); if (nb) sub.appendChild(nb); }
+            }).catch(() => {});
+          }
         };
         const post = async (nm) => {
           c.name = nm; save();
@@ -1349,7 +1377,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214w)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214x)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);

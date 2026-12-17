@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261214w";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261214x";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -331,6 +331,32 @@ export async function diveRankPct({ depth, board = "ks3", scope = "week" } = {})
   } catch { return null; }
 }
 
+// How early this device was to today's DAILY dive: its 1-based arrival position
+// among today's distinct players (earliest first) and the total so far. Call
+// after the player's own daily run has posted. Returns null offline / on error /
+// if this device isn't found yet. Only meaningful for daily dives.
+export async function divePlayPlace({ board = "ks3" } = {}) {
+  try {
+    const dailyMode = board === "alevel" ? "alevel-daily" : "daily";
+    const d = new Date();
+    const midnight = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())).toISOString();
+    const q = `select=device_id,created_at&mode=eq.${dailyMode}&created_at=gte.${midnight}&order=created_at.asc&limit=5000`;
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/dive_scores?${q}`, { headers: { apikey: SUPABASE_ANON_KEY } });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    if (!Array.isArray(rows) || !rows.length) return null;
+    const me = deviceId();
+    const seen = new Set(); let mine = 0;
+    for (const r of rows) {
+      const id = String(r.device_id || "");
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (id === me && !mine) mine = seen.size;
+    }
+    return { place: mine, total: seen.size };
+  } catch { return null; }
+}
+
 // Post a dive to the board. Clamps/sanitises so a bad value can't 400 the user.
 // The cap matches the dive_scores RLS check (raised to 15000 for chain bonuses).
 export async function submitDiveScore({ name, depth, mode, board = "ks3" }) {
@@ -516,6 +542,29 @@ export async function puzzleRankPct({ game, score, day } = {}) {
     if (!Array.isArray(rows) || rows.length < 3) return null;
     const below = rows.filter((r) => (+r.score || 0) < score).length;
     return { pct: Math.round((below / rows.length) * 100), total: rows.length };
+  } catch { return null; }
+}
+
+// How early this device was to today's daily puzzle: its 1-based arrival position
+// among today's distinct players (earliest first) and the total so far. Call after
+// the player's own run has posted. Returns null offline / on error / if not found.
+export async function puzzlePlayPlace({ game, day } = {}) {
+  if (!PUZZLE_GAMES.includes(game)) return null;
+  try {
+    const q = `select=device_id,created_at&game=eq.${game}&mode=eq.daily&day=eq.${+day}&order=created_at.asc&limit=5000`;
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/puzzle_scores?${q}`, { headers: { apikey: SUPABASE_ANON_KEY } });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    if (!Array.isArray(rows) || !rows.length) return null;
+    const me = deviceId();
+    const seen = new Set(); let mine = 0;
+    for (const r of rows) {
+      const id = String(r.device_id || "");
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (id === me && !mine) mine = seen.size;
+    }
+    return { place: mine, total: seen.size };
   } catch { return null; }
 }
 

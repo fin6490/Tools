@@ -4,8 +4,8 @@
 // public puzzle_scores table via supa.js. Renders into a mount element: a name
 // row, the player's rank, and today's top list. Daily runs only are ranked;
 // practice runs show the board read-only. Safe no-op when Supabase is off.
-import { el, escapeHtml } from "./quizkit.js?v=20261214w";
-import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct } from "./supa.js?v=20261214w";
+import { el, escapeHtml } from "./quizkit.js?v=20261214x";
+import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct, puzzlePlayPlace } from "./supa.js?v=20261214x";
 
 const NAME_KEY = "spindeck.name";
 const ADJ = ["Swift", "Clever", "Prime", "Golden", "Cosmic", "Brave", "Sharp", "Lucky", "Mega", "Quantum", "Nimble", "Bright", "Bold", "Rapid", "Sly", "Zen"];
@@ -44,6 +44,8 @@ export async function renderPuzzleBoard(mount, opts) {
 
   const list = el("div", "lb-list");
   const status = el("p", "lb-status muted");
+  const nudge = el("p", "lb-nudge"); nudge.hidden = true;   // "you beat X%" percentile
+  const early = el("p", "lb-early"); early.hidden = true;   // 1st/2nd/3rd to play today
 
   async function drawList() {
     const rows = await topPuzzleScores({ game, day, scope: "today", limit: 50 });
@@ -59,9 +61,24 @@ export async function renderPuzzleBoard(mount, opts) {
   }
 
   async function drawRank() {
-    const rp = await puzzleRankPct({ game, score, day });
-    if (rp && rp.total >= 3) status.textContent = `You scored ${score} pts — better than ${rp.pct}% of today's ${rp.total} players.`;
-    else status.textContent = `You scored ${score} pts.`;
+    const [rp, pl] = await Promise.all([
+      puzzleRankPct({ game, score, day }),
+      puzzlePlayPlace({ game, day }),
+    ]);
+    nudge.hidden = false;
+    if (rp && rp.total >= 3) {
+      nudge.innerHTML = rp.pct >= 50
+        ? `🎉 You beat <b>${rp.pct}%</b> of today's ${rp.total} players!`
+        : `You're ahead of <b>${rp.pct}%</b> of today's ${rp.total} players — keep climbing!`;
+    } else {
+      nudge.textContent = `You scored ${score} pts.`;
+    }
+    if (pl && pl.place >= 1 && pl.place <= 3) {
+      early.hidden = false;
+      early.textContent = pl.place === 1 ? "🥇 You were the 1st to play today!"
+        : pl.place === 2 ? "🥈 You were the 2nd to play today!"
+        : "🥉 You were the 3rd to play today!";
+    }
   }
 
   // Read-only board: a pre-play lobby preview, or a practice run (not ranked).
@@ -79,7 +96,7 @@ export async function renderPuzzleBoard(mount, opts) {
   const input = el("input", "lb-nameinput"); input.type = "text"; input.maxLength = 24; input.value = displayName();
   const saveBtn = el("button", "btn ghost lb-save", "Save & post");
   nameRow.append(label, input, saveBtn);
-  body.append(nameRow, status, list);
+  body.append(nameRow, early, nudge, status, list);
 
   // Once posted, the board keeps only your best entry (deduped server-side on
   // read), so re-posting can't flood it. We still lock the button after a

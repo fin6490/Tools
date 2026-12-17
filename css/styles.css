@@ -2509,6 +2509,7 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .dd-substatus.ok { color: #2bbf75; }
 .dd-rank { text-align: center; font-size: .9rem; margin: 0 0 10px; }
 .dd-rank b { color: var(--text, #efe7f7); }
+.dd-early { text-align: center; font-weight: 800; font-size: .95rem; margin: 0 0 10px; color: #ffcf4d; }
 /* Deepest-answers review */
 .dd-topans { margin: 2px 0 14px; border: 1px solid var(--line, #3a2e49); border-radius: 10px; background: var(--card-2, #241a2e); }
 .dd-topans > summary { cursor: pointer; font-weight: 800; padding: 10px 14px; list-style: none; }
@@ -2667,6 +2668,9 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .lb-nameinput { flex: 1 1 120px; min-width: 100px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line, #3a2e49); background: var(--panel, #1c1526); color: inherit; font-size: .95rem; }
 .lb-save { flex: 0 0 auto; padding: 7px 12px; }
 .lb-status { font-size: .85rem; margin: 2px 0 10px; text-align: center; }
+.lb-nudge { text-align: center; font-weight: 700; font-size: .92rem; margin: 2px 0 6px; }
+.lb-nudge b { color: var(--accent, #c9a6ff); }
+.lb-early { text-align: center; font-weight: 800; font-size: .95rem; margin: 0 0 8px; color: var(--gold, #ffcf4d); }
 .lb-list { display: flex; flex-direction: column; gap: 3px; max-height: 360px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .lb-list::-webkit-scrollbar { width: 8px; }
 .lb-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 8px; }
