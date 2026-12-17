@@ -1,9 +1,9 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0f";
-import { rng } from "./engine.js?v=n0f";
-import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0f";
+import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0g";
+import { rng } from "./engine.js?v=n0g";
+import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0g";
 
 export const LANES = 5;          // the chart is five lanes wide
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again
@@ -44,7 +44,7 @@ export const NODES = {
   wreck: { name: "Wreck", blurb: "A sunken pod. Salvage one thing to use in an exercise." },
   air: { name: "Air pocket", blurb: "Rest. Fill a spare tank, or feed a creature." },
   echo: { name: "Echo", blurb: "Something is down there. You won't know what until you go." },
-  bench: { name: "Workbench", blurb: "Make something in this pod's way, out of what you carry. It costs you cards." },
+  bench: { name: "Workbench", blurb: "Make something in this pod's way, out of creatures you give up. It takes half their strength and their sigils." },
   secret: { name: "A closed door", blurb: "A room off the pod. Something in there nobody was meant to find." },
   boss: { name: "The Dredger", blurb: "Something is scraping the hull. It wants the cards you love most." },
 };
@@ -489,6 +489,24 @@ export function fuse(run, uid) {
   a.fused = (a.fused || 1) + (b.fused || 1);
   removeCard(run, b.uid);
   return a;
+}
+
+// ---------- the workbench: what you make is made out of what you give up ----------
+// It starts as the recipe's card, then takes half the givers' Power and Health
+// (added up, rounded up) and their sigils, room allowing. Never worse than its parts.
+export function benchPreview(run, out, uids) {
+  const base = CARDS[out], givers = uids.map((u) => findSpec(run, u)).filter(Boolean);
+  const sigils = [...base.sigils];
+  for (const g of givers) for (const x of g.sigils) if (!sigils.includes(x) && sigils.length < MAX_SIGILS) sigils.push(x);
+  const p = givers.reduce((a, g) => a + g.power, 0), h = givers.reduce((a, g) => a + g.hp, 0);
+  return { power: base.power + Math.ceil(p / 2), hp: base.hp + Math.ceil(h / 2), sigils };
+}
+export function make(run, out, uids) {
+  const pv = benchPreview(run, out, uids);
+  for (const u of uids) removeCard(run, u);
+  const sp = takeCard(run, out);
+  Object.assign(sp, { power: pv.power, hp: pv.hp, sigils: pv.sigils, made: true });
+  return sp;
 }
 
 // ---------- the splicing table: any two become one ----------
