@@ -4,8 +4,8 @@
 // public puzzle_scores table via supa.js. Renders into a mount element: a name
 // row, the player's rank, and today's top list. Daily runs only are ranked;
 // practice runs show the board read-only. Safe no-op when Supabase is off.
-import { el, escapeHtml } from "./quizkit.js?v=20261214v";
-import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct } from "./supa.js?v=20261214v";
+import { el, escapeHtml } from "./quizkit.js?v=20261214w";
+import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct } from "./supa.js?v=20261214w";
 
 const NAME_KEY = "spindeck.name";
 const ADJ = ["Swift", "Clever", "Prime", "Golden", "Cosmic", "Brave", "Sharp", "Lucky", "Mega", "Quantum", "Nimble", "Bright", "Bold", "Rapid", "Sly", "Zen"];
@@ -27,7 +27,7 @@ const medal = (i) => (i + 1) + ".";
 // Render the board into `mount`. opts: { game, day, score, secs, moves, practice,
 // detail } — detail is a short extra column label per row builder (optional).
 export async function renderPuzzleBoard(mount, opts) {
-  const { game, day, score = 0, secs = 0, moves = 0, practice = false } = opts || {};
+  const { game, day, score = 0, secs = 0, moves = 0, practice = false, preview = false } = opts || {};
   if (!mount) return;
   if (!supaEnabled) { mount.hidden = true; return; }
   mount.hidden = false;
@@ -46,7 +46,7 @@ export async function renderPuzzleBoard(mount, opts) {
   const status = el("p", "lb-status muted");
 
   async function drawList() {
-    const rows = await topPuzzleScores({ game, day, scope: "today", limit: 10 });
+    const rows = await topPuzzleScores({ game, day, scope: "today", limit: 50 });
     list.innerHTML = "";
     if (!rows.length) { list.appendChild(el("p", "muted lb-empty", "No scores yet today — be the first!")); return; }
     const myName = displayName();
@@ -64,8 +64,9 @@ export async function renderPuzzleBoard(mount, opts) {
     else status.textContent = `You scored ${score} pts.`;
   }
 
-  if (practice) {
-    body.appendChild(el("p", "muted lb-note", "Practice runs aren't ranked — here's today's daily board:"));
+  // Read-only board: a pre-play lobby preview, or a practice run (not ranked).
+  if (preview || practice) {
+    if (practice) body.appendChild(el("p", "muted lb-note", "Practice runs aren't ranked — here's today's daily board:"));
     body.appendChild(list);
     await drawList();
     return;

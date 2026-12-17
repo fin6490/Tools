@@ -6,10 +6,10 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261214v";
-import { getState, save } from "./storage.js?v=20261214v";
-import * as sound from "./sound.js?v=20261214v";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214v";
+import { el, escapeHtml } from "./quizkit.js?v=20261214w";
+import { getState, save } from "./storage.js?v=20261214w";
+import * as sound from "./sound.js?v=20261214w";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214w";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, and a small time penalty (−1 per 2s, capped). A failed
@@ -186,6 +186,10 @@ export function initConnections(root) {
     const practice = el("button", "btn ghost conn-practice", "Random practice puzzle");
     practice.addEventListener("click", () => { fx(sound.beep); startGame(true); });
     card.appendChild(practice);
+
+    const lbMount = el("div", "conn-board-lb");
+    card.appendChild(lbMount);
+    renderPuzzleBoard(lbMount, { game: "connections", day: dayNumber(), preview: true });
 
     panel.appendChild(card);
   }
