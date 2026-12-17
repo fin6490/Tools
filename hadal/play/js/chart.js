@@ -3,10 +3,10 @@
 // The same table is used for the stations on the chart: cards are spread out,
 // lifted, moved into chambers, crushed, grafted and fused here.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=n0g";
-import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=n0g";
-import { drawIcon, drawText, drawTextC, drawTextR, textWidth } from "./font.js?v=n0g";
-import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes, levelOf, levelsOf, unseen } from "./run.js?v=n0g";
+import { W, tween, lerp, ease } from "./world.js?v=n0h";
+import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=n0h";
+import { drawIcon, drawText, drawTextC, drawTextR, textWidth } from "./font.js?v=n0h";
+import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes, levelOf, levelsOf, unseen } from "./run.js?v=n0h";
 
 const TOP = 0.74, FZ = -0.04, FS = 1.06;   // the felt: height, centre z, size
 const CW = 0.2, CH = 0.278;
@@ -265,6 +265,8 @@ export function gridLayout(n, { zTop = -0.3, zBottom = 0.44, maxScale = 0.75, wi
 }
 
 export async function spreadCards(cards, places, { from = new THREE.Vector3(0.6, TOP + 0.05, 0.2), stagger = 45, foe = false } = {}) {
+  // a card dealt again replaces the one already out, so nothing is left behind on the table
+  for (const card of cards) { const old = spread.get(card.uid); if (old) disposeRec(old); }
   const jobs = cards.map((card, i) => {
     const rec = cardMesh(card, { foe });
     spread.set(card.uid, rec);
@@ -338,7 +340,7 @@ function disposeRec(rec) {
   rec.group.parent?.remove(rec.group);
   for (const m of rec.meshes) { unpick(m); m.geometry.dispose(); }
   rec.tex.dispose();
-  spread.delete(rec.uid);
+  if (spread.get(rec.uid) === rec) spread.delete(rec.uid);
 }
 export async function clearSpread(to) {
   const jobs = [...spread.values()].map((rec, i) => new Promise((r) => setTimeout(r, i * 25)).then(() => (to ? stow(rec.uid, to) : stow(rec.uid))));
