@@ -1,9 +1,9 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0h";
-import { rng } from "./engine.js?v=n0h";
-import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0h";
+import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0i";
+import { rng } from "./engine.js?v=n0i";
+import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0i";
 
 export const LANES = 5;          // the chart is five lanes wide
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again
@@ -300,7 +300,7 @@ function podEncounter(run, node) {
   const rateUp = (pod.rateUp || 0) + L * 0.025;
   const ed = podEdge(run, pod);
   // a pod's boss is set for the pod; it only answers a deck that's outgrown it
-  if (node.type === "boss") { const b = POD_BOSSES[pod.boss]; return { ...b, twist: b.twistLate ? null : pod.twist, tough: tough + Math.ceil(ed.edge / 2), might: Math.floor(ed.edge / 2), edge: ed.edge }; }
+  if (node.type === "boss") { const b = POD_BOSSES[pod.boss]; return { ...b, twist: b.twistLate ? null : pod.twist, tough: (b.tough || 0) + tough + Math.ceil(ed.edge / 2), might: Math.floor(ed.edge / 2), edge: ed.edge }; }
   const r = rng(node.seed);
   const half = node.tier - pod.tierAct * 2;
   const easy = pod.foes[0], hard = pod.foes[1] || pod.foes[0];

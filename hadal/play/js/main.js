@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=n0h";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0h";
-import { drawIcon } from "./font.js?v=n0h";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0h";
-import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0h";
+import * as E from "./engine.js?v=n0i";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0i";
+import { drawIcon } from "./font.js?v=n0i";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0i";
+import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0i";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -20,19 +20,19 @@ function setKeeper(podKey) {
   TB.setLensColour(k && k.name !== "MOTHER" ? k.col : null);
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=n0h";
-import * as R from "./run.js?v=n0h";
-import * as CH from "./chart.js?v=n0h";
-import * as A from "./audio.js?v=n0h";
-import { checkAccess } from "./access.js?v=n0h";
-import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0h";
-import * as TB from "./table.js?v=n0h";
-import { setMood } from "./mood.js?v=n0h";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0h";
-import { buildRoom17 } from "./room17.js?v=n0h";
-import * as CO from "./corridor.js?v=n0h";
-import * as PR from "./podrooms.js?v=n0h";
-import * as PP from "./podpuzzles.js?v=n0h";
+import * as PZ from "./puzzles.js?v=n0i";
+import * as R from "./run.js?v=n0i";
+import * as CH from "./chart.js?v=n0i";
+import * as A from "./audio.js?v=n0i";
+import { checkAccess } from "./access.js?v=n0i";
+import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0i";
+import * as TB from "./table.js?v=n0i";
+import { setMood } from "./mood.js?v=n0i";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0i";
+import { buildRoom17 } from "./room17.js?v=n0i";
+import * as CO from "./corridor.js?v=n0i";
+import * as PR from "./podrooms.js?v=n0i";
+import * as PP from "./podpuzzles.js?v=n0i";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;

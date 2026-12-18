@@ -285,15 +285,16 @@ export const POD_BOSSES = {
     setup: { front: [["motherscore", 1], ["stillcopy", 3]], deep: [["hatchetfish", 0]] },
     script: [[["windupcrab", 2]], [], [["choirboy", 3]], [["hookfish", 0]], [], [["lampeel", 2]], [["acolyte", 3]], [], [["sleeper", 0]]],
     improv: ["windupcrab", "choirboy", "hookfish", "stillcopy", "lampeel", "ragdoll", "acolyte"], rate: 0.4, rotateEvery: 3,
+    // each time she surfaces, her front row comes up full: no open lanes to sink her through
     stage2: {
-      setup: { front: [["motherscore", 2], ["attendant", 0]], deep: [["stillcopy", 3]] },
+      setup: { front: [["motherscore", 2], ["attendant", 0], ["lampeel", 1], ["stillcopy", 3]], deep: [["sleeper", 1]] },
       script: [[], [["lampeel", 1]], [["sleeper", 3]], [], [["slicer", 0]], [["drowned", 1]], [], [["acolyte", 3]]],
       improv: ["lampeel", "sleeper", "slicer", "attendant", "ragdoll", "drowned"], rate: 0.45, rotateEvery: 2, vent: 1, dark: true, twist: "override",
     },
-    // the last of her: no keepers left, just MOTHER, everything at once
+    // the last of her: no keepers left, just MOTHER, everything at once. She copies whatever you play, like Pod 15.
     stage3: {
-      hull: 8, twist: "override",
-      setup: { front: [["motherscore", 1], ["drowned", 0]], deep: [["lampeel", 2], ["attendant", 3]] },
+      hull: 8, twist: "override", mirror: true,
+      setup: { front: [["motherscore", 1], ["drowned", 0], ["slicer", 2], ["attendant", 3]], deep: [["lampeel", 2], ["acolyte", 0]] },
       script: [[["sleeper", 0]], [["drowned", 3]], [["lampeel", 1], ["acolyte", 2]], [], [["slicer", 0], ["attendant", 3]], [["drowned", 2]], [], [["lampeel", 1]]],
       improv: ["lampeel", "sleeper", "slicer", "attendant", "drowned", "acolyte", "hookfish"], rate: 0.5, rotateEvery: 3, vent: 2, dark: true,
     },
@@ -302,7 +303,7 @@ export const POD_BOSSES = {
 export const POD_BOSS_NODE = {
   bookie: { name: "The Bookie", blurb: "The man behind the counter, made of betting slips. Every few turns he takes a stake from your hand." },
   first: { name: "The First", blurb: "Copy 0001. Every few turns it makes a copy of your strongest creature, for MOTHER's side. It gets up twice. The third time, every copy in the room gets up with it." },
-  core: { name: "MOTHER's core", blurb: "MOTHER herself. Every couple of turns she uses one of her keepers' tricks: tuck, convert, the pot, or a copy. Three times you'll have to sink her." },
+  core: { name: "MOTHER's core", blurb: "MOTHER herself. Every couple of turns she uses one of her keepers' tricks: tuck, convert, the pot, or a copy. Three times you'll have to sink her, and each time she surfaces her row comes up full. The last time, she copies everything you play." },
   matron: { name: "The Matron", blurb: "The nursery's caretaker. She puts your creatures back to bed: back in your hand, to be paid for again." },
   deacon: { name: "The Deacon", blurb: "He leads the singing. Every few turns he calls one of your creatures across the aisle, to sit on MOTHER's side." },
   cook: { name: "The Cook", blurb: "She feeds everyone. Every few turns she takes a card from your hand for the pot, and she grows stronger on it. Sink her twice and she opens the cold room." },

@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS, COMBOS } from "./cards.js?v=n0h";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS, COMBOS } from "./cards.js?v=n0i";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -465,8 +465,10 @@ export function play(s, handIdx, lane) {
   s.stats.played++;
   emit(s, events, { type: "play", card, lane });
   // Pod 15's rule: every creature worth copying (cost 2+) you play, MOTHER gets a weaker copy of it in her Deep.
-  if (s.enc.rule === "mirror" && card.cost >= 2 && card.id !== "bubble" && !card.talks && !s.board.deep[lane]) {
-    s.board.deep[lane] = makeCard(card.id, { side: "mother", power: Math.max(0, card.power - 1), hp: 1, maxHp: 1, sigils: [], copied: true });
+  // MOTHER's core does it too, and her copies come out hardier.
+  if ((s.enc.rule === "mirror" || encNow(s).mirror) && card.cost >= 2 && card.id !== "bubble" && !card.talks && !s.board.deep[lane]) {
+    const mh = encNow(s).mirrorHp || 1;
+    s.board.deep[lane] = makeCard(card.id, { side: "mother", power: Math.max(0, card.power - 1), hp: mh, maxHp: mh, sigils: [], copied: true });
     emit(s, events, { type: "mirror", lane, card });
   }
   return events;
