@@ -853,10 +853,10 @@ export const TOOLS = [
     nav: "Lexicon",
     title: "Lexicon — Free Five-Letter Word Puzzle for the Classroom | SpinDecks",
     description:
-      "Guess the five-letter word in six tries — a Wordle-style puzzle in the SpinDecks style. A daily word for everyone, endless practice, or set your own word for the class. Free, no sign-up, works offline.",
+      "Guess the five-letter word in six tries — a Wordle-style puzzle in the SpinDecks style. A daily word for everyone, endless practice, a maths-vocabulary mode with meanings, or set your own word for the class. Free, no sign-up, works offline.",
     h1: "Lexicon — five-letter word puzzle",
     intro:
-      "Guess the hidden five-letter word in six tries. Each guess shows which letters are right and in the right place (green), in the word but misplaced (amber), or not in it at all (grey). Play today's word — the same for everyone — keep a streak, practise endlessly, or type your own word for the class to solve.",
+      "Guess the hidden five-letter word in six tries. Each guess shows which letters are right and in the right place (green), in the word but misplaced (amber), or not in it at all (grey). Play today's word — the same for everyone, drawn from a bank of over 800 everyday and maths words so it won't repeat for years — keep a streak, practise endlessly, or type your own word for the class to solve. The <b>Maths words</b> mode picks from 100 maths terms (PRIME, RATIO, CHORD, PRISM, SURDS…) and shows what each one means when you finish, so it doubles as a vocabulary starter. Guesses must be real words, checked against a 6,700-word British English list.",
     steps: [
       "Choose a mode: today's word, practice, or set your own word for the class.",
       "Type a five-letter guess and press Enter (or use the on-screen keyboard).",
