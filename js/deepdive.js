@@ -8,13 +8,13 @@
 // Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
 // worked out from the maths, so scoring is deterministic and fair. Daily &
 // all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215d";
-import { getState, save } from "./storage.js?v=20261215d";
-import * as sound from "./sound.js?v=20261215d";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215d";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215d";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser } from "./dailies.js?v=20261215d";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215d";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215e";
+import { getState, save } from "./storage.js?v=20261215e";
+import * as sound from "./sound.js?v=20261215e";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215e";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215e";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser } from "./dailies.js?v=20261215e";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215e";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -750,10 +750,15 @@ export const DD_TEST = { FACTORIES, TIERS, evalExpr, factorsOf, isPrime, mulberr
 // and scores by how obscure it is, and an unlisted answer can be escalated to the
 // Dive-Master. The old one-shot fact/img prompts are kept in FACTORIES for the unit
 // tests but are no longer dealt into a dive.
-function buildPrompts(rng, factories) {
+function dealFactories(rng, factories) {
   const core = shuffleR(rng, factories.filter((f) => f.cat === "know" || f.cat === "num"));
-  return shuffleR(rng, core.slice(0, N_PROMPTS)).map((f) => f.make(rng));
+  return shuffleR(rng, core.slice(0, N_PROMPTS));
 }
+function buildPrompts(rng, factories) { return dealFactories(rng, factories).map((f) => f.make(rng)); }
+
+// Shared with Shoal (the opposite game): the same prompt banks, dealt the same
+// way, with the points flipped there so the commonest answers score most.
+export const DIVE_CORE = { FACTORIES, dealFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS };
 
 function createDive(root, CFG) {
   const panel = root.querySelector(CFG.panelSel);
@@ -1387,7 +1392,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215d)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215e)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
