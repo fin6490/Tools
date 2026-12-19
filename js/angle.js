@@ -6,13 +6,13 @@
 // diagram so you can see your estimates, with a short note on the angle type.
 // Practice mode deals endless random angles and has a protractor overlay for
 // learning. Seeded by date, resumes on refresh, one go a day, shared daily board.
-import { el, escapeHtml } from "./quizkit.js?v=20261215g";
-import { getState, save } from "./storage.js?v=20261215g";
-import * as sound from "./sound.js?v=20261215g";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215g";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261215g";
-import { enabled as supaEnabled, puzzleDayRows, myDeviceId } from "./supa.js?v=20261215g";
-import { renderAngle2, ANGLE2_DAY } from "./angle2.js?v=20261215g";
+import { el, escapeHtml } from "./quizkit.js?v=20261215h";
+import { getState, save } from "./storage.js?v=20261215h";
+import * as sound from "./sound.js?v=20261215h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215h";
+import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261215h";
+import { enabled as supaEnabled, puzzleDayRows, myDeviceId } from "./supa.js?v=20261215h";
+import { renderAngle2, ANGLE2_DAY } from "./angle2.js?v=20261215h";
 
 const MAX_GUESSES = 6;
 
@@ -174,7 +174,7 @@ export function initAngle(root) {
     const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "angle");
     card.appendChild(el("p", "dojo-lede", todayIsGen2()
       ? "Four quick rounds, the same for everyone: <b>guess</b> the angle in six tries, <b>draw</b> three angles by eye, spot the <b>bigger</b> angle as they get closer, then <b>find x</b> with the angle facts. Up to 1000 points."
-      : "Guess the angle in six tries. Each guess tells you how close you are and whether it's <b>bigger</b> or <b>smaller</b>."));
+      : "Guess the angle in six tries. Each guess tells you how close you are and whether it's <b>bigger</b> or <b>smaller</b>.<br><b>New from tomorrow:</b> four rounds a day: <b>guess</b> it, <b>draw</b> angles by eye, spot the <b>bigger</b> one, then <b>find x</b>. Try them now in practice."));
     const peek = el("div", "ang-peek");
     peek.innerHTML = angleSvg(anglePuzzle(424242));
     card.appendChild(peek);
@@ -187,7 +187,7 @@ export function initAngle(root) {
     const tile = (v, l) => `<div class="conn-stat"><span class="conn-stat-v">${v}</span><span class="conn-stat-l">${l}</span></div>`;
     sr.innerHTML = tile(d.played, "Played") + tile(d.solved, "Solved") + tile(d.streak || 0, "Streak");
     card.appendChild(sr);
-    const practice = el("button", "btn ghost conn-practice", todayIsGen2() ? "Practice all four rounds (not scored)" : "Practice angle (with protractor)");
+    const practice = el("button", "btn ghost conn-practice", todayIsGen2() ? "Practice all four rounds (not scored)" : "✨ Try the new four rounds (practice)");
     practice.addEventListener("click", () => { fx(sound.beep); startGame(true); });
     card.appendChild(practice);
     const lbMount = el("div", "ang-board-lb"); card.appendChild(lbMount);

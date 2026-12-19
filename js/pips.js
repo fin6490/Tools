@@ -6,11 +6,11 @@
 // every region's rule is read off that solution — so the dominoes you're given
 // always have at least one valid placement. Seeded by the date (same for all),
 // resumes on refresh, spoiler-free shareable result. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261215g";
-import { getState, save } from "./storage.js?v=20261215g";
-import * as sound from "./sound.js?v=20261215g";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215g";
-import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261215g";
+import { el, escapeHtml } from "./quizkit.js?v=20261215h";
+import { getState, save } from "./storage.js?v=20261215h";
+import * as sound from "./sound.js?v=20261215h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215h";
+import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261215h";
 
 // Points for a solved board: 1000 base, −40 per move spent beyond the minimum
 // (one placement per domino), and a small time penalty (−1 per 2s, capped).
@@ -639,7 +639,7 @@ export function initPips(root) {
     practice.addEventListener("click", () => startGame(true, puzzle.level != null ? puzzle.level : 3));
     const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
     btns.append(share, practice, back); res.appendChild(btns);
-    if (!state.practice) markDailyDone("pips", state.score || 0, "✅");
+    if (!state.practice) markDailyDone("pips", state.score || 0, state.score > 0 ? `${state.score.toLocaleString("en-GB")} pts` : "✅");
     const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "pips");
 
     const lbMount = el("div", "pips-board-lb");

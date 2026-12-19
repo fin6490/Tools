@@ -7,14 +7,14 @@
 // so an in-progress game from those days still resumes. A wrong move costs a
 // point but you can try again. Spoiler-free share and a daily leaderboard
 // (fewest wrong tries + fastest wins). Resumes on refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261215g";
-import { getState, save } from "./storage.js?v=20261215g";
-import * as sound from "./sound.js?v=20261215g";
-import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261215g";
-import { PUZZLES } from "./chesspuzzles.js?v=20261215g";
-import { WEEK } from "./chesspuzzles2.js?v=20261215g";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215g";
-import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261215g";
+import { el, escapeHtml } from "./quizkit.js?v=20261215h";
+import { getState, save } from "./storage.js?v=20261215h";
+import * as sound from "./sound.js?v=20261215h";
+import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261215h";
+import { PUZZLES } from "./chesspuzzles.js?v=20261215h";
+import { WEEK } from "./chesspuzzles2.js?v=20261215h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215h";
+import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261215h";
 
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const SQ = CHESS_TEST.SQNAME;
@@ -310,7 +310,7 @@ export function initChessPuzzle(root) {
       });
       const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
       btns.append(share, back); res.appendChild(btns);
-      markDailyDone("chess-puzzle", score || 0, won ? (wrong === 0 ? "✅ clean" : "✅") : "❌");
+      markDailyDone("chess-puzzle", score || 0, won && score > 0 ? `${score.toLocaleString("en-GB")} pts` : won ? "✅" : "❌");
       const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "chess-puzzle");
 
       const lb = el("div", "cpz-lb"); res.appendChild(lb);
@@ -498,7 +498,7 @@ export function initChessPuzzle(root) {
       const bk = el("button", "btn ghost", "Back"); bk.addEventListener("click", () => renderLobby());
       btns.append(more, bk); res.appendChild(btns);
       if (!g2.practice) {
-        markDailyDone("chess-puzzle", g2.score || 0, emo);
+        markDailyDone("chess-puzzle", g2.score || 0, g2.score > 0 ? `${g2.score.toLocaleString("en-GB")} pts` : emo);
         const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "chess-puzzle");
       }
       const lb = el("div", "cpz-lb"); res.appendChild(lb);

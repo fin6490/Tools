@@ -7,12 +7,12 @@
 // you go the faster, busier AND harder it gets: speed keeps climbing, hazards pack
 // in and cluster, and the maths questions scale up level by level. Global board.
 // Zero deps, canvas 2D.
-import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261215g";
-import { SUPPORT } from "./support.js?v=20261215g";
-import { getState, save } from "./storage.js?v=20261215g";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215g";
-import { topDashScores, submitDashScore } from "./supa.js?v=20261215g";
-import * as sound from "./sound.js?v=20261215g";
+import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261215h";
+import { SUPPORT } from "./support.js?v=20261215h";
+import { getState, save } from "./storage.js?v=20261215h";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215h";
+import { topDashScores, submitDashScore } from "./supa.js?v=20261215h";
+import * as sound from "./sound.js?v=20261215h";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
@@ -466,7 +466,7 @@ export function initDash(root) {
       ];
       moreGames.forEach(([shot, name, desc, href]) => {
         const a = el("a", "dash-more-card"); a.href = href;
-        a.innerHTML = `<span class="dash-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215g)" aria-hidden="true"></span><span class="dash-more-body"><span class="dash-more-name">${escapeHtml(name)}</span><span class="dash-more-desc">${escapeHtml(desc)}</span></span>`;
+        a.innerHTML = `<span class="dash-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215h)" aria-hidden="true"></span><span class="dash-more-body"><span class="dash-more-name">${escapeHtml(name)}</span><span class="dash-more-desc">${escapeHtml(desc)}</span></span>`;
         mgrid.appendChild(a);
       });
       more.appendChild(mgrid);
