@@ -628,7 +628,7 @@ export function initConnections(root) {
     res.appendChild(btns);
 
     // Today's dailies: tick this one off and point at the next.
-    if (!state.practice) markDailyDone("connections", state.score || 0);
+    if (!state.practice) markDailyDone("connections", state.score || 0, won ? (state.mistakes === 0 ? "✅ flawless" : "✅") : "❌");
     const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "connections");
 
     // Preview of the share grid.

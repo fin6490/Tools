@@ -243,7 +243,7 @@ export function initLexicon(root) {
     btns.append(share, again);
     res.appendChild(btns);
     if (daily) {
-      markDailyDone("lexicon", (sd && sd.score) || 0);
+      markDailyDone("lexicon", (sd && sd.score) || 0, `${won ? guesses.length : "X"}/${ROWS}`);
       const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "lexicon");
       const lbMount = el("div", "lexicon-board-lb"); res.appendChild(lbMount);
       renderPuzzleBoard(lbMount, { game: "lexicon", day: dayNumber(), score: (sd && sd.score) || 0, secs: (sd && sd.secs) || 0, moves: guesses.length });

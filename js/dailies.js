@@ -35,14 +35,119 @@ function readDone() {
 }
 function writeDone(rec) { try { localStorage.setItem(DONE_KEY, JSON.stringify(rec)); } catch {} }
 
-// Record that today's daily `id` is finished (score optional). Idempotent.
-export function markDailyDone(id, score) {
+// Record that today's daily `id` is finished. `score` is optional; `label` is a
+// short, spoiler-free result for the combined share card ("3/6", "4,210 m", "✅").
+// Idempotent. Finishing DAILY_SET dailies in a day keeps the daily-set streak.
+export function markDailyDone(id, score, label) {
   if (!BY_ID[id]) return;
   const rec = readDone();
   const prev = rec.done[id];
-  rec.done[id] = { score: Math.max(+score || 0, (prev && prev.score) || 0) };
+  const entry = { score: Math.max(+score || 0, (prev && prev.score) || 0) };
+  const lbl = label || (prev && prev.label);
+  if (lbl) entry.label = String(lbl).slice(0, 24);
+  rec.done[id] = entry;
   writeDone(rec);
-  document.dispatchEvent(new CustomEvent("spindeck:daily-done", { detail: { id } }));
+  const setEarned = Object.keys(rec.done).filter((k) => BY_ID[k]).length >= DAILY_SET && bumpSet();
+  document.dispatchEvent(new CustomEvent("spindeck:daily-done", { detail: { id, setEarned } }));
+}
+
+/* ---------- daily-set streak ---------- */
+// Finish any DAILY_SET of the dailies in a (UTC) day to keep the streak going.
+export const DAILY_SET = 3;
+const SET_KEY = "spindeck.dailyset";
+function readSet() {
+  try {
+    const r = JSON.parse(localStorage.getItem(SET_KEY) || "null");
+    if (r && typeof r.streak === "number" && typeof r.last === "number") return r;
+  } catch {}
+  return { last: 0, streak: 0, best: 0 };
+}
+// Returns true the first time today's set is completed.
+function bumpSet() {
+  const r = readSet(), d = dayNumber();
+  if (r.last === d) return false;
+  r.streak = r.last === d - 1 ? r.streak + 1 : 1;
+  r.last = d;
+  r.best = Math.max(r.best || 0, r.streak);
+  try { localStorage.setItem(SET_KEY, JSON.stringify(r)); } catch {}
+  return true;
+}
+// The live streak: still alive if the last set was today or yesterday.
+export function dailySet() {
+  const r = readSet(), d = dayNumber();
+  return { streak: r.last === d || r.last === d - 1 ? r.streak : 0, best: r.best || 0, doneToday: r.last === d };
+}
+
+/* ---------- combined share card ---------- */
+const resultLabel = (e) => (e && e.label) || (e && e.score > 0 ? Math.round(e.score).toLocaleString("en-GB") + " pts" : "✅");
+// "SpinDecks Daily #353 · 4/7 🔥3\n🤿 4,210 m · 🟪 ✅ · 📐 3/6\nspindecks.app/daily"
+export function dailySetShareText() {
+  const done = dailyDone();
+  const list = DAILIES.filter((d) => done[d.id]);
+  const { streak } = dailySet();
+  const head = `SpinDecks Daily #${dayNumber()} · ${list.length}/${DAILIES.length}${streak >= 2 ? ` 🔥${streak}` : ""}`;
+  const body = list.map((d) => `${d.icon} ${resultLabel(done[d.id])}`).join(" · ");
+  return `${head}\n${body || "—"}\nspindecks.app/daily`;
+}
+async function shareOrCopy(btn, text, idle) {
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
+  try { await navigator.clipboard.writeText(text); btn.textContent = "Copied ✓"; setTimeout(() => (btn.textContent = idle), 1600); } catch { btn.textContent = "Copy failed"; }
+}
+// The streak line + combined share button (used in the strip and on /daily/).
+function setLine(n) {
+  const { streak, doneToday } = dailySet();
+  const box = el("div", "dl-set");
+  const pips = Array.from({ length: DAILY_SET }, (_, i) => `<span class="dl-set-pip${i < n ? " on" : ""}"></span>`).join("");
+  const txt = doneToday
+    ? `<b>Daily set done</b> · 🔥 ${streak}-day streak`
+    : `Finish <b>${DAILY_SET - Math.min(n, DAILY_SET)} more</b> for today's daily set${streak ? ` — keep your 🔥 ${streak}-day streak` : ""}`;
+  box.innerHTML = `<span class="dl-set-pips" aria-hidden="true">${pips}</span><span class="dl-set-txt">${txt}</span>`;
+  if (n >= 2) {
+    const idle = "Share today's set";
+    const b = el("button", "btn ghost dl-set-share", idle);
+    b.type = "button";
+    b.addEventListener("click", () => shareOrCopy(b, dailySetShareText(), idle));
+    box.appendChild(b);
+  }
+  return box;
+}
+export function renderSetCard(mount) {
+  if (!mount) return;
+  const draw = () => {
+    const done = dailyDone();
+    const n = DAILIES.filter((d) => done[d.id]).length;
+    mount.innerHTML = "";
+    mount.appendChild(setLine(n));
+    if (n >= 2) mount.appendChild(el("pre", "conn-sharegrid dl-set-preview", escapeHtml(dailySetShareText())));
+  };
+  draw();
+  document.addEventListener("spindeck:daily-done", () => { if (mount.isConnected) draw(); });
+}
+
+/* ---------- "try today's Angle" teaser ---------- */
+// A small card with today's angle drawn (no number) and a link to guess it.
+// Shown on Deep Dive's results, where most of the daily traffic lands.
+export async function renderDailyTeaser(mount, currentId) {
+  if (!mount) return;
+  const done = dailyDone();
+  if (currentId !== "angle" && !done.angle) {
+    try {
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215a");
+      const d = new Date();
+      const pz = anglePuzzle(d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate());
+      const a = el("a", "dl-teaser");
+      a.href = "/daily-angle/";
+      a.innerHTML = `<span class="dl-teaser-fig" aria-hidden="true">${ANGLE_TEST.angleSvg(pz)}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">📐 Today's Daily Angle</span><span class="dl-teaser-q">How big is this angle?</span><span class="dl-teaser-sub">Six guesses, hot-or-cold hints. Takes a minute.</span><span class="btn primary dl-teaser-go">Guess it →</span></span>`;
+      mount.appendChild(a);
+      return;
+    } catch {}
+  }
+  const next = DAILIES.find((d) => d.id !== currentId && !done[d.id]);
+  if (!next) return;
+  const a = el("a", "dl-teaser dl-teaser-plain");
+  a.href = next.href;
+  a.innerHTML = `<span class="dl-teaser-ico" aria-hidden="true">${next.icon}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">Next daily</span><span class="dl-teaser-q">${escapeHtml(next.name)}</span><span class="dl-teaser-sub">${escapeHtml(next.blurb)}</span><span class="btn primary dl-teaser-go">Play →</span></span>`;
+  mount.appendChild(a);
 }
 // { id: { score } } for the dailies finished today on this device.
 export const dailyDone = () => readDone().done;
@@ -77,6 +182,7 @@ export function renderDailyStrip(mount, currentId) {
       chips.appendChild(a);
     });
     strip.appendChild(chips);
+    strip.appendChild(setLine(n));
     if (done[currentId] && next) {
       const go = el("a", "btn primary dl-next", `Next daily: ${next.icon} ${escapeHtml(next.short)} →`);
       go.href = next.href;

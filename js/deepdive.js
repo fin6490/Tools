@@ -13,7 +13,7 @@ import { getState, save } from "./storage.js?v=20261215a";
 import * as sound from "./sound.js?v=20261215a";
 import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215a";
 import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215a";
-import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261215a";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser } from "./dailies.js?v=20261215a";
 import { mathKeyboard } from "./mathkeyboard.js?v=20261215a";
 
 const N_PROMPTS = 7, SECS = 25;
@@ -1223,6 +1223,8 @@ function createDive(root, CFG) {
     if (g.daily && c.streak >= 1) wrap.appendChild(el("p", "dd-streakline", `🔥 ${c.streak}-day daily streak`));
     // Celebrate any badges unlocked by this dive.
     { const nb = celebrate(newBadges); if (nb) wrap.appendChild(nb); }
+    // Daily dive done: tempt them straight into today's Angle (or the next daily).
+    if (CFG.board === "ks3" && g.daily && !g.ai) { const tz = el("div", "dl-teaser-mount"); wrap.appendChild(tz); renderDailyTeaser(tz, "deep-dive"); }
 
     // depth map — the lobster sinks to your depth
     const map = el("div", "dd-map");
@@ -1349,7 +1351,7 @@ function createDive(root, CFG) {
 
     // Today's dailies: the KS3 daily dive counts towards the combined daily board.
     if (CFG.board === "ks3" && g.daily && !g.ai) {
-      if (!dailyReplay) markDailyDone("deep-dive", m);
+      if (!dailyReplay) markDailyDone("deep-dive", m, m.toLocaleString("en-GB") + " m");
       const strip = el("div", "dl-strip-mount"); wrap.appendChild(strip); renderDailyStrip(strip, "deep-dive");
     }
     const row = el("div", "dojo-editbtns");

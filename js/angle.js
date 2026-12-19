@@ -286,7 +286,7 @@ export function initAngle(root) {
           dist.appendChild(row);
         });
         res.appendChild(dist);
-        markDailyDone("angle", state.score || 0);
+        markDailyDone("angle", state.score || 0, `${state.won ? state.guesses.length : "X"}/${MAX_GUESSES}`);
         const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "angle");
       }
       const lb = el("div", "ang-board-lb"); res.appendChild(lb);
