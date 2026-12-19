@@ -70,10 +70,10 @@ ${ld}`;
 // group is the display order; the TOOLS array order still drives page/sitemap
 // generation. Slugs must match content.mjs.
 const TAB_GROUPS = [
-  { label: "Daily puzzles", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, "daily-angle", "maths-grid", "maths-hivemind", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "deep-dive"] },
+  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, "daily-angle", "maths-grid", "maths-hivemind", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "deep-dive"] },
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
-  { label: "Score & time", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
-  { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
+  { label: "Score & time", short: "Score", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
+  { label: "Quiz games", short: "Quiz", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
   { label: "Games", slugs: ["chess", "countdown", "hangman", "noughts-and-crosses", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom"] },
   { label: "Premium", slugs: [{ href: "/the-meridian/", nav: "The Meridian", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
 ];
@@ -106,7 +106,7 @@ function tabGroups(active, interactive) {
       return `          <a class="tab${on ? " is-active" : ""}"${attrs} href="/${t.slug}/">${esc(t.nav)}</a>`;
     }).join("\n");
     return `      <details class="navgroup${groupActive ? " is-active" : ""}">
-        <summary class="navgroup-btn">${esc(g.label)}${CHEVRON}</summary>
+        <summary class="navgroup-btn">${g.short ? `<span class="ng-full">${esc(g.label)}</span><span class="ng-short">${esc(g.short)}</span>` : esc(g.label)}${CHEVRON}</summary>
         <div class="navgroup-menu">
 ${items}
         </div>
@@ -247,7 +247,8 @@ function footer() {
     </div>
     <p class="footer-legal muted">© ${new Date().getFullYear()} SpinDecks · no ads · no accounts · your data stays in your browser</p>
   </footer>
-  <script type="module" src="/js/suggest.js?v=${T}"></script>`;
+  <script type="module" src="/js/suggest.js?v=${T}"></script>
+  <script type="module" src="/js/topbar.js?v=${T}"></script>`;
 }
 
 /* ---------- the app shell (all tool panels; app.js wires them) ---------- */
@@ -795,7 +796,7 @@ function toolCopy(t) {
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
       const name = rt.nav || rt.h1.replace(/ —.*/, "");
-      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215e)"></span>` : "";
+      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215f)"></span>` : "";
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .join("\n          ");
@@ -907,7 +908,7 @@ ${SW_REG}
 // Hub layout: tools grouped into clear categories with a short one-line blurb
 // each (kept here so the cards stay tight without touching every tool's content).
 const HUB_CATS = [
-  { label: "Daily puzzles", slugs: ["daily-angle", "maths-grid", "maths-hivemind", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "deep-dive"] },
+  { label: "Daily puzzles", short: "Dailies", slugs: ["daily-angle", "maths-grid", "maths-hivemind", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "deep-dive"] },
   { label: "Maths games", slugs: ["numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "axiom"] },
   { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
   { label: "Word & puzzle games", slugs: ["chess", "hangman", "countdown", "noughts-and-crosses"] },
@@ -976,7 +977,7 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215e)"></span>` : "";
+    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215f)"></span>` : "";
     const dailyId = (DAILY_PAGE.find((d) => d[1] === slug) || [])[0];
     const href = HUB_HREF[slug] || `/${t.slug}/`;
     return `        <a class="hub-card${shot ? " has-shot" : ""}" href="${href}"${dailyId ? ` data-daily-id="${dailyId}"` : ""}>
