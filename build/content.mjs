@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261215n",
+  token: "20261215o",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -457,7 +457,7 @@ export const TOOLS = [
       ["Are there streaks and achievements?", "Yes. Play the daily dive on consecutive days to build a streak, and collect badges for milestones — reaching each ocean zone, landing a top-tier answer, a five-long chain, a clean sweep of all seven prompts, and more. Your best depth, streak and badges are saved on your device, and you can share a dive as a Wordle-style result (your depth plus a coloured square for each prompt). Make a free account to keep your streak and badges safe across devices."],
       ["Is this the maths (or math) version of Krillion?", "Yes. Deep Dive is an independent, free take on the quiz game Krillion, rebuilt around maths — or math, if you spell it the American way. So whether you searched for a maths Krillion, the math version of Krillion, or just “Krillion for maths”, this is it: the same idea that a rarer, cleverer answer sinks you deeper, pitched at the classroom from KS2 to GCSE."],
       ["Is there a version where the most common answer wins?", "Yes: <a href=\"/maths-hivemind/\">Shoal</a>, the maths version of Noillirk. It's Deep Dive in reverse, with the same kind of prompts and timer, but the answer most people would give scores most. The two dailies never share a prompt, so you can play both."],
-      ["Is it free and private?", "Completely — no ads, and you can play with no sign-up; your progress stays in your browser. A free account is optional, just to sync your streak and badges across devices. It works offline once loaded. If you rate a prompt with 👍 or 👎, that vote is saved anonymously so weak prompts can be fixed or dropped. (Inspired by the game Krillion; this is an independent maths version.)"],
+      ["Is it free and private?", "Completely — no ads, and you can play with no sign-up; your progress stays in your browser. A free account is optional, just to sync your streak and badges across devices. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
     ],
   },
   {
@@ -489,7 +489,7 @@ export const TOOLS = [
       ["How is it different from Deep Dive?", "They're mirror images: the same kind of prompts and the same timer, with opposite scoring. Deep Dive (our maths Krillion) rewards the rarest correct answer; Shoal (the maths Noillirk) rewards the most common. The two dailies never share a prompt on the same day, so play both."],
       ["Can I play more than once a day?", "The daily counts once, so everyone's score is comparable. After that, Random shoal gives you seven fresh prompts as often as you like (practice games don't post to the board)."],
       ["Can I see how everyone else answered?", "Yes. After the daily, “How today's shoal answered” shows the real split of today's answers for each prompt, with your own answer outlined. Real answers also help us re-sort the answer lists over time, so the Hivemind answers keep matching what people actually say."],
-      ["Is it free and private?", "Completely: no ads and no sign-up. Your nickname and score go on the leaderboard, and each daily answer is stored as a short code (which listed answer you gave), never as free text. A 👍 or 👎 on a prompt is saved anonymously to help improve the questions."],
+      ["Is it free and private?", "Completely: no ads and no sign-up. Your nickname and score go on the leaderboard, and each daily answer is stored as a short code (which listed answer you gave), never as free text."],
     ],
   },
   {

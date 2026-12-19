@@ -3722,10 +3722,4 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .qf-bar > span { position: relative; display: block; padding: 0 10px; line-height: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qf-board li.me .qf-bar { box-shadow: inset 0 0 0 2px var(--accent); }
 .qf-pc { font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
-.qf-rate { display: flex; align-items: center; gap: 8px; margin: 10px 0 12px; flex-wrap: wrap; }
-.qf-rate-q { font-weight: 700; margin-right: 2px; }
-.qf-thumb { font-size: 1.25rem; width: 48px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; transition: transform .12s ease, border-color .12s ease; }
-.qf-thumb:hover { transform: translateY(-1px); }
-.qf-thumb.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--panel)); transform: scale(1.06); }
-.qf-thanks { font-size: .85rem; font-weight: 700; }
-.qf-next { width: 100%; }
+.qf-next { width: 100%; margin-top: 8px; }

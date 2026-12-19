@@ -7,8 +7,7 @@
 // seabed to the sunlit surface as it gathers fish. Every scoring answer pans the
 // world, so each one visibly moves you.
 
-import { el, escapeHtml } from "./quizkit.js?v=20261215n";
-import { postPromptVote } from "./supa.js?v=20261215n";
+import { el, escapeHtml } from "./quizkit.js?v=20261215o";
 
 const reduced = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
 
@@ -116,46 +115,6 @@ export function seaStage(scene, cls = "") {
 // the weakest result to the best, so the bar always fills left to right.
 export function ladderHtml(tiers, myTier, order) {
   return `<span class="qf-ladder" role="img" aria-label="${myTier >= 0 ? escapeHtml(tiers[myTier].name) : "No score"}">${order.map((t) => `<span class="qf-pip dd-${tiers[t].cls}${t === myTier ? " on" : ""}${myTier >= 0 && order.indexOf(t) <= order.indexOf(myTier) ? " lit" : ""}" title="${escapeHtml(tiers[t].name)}"></span>`).join("")}</span>`;
-}
-
-// The "Good question?" thumbs. Votes are remembered per prompt on this device
-// and posted once (a changed mind posts again; the latest vote per device wins).
-const VOTE_KEY = "spindeck.qvotes";
-const readVotes = () => { try { return JSON.parse(localStorage.getItem(VOTE_KEY) || "{}") || {}; } catch { return {}; } };
-const writeVotes = (v) => {
-  try {
-    const keys = Object.keys(v);
-    if (keys.length > 400) keys.slice(0, keys.length - 400).forEach((k) => delete v[k]);
-    localStorage.setItem(VOTE_KEY, JSON.stringify(v));
-  } catch {}
-};
-export function rateRow({ game, prompt, day }) {
-  const text = String(prompt || "").replace(/<[^>]+>/g, "").trim();
-  const key = game + "|" + text;
-  const row = el("div", "qf-rate");
-  row.appendChild(el("span", "qf-rate-q", "Good question?"));
-  const mk = (vote, emoji, label) => {
-    const b = el("button", "qf-thumb", emoji);
-    b.type = "button"; b.dataset.vote = String(vote);
-    b.setAttribute("aria-label", label); b.setAttribute("aria-pressed", "false");
-    b.addEventListener("click", () => {
-      const votes = readVotes();
-      if (votes[key] === vote) return;
-      votes[key] = vote; writeVotes(votes);
-      sync(vote, true);
-      postPromptVote({ game, prompt: text, vote, day });
-    });
-    return b;
-  };
-  const up = mk(1, "👍", "Good question"), down = mk(-1, "👎", "Not a good question");
-  const thanks = el("span", "qf-thanks muted", "");
-  row.append(up, down, thanks);
-  const sync = (v, fresh) => {
-    [up, down].forEach((b) => { const on = +b.dataset.vote === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
-    thanks.textContent = v ? (fresh ? "Thanks!" : "") : "";
-  };
-  sync(readVotes()[key] || 0, false);
-  return row;
 }
 
 // Wire a "Next" button plus Enter/Space to advance, ignoring the keypress that
