@@ -143,7 +143,7 @@ export const ROUTES = {
   "lexicon": {
     "slug": "lexicon",
     "title": "Lexicon — Free Five-Letter Word Puzzle for the Classroom | SpinDecks",
-    "description": "Guess the five-letter word in six tries — a Wordle-style puzzle in the SpinDecks style. A daily word for everyone, endless practice, or set your own word for the class. Free, no sign-up, works offline."
+    "description": "Guess the five-letter word in six tries — a Wordle-style puzzle in the SpinDecks style. A daily word for everyone, endless practice, a maths-vocabulary mode with meanings, or set your own word for the class. Free, no sign-up, works offline."
   },
   "numberwang": {
     "slug": "numberwang",

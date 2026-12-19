@@ -8,6 +8,7 @@ import { getState, save } from "./storage.js?v=20261215a";
 import * as sound from "./sound.js?v=20261215a";
 import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215a";
 import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261215a";
+import { ANSWERS, MATHS, DAILY_MATHS, VALID } from "./lexiconwords.js?v=20261215a";
 
 // Points for today's word: 1000 for a first-guess solve, −120 per extra guess, a
 // small time penalty (−1 per 3s, capped at 300), never below 200 for a solve. A
@@ -17,11 +18,24 @@ function scoreLex(won, nGuesses, secs) {
   return Math.max(200, 1000 - (nGuesses - 1) * 120 - Math.min(300, Math.floor((secs || 0) / 3)));
 }
 
-// A curated pool of common five-letter answers (used for daily + practice).
+// The original pool (daily words up to 19 Dec 2026). From 20 Dec the daily
+// comes from ANSWERS in lexiconwords.js (800+ words, in a fixed shuffled order).
 const WORDS = ["APPLE","BEACH","BRAIN","BREAD","BRUSH","CHAIR","CHEST","CHORD","CLICK","CLOCK","CLOUD","DANCE","DIARY","DRINK","EARTH","FLAME","FLOOR","FRUIT","GHOST","GLASS","GRAPE","GREEN","HEART","HORSE","HOUSE","JUICE","LIGHT","LEMON","MONEY","MONTH","MUSIC","NIGHT","OCEAN","PAINT","PAPER","PEACE","PIANO","PILOT","PIZZA","PLANT","PLATE","POWER","QUEEN","RADIO","RIVER","ROBOT","SHEEP","SHIRT","SMILE","SNAKE","SNOW","SOUND","SPACE","SPOON","STORM","STONE","SUGAR","TABLE","TIGER","TOAST","TOOTH","TOWER","TRAIN","TREE","TRUCK","WATCH","WATER","WHALE","WHEEL","WORLD","ZEBRA","BERRY","CANDY","CLOWN","CROWN","DREAM","EAGLE","FENCE","FIELD","FLOUR","FROST","GIANT","GLOVE","GRASS","HONEY","IGLOO","JELLY","KOALA","LEMON","MAGIC","MELON","MOUSE","NURSE","OLIVE","ONION","OTTER","PANDA","PEARL","PLUMB","PRIZE","QUILT","RIVER","SCARF","SHARK","SHELL","SHINE","SKATE","SLOTH","SPADE","SPARK","STAIR","STARK","SWORD","TEETH","THUMB","TOWEL","TRACK","TULIP","VOICE","WAGON","WITCH","WOMAN","WRIST"];
 // De-dupe and keep only clean 5-letter entries.
 const POOL = [...new Set(WORDS.filter((w) => /^[A-Z]{5}$/.test(w)))];
 
+// Accepted guesses: the SCOWL dictionary's 5-letter words plus every answer.
+let VALID_SET = null;
+const isValid = (w) => {
+  if (!VALID_SET) { VALID_SET = new Set(); for (let i = 0; i + 5 <= VALID.length; i += 5) VALID_SET.add(VALID.slice(i, i + 5)); }
+  return VALID_SET.has(w);
+};
+// Local-calendar day number (1 = 1 Jan 2026), matching the local dateKey the
+// daily is saved under. Day 354 = 20 Dec 2026: the switch to the big word bank.
+const LEX2_DAY = 354;
+const localDay = (d = new Date()) => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(2026, 0, 1)) / 86400000) + 1;
+const MATHS_WORDS = Object.keys(MATHS);
+export const LEXICON_TEST = { isValid, localDay, ANSWERS, MATHS };
 const dateKey = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 function prevKey(k) { const y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100; const dt = new Date(y, m - 1, d); dt.setDate(dt.getDate() - 1); return dateKey(dt); }
 const ROWS = 6, LEN = 5;
@@ -46,8 +60,9 @@ export function initLexicon(root) {
   let answer = "", guesses = [], current = "", over = false, won = false, mode = "daily";
   const keyState = {}; // letter -> "correct" | "present" | "absent"
 
-  const dailyWord = () => POOL[dateKey() % POOL.length];
-  const randWord = () => POOL[Math.floor(Math.random() * POOL.length)];
+  const dailyWord = () => { const d = localDay(); return d >= LEX2_DAY ? ANSWERS[(d - LEX2_DAY) % ANSWERS.length] : POOL[dateKey() % POOL.length]; };
+  const randWord = () => ANSWERS[Math.floor(Math.random() * ANSWERS.length)];
+  const mathsWord = () => MATHS_WORDS[Math.floor(Math.random() * MATHS_WORDS.length)];
 
   /* ================= LOBBY ================= */
   function renderLobby(flash) {
@@ -56,13 +71,13 @@ export function initLexicon(root) {
     card.appendChild(el("p", "dojo-eyebrow", "Word puzzle"));
     card.appendChild(el("h2", "dojo-title", "Lexicon"));
     const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "lexicon");
-    card.appendChild(el("p", "dojo-lede", "Guess the five-letter word in six tries. Each guess shows which letters are right (green), in the word but misplaced (amber), or not in it (grey). One daily word for everyone, endless practice, or set your own for the class."));
+    card.appendChild(el("p", "dojo-lede", "Guess the five-letter word in six tries. Each guess shows which letters are right (green), in the word but misplaced (amber), or not in it (grey). One daily word for everyone, endless practice, a maths-vocabulary mode with meanings, or set your own for the class."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const modeRow = el("div", "dojo-field");
     modeRow.appendChild(el("label", "dojo-lbl", "Mode"));
     const opts = el("div", "lexicon-modes");
-    const modes = [["daily", "Today's word", "Same for everyone, once a day"], ["practice", "Practice", "A fresh random word each time"], ["custom", "Set a word", "Type a word for the class to guess"]];
+    const modes = [["daily", "Today's word", "Same for everyone, once a day"], ["practice", "Practice", "A fresh random word each time"], ["maths", "Maths words", "Maths vocabulary, with its meaning"], ["custom", "Set a word", "Type a word for the class to guess"]];
     let chosen = "daily";
     const customRow = el("div", "dojo-field"); customRow.hidden = true;
     modes.forEach(([v, t, d]) => {
@@ -88,6 +103,7 @@ export function initLexicon(root) {
         if (w.length !== 5) { cin.focus(); return; }
         mode = "custom"; startGame(w);
       } else if (chosen === "practice") { mode = "practice"; startGame(randWord()); }
+      else if (chosen === "maths") { mode = "maths"; startGame(mathsWord()); }
       else { mode = "daily"; startDaily(); }
     });
     card.appendChild(go);
@@ -131,7 +147,7 @@ export function initLexicon(root) {
       <div class="lexicon-grid" id="lxGrid"></div>
       <p class="lexicon-status" id="lxStatus"></p>
       <div class="lexicon-keys" id="lxKeys"></div>`));
-    panel.querySelector("#lxSet").textContent = mode === "daily" ? "Today's word" : mode === "custom" ? "Custom word" : "Practice";
+    panel.querySelector("#lxSet").textContent = mode === "daily" ? "Today's word" : mode === "custom" ? "Custom word" : mode === "maths" ? "Maths word" : "Practice";
     updateMute();
     panel.querySelector("#lxMute").addEventListener("click", () => { soundOn = !soundOn; updateMute(); });
     panel.querySelector("#lxQuit").addEventListener("click", () => renderLobby());
@@ -194,6 +210,12 @@ export function initLexicon(root) {
     if (over) return;
     if (current.length !== LEN) { flashRow(); return; }
     const guess = current;
+    if (guess !== answer && !isValid(guess)) {
+      flashRow(); fx(sound.buzz);
+      const st = panel.querySelector("#lxStatus");
+      if (st) { st.textContent = `${guess} isn't in the word list.`; st.className = "lexicon-status warn"; }
+      return;
+    }
     const res = score(guess);
     res.forEach((r, i) => { const ch = guess[i]; if (!keyState[ch] || rank[r] > rank[keyState[ch]]) keyState[ch] = r; });
     guesses.push(guess); current = "";
@@ -230,7 +252,12 @@ export function initLexicon(root) {
     const daily = mode === "daily";
     const sd = daily ? savedDaily() : null;
     if (daily && sd && typeof sd.score === "number") res.appendChild(el("p", "conn-res-score", `${sd.score} points`));
-    const title = daily ? `Lexicon #${dayNumber()}` : "Lexicon (practice)";
+    if (MATHS[answer] && (mode === "maths" || (daily && DAILY_MATHS.has(answer)))) {
+      const mw = el("div", "lexicon-meaning");
+      mw.innerHTML = `<span class="lexicon-meaning-k">📐 Maths word</span><b>${answer}</b> — ${MATHS[answer]}`;
+      res.appendChild(mw);
+    }
+    const title = daily ? `Lexicon #${dayNumber()}` : mode === "maths" ? "Lexicon (maths word)" : "Lexicon (practice)";
     const shareText = `${title} ${won ? guesses.length : "X"}/${ROWS}\n${grid}\nspindecks.app/lexicon`;
     const btns = el("div", "conn-res-btns");
     const share = el("button", "btn primary", "Share result");
@@ -238,8 +265,8 @@ export function initLexicon(root) {
       try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
       try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
     });
-    const again = el("button", "btn ghost", "Practice word");
-    again.addEventListener("click", () => { mode = "practice"; startGame(randWord()); });
+    const again = el("button", "btn ghost", mode === "maths" ? "Another maths word" : "Practice word");
+    again.addEventListener("click", () => { if (mode === "maths") startGame(mathsWord()); else { mode = "practice"; startGame(randWord()); } });
     btns.append(share, again);
     res.appendChild(btns);
     if (daily) {
