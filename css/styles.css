@@ -2701,6 +2701,10 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .chess-sq.sel { box-shadow: inset 0 0 0 4px #4f96e6; }
 .chess-sq.mv::after { content: ""; position: absolute; width: 26%; height: 26%; border-radius: 50%; background: rgba(0,0,0,.32); }
 .chess-sq.cap { box-shadow: inset 0 0 0 4px rgba(217,83,79,.85); }
+.chess-sq.last.light { background: #e8d27a; } .chess-sq.last.dark { background: #c4a64a; }
+.chess-coord { position: absolute; font-family: var(--mono, monospace); font-size: clamp(8px, 2.2vw, 11px); font-weight: 800; line-height: 1; pointer-events: none; }
+.chess-coord.rank { top: 3px; left: 3px; } .chess-coord.file { bottom: 3px; right: 4px; }
+.chess-sq.light .chess-coord { color: #a97d55; } .chess-sq.dark .chess-coord { color: #ecd9b8; }
 .chess-pc { -webkit-user-select: none; user-select: none; }
 .chess-pc.w { color: #fff; text-shadow: 0 0 1px #000, 0 1px 2px rgba(0,0,0,.5); }
 .chess-pc.b { color: #15202b; text-shadow: 0 1px 1px rgba(255,255,255,.25); }
@@ -2745,6 +2749,10 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .cpz-results:empty { display: none; }
 .cpz-res { text-align: center; margin-top: 16px; }
 .cpz-lb { margin-top: 4px; }
+.cpz-today { text-align: center; margin: -4px 0 12px; font-size: .95rem; }
+.cpz-practice { display: block; margin: 8px auto 0; }
+.cpz-themes { max-width: 520px; margin: 10px auto 12px; font-size: .9rem; line-height: 1.55; }
+.cpz-line { font-family: var(--mono, monospace); font-weight: 700; }
 .dd-submitrow { display: flex; gap: 8px; max-width: 460px; margin: 0 auto 4px; }
 .dd-nameinput { flex: 1; }
 .dd-namerow { align-items: center; }
