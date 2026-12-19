@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261215b";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261215c";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -502,7 +502,7 @@ export async function quizRound(topic, year, count) {
    runs and post their own, clamped by RLS. Ranked by score desc, then time asc
    (a faster solve wins ties). Returns [] on any error so the UI can shrug it off. */
 
-const PUZZLE_GAMES = ["connections", "pips", "chess-puzzle", "lexicon", "angle"];
+const PUZZLE_GAMES = ["connections", "pips", "chess-puzzle", "lexicon", "angle", "maths-grid", "shoal"];
 
 // Top runs for a game's daily board. scope "today" = just today's puzzle (pass
 // `day`); "all" = all daily runs, highest first.
@@ -560,6 +560,21 @@ export async function puzzleDayRows({ game, day } = {}) {
   } catch { return []; }
 }
 
+// Today's posted answers for a crowd game (Maths Grid / Shoal): one row per
+// device (its first post), { picks: "13,49,,7…", device_id }. [] offline.
+export async function puzzleDayPicks({ game, day } = {}) {
+  if (!PUZZLE_GAMES.includes(game)) return [];
+  try {
+    const q = `select=picks,device_id&game=eq.${game}&mode=eq.daily&day=eq.${+day}&picks=not.is.null&order=created_at.asc&limit=5000`;
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/puzzle_scores?${q}`, { headers: { apikey: SUPABASE_ANON_KEY } });
+    if (!res.ok) return [];
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return [];
+    const seen = new Set();
+    return rows.filter((r) => { const k = String(r.device_id || ""); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+  } catch { return []; }
+}
+
 // How early this device was to today's daily puzzle: its 1-based arrival position
 // among today's distinct players (earliest first) and the total so far. Call after
 // the player's own run has posted. Returns null offline / on error / if not found.
@@ -611,7 +626,7 @@ export async function dailyComboRows(day) {
 
 // Post a run. Clamps/sanitises so a bad value can't 400 the user. mode "practice"
 // is stored but never shown on the (daily-only) boards.
-export async function submitPuzzleScore({ game, name, score, secs, moves, day, mode = "daily" }) {
+export async function submitPuzzleScore({ game, name, score, secs, moves, day, mode = "daily", picks }) {
   if (!PUZZLE_GAMES.includes(game)) throw new Error("Unknown game.");
   const row = {
     game,
@@ -623,6 +638,8 @@ export async function submitPuzzleScore({ game, name, score, secs, moves, day, m
     mode: mode === "practice" ? "practice" : "daily",
     device_id: deviceId(),
   };
+  // Crowd games also store the answers given (digits and commas only).
+  if (typeof picks === "string" && /^[0-9,]{0,60}$/.test(picks)) row.picks = picks;
   const res = await fetch(`${SUPABASE_URL}/rest/v1/puzzle_scores`, {
     method: "POST",
     headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },

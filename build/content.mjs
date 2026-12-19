@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261215b",
+  token: "20261215c",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -457,6 +457,37 @@ export const TOOLS = [
       ["Are there streaks and achievements?", "Yes. Play the daily dive on consecutive days to build a streak, and collect badges for milestones — reaching each ocean zone, landing a top-tier answer, a five-long chain, a clean sweep of all seven prompts, and more. Your best depth, streak and badges are saved on your device, and you can share a dive as a Wordle-style result (your depth plus a coloured square for each prompt). Make a free account to keep your streak and badges safe across devices."],
       ["Is this the maths (or math) version of Krillion?", "Yes. Deep Dive is an independent, free take on the quiz game Krillion, rebuilt around maths — or math, if you spell it the American way. So whether you searched for a maths Krillion, the math version of Krillion, or just “Krillion for maths”, this is it: the same idea that a rarer, cleverer answer sinks you deeper, pitched at the classroom from KS2 to GCSE."],
       ["Is it free and private?", "Completely — no ads, and you can play with no sign-up; your progress stays in your browser. A free account is optional, just to sync your streak and badges across devices. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
+    ],
+  },
+  {
+    slug: "maths-grid",
+    view: "mathsgrid",
+    nav: "Maths Grid",
+    title: "Maths Grid — Free Daily 3×3 Number Puzzle: Fit the Row & Column Rules | SpinDecks",
+    description:
+      "A free daily maths grid puzzle. Fill a 3×3 grid with numbers from 1 to 100 so every square fits its row rule and its column rule — prime, square, multiple of 7, factor of 60, digits add to 10 and more. 12 guesses, each number once, then see how rare your answers were. Like an immaculate grid for maths. No sign-up.",
+    h1: "Maths Grid — the daily 3×3 number puzzle",
+    hubDesc: "A daily 3×3 number grid: every square needs a number that fits its row rule and its column rule. Rare answers stand out.",
+    intro:
+      "Maths Grid is a free daily number puzzle, the same for everyone. Each row and each column has a rule — <b>Prime</b>, <b>Square number</b>, <b>Multiple of 7</b>, <b>Factor of 60</b>, <b>Digits add up to 10</b>, <b>Triangular number</b>, <b>Ends in 9</b>, <b>Exactly 4 factors</b> and dozens more — and every square needs a whole number from 1 to 100 that fits both its row and its column. You can only use each number once and you have 12 guesses, so a wrong number costs you. Every square has at least two answers, and many have lots: once you finish, the grid shows how rare your numbers were compared with everyone else who played today, plus the crowd's favourite for each square, so the obvious answer isn't always the best one. Grids are easier on Monday and trickier by Saturday, and you can play unlimited random practice grids. It's a quick, sharable starter for number properties: primes, factors, multiples, squares, cubes, digit sums and place value.",
+    steps: [
+      "Tap a square (or use the arrow keys). Its two rules show underneath, and you can tap any rule for a reminder of what it means.",
+      "Type a number from 1 to 100 on the keypad or keyboard and press Enter. If it fits both rules it locks in; if not, you lose a guess and see which rule it broke.",
+      "Fill all nine squares within 12 guesses. Each number can only be used once. 100 points a square, plus 100 for a perfect grid with no wrong guesses.",
+      "When you finish, see how many players chose the same number for each square, your Originality score, and every possible answer. Share your grid and check the daily leaderboard.",
+    ],
+    whoFor: [
+      ["Teachers", "a ready-made starter on number properties: put today's grid on the board and let the class argue about which numbers fit, then see how the rest of the country answered."],
+      ["Students", "a daily puzzle that rewards knowing your primes, squares, factors and multiples, and finding the less obvious answer."],
+      ["Anyone", "a five-minute number puzzle with a daily leaderboard and a shareable result."],
+    ],
+    faq: [
+      ["What numbers can I use?", "Whole numbers from 1 to 100, each one once per grid. Every square has at least two numbers that fit, so there's always a way through."],
+      ["How does scoring work?", "Each filled square is worth 100 points, and a perfect grid (all nine with no wrong guesses) earns a 100-point bonus, so the best possible score is 1000. Your Originality score is separate: for every square it measures how few other players picked the same number as you."],
+      ["How is rarity worked out?", "When you finish today's grid, your nine numbers are posted with your score (no account, just a nickname). The grid then shows what share of today's other players chose the same number in each square. Unique answers show as “only you”, and tapping a square shows the crowd's favourite."],
+      ["Is it the same grid for everyone?", "Yes. The daily grid is built from the date, so everyone gets the same rules each day and a new grid comes at midnight UK time. Grids are gentler early in the week and tougher by Saturday. Practice grids are random and don't count."],
+      ["Is this like the immaculate grid, for maths?", "It's the same kind of 3×3 puzzle, where every square must satisfy its row and its column, built around number properties instead of sports or films. Maths Grid is an independent SpinDecks game."],
+      ["Is it free and private?", "Completely — no ads and no sign-up. Your streak stays in your browser; only your nickname, score and the nine numbers you chose are shared, for the leaderboard and the rarity stats."],
     ],
   },
   {

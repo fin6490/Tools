@@ -75,6 +75,11 @@ export const ROUTES = {
     "title": "Deep Dive — Maths Rarity Game, the Math Version of Krillion | SpinDecks",
     "description": "A free Krillion-style maths game — Krillion for maths, and the math version too. Seven prompts, 25 seconds each — name a mathematician, a factor, a shape, a sequence and more — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline."
   },
+  "mathsgrid": {
+    "slug": "maths-grid",
+    "title": "Maths Grid — Free Daily 3×3 Number Puzzle: Fit the Row & Column Rules | SpinDecks",
+    "description": "A free daily maths grid puzzle. Fill a 3×3 grid with numbers from 1 to 100 so every square fits its row rule and its column rule — prime, square, multiple of 7, factor of 60, digits add to 10 and more. 12 guesses, each number once, then see how rare your answers were. Like an immaculate grid for maths. No sign-up."
+  },
   "angle": {
     "slug": "daily-angle",
     "title": "Daily Angle — Free Daily Angle Game: Guess, Draw, Compare & Find x | SpinDecks",

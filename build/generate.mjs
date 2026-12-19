@@ -70,7 +70,7 @@ ${ld}`;
 // group is the display order; the TOOLS array order still drives page/sitemap
 // generation. Slugs must match content.mjs.
 const TAB_GROUPS = [
-  { label: "Daily puzzles", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, "daily-angle", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "deep-dive"] },
+  { label: "Daily puzzles", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, "daily-angle", "maths-grid", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "deep-dive"] },
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
@@ -201,6 +201,7 @@ function footer() {
     "hangman": "Hangman",
     "noughts-and-crosses": "Noughts & crosses",
     "lexicon": "Lexicon",
+    "maths-grid": "Maths Grid",
     "numberwang": "Numberwang",
     "maths-pirates": "Maths Pirates",
     "christmas-treasure": "Christmas Treasure",
@@ -693,6 +694,10 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <main class="view view-angle" data-view-panel="angle" hidden>
     <section class="panel angle-panel" aria-label="Daily Angle puzzle"></section>
   </main>
+  <!-- MATHS GRID (daily 3×3 number-property grid; mathsgrid.js builds the screens) -->
+  <main class="view view-mathsgrid" data-view-panel="mathsgrid" hidden>
+    <section class="panel mathsgrid-panel" aria-label="Maths Grid daily puzzle"></section>
+  </main>
   <!-- MATHS CONNECTIONS (daily NYT-style grouping puzzle; connections.js builds the screens) -->
   <main class="view view-connections" data-view-panel="connections" hidden>
     <section class="panel connections-panel" aria-label="Maths Connections daily puzzle"></section>
@@ -785,7 +790,7 @@ function toolCopy(t) {
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
       const name = rt.nav || rt.h1.replace(/ —.*/, "");
-      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215b)"></span>` : "";
+      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215c)"></span>` : "";
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .join("\n          ");
@@ -897,7 +902,7 @@ ${SW_REG}
 // Hub layout: tools grouped into clear categories with a short one-line blurb
 // each (kept here so the cards stay tight without touching every tool's content).
 const HUB_CATS = [
-  { label: "Daily puzzles", slugs: ["daily-angle", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "deep-dive"] },
+  { label: "Daily puzzles", slugs: ["daily-angle", "maths-grid", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "deep-dive"] },
   { label: "Maths games", slugs: ["numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "axiom"] },
   { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
   { label: "Word & puzzle games", slugs: ["chess", "hangman", "countdown", "noughts-and-crosses"] },
@@ -910,6 +915,7 @@ const HUB_HREF = { "lobster-pots": "/lobster-pots/play/" };
 // The daily line-up for the /daily/ page (keep in sync with DAILIES in js/dailies.js).
 const DAILY_PAGE = [
   ["angle", "daily-angle", "/daily-angle/", "Daily Angle", "Four rounds: guess, draw, compare, find x."],
+  ["maths-grid", "maths-grid", "/maths-grid/", "Maths Grid", "Fill the 3×3 grid: every number fits its row and its column."],
   ["connections", "maths-connections", "/maths-connections/", "Maths Connections", "Sort 16 tiles into 4 hidden maths groups."],
   ["pips", "maths-pips", "/maths-pips/", "Maths Pips", "Place the dominoes so every region's rule holds."],
   ["chess-puzzle", "chess-puzzle", "/chess-puzzle/", "Daily Chess Puzzle", "A real tactic every day: easy Monday, tough Saturday."],
@@ -918,6 +924,7 @@ const DAILY_PAGE = [
 ];
 const HUB_BLURB = {
   "daily-angle": "Four quick angle rounds every day: guess it, draw it, spot the bigger one, then find x.",
+  "maths-grid": "A daily 3×3 number grid: every square needs a number that fits its row rule and its column rule. Rare answers stand out.",
   "deep-dive": "A Krillion-style maths game — rarer answers dive deeper. Daily puzzle & leaderboard.",
   "lobster-pots": "Run a lobster business for 14 days against four rivals. Daily Catch with its own worldwide board.",
   "maths-connections": "Daily grouping puzzle — sort 16 tiles into 4 hidden maths groups in 4 mistakes.",
@@ -962,7 +969,7 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215b)"></span>` : "";
+    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215c)"></span>` : "";
     const dailyId = (DAILY_PAGE.find((d) => d[1] === slug) || [])[0];
     const href = HUB_HREF[slug] || `/${t.slug}/`;
     return `        <a class="hub-card${shot ? " has-shot" : ""}" href="${href}"${dailyId ? ` data-daily-id="${dailyId}"` : ""}>
@@ -997,7 +1004,7 @@ ${simpleHeader()}
   <a class="hub-card hr-feature dl-feature" href="/daily/">
     <span class="hr-badge dl-badge">Daily · new every day</span>
     <span class="hub-card-title">Today's daily puzzles</span>
-    <span class="hub-card-desc">Six quick puzzles: Angle, Connections, Pips, Chess, Lexicon and Deep Dive. Play them all to top the Daily Champion board. <b class="dl-feature-prog" data-daily-progress></b></span>
+    <span class="hub-card-desc">Seven quick puzzles: Angle, Maths Grid, Connections, Pips, Chess, Lexicon and Deep Dive. Play them all to top the Daily Champion board. <b class="dl-feature-prog" data-daily-progress></b></span>
   </a>
   <a class="hub-card hr-feature starter-feature" href="/reveal-cards/?starter=1">
     <span class="hr-badge starter-badge">Starter</span>
@@ -1059,7 +1066,7 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main daily-main">
   <h1>Daily puzzles</h1>
-  <p class="lede">Six quick puzzles, new every day and the same for everyone. Play them all to top the Daily Champion board.</p>
+  <p class="lede">Seven quick puzzles, new every day and the same for everyone. Play them all to top the Daily Champion board.</p>
   <p class="dl-progress" data-daily-progress></p>
   <div id="dailySetCard" class="dl-setcard"></div>
   <div class="hub-grid dl-grid">
@@ -1242,7 +1249,7 @@ ${SW_REG}
 /* ---------- sitemap / robots ---------- */
 
 // Pages with a fresh daily puzzle — crawl them daily, rank them a touch higher.
-const DAILY_SLUGS = new Set(["daily", "daily-angle", "deep-dive", "maths-connections", "maths-pips", "chess-puzzle", "lexicon"]);
+const DAILY_SLUGS = new Set(["daily", "daily-angle", "maths-grid", "deep-dive", "maths-connections", "maths-pips", "chess-puzzle", "lexicon"]);
 function sitemap() {
   const lastmod = new Date().toISOString().slice(0, 10);
   const urls = ["/", "/daily/", "/the-meridian/", "/hadal/", ...TOOLS.filter((t) => !t.hidden).flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), "/about/", "/privacy/", "/terms/"];

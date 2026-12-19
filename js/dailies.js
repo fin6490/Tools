@@ -8,11 +8,12 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261215b";
-import { enabled as supaEnabled, dailyComboRows, myDeviceId } from "./supa.js?v=20261215b";
+import { el, escapeHtml } from "./quizkit.js?v=20261215c";
+import { enabled as supaEnabled, dailyComboRows, myDeviceId } from "./supa.js?v=20261215c";
 
 export const DAILIES = [
   { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Four rounds: guess, draw, compare, find x." },
+  { id: "maths-grid", name: "Maths Grid", short: "Grid", href: "/maths-grid/", icon: "🔢", blurb: "Fill the 3×3 grid: every number fits its row and its column." },
   { id: "connections", name: "Maths Connections", short: "Connections", href: "/maths-connections/", icon: "🟪", blurb: "Sort 16 tiles into 4 hidden groups." },
   { id: "pips", name: "Maths Pips", short: "Pips", href: "/maths-pips/", icon: "🎲", blurb: "Place the dominoes so every region's rule holds." },
   { id: "chess-puzzle", name: "Daily Chess Puzzle", short: "Chess", href: "/chess-puzzle/", icon: "♞", blurb: "A real tactic every day: easy Monday, tough Saturday." },
@@ -131,7 +132,7 @@ export async function renderDailyTeaser(mount, currentId) {
   const done = dailyDone();
   if (currentId !== "angle" && !done.angle) {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215b");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215c");
       const d = new Date();
       const pz = anglePuzzle(d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate());
       const a = el("a", "dl-teaser");

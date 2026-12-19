@@ -23,7 +23,7 @@
 <meta name="twitter:description" content="A gloriously silly maths game show for the classroom, an affectionate homage to the sketch. Take turns choosing a number and find out if it's Numberwang. Rotate the board! Free, no sign-up, works offline." />
 <meta name="twitter:image" content="https://spindecks.app/assets/og-image.png?v=4" />
 
-<link rel="stylesheet" href="/css/styles.css?v=20261215b" />
+<link rel="stylesheet" href="/css/styles.css?v=20261215c" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='.6' y='.6' width='30.8' height='30.8' rx='7' fill='%231b0f12'/%3E%3Cg transform='rotate(-27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%233fd0c9' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Cg transform='rotate(27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ffcf4d' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ff5b52' stroke='%23150c0e' stroke-width='.9'/%3E%3Ccircle cx='16' cy='12.4' r='1.5' fill='%232b0b09'/%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
@@ -128,6 +128,7 @@
         <div class="navgroup-menu">
           <a class="tab navlink" href="/daily/">All dailies + champion board</a>
           <a class="tab" data-view-btn="angle" href="/daily-angle/">Daily Angle</a>
+          <a class="tab" data-view-btn="mathsgrid" href="/maths-grid/">Maths Grid</a>
           <a class="tab" data-view-btn="connections" href="/maths-connections/">Maths Connections</a>
           <a class="tab" data-view-btn="pips" href="/maths-pips/">Maths Pips</a>
           <a class="tab" data-view-btn="chesspuzzle" href="/chess-puzzle/">Daily Chess Puzzle</a>
@@ -661,6 +662,10 @@
   <main class="view view-angle" data-view-panel="angle" hidden>
     <section class="panel angle-panel" aria-label="Daily Angle puzzle"></section>
   </main>
+  <!-- MATHS GRID (daily 3×3 number-property grid; mathsgrid.js builds the screens) -->
+  <main class="view view-mathsgrid" data-view-panel="mathsgrid" hidden>
+    <section class="panel mathsgrid-panel" aria-label="Maths Grid daily puzzle"></section>
+  </main>
   <!-- MATHS CONNECTIONS (daily NYT-style grouping puzzle; connections.js builds the screens) -->
   <main class="view view-connections" data-view-panel="connections" hidden>
     <section class="panel connections-panel" aria-label="Maths Connections daily puzzle"></section>
@@ -775,10 +780,10 @@
       <nav class="tool-related" aria-label="More games and tools">
         <h2>More tools to try</h2>
         <div class="related-grid">
-          <a class="related-card has-shot" href="/maths-pirates/"><span class="card-shot" style="background-image:url(/assets/shots/maths-pirates.jpg?v=20261215b)"></span><span class="related-card-name">Maths Pirates</span></a>
-          <a class="related-card has-shot" href="/quiz-dash/"><span class="card-shot" style="background-image:url(/assets/shots/quiz-dash.jpg?v=20261215b)"></span><span class="related-card-name">Quiz Dash</span></a>
-          <a class="related-card has-shot" href="/lobster-pots/"><span class="card-shot" style="background-image:url(/assets/shots/lobster-pots.jpg?v=20261215b)"></span><span class="related-card-name">Lobster Pots</span></a>
-          <a class="related-card has-shot" href="/axiom/"><span class="card-shot" style="background-image:url(/assets/shots/axiom.jpg?v=20261215b)"></span><span class="related-card-name">Axiom</span></a>
+          <a class="related-card has-shot" href="/maths-pirates/"><span class="card-shot" style="background-image:url(/assets/shots/maths-pirates.jpg?v=20261215c)"></span><span class="related-card-name">Maths Pirates</span></a>
+          <a class="related-card has-shot" href="/quiz-dash/"><span class="card-shot" style="background-image:url(/assets/shots/quiz-dash.jpg?v=20261215c)"></span><span class="related-card-name">Quiz Dash</span></a>
+          <a class="related-card has-shot" href="/lobster-pots/"><span class="card-shot" style="background-image:url(/assets/shots/lobster-pots.jpg?v=20261215c)"></span><span class="related-card-name">Lobster Pots</span></a>
+          <a class="related-card has-shot" href="/axiom/"><span class="card-shot" style="background-image:url(/assets/shots/axiom.jpg?v=20261215c)"></span><span class="related-card-name">Axiom</span></a>
         </div>
       </nav>
     </section>
@@ -805,6 +810,7 @@
         <a href="/bt-dojo/">The BT Dojo</a>
         <a href="/reveal-cards/">Reveal cards</a>
         <a href="/deep-dive/">Deep Dive</a>
+        <a href="/maths-grid/">Maths Grid</a>
         <a href="/daily-angle/">Daily Angle</a>
         <a href="/maths-connections/">Maths Connections</a>
         <a href="/maths-pips/">Maths Pips</a>
@@ -851,8 +857,8 @@
     </div>
     <p class="footer-legal muted">© 2026 SpinDecks · no ads · no accounts · your data stays in your browser</p>
   </footer>
-  <script type="module" src="/js/suggest.js?v=20261215b"></script>
-<script type="module" src="/js/app.js?v=20261215b"></script>
+  <script type="module" src="/js/suggest.js?v=20261215c"></script>
+<script type="module" src="/js/app.js?v=20261215c"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
 </body>
 </html>
