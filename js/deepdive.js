@@ -8,13 +8,13 @@
 // Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
 // worked out from the maths, so scoring is deterministic and fair. Daily &
 // all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215c";
-import { getState, save } from "./storage.js?v=20261215c";
-import * as sound from "./sound.js?v=20261215c";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215c";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215c";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser } from "./dailies.js?v=20261215c";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215c";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215d";
+import { getState, save } from "./storage.js?v=20261215d";
+import * as sound from "./sound.js?v=20261215d";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215d";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215d";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser } from "./dailies.js?v=20261215d";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215d";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1378,15 +1378,16 @@ function createDive(root, CFG) {
     // A quiet, low-key row of other games to try — no interstitials, no featured
     // promo. HADAL sits among them as a plain link; its own 13+ age gate guards entry.
     const moreGames = [
+      ["maths-hivemind", "Shoal", "The opposite game: the most common answer wins.", "/maths-hivemind/"],
+      ["maths-grid", "Maths Grid", "Fill today's 3×3 number grid.", "/maths-grid/"],
       ["quiz-dash", "Quiz Dash", "Run, jump and answer — beat your distance.", "/quiz-dash/"],
       ["lobster-pots", "Lobster Pots", "Our mascot's own fishing game.", "/lobster-pots/play/"],
-      ["lexicon", "Lexicon", "A new word puzzle every day.", "/lexicon/"],
       ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
       ["hadal", "HADAL", "Underwater horror card game (13+).", "/hadal/"],
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215c)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215d)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);

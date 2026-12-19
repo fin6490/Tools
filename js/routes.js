@@ -75,6 +75,11 @@ export const ROUTES = {
     "title": "Deep Dive — Maths Rarity Game, the Math Version of Krillion | SpinDecks",
     "description": "A free Krillion-style maths game — Krillion for maths, and the math version too. Seven prompts, 25 seconds each — name a mathematician, a factor, a shape, a sequence and more — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline."
   },
+  "shoal": {
+    "slug": "maths-hivemind",
+    "title": "Maths Hivemind Game — Shoal, the Maths Noillirk: Most Common Answer Wins | SpinDecks",
+    "description": "A free maths hivemind game — like Noillirk for maths. Five quick prompts a day (pick a number from 1 to 10, name a 3D shape, name a famous mathematician) where the most common answer wins. Think like the crowd, see what everyone said, share your score. The opposite of Deep Dive. No sign-up."
+  },
   "mathsgrid": {
     "slug": "maths-grid",
     "title": "Maths Grid — Free Daily 3×3 Number Puzzle: Fit the Row & Column Rules | SpinDecks",
