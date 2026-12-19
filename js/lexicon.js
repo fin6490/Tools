@@ -3,12 +3,12 @@
 // amber (in the word, wrong spot) or grey (not in the word). A daily word the
 // same for everyone, a practice mode, or a custom word a teacher sets for the
 // class. Zero deps.
-import { el } from "./quizkit.js?v=20261215h";
-import { getState, save } from "./storage.js?v=20261215h";
-import * as sound from "./sound.js?v=20261215h";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215h";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261215h";
-import { ANSWERS, MATHS, DAILY_MATHS, VALID } from "./lexiconwords.js?v=20261215h";
+import { el } from "./quizkit.js?v=20261215i";
+import { getState, save } from "./storage.js?v=20261215i";
+import * as sound from "./sound.js?v=20261215i";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215i";
+import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261215i";
+import { ANSWERS, MATHS, DAILY_MATHS, VALID } from "./lexiconwords.js?v=20261215i";
 
 // Points for today's word: 1000 for a first-guess solve, −120 per extra guess, a
 // small time penalty (−1 per 3s, capped at 300), never below 200 for a solve. A
@@ -30,14 +30,15 @@ const isValid = (w) => {
   if (!VALID_SET) { VALID_SET = new Set(); for (let i = 0; i + 5 <= VALID.length; i += 5) VALID_SET.add(VALID.slice(i, i + 5)); }
   return VALID_SET.has(w);
 };
-// Local-calendar day number (1 = 1 Jan 2026), matching the local dateKey the
-// daily is saved under. Day 354 = 20 Dec 2026: the switch to the big word bank.
+// Puzzle day number (1 = 1 Jan 2026, UTC: every daily and board rolls over at
+// the same moment), matching the dateKey the daily is saved under. Day 354 =
+// 20 Dec 2026: the switch to the big word bank.
 const LEX2_DAY = 354;
-const localDay = (d = new Date()) => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(2026, 0, 1)) / 86400000) + 1;
+const localDay = (d = new Date()) => Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(2026, 0, 1)) / 86400000) + 1;
 const MATHS_WORDS = Object.keys(MATHS);
 export const LEXICON_TEST = { isValid, localDay, ANSWERS, MATHS };
-const dateKey = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-function prevKey(k) { const y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100; const dt = new Date(y, m - 1, d); dt.setDate(dt.getDate() - 1); return dateKey(dt); }
+const dateKey = (d = new Date()) => d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+function prevKey(k) { const y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100; const dt = new Date(Date.UTC(y, m - 1, d)); dt.setUTCDate(dt.getUTCDate() - 1); return dateKey(dt); }
 const ROWS = 6, LEN = 5;
 const KEYROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 

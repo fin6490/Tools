@@ -6,22 +6,22 @@
 // diagram so you can see your estimates, with a short note on the angle type.
 // Practice mode deals endless random angles and has a protractor overlay for
 // learning. Seeded by date, resumes on refresh, one go a day, shared daily board.
-import { el, escapeHtml } from "./quizkit.js?v=20261215h";
-import { getState, save } from "./storage.js?v=20261215h";
-import * as sound from "./sound.js?v=20261215h";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215h";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261215h";
-import { enabled as supaEnabled, puzzleDayRows, myDeviceId } from "./supa.js?v=20261215h";
-import { renderAngle2, ANGLE2_DAY } from "./angle2.js?v=20261215h";
+import { el, escapeHtml } from "./quizkit.js?v=20261215i";
+import { getState, save } from "./storage.js?v=20261215i";
+import * as sound from "./sound.js?v=20261215i";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215i";
+import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261215i";
+import { enabled as supaEnabled, puzzleDayRows, myDeviceId } from "./supa.js?v=20261215i";
+import { renderAngle2, ANGLE2_DAY } from "./angle2.js?v=20261215i";
 
 const MAX_GUESSES = 6;
 
 /* ---------- seeded RNG (shared daily) ---------- */
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const dateSeed = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+const dateSeed = () => { const d = new Date(); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
 // Local-calendar day number of a yyyymmdd seed (1 = 1 Jan 2026). From day
 // ANGLE2_DAY (20 Dec 2026) the daily is the four-round game in angle2.js.
-const localDayOf = (seed) => { const y = Math.floor(seed / 10000), m = Math.floor(seed / 100) % 100, d = seed % 100; return Math.round((new Date(y, m - 1, d) - new Date(2026, 0, 1)) / 86400000) + 1; };
+const localDayOf = (seed) => { const y = Math.floor(seed / 10000), m = Math.floor(seed / 100) % 100, d = seed % 100; return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 0, 1)) / 86400000) + 1; };
 const todayIsGen2 = () => localDayOf(dateSeed()) >= ANGLE2_DAY;
 
 // "How everyone did today": a bar per round-1 result (1–6 guesses, X = missed)
@@ -208,7 +208,7 @@ export function initAngle(root) {
           state.counted = true;
           d.dist[state.won ? state.guesses.length - 1 : MAX_GUESSES] += 1;
           if (state.won) d.solved += 1;
-          const today = dateSeed(); const y = new Date(); y.setDate(y.getDate() - 1); const yday = y.getFullYear() * 10000 + (y.getMonth() + 1) * 100 + y.getDate();
+          const today = dateSeed(); const y = new Date(); y.setUTCDate(y.getUTCDate() - 1); const yday = y.getUTCFullYear() * 10000 + (y.getUTCMonth() + 1) * 100 + y.getUTCDate();
           d.streak = d.lastWin === yday ? (d.streak || 0) + 1 : (d.lastWin === today ? d.streak : 1);
           d.lastWin = today;
           persist(); save();
@@ -340,7 +340,7 @@ export function initAngle(root) {
         d.dist[state.won ? state.guesses.length - 1 : MAX_GUESSES] += 1;
         if (state.won) {
           d.solved += 1;
-          const today = dateSeed(); const y = new Date(); y.setDate(y.getDate() - 1); const yday = y.getFullYear() * 10000 + (y.getMonth() + 1) * 100 + y.getDate();
+          const today = dateSeed(); const y = new Date(); y.setUTCDate(y.getUTCDate() - 1); const yday = y.getUTCFullYear() * 10000 + (y.getUTCMonth() + 1) * 100 + y.getUTCDate();
           d.streak = d.lastWin === yday ? (d.streak || 0) + 1 : (d.lastWin === today ? d.streak : 1);
           d.lastWin = today;
         } else d.streak = 0;

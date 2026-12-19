@@ -8,13 +8,13 @@
 // Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
 // worked out from the maths, so scoring is deterministic and fair. Daily &
 // all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215h";
-import { getState, save } from "./storage.js?v=20261215h";
-import * as sound from "./sound.js?v=20261215h";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215h";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215h";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser } from "./dailies.js?v=20261215h";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215h";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215i";
+import { getState, save } from "./storage.js?v=20261215i";
+import * as sound from "./sound.js?v=20261215i";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215i";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215i";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser } from "./dailies.js?v=20261215i";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215i";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -117,7 +117,7 @@ function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; le
 const rint = (rng, n) => Math.floor(rng() * n);
 const pick = (rng, arr) => arr[rint(rng, arr.length)];
 function shuffleR(rng, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(rng, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-const dateSeed = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+const dateSeed = () => { const d = new Date(); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
 // Days since epoch — rotates the daily theme so a different one comes up each day.
 const dayNumber = () => Math.floor(Date.now() / 86400000);
 
@@ -783,7 +783,7 @@ function createDive(root, CFG) {
   const randFact = () => CFG.facts[Math.floor(Math.random() * CFG.facts.length)];
 
   // Yesterday's date seed, for daily-streak continuation.
-  const yesterdaySeed = () => { const d = new Date(); d.setDate(d.getDate() - 1); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  const yesterdaySeed = () => { const d = new Date(); d.setUTCDate(d.getUTCDate() - 1); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
 
   // Unlockable badges. test(ctx) runs on the results screen; ctx = this dive's
   // depth/tiers/chain plus the running totals (dives, streak, best).
@@ -1392,7 +1392,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215h)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215i)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
