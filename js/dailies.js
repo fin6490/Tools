@@ -4,12 +4,13 @@
 //    can show what's left and nudge you on to the next one.
 //  • renderDailyStrip: the one-line cross-link strip in each daily (expands to chips)
 //    and results ("Today's dailies 3/6 · Next: Pips →").
-//  • renderComboBoard: the combined "Daily Champion" leaderboard. Each daily is
+//  • renderComboBoard: the combined "Daily Champion" leaderboard (Today and a
+//    "This week" league that adds up each day's points). Each daily is
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
 import { el, escapeHtml } from "./quizkit.js?v=20261215i";
-import { enabled as supaEnabled, dailyComboRows, myDeviceId } from "./supa.js?v=20261215i";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261215i";
 
 export const DAILIES = [
   { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Four rounds: guess, draw, compare, find x." },
@@ -356,10 +357,56 @@ export function computeCombo({ puzzles = [], dives = [], lobster = [] } = {}) {
 
 // Render the combined board into `mount`. Resolves with { rows, me } (me = this
 // device's entry or null) so pages can sync "done" ticks from the server too.
-export async function renderComboBoard(mount, { limit = 50, title = "🏆 Daily Champion — today" } = {}) {
+// The /daily/ leaderboards: "Today" (the Daily Champion) and "This week" (the
+// weekly league), as two tabs. Returns today's rows so the page can sync ticks.
+const BOARD_TAB_KEY = "spindeck.dlBoardTab";
+export async function renderComboBoard(mount, { limit = 50 } = {}) {
   if (!mount) return { rows: [], me: null };
   if (!supaEnabled) { mount.hidden = true; return { rows: [], me: null }; }
   mount.hidden = false;
+  mount.innerHTML = "";
+  const tabs = el("div", "dl-btabs");
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "Champion boards");
+  const panels = {}, buttons = {};
+  [["today", "🏆 Today"], ["week", "📅 This week"]].forEach(([id, label]) => {
+    const b = el("button", "dl-btab", label);
+    b.type = "button";
+    b.id = `dlTab-${id}`;
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-controls", `dlPanel-${id}`);
+    const pnl = el("div", "dl-bpanel");
+    pnl.id = `dlPanel-${id}`;
+    pnl.setAttribute("role", "tabpanel");
+    pnl.setAttribute("aria-labelledby", b.id);
+    buttons[id] = b; panels[id] = pnl;
+    tabs.appendChild(b);
+  });
+  mount.append(tabs, panels.today, panels.week);
+  let weekLoaded = false;
+  const show = (id) => {
+    Object.keys(buttons).forEach((k) => {
+      const on = k === id;
+      buttons[k].setAttribute("aria-selected", on ? "true" : "false");
+      buttons[k].tabIndex = on ? 0 : -1;
+      panels[k].hidden = !on;
+    });
+    if (id === "week" && !weekLoaded) { weekLoaded = true; renderWeekBoard(panels.week, { limit }).catch(() => {}); }
+    try { localStorage.setItem(BOARD_TAB_KEY, id); } catch { /* private mode */ }
+  };
+  Object.keys(buttons).forEach((k) => buttons[k].addEventListener("click", () => show(k)));
+  tabs.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const next = buttons.today.getAttribute("aria-selected") === "true" ? "week" : "today";
+    show(next); buttons[next].focus(); e.preventDefault();
+  });
+  let saved = "today";
+  try { if (localStorage.getItem(BOARD_TAB_KEY) === "week") saved = "week"; } catch { /* private mode */ }
+  show(saved);
+  return renderTodayBoard(panels.today, { limit });
+}
+
+async function renderTodayBoard(mount, { limit = 50, title = "🏆 Daily Champion — today" } = {}) {
   mount.innerHTML = "";
   const box = el("div", "lb dl-combo");
   box.appendChild(el("p", "lb-ttl", title));
@@ -393,6 +440,81 @@ export async function renderComboBoard(mount, { limit = 50, title = "🏆 Daily 
     list.appendChild(row);
   });
   return { rows, me };
+}
+
+/* ---------- weekly league ---------- */
+
+// Monday (UTC) of the week holding puzzle day `d`. Day 1 (1 Jan 2026) was a Thursday.
+export const weekStartDay = (d = dayNumber()) => d - ((d + 2) % 7);
+const dayDate = (n) => new Date(Date.UTC(2026, 0, 1) + (n - 1) * 86400000);
+const fmtDay = (n) => dayDate(n).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const fmtPts = (n) => Math.round(n).toLocaleString("en-GB");
+
+// Add up each day's Champion points into one total per player for days
+// fromDay..toDay. Each day is scored on its own, exactly as the Today board.
+export function computeWeek(byDay, fromDay, toDay) {
+  const players = new Map();
+  for (let n = fromDay; n <= toDay; n++) {
+    if (!byDay || !byDay[n]) continue;
+    computeCombo(byDay[n]).forEach((r) => {
+      if (!players.has(r.key)) players.set(r.key, { key: r.key, name: r.name, total: 0, days: {}, nDays: 0, played: 0 });
+      const p = players.get(r.key);
+      p.name = r.name; p.total += r.total; p.days[n] = r.total; p.nDays += 1; p.played += r.played;
+    });
+  }
+  return [...players.values()].sort((a, b) => b.total - a.total || b.nDays - a.nDays || a.name.localeCompare(b.name));
+}
+
+async function renderWeekBoard(mount, { limit = 50 } = {}) {
+  const today = dayNumber();
+  const mon = weekStartDay(today);
+  const left = mon + 6 - today;
+  mount.innerHTML = "";
+  const box = el("div", "lb dl-combo dl-week");
+  box.appendChild(el("p", "lb-ttl", `📅 Weekly Champion — week of ${fmtDay(mon)}`));
+  box.appendChild(el("p", "muted dl-combo-sub", `Every day's Champion points add up, so play every day to climb. The league starts again on Monday at midnight UK time${left > 0 ? `: ${left} more ${left === 1 ? "day" : "days"} to go this week` : ": today is the last day"}.`));
+  const summary = el("p", "dl-combo-me"); summary.hidden = true;
+  const list = el("div", "lb-list dl-combo-list");
+  list.appendChild(el("p", "muted lb-empty", "Loading…"));
+  const podium = el("p", "dl-week-last"); podium.hidden = true;
+  box.append(summary, list, podium);
+  mount.appendChild(box);
+
+  const byDay = await dailyComboRowsRange(mon - 7, today);
+  const rows = computeWeek(byDay, mon, today);
+  const last = computeWeek(byDay, mon - 7, mon - 1);
+  const meKey = "d:" + myDeviceId();
+  const meIdx = rows.findIndex((r) => r.key === meKey);
+  list.innerHTML = "";
+  if (meIdx >= 0) {
+    const me = rows[meIdx];
+    summary.hidden = false;
+    summary.innerHTML = `You're <b>#${meIdx + 1}</b> of ${rows.length} this week with <b>${fmtPts(me.total)}</b> pts over ${me.nDays} ${me.nDays === 1 ? "day" : "days"}${me.days[today] == null ? " — play today's dailies to add more." : "."}`;
+  } else if (rows.length) {
+    summary.hidden = false;
+    summary.textContent = "Play any of today's dailies to join this week's league.";
+  }
+  if (!rows.length) list.appendChild(el("p", "muted lb-empty", "No scores yet this week — play today's dailies to start the league!"));
+  const days = Array.from({ length: 7 }, (_, i) => mon + i);
+  rows.slice(0, limit).forEach((r, i) => {
+    const row = el("div", "lb-row dl-combo-row" + (r.key === meKey ? " me" : ""));
+    const cells = days.map((n, j) => {
+      const pts = r.days[n];
+      const lvl = pts == null ? "" : pts >= 600 ? " l3" : pts >= 300 ? " l2" : " l1";
+      const cls = "dl-wkd" + lvl + (n > today ? " future" : "") + (n === today ? " today" : "");
+      const tip = `${WEEKDAYS[j]} ${fmtDay(n).replace(/^\w+ /, "")}: ${pts == null ? (n > today ? "to come" : "not played") : fmtPts(pts) + " pts"}`;
+      return `<span class="${cls}" title="${tip}">${WEEKDAYS[j][0]}</span>`;
+    }).join("");
+    row.innerHTML = `<span class="lb-rank">${i + 1}.</span><span class="lb-name">${escapeHtml(r.name)}</span><span class="dl-wk" aria-label="${r.nDays} of 7 days played">${cells}</span><span class="lb-score">${fmtPts(r.total)}</span>`;
+    list.appendChild(row);
+  });
+  if (last.length) {
+    podium.hidden = false;
+    const medals = ["🥇", "🥈", "🥉"];
+    podium.innerHTML = `<b>Last week's champions:</b> ` + last.slice(0, 3).map((r, i) => `${medals[i]} ${escapeHtml(r.name)} <span class="muted">${fmtPts(r.total)}</span>`).join(" · ");
+  }
+  return { rows, last };
 }
 
 // Ask the server which of today's dailies this device has played and fold them
