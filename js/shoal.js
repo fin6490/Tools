@@ -6,13 +6,13 @@
 // score. It deals from Deep Dive's tiered answer banks (deepdive.js) and flips
 // the points. The daily is the same for everyone, never repeats a prompt from
 // today's Deep Dive or the last two Shoals, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215f";
-import { getState, save } from "./storage.js?v=20261215f";
-import * as sound from "./sound.js?v=20261215f";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215f";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215f";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215f";
-import { DIVE_CORE } from "./deepdive.js?v=20261215f";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215g";
+import { getState, save } from "./storage.js?v=20261215g";
+import * as sound from "./sound.js?v=20261215g";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215g";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215g";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215g";
+import { DIVE_CORE } from "./deepdive.js?v=20261215g";
 
 const { FACTORIES, dealFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -355,7 +355,7 @@ export function initShoal(root) {
     const newBadges = [];
     ACH.forEach((a) => { if (!c.achievements.includes(a.id)) { let ok = false; try { ok = a.test(actx); } catch {} if (ok) { c.achievements.push(a.id); newBadges.push(a); } } });
     save();
-    if (firstDaily) markDailyDone(GAME, n, `${fmt(n)} 🐟`);
+    if (firstDaily) markDailyDone(GAME, n, `${fmt(n)} fish`);
 
     panel.innerHTML = "";
     const wrap = el("div", "dd-results sh-results");
@@ -439,7 +439,7 @@ export function initShoal(root) {
       ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
     ].forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215f)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215g)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
