@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261215m";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261215n";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -664,6 +664,24 @@ export async function dailyComboRowsRange(fromDay, toDay) {
 
 // Post a run. Clamps/sanitises so a bad value can't 400 the user. mode "practice"
 // is stored but never shown on the (daily-only) boards.
+// "Good question?" thumbs from Deep Dive and Shoal. Insert-only: the site never
+// reads votes back; they're used to find and prune weak prompts.
+export async function postPromptVote({ game, prompt, vote, day }) {
+  if (!["deep-dive", "shoal"].includes(game) || (vote !== 1 && vote !== -1)) return false;
+  const text = String(prompt || "").replace(/<[^>]+>/g, "").trim().slice(0, 200);
+  if (!text) return false;
+  const row = { game, prompt: text, vote, device_id: deviceId() || null };
+  if (Number.isInteger(day) && day >= 0 && day <= 1000000) row.day = day;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/prompt_votes`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify(row),
+    });
+    return res.ok;
+  } catch { return false; }
+}
+
 export async function submitPuzzleScore({ game, name, score, secs, moves, day, mode = "daily", picks }) {
   if (!PUZZLE_GAMES.includes(game)) throw new Error("Unknown game.");
   const row = {
