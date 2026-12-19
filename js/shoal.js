@@ -1,212 +1,445 @@
-// shoal.js — Shoal: the maths hivemind game. Five quick prompts a day ("Pick a
-// number from 1 to 10", "Name a 3D shape"…) where the MOST COMMON answer wins —
-// the opposite of Deep Dive. Each answer scores up to 100: 100 for matching the
-// crowd's favourite, less the further your answer is from it. Until enough
-// people have played, our starting guess at the crowd fills in (shoal-data.js).
-// Answers post with the score so everyone can see what the shoal said.
-import { el, escapeHtml } from "./quizkit.js?v=20261215d";
-import { getState, save } from "./storage.js?v=20261215d";
-import * as sound from "./sound.js?v=20261215d";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215d";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261215d";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215d";
-import { PROMPT_BY_ID, PER_DAY, promptsForDay, randomPrompts, matchAnswer, labelOf, pointsFor, blendedCounts } from "./shoal-data.js?v=20261215d";
+// shoal.js — Shoal: the maths hivemind game, and Deep Dive turned upside down.
+// The same game: seven "name one of these" prompts, 25 seconds each, any valid
+// answer scores, try again if it isn't recognised, and a chain of scoring answers
+// builds a multiplier. The difference is that the MOST COMMON answer wins: the
+// answer most people would give scores 100 fish, while the obscure ones barely
+// score. It deals from Deep Dive's tiered answer banks (deepdive.js) and flips
+// the points. The daily is the same for everyone, never repeats a prompt from
+// today's Deep Dive or the last two Shoals, and posts to the puzzle board.
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215e";
+import { getState, save } from "./storage.js?v=20261215e";
+import * as sound from "./sound.js?v=20261215e";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215e";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215e";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215e";
+import { DIVE_CORE } from "./deepdive.js?v=20261215e";
 
+const { FACTORIES, dealFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
-const fishFor = (pts) => (pts >= 80 ? "🐟" : pts >= 40 ? "🐠" : pts >= 10 ? "🦐" : "🫧");
 
-// Real answer counts per prompt from today's posted rows (optionally leaving out
-// this device). Returns { players, maps: [Map(id -> count)] }.
-function crowdFrom(rows, skip) {
-  const others = skip ? rows.filter((r) => String(r.device_id || "") !== skip) : rows;
-  const maps = Array.from({ length: PER_DAY }, () => new Map());
-  others.forEach((r) => String(r.picks || "").split(",").forEach((v, i) => {
-    const id = parseInt(v, 10);
-    if (i < PER_DAY && Number.isFinite(id)) maps[i].set(id, (maps[i].get(id) || 0) + 1);
-  }));
-  return { players: others.length, maps };
+// Points by Deep Dive's rarity tier (0 = the answer most people give). Flipped:
+// the commonest answers score most. The colour class runs the other way too, so
+// the best result always wears the brightest badge.
+const TIERS = [
+  { name: "Hivemind", pts: 100, cls: "t5" },
+  { name: "Big shoal", pts: 80, cls: "t4" },
+  { name: "Shoal", pts: 60, cls: "t3" },
+  { name: "School", pts: 40, cls: "t2" },
+  { name: "Stray", pts: 20, cls: "t1" },
+  { name: "Lone fish", pts: 5, cls: "t0" },
+];
+// Seven Hivemind answers in an unbroken chain.
+const MAXFISH = Array.from({ length: N_PROMPTS }, (_, i) => Math.round(100 * chainMult(i + 1))).reduce((a, b) => a + b, 0);
+const SIZES = [
+  { n: 0, name: "Lone fish" }, { n: 120, name: "Small school" }, { n: 280, name: "School" },
+  { n: 440, name: "Shoal" }, { n: 600, name: "Big shoal" }, { n: 760, name: "Bait ball" }, { n: 880, name: "Hivemind" },
+];
+const sizeFor = (n) => SIZES.reduce((z, x) => (n >= x.n ? x : z), SIZES[0]);
+const fishEmoji = (t) => (t < 0 ? "🫧" : t <= 1 ? "🐟" : t <= 3 ? "🐠" : "🦐");
+
+// A little fish, drawn so it can be tinted and animated (faces left).
+const FISH = `<svg viewBox="0 0 40 24" class="sh-fish-svg" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M29 12C25 5.5 18 3.2 11.5 4.6 7.6 5.5 4.6 8.2 2.6 12c2 3.8 5 6.5 8.9 7.4C18 20.8 25 18.5 29 12z" fill="currentColor"/><path d="M27.5 12 38 4.5v15z" fill="currentColor"/><circle cx="9" cy="10.6" r="1.7" fill="#fff"/><circle cx="8.6" cy="10.6" r=".8" fill="#123"/></svg>`;
+// A school of fish in a loose arrowhead; `n` fish, positions as % of the box.
+function schoolHtml(n, cls = "") {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const col = Math.floor(Math.sqrt(i * 2.2)), row = i - Math.round(col * col / 2.2);
+    const x = 14 + col * 10 + ((i * 37) % 7) - 3, y = 50 + (row - col / 2) * 13 + ((i * 53) % 5) - 2;
+    out.push(`<span class="sh-fish ${cls}" style="left:${Math.min(88, x).toFixed(1)}%;top:${Math.max(6, Math.min(84, y)).toFixed(1)}%;--d:${(i * 0.07).toFixed(2)}s;--h:${(i * 23) % 40}">${FISH}</span>`);
+  }
+  return out.join("");
 }
+
+/* ---------- dealing the prompts ---------- */
+// Every open Deep Dive prompt except "Make N", where the commonest answer is
+// just typing N itself.
+const POOL = FACTORIES.filter((f) => (f.cat === "know" || f.cat === "num") && !/^Make /.test(f.make(mulberry32(1)).text));
+// Today's Deep Dive daily deals with the date as its seed; Shoal never repeats one
+// of those prompts, so the two dailies always feel different.
+const ymdOf = (day) => { const d = new Date(Date.UTC(2026, 0, 1) + (day - 1) * 86400000); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+const EPOCH = 350; // the first day of this version; the no-repeat chain starts here
+function dealDay(day, recent) {
+  const rng = mulberry32((0x5a0a1 + day * 7919) >>> 0);
+  const skip = new Set([...dealFactories(mulberry32(ymdOf(day)), FACTORIES), ...recent]);
+  const pool = shuffleR(rng, POOL.filter((f) => !skip.has(f)));
+  return { rng, chosen: pool.slice(0, N_PROMPTS) };
+}
+const chosenMemo = new Map();
+function chosenFor(day) {
+  if (day <= EPOCH) return dealDay(day, []).chosen;
+  for (let d = EPOCH; d <= day; d++) {
+    if (chosenMemo.has(d)) continue;
+    chosenMemo.set(d, dealDay(d, [...(chosenMemo.get(d - 1) || []), ...(chosenMemo.get(d - 2) || [])]).chosen);
+  }
+  return chosenMemo.get(day);
+}
+function dailyPrompts(day) {
+  const recent = day > EPOCH ? [...chosenFor(day - 1), ...(day - 2 >= EPOCH ? chosenFor(day - 2) : [])] : [];
+  const { rng, chosen } = dealDay(day, recent);
+  return chosen.map((f) => f.make(rng));
+}
+function randomPrompts() {
+  const rng = mulberry32((Math.floor(Math.random() * 2 ** 32) >>> 0) || 1);
+  return shuffleR(rng, POOL).slice(0, N_PROMPTS).map((f) => f.make(rng));
+}
+
+// The answers most people would give to a prompt: its tier-0 bank (or the next
+// tier down if that's empty). Number prompts have no bank, so try the numbers.
+const pretty = (s) => { s = String(s).trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
+function commonOf(p, max = 3) {
+  if (p._common) return p._common.slice(0, max);
+  let res = [];
+  for (const t of [0, 1, 2]) {
+    const out = [];
+    if (p.tiers) {
+      const seen = [];
+      String(p.tiers[t] || "").split(",").map((w) => w.trim()).filter(Boolean).forEach((w) => {
+        const toks = normA(w).split(" ").map((x) => (x.length >= 4 && /[^su]s$/.test(x) ? x.slice(0, -1) : x));
+        // Skip aliases of an answer already listed ("isaac newton" after "newton").
+        if (seen.some((s) => s.every((x) => toks.includes(x)) || toks.every((x) => s.includes(x)))) return;
+        seen.push(toks); out.push(pretty(w));
+      });
+    } else {
+      for (let n = 0; n <= 1100 && out.length < 4; n++) { try { if (p.score(String(n)) === t) out.push(String(n)); } catch {} }
+      ["3, 4, 5", "6, 8, 10", "5, 12, 13"].forEach((c) => { try { if (out.length < 4 && p.score(c) === t) out.push(c); } catch {} });
+    }
+    if (out.length) { res = out; break; }
+  }
+  p._common = res;
+  return res.slice(0, max);
+}
+
+export const SHOAL_TEST = { TIERS, MAXFISH, POOL, dailyPrompts, randomPrompts, commonOf, chosenFor, ymdOf, sizeFor };
 
 export function initShoal(root) {
   const panel = root.querySelector(".shoal-panel");
   if (!panel) return;
-  let soundOn = getState().soundOn !== false;
-  const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
-  const cfg = () => { const s = getState(); if (!s.shoal) s.shoal = { streak: 0, last: 0 }; return s.shoal; };
-  const savedDaily = () => { const d = cfg().daily; return d && d.day === dayNumber() ? d : null; };
-  let g = null;
+  const st = () => {
+    const s = getState();
+    if (!s.shoalgame || typeof s.shoalgame !== "object") s.shoalgame = {};
+    const d = s.shoalgame;
+    if (typeof d.best !== "number") d.best = 0;
+    if (typeof d.daily !== "boolean") d.daily = true;
+    if (typeof d.games !== "number") d.games = 0;
+    if (typeof d.bestChain !== "number") d.bestChain = 0;
+    if (typeof d.streak !== "number") d.streak = 0;
+    if (typeof d.lastDaily !== "number") d.lastDaily = 0;
+    if (typeof d.dailyDone !== "number") d.dailyDone = 0; // day number of the daily already played (one go a day)
+    if (!Array.isArray(d.achievements)) d.achievements = [];
+    return d;
+  };
+  const soundOn = () => getState().soundOn !== false;
+  const fx = (fn) => { if (soundOn()) try { fn(); } catch {} };
 
-  function persist() {
-    if (!g || g.mode !== "daily") return;
-    cfg().daily = { day: g.day, ids: g.ids.slice(), pts: g.pts.slice(), over: g.over, score: g.score, secs: g.secs, startedAt: g.startedAt, crowdN: g.crowdN || 0 };
-    save();
-  }
+  const ACH = [
+    { id: "first", icon: "🐟", label: "First swim", desc: "Finish your first game", test: (c) => c.games >= 1 },
+    { id: "school", icon: "🐠", label: "School", desc: "Reach 280 fish", test: (c) => c.fish >= 280 },
+    { id: "shoal", icon: "🐡", label: "Shoal", desc: "Reach 440 fish", test: (c) => c.fish >= 440 },
+    { id: "bigshoal", icon: "🌊", label: "Big shoal", desc: "Reach 600 fish", test: (c) => c.fish >= 600 },
+    { id: "baitball", icon: "🌀", label: "Bait ball", desc: "Reach 760 fish", test: (c) => c.fish >= 760 },
+    { id: "hivemind", icon: "🧠", label: "Hivemind", desc: "Reach 880 fish", test: (c) => c.fish >= 880 },
+    { id: "mindreader", icon: "🔮", label: "Mind reader", desc: "Three Hivemind answers in one game", test: (c) => c.tiers.filter((t) => t === 0).length >= 3 },
+    { id: "onemind", icon: "💎", label: "One mind", desc: "A Hivemind answer on all seven prompts", test: (c) => c.tiers.length === N_PROMPTS && c.tiers.every((t) => t === 0) },
+    { id: "sync", icon: "🔥", label: "In sync", desc: "Chain 5 answers in a row", test: (c) => c.chain >= 5 },
+    { id: "unbroken", icon: "🧬", label: "Unbroken", desc: "Chain all seven answers", test: (c) => c.chain >= 7 },
+    { id: "streak3", icon: "📆", label: "Three-day streak", desc: "Play the daily Shoal 3 days running", test: (c) => c.streak >= 3 },
+    { id: "streak7", icon: "🗓️", label: "Weekly regular", desc: "Keep a 7-day daily streak", test: (c) => c.streak >= 7 },
+    { id: "regular", icon: "🦞", label: "Regular", desc: "Finish 10 games", test: (c) => c.games >= 10 },
+    { id: "oldsalt", icon: "🏅", label: "Old salt", desc: "Finish 25 games", test: (c) => c.games >= 25 },
+  ];
 
-  /* ================= LOBBY ================= */
+  let game = null, timer = null;
+  const stopTimer = () => { if (timer) { clearInterval(timer); timer = null; } };
+  const newGame = (daily) => {
+    const day = dayNumber();
+    return { daily, day, prompts: daily ? dailyPrompts(day) : randomPrompts(), i: 0, results: [], fish: 0, chain: 0, bestChain: 0, started: 0 };
+  };
+
+  /* ---------- lobby ---------- */
   function renderLobby() {
-    panel.innerHTML = ""; g = null;
-    const card = el("div", "sh-lobby");
-    card.appendChild(el("p", "dojo-eyebrow", "Daily puzzle · the maths hivemind game"));
-    card.appendChild(el("h2", "dojo-title", "Shoal"));
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME);
-    card.appendChild(el("p", "dojo-lede", `Five quick maths prompts, and <b>the most common answer wins</b>. Don't be clever: say what you think everyone else will say. Match the shoal's favourite answer for 100 points; the less popular your answer, the fewer points it earns. Then see what everybody said.`));
-    const sd = savedDaily();
-    const btns = el("div", "mg-lobby-btns");
-    const go = el("button", "btn primary dojo-begin", sd && sd.over ? "See today's result" : sd ? "Carry on with today's shoal" : "Swim with today's shoal");
-    go.addEventListener("click", startDaily);
-    const prac = el("button", "btn ghost", "Practice (5 random prompts)");
-    prac.addEventListener("click", startPractice);
-    btns.append(go, prac);
-    card.appendChild(btns);
-    if (sd && sd.over) card.appendChild(el("p", "dojo-hint", `✓ Today's shoal is done: ${sd.score}/${PER_DAY * 100}. New prompts at midnight (UK time).`));
-    const cs = cfg(); if (cs.streak > 0) card.appendChild(el("p", "dojo-hint", `Daily streak: ${cs.streak} ${cs.streak === 1 ? "day" : "days"}.`));
-    card.appendChild(el("p", "dojo-hint", `Prefer rare answers? <a href="/deep-dive/">Deep Dive</a> is the opposite: the rarer the answer, the deeper you go.`));
-    const lb = el("div", "sh-board-lb"); card.appendChild(lb);
-    renderPuzzleBoard(lb, { game: GAME, day: dayNumber(), preview: true });
+    stopTimer(); game = null;
+    const s = st(), today = dayNumber();
+    panel.innerHTML = "";
+    const card = el("div", "dd-lobby sh-lobby");
+    const hero = el("div", "dd-hero");
+    hero.innerHTML = `
+      <div class="sh-sea sh-hero-sea"><div class="sh-rays"></div><div class="sh-school">${schoolHtml(13)}</div></div>
+      <p class="dojo-eyebrow">Maths · Noillirk-style</p>
+      <h2 class="dojo-title dd-hero-ttl">Shoal</h2>`;
+    card.appendChild(hero);
+    card.appendChild(el("p", "dojo-lede", "Name one of each, but think like the crowd: the answer <b>most people</b> would give scores most. How big can your shoal grow?"));
+    { const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME); }
+
+    const modeRow = el("div", "dojo-field dojo-field-inline");
+    modeRow.appendChild(el("label", "dojo-lbl", "Mode"));
+    const seg = el("div", "seg-toggle");
+    const mk = (on, label, title) => {
+      const b = el("button", "seg" + (s.daily === on ? " is-active" : ""), label); b.title = title;
+      b.addEventListener("click", () => { st().daily = on; save(); [...seg.children].forEach((c) => c.classList.toggle("is-active", c === b)); syncDone(); });
+      return b;
+    };
+    seg.append(mk(true, "Daily shoal", "Seven prompts, the same for everyone today"), mk(false, "Random shoal", "Seven fresh prompts every time"));
+    modeRow.appendChild(seg);
+    card.appendChild(modeRow);
+
+    const doneNote = el("p", "dd-donenote muted"); doneNote.hidden = true;
+    card.appendChild(doneNote);
+    const go = el("button", "btn primary dojo-begin sh-go", "🐟 Join the shoal");
+    go.addEventListener("click", () => {
+      if (go.disabled) return;
+      fx(sound.beep);
+      game = newGame(st().daily);
+      renderIntro(renderPrompt);
+    });
+    card.appendChild(go);
+    const syncDone = () => {
+      const c = st(), done = c.daily && c.dailyDone === today;
+      doneNote.hidden = !done;
+      if (done) {
+        const lr = c.lastResult && c.lastResult.day === today ? c.lastResult : null;
+        doneNote.textContent = `✓ You've played today's Shoal${lr ? ` — ${lr.fish} fish (${sizeFor(lr.fish).name})` : ""}. Play Random to keep practising, or come back tomorrow for a new one.`;
+      }
+      go.disabled = done;
+      go.textContent = done ? "✓ Today's Shoal is done" : "🐟 Join the shoal";
+    };
+    syncDone();
+
+    const statRow = el("div", "dd-stats");
+    const tile = (val, lbl) => `<div class="dd-stat"><span class="dd-stat-val sh-stat-val">${val}</span><span class="dd-stat-lbl">${lbl}</span></div>`;
+    statRow.innerHTML = tile(s.best + " 🐟", "Best shoal") + tile((s.streak || 0) + (s.streak ? " 🔥" : ""), "Day streak") + tile(s.games, "Games");
+    card.appendChild(statRow);
+
+    const ach = el("div", "dd-ach");
+    ach.appendChild(el("p", "dd-ach-ttl", `Badges · ${s.achievements.filter((id) => ACH.some((a) => a.id === id)).length}/${ACH.length}`));
+    const achRow = el("div", "dd-ach-row");
+    ACH.forEach((a) => {
+      const on = s.achievements.includes(a.id);
+      const b = el("div", "dd-badge" + (on ? "" : " locked")); b.title = `${a.label} — ${a.desc}`;
+      b.innerHTML = `<span class="dd-badge-ico">${on ? a.icon : "🔒"}</span><span class="dd-badge-name">${escapeHtml(a.label)}</span>`;
+      achRow.appendChild(b);
+    });
+    ach.appendChild(achRow);
+    card.appendChild(ach);
+
+    const leg = el("div", "dd-legend");
+    leg.appendChild(el("p", "dd-legend-ttl", "The more common, the more fish"));
+    TIERS.forEach((t) => { const r = el("div", "dd-leg " + t.cls); r.innerHTML = `<span class="dd-leg-name">${t.name}</span><span class="dd-leg-pts">${t.pts} fish</span>`; leg.appendChild(r); });
+    leg.appendChild(el("p", "sh-legnote muted", "Chain scoring answers in a row for up to ×2.2. Not on our list? Then hardly anyone says it, so try a more common answer while the clock runs."));
+    card.appendChild(leg);
+
+    const pb = el("div", "sh-board"); card.appendChild(pb);
+    renderPuzzleBoard(pb, { game: GAME, day: today, preview: true });
+
+    const flip = el("a", "sh-flip");
+    flip.href = "/deep-dive/";
+    flip.innerHTML = `<span>🦞 Prefer the rare answers? <b>Deep Dive</b> is the opposite game</span><span aria-hidden="true">→</span>`;
+    card.appendChild(flip);
     panel.appendChild(card);
   }
 
-  /* ================= GAME ================= */
-  function startDaily() {
-    const day = dayNumber();
-    g = { mode: "daily", day, prompts: promptsForDay(day), ids: [], pts: [], over: false, score: 0, secs: 0, startedAt: Date.now() };
-    const sd = savedDaily();
-    if (sd) Object.assign(g, { ids: sd.ids.slice(), pts: (sd.pts || []).slice(), over: !!sd.over, score: sd.score || 0, secs: sd.secs || 0, startedAt: sd.startedAt || g.startedAt, crowdN: sd.crowdN || 0 });
-    else persist();
-    if (g.over) renderResults(); else renderPrompt();
-  }
-  function startPractice() {
-    g = { mode: "practice", day: 0, prompts: randomPrompts(), ids: [], pts: [], over: false, score: 0, secs: 0, startedAt: Date.now() };
-    renderPrompt();
-  }
-
-  function shell(inner) {
+  /* ---------- the shoal gathers ---------- */
+  function renderIntro(then) {
+    stopTimer();
     panel.innerHTML = "";
-    const wrap = el("div", "sh-game");
-    wrap.innerHTML = `
-      <div class="dojo-toprow">
-        <span class="dojo-set">${g.mode === "daily" ? `Shoal #${g.day}` : "Shoal practice"}</span>
-        <span class="dojo-topbtns"><button class="btn ghost" data-sh="menu">Menu</button></span>
-      </div>${inner}`;
-    panel.appendChild(wrap);
-    wrap.querySelector('[data-sh="menu"]').addEventListener("click", renderLobby);
-    return wrap;
+    const sc = el("div", "dd-intro");
+    sc.innerHTML = `<div class="sh-sea sh-intro-sea"><div class="sh-rays"></div><div class="sh-school sh-swimin">${schoolHtml(13)}</div></div>
+      <p class="dd-intro-ttl">Join the shoal…</p><p class="muted sh-intro-sub">Give the answer most people would give.</p>`;
+    const skip = el("button", "btn ghost dd-skip", "Start ▸");
+    sc.appendChild(skip);
+    panel.appendChild(sc);
+    let went = false;
+    const go = () => { if (went) return; went = true; clearTimeout(t); then(); };
+    const t = setTimeout(go, 1900);
+    skip.addEventListener("click", go);
   }
 
+  /* ---------- a prompt ---------- */
   function renderPrompt() {
-    const i = g.ids.length;
-    if (i >= PER_DAY) { finish(); return; }
-    const p = g.prompts[i];
-    const dots = g.prompts.map((_, k) => `<span class="sh-dot${k < i ? " done" : k === i ? " on" : ""}">${k < i ? "🐟" : k + 1}</span>`).join("");
-    const wrap = shell(`
-      <div class="sh-dots" aria-label="Prompt ${i + 1} of ${PER_DAY}">${dots}</div>
-      <p class="sh-kicker">Most common answer wins</p>
-      <h3 class="sh-q">${escapeHtml(p.q)}</h3>
-      <form class="sh-form" autocomplete="off">
-        <input class="dojo-input sh-in" ${p.kind === "num" ? 'inputmode="numeric" pattern="[0-9]*"' : ""} maxlength="40" aria-label="Your answer" placeholder="${p.kind === "num" ? "A number" : "Your answer"}" />
-        <button class="btn primary sh-go" type="submit">Lock in</button>
-      </form>
-      <p class="sh-err" aria-live="polite"></p>
-      <p class="muted sh-tip">${i === 0 ? "Think about what most people would say first. One answer per prompt." : "&nbsp;"}</p>`);
-    const input = wrap.querySelector(".sh-in"), err = wrap.querySelector(".sh-err");
-    setTimeout(() => { try { input.focus({ preventScroll: true }); } catch {} }, 30);
-    wrap.querySelector(".sh-form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const r = matchAnswer(p, input.value);
-      if (r.error) { err.textContent = r.error; fx(sound.buzz); input.select(); return; }
-      g.ids.push(r.id); fx(sound.beep);
-      persist();
-      renderPrompt();
-    });
-  }
+    stopTimer();
+    const g = game, p = g.prompts[g.i];
+    if (!g.started) g.started = Date.now();
+    panel.innerHTML = "";
+    const wrap = el("div", "dd-dive sh-play");
+    wrap.appendChild(el("div", "dojo-toprow", `
+      <span class="dojo-set">${g.daily ? "Daily Shoal #" + g.day : "Shoal"}</span>
+      <span class="dojo-topbtns">
+        ${g.chain >= 2 ? `<span class="dd-chain">🔥 ×${chainMult(g.chain).toFixed(1)}</span>` : ""}
+        <span class="dd-depth sh-count" id="shFish">${g.fish} 🐟</span>
+        <button class="btn ghost" id="shQuit">End</button>
+      </span>`));
+    wrap.appendChild(el("p", "dd-count", `Prompt ${g.i + 1} of ${N_PROMPTS} · ${sizeFor(g.fish).name}`));
+    const bar = el("div", "dd-timer"); const fill = el("div", "dd-timer-fill sh-timer-fill"); bar.appendChild(fill); wrap.appendChild(bar);
+    if (p.svg) { const fig = el("div", "dd-figure"); fig.innerHTML = p.svg; wrap.appendChild(fig); }
+    wrap.appendChild(el("div", "dd-prompt", mathHtml(p.text)));
+    wrap.appendChild(el("p", "sh-nudge muted", "What would most people say?"));
 
-  async function finish() {
-    shell(`<p class="sh-counting">🐟🐟🐟 Counting the shoal…</p>`);
-    g.secs = Math.round((Date.now() - g.startedAt) / 1000);
-    let crowd = { players: 0, maps: [] };
-    if (g.mode === "daily" && supaEnabled) {
-      try { crowd = crowdFrom(await puzzleDayPicks({ game: GAME, day: g.day }), myDeviceId()); } catch {}
-    }
-    g.pts = g.prompts.map((p, i) => pointsFor(p, g.ids[i], crowd.maps[i]));
-    g.score = g.pts.reduce((a, b) => a + b, 0);
-    g.crowdN = crowd.players;
-    g.over = true;
-    if (g.mode === "daily") {
-      const cs = cfg();
-      if (cs.last !== g.day) { cs.streak = cs.last === g.day - 1 ? (cs.streak || 0) + 1 : 1; cs.last = g.day; }
-      persist();
-    }
-    fx(g.score >= 400 ? sound.fanfare : sound.beep);
-    renderResults();
-  }
+    const form = el("div", "dd-inputrow");
+    const input = el("input", "dojo-input dd-input"); input.type = "text"; input.autocomplete = "off"; input.placeholder = "The most common answer…"; input.setAttribute("autocapitalize", "off"); input.spellcheck = false;
+    const swim = el("button", "btn primary", "Swim");
+    const pass = el("button", "btn ghost", "Pass");
+    form.append(input, swim, pass);
+    wrap.appendChild(form);
+    mathKeyboard(input, { layout: "full", anchor: form });
+    const fb = el("p", "dd-feedback"); wrap.appendChild(fb);
+    panel.appendChild(wrap);
 
-  function shareText() {
-    const title = g.mode === "daily" ? `Shoal #${g.day}` : "Shoal (practice)";
-    return `${title} · ${g.score}/${PER_DAY * 100}\n${g.pts.map(fishFor).join("")}\nspindecks.app/maths-hivemind`;
-  }
+    panel.querySelector("#shQuit").addEventListener("click", () => { if (confirm("End this game?")) renderLobby(); });
+    setTimeout(() => input.focus(), 30);
 
-  function renderResults() {
-    const wrap = shell(`
-      <p class="conn-res-score">${g.score} / ${PER_DAY * 100}</p>
-      <p class="sh-fish">${g.pts.map(fishFor).join(" ")}</p>
-      <p class="muted sh-sub">${g.score >= 400 ? "You think like the shoal." : g.score >= 250 ? "Mostly with the shoal." : "A bit of a lone fish today."} 🐟 with the crowd · 🐠 close · 🦐 drifting · 🫧 on your own</p>
-      <div class="sh-cards"></div>
-      <div class="conn-res-btns sh-btns"></div>
-      <div class="sh-after"></div>`);
-    const cards = wrap.querySelector(".sh-cards");
-    const drawCards = (crowd) => {
-      cards.innerHTML = "";
-      g.prompts.forEach((p, i) => {
-        const id = g.ids[i];
-        const c = el("div", "sh-card");
-        c.appendChild(el("p", "sh-card-q", escapeHtml(p.q)));
-        c.appendChild(el("p", "sh-card-me", `You said <b>${escapeHtml(labelOf(p, id))}</b> <span class="sh-pts">${fishFor(g.pts[i])} ${g.pts[i]} pts</span>`));
-        // What the shoal said: real answers (including yours) once anyone else has played,
-        // otherwise our starting guess.
-        const real = crowd && crowd.players > 0;
-        let rows;
-        if (real) {
-          const m = new Map(crowd.maps[i]);
-          let n = 0; m.forEach((v) => { n += v; });
-          rows = [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => [k, Math.round(100 * v / Math.max(1, n))]);
-        } else {
-          const m = blendedCounts(p, null); let n = 0; m.forEach((v) => { n += v; });
-          rows = [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => [k, Math.round(100 * v / n)]);
-        }
-        const bars = rows.map(([k, pc]) => `<div class="sh-bar${k === id ? " me" : ""}"><span class="sh-bar-l">${escapeHtml(labelOf(p, k))}</span><span class="sh-bar-t"><span style="width:${Math.max(3, pc)}%"></span></span><span class="sh-bar-p">${pc}%</span></div>`).join("");
-        c.appendChild(el("div", "sh-bars", `<p class="sh-bars-ttl">${real ? `What the shoal said (${crowd.players} player${crowd.players === 1 ? "" : "s"})` : "Our guess at the shoal"}</p>${bars}`));
-        cards.appendChild(c);
-      });
+    let done = false;
+    const finish = (res, msg, cls, hold) => {
+      if (done) return; done = true; stopTimer();
+      g.results.push(res); if (res.tier >= 0) g.fish += res.gain || 0;
+      fb.className = "dd-feedback " + (cls || ""); fb.innerHTML = msg;
+      input.disabled = swim.disabled = pass.disabled = true;
+      const c = panel.querySelector("#shFish"); if (c) c.textContent = g.fish + " 🐟";
+      if (res.tier === 0) { wrap.classList.remove("dd-pulse"); void wrap.offsetWidth; wrap.classList.add("dd-pulse"); }
+      setTimeout(() => { g.i++; if (g.i >= N_PROMPTS) renderResults(); else renderPrompt(); }, hold || 1300);
     };
-    drawCards(null);
+    const mostSaid = () => { const c = commonOf(p, 2); return c.length ? ` <span class="sh-most">· most said <b>${escapeHtml(c.join(" or "))}</b></span>` : ""; };
+    const shake = () => { input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz); };
+    const submit = () => {
+      if (done) return;
+      const raw = input.value.trim(); if (!raw) { input.focus(); return; }
+      const tier = p.score(raw);
+      if (tier === -2) { fb.className = "dd-feedback bad"; fb.textContent = "Not a valid answer — try another."; shake(); return; }
+      if (tier < 0) {
+        fb.className = "dd-feedback bad";
+        fb.textContent = "Hardly anyone says that (or it isn't right). The clock's still running, so try a more common answer.";
+        shake(); return;
+      }
+      g.chain += 1; if (g.chain > g.bestChain) g.bestChain = g.chain;
+      const mult = chainMult(g.chain), t = TIERS[tier];
+      const gain = Math.round(t.pts * mult);
+      const multTxt = mult > 1 ? ` <span class="dd-multtag">🔥×${mult.toFixed(1)}</span>` : "";
+      finish({ answer: raw, tier, gain, mult }, `<b class="dd-${t.cls}">${t.name}</b> · +${gain} 🐟${multTxt}${tier > 0 ? mostSaid() : ""}`, t.cls, tier > 0 ? 1900 : 1300);
+      fx(tier === 0 ? sound.fanfare : sound.beep);
+    };
+    swim.addEventListener("click", submit);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+    pass.addEventListener("click", () => { g.chain = 0; finish({ answer: null, tier: -1, gain: 0 }, "Passed · 0 🐟" + mostSaid(), "dim", 1900); });
 
-    const btns = wrap.querySelector(".sh-btns");
-    const share = el("button", "btn primary", "Share result");
+    const start = Date.now();
+    timer = setInterval(() => {
+      const left = Math.max(0, SECS * 1000 - (Date.now() - start));
+      fill.style.width = (left / (SECS * 1000) * 100) + "%";
+      fill.classList.toggle("low", left < 6000);
+      if (left <= 0) { fx(sound.buzz); g.chain = 0; finish({ answer: input.value.trim() || null, tier: -1, gain: 0 }, "Out of time · 0 🐟" + mostSaid(), "dim", 1900); }
+    }, 100);
+  }
+
+  /* ---------- results ---------- */
+  function renderResults() {
+    stopTimer();
+    const g = game, n = g.fish, size = sizeFor(n), c = st();
+    const secs = Math.round((Date.now() - (g.started || Date.now())) / 1000);
+    const isBest = n > c.best;
+    if (isBest) c.best = n;
+    c.games += 1; if (g.bestChain > c.bestChain) c.bestChain = g.bestChain;
+    const firstDaily = g.daily && c.dailyDone !== g.day;
+    if (firstDaily) {
+      c.dailyDone = g.day;
+      c.streak = c.lastDaily === g.day - 1 ? (c.streak || 0) + 1 : 1;
+      c.lastDaily = g.day;
+      c.lastResult = { day: g.day, fish: n };
+    }
+    const tiers = g.results.map((r) => r.tier);
+    const actx = { fish: n, tiers, chain: g.bestChain, games: c.games, streak: c.streak };
+    const newBadges = [];
+    ACH.forEach((a) => { if (!c.achievements.includes(a.id)) { let ok = false; try { ok = a.test(actx); } catch {} if (ok) { c.achievements.push(a.id); newBadges.push(a); } } });
+    save();
+    if (firstDaily) markDailyDone(GAME, n, `${n} 🐟`);
+
+    panel.innerHTML = "";
+    const wrap = el("div", "dd-results sh-results");
+    wrap.appendChild(el("p", "dd-count", g.daily ? "Daily Shoal #" + g.day : "Random shoal"));
+    const finalEl = el("p", "dd-final sh-final", "0 🐟"); wrap.appendChild(finalEl);
+    wrap.appendChild(el("p", "dd-zone", `${size.name}${isBest ? " · new personal best!" : ""}${g.bestChain >= 3 ? ` · best chain ×${chainMult(g.bestChain).toFixed(1)}` : ""}`));
+    if (g.daily && c.streak >= 1) wrap.appendChild(el("p", "dd-streakline", `🔥 ${c.streak}-day daily streak`));
+    if (newBadges.length) {
+      const nb = el("div", "dd-unlocked");
+      nb.appendChild(el("p", "dd-unlocked-ttl", newBadges.length === 1 ? "Badge unlocked!" : `${newBadges.length} badges unlocked!`));
+      const r = el("div", "dd-unlocked-row");
+      newBadges.forEach((a) => { const b = el("div", "dd-badge is-new"); b.title = a.desc; b.innerHTML = `<span class="dd-badge-ico">${a.icon}</span><span class="dd-badge-name">${escapeHtml(a.label)}</span>`; r.appendChild(b); });
+      nb.appendChild(r); wrap.appendChild(nb);
+    }
+    if (g.daily) { const tz = el("div", "dl-teaser-mount"); wrap.appendChild(tz); renderDailyTeaser(tz, GAME); }
+
+    // The shoal you gathered: one fish for every ~40.
+    const tank = el("div", "sh-sea sh-tank");
+    tank.innerHTML = `<div class="sh-rays"></div><div class="sh-school sh-gather">${schoolHtml(Math.max(1, Math.min(24, Math.round(n / MAXFISH * 24))))}</div>`;
+    wrap.appendChild(tank);
+    { const dur = 900, t0 = performance.now(); const tick = (now) => { const k = Math.min(1, (now - t0) / dur); finalEl.textContent = Math.round(n * (1 - (1 - k) * (1 - k))) + " 🐟"; if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+
+    const list = el("div", "dd-breakdown");
+    g.results.forEach((r, i) => {
+      const t = r.tier >= 0 ? TIERS[r.tier] : null, p = g.prompts[i];
+      const row = el("div", "dd-brow");
+      row.innerHTML = `<span class="dd-bnum">${i + 1}</span><span class="dd-bq">${mathHtml(p.text)}</span>`
+        + `<span class="dd-ba">${r.answer ? escapeHtml(r.answer) : "<i>—</i>"}</span>`
+        + `<span class="dd-bt ${t ? "dd-" + t.cls : "dim"}">${t ? t.name + " · +" + r.gain + (r.mult > 1 ? ` ×${r.mult.toFixed(1)}` : "") : "0"}</span>`;
+      if (r.tier !== 0) { const common = commonOf(p, 2); if (common.length) { const h = el("p", "dd-bmiss"); h.innerHTML = `🐟 Most people say <b>${escapeHtml(common.join(" or "))}</b>`; row.appendChild(h); } }
+      list.appendChild(row);
+    });
+    wrap.appendChild(list);
+
+    {
+      const box = el("details", "dd-topans");
+      box.innerHTML = `<summary>🐟 What the shoal says</summary>`;
+      const body = el("div", "dd-topans-body");
+      g.prompts.forEach((p) => {
+        const common = commonOf(p, 3); if (!common.length) return;
+        const row = el("div", "dd-tarow");
+        row.innerHTML = `<span class="dd-taq">${mathHtml(p.text)}</span><span class="dd-taa">${escapeHtml(common.join(" · "))}</span>`;
+        body.appendChild(row);
+      });
+      if (body.children.length) { box.appendChild(body); wrap.appendChild(box); }
+    }
+
+    // Today's board: the first daily posts (once a day); practice runs just show it.
+    const pb = el("div", "sh-board"); wrap.appendChild(pb);
+    if (g.daily && firstDaily) {
+      renderPuzzleBoard(pb, { game: GAME, day: g.day, score: n, secs, moves: tiers.filter((t) => t >= 0).length, picks: tiers.map((t) => (t < 0 ? 9 : t)).join(",") });
+    } else {
+      if (!g.daily) wrap.insertBefore(el("p", "dd-practice muted", "Random games are practice. Play the daily to post a score."), pb);
+      renderPuzzleBoard(pb, { game: GAME, day: g.day, practice: true });
+    }
+    if (g.daily) { const strip = el("div", "dl-strip-mount"); wrap.appendChild(strip); renderDailyStrip(strip, GAME); }
+
+    const row = el("div", "dojo-editbtns");
+    const again = el("button", "btn primary", g.daily ? "Random shoal" : "Play again");
+    again.addEventListener("click", () => { game = newGame(false); fx(sound.beep); renderIntro(renderPrompt); });
+    const share = el("button", "btn ghost", "Share");
+    const shareText = `${g.daily ? "Shoal #" + g.day : "Shoal"} — ${n} fish 🐟\n${tiers.map(fishEmoji).join("")}\nCan you think like the crowd? spindecks.app/maths-hivemind`;
     share.addEventListener("click", async () => {
-      const text = shareText();
-      try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
+      try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
+      try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share"), 1600); } catch { share.textContent = "Copy failed"; }
     });
-    const again = el("button", "btn ghost", "Practice (5 random prompts)");
-    again.addEventListener("click", startPractice);
-    btns.append(share, again);
+    const back = el("button", "btn ghost", "Back");
+    back.addEventListener("click", () => renderLobby());
+    row.append(again, share, back);
+    wrap.appendChild(row);
 
-    const after = wrap.querySelector(".sh-after");
-    if (g.mode !== "daily") { after.appendChild(el("p", "muted sh-note", "Practice is scored on our guess at the crowd. Today's shoal uses real players' answers.")); return; }
-    if (!g.crowdN) after.appendChild(el("p", "muted sh-note", "🐣 You're one of the first in today's shoal, so your score used our guess at the crowd. Come back later to see what everyone said."));
-    markDailyDone(GAME, g.score, `${g.score}/${PER_DAY * 100}`);
-    const strip = el("div", "dl-strip-mount"); after.appendChild(strip); renderDailyStrip(strip, GAME);
-    const lb = el("div", "sh-board-lb"); after.appendChild(lb);
-    let loaded = false;
-    renderPuzzleBoard(lb, {
-      game: GAME, day: g.day, score: g.score, secs: g.secs, moves: 0, picks: g.ids.join(","),
-      onPosted: async () => {
-        if (loaded) return; loaded = true;
-        const rows = await puzzleDayPicks({ game: GAME, day: g.day });
-        const crowd = crowdFrom(rows, null);
-        if (crowd.players > 1) drawCards(crowd);
-      },
+    const more = el("div", "dd-more");
+    more.appendChild(el("p", "dd-more-ttl", "More games to play"));
+    const grid = el("div", "dd-more-grid");
+    [
+      ["deep-dive", "Deep Dive", "The opposite game: the rarest answer wins.", "/deep-dive/"],
+      ["maths-grid", "Maths Grid", "Fill today's 3×3 number grid.", "/maths-grid/"],
+      ["daily-angle", "Daily Angle", "Guess today's angle in four rounds.", "/daily-angle/"],
+      ["quiz-dash", "Quiz Dash", "Run, jump and answer — beat your distance.", "/quiz-dash/"],
+      ["lobster-pots", "Lobster Pots", "Our mascot's own fishing game.", "/lobster-pots/play/"],
+      ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
+    ].forEach(([shot, name, desc, href]) => {
+      const a = el("a", "dd-more-card"); a.href = href;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215e)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      grid.appendChild(a);
     });
+    more.appendChild(grid);
+    wrap.appendChild(more);
+
+    panel.appendChild(wrap);
+    fx(sound.fanfare);
   }
 
   renderLobby();

@@ -202,7 +202,7 @@ function footer() {
     "noughts-and-crosses": "Noughts & crosses",
     "lexicon": "Lexicon",
     "maths-grid": "Maths Grid",
-    "maths-hivemind": "Shoal (maths hivemind)",
+    "maths-hivemind": "Shoal (maths Noillirk)",
     "numberwang": "Numberwang",
     "maths-pirates": "Maths Pirates",
     "christmas-treasure": "Christmas Treasure",
@@ -695,9 +695,9 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <main class="view view-angle" data-view-panel="angle" hidden>
     <section class="panel angle-panel" aria-label="Daily Angle puzzle"></section>
   </main>
-  <!-- SHOAL (daily maths hivemind: most common answer wins; shoal.js builds the screens) -->
+  <!-- SHOAL (the maths Noillirk: Deep Dive in reverse, most common answer wins; shoal.js builds the screens) -->
   <main class="view view-shoal" data-view-panel="shoal" hidden>
-    <section class="panel shoal-panel" aria-label="Shoal maths hivemind game"></section>
+    <section class="panel shoal-panel" aria-label="Shoal maths hivemind game (the maths version of Noillirk)"></section>
   </main>
   <!-- MATHS GRID (daily 3×3 number-property grid; mathsgrid.js builds the screens) -->
   <main class="view view-mathsgrid" data-view-panel="mathsgrid" hidden>
@@ -795,7 +795,7 @@ function toolCopy(t) {
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
       const name = rt.nav || rt.h1.replace(/ —.*/, "");
-      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215d)"></span>` : "";
+      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215e)"></span>` : "";
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .join("\n          ");
@@ -921,7 +921,7 @@ const HUB_HREF = { "lobster-pots": "/lobster-pots/play/" };
 const DAILY_PAGE = [
   ["angle", "daily-angle", "/daily-angle/", "Daily Angle", "Four rounds: guess, draw, compare, find x."],
   ["maths-grid", "maths-grid", "/maths-grid/", "Maths Grid", "Fill the 3×3 grid: every number fits its row and its column."],
-  ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal", "The maths hivemind: the most common answer wins."],
+  ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal", "The maths Noillirk: seven prompts where the most common answer wins."],
   ["connections", "maths-connections", "/maths-connections/", "Maths Connections", "Sort 16 tiles into 4 hidden maths groups."],
   ["pips", "maths-pips", "/maths-pips/", "Maths Pips", "Place the dominoes so every region's rule holds."],
   ["chess-puzzle", "chess-puzzle", "/chess-puzzle/", "Daily Chess Puzzle", "A real tactic every day: easy Monday, tough Saturday."],
@@ -930,7 +930,7 @@ const DAILY_PAGE = [
 ];
 const HUB_BLURB = {
   "daily-angle": "Four quick angle rounds every day: guess it, draw it, spot the bigger one, then find x.",
-  "maths-hivemind": "Shoal, the maths hivemind game: five quick prompts where the most common answer wins. The opposite of Deep Dive.",
+  "maths-hivemind": "Shoal, the maths version of Noillirk: seven timed prompts where the most common answer wins. Deep Dive in reverse.",
   "maths-grid": "A daily 3×3 number grid: every square needs a number that fits its row rule and its column rule. Rare answers stand out.",
   "deep-dive": "A Krillion-style maths game — rarer answers dive deeper. Daily puzzle & leaderboard.",
   "lobster-pots": "Run a lobster business for 14 days against four rivals. Daily Catch with its own worldwide board.",
@@ -976,7 +976,7 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215d)"></span>` : "";
+    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215e)"></span>` : "";
     const dailyId = (DAILY_PAGE.find((d) => d[1] === slug) || [])[0];
     const href = HUB_HREF[slug] || `/${t.slug}/`;
     return `        <a class="hub-card${shot ? " has-shot" : ""}" href="${href}"${dailyId ? ` data-daily-id="${dailyId}"` : ""}>

@@ -77,8 +77,8 @@ export const ROUTES = {
   },
   "shoal": {
     "slug": "maths-hivemind",
-    "title": "Maths Hivemind Game — Shoal, the Maths Noillirk: Most Common Answer Wins | SpinDecks",
-    "description": "A free maths hivemind game — like Noillirk for maths. Five quick prompts a day (pick a number from 1 to 10, name a 3D shape, name a famous mathematician) where the most common answer wins. Think like the crowd, see what everyone said, share your score. The opposite of Deep Dive. No sign-up."
+    "title": "Shoal — the Maths Version of Noillirk: Most Common Answer Wins | SpinDecks",
+    "description": "A free Noillirk-style maths game: Noillirk for maths, and a maths hivemind. Seven prompts, 25 seconds each (name a mathematician, a factor, a shape, a square number and more) where the most common answer wins. Think like the crowd, chain answers for a multiplier and grow your shoal. Daily leaderboard. Deep Dive in reverse. No sign-up."
   },
   "mathsgrid": {
     "slug": "maths-grid",

@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261215d",
+  token: "20261215e",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -456,6 +456,7 @@ export const TOOLS = [
       ["Is there a leaderboard?", "Yes — two, in fact: a Today board for today's daily dive so your class can compete head-to-head, and an all-time board of the deepest dives ever. Post with a name of your choice, no account needed. Our Lobster Pots mascot takes the plunge with you, sinking to your final depth."],
       ["Are there streaks and achievements?", "Yes. Play the daily dive on consecutive days to build a streak, and collect badges for milestones — reaching each ocean zone, landing a top-tier answer, a five-long chain, a clean sweep of all seven prompts, and more. Your best depth, streak and badges are saved on your device, and you can share a dive as a Wordle-style result (your depth plus a coloured square for each prompt). Make a free account to keep your streak and badges safe across devices."],
       ["Is this the maths (or math) version of Krillion?", "Yes. Deep Dive is an independent, free take on the quiz game Krillion, rebuilt around maths — or math, if you spell it the American way. So whether you searched for a maths Krillion, the math version of Krillion, or just “Krillion for maths”, this is it: the same idea that a rarer, cleverer answer sinks you deeper, pitched at the classroom from KS2 to GCSE."],
+      ["Is there a version where the most common answer wins?", "Yes: <a href=\"/maths-hivemind/\">Shoal</a>, the maths version of Noillirk. It's Deep Dive in reverse, with the same kind of prompts and timer, but the answer most people would give scores most. The two dailies never share a prompt, so you can play both."],
       ["Is it free and private?", "Completely — no ads, and you can play with no sign-up; your progress stays in your browser. A free account is optional, just to sync your streak and badges across devices. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
     ],
   },
@@ -463,31 +464,31 @@ export const TOOLS = [
     slug: "maths-hivemind",
     view: "shoal",
     nav: "Shoal",
-    title: "Maths Hivemind Game — Shoal, the Maths Noillirk: Most Common Answer Wins | SpinDecks",
+    title: "Shoal — the Maths Version of Noillirk: Most Common Answer Wins | SpinDecks",
     description:
-      "A free maths hivemind game — like Noillirk for maths. Five quick prompts a day (pick a number from 1 to 10, name a 3D shape, name a famous mathematician) where the most common answer wins. Think like the crowd, see what everyone said, share your score. The opposite of Deep Dive. No sign-up.",
-    h1: "Shoal — the maths hivemind game (a maths Noillirk)",
-    hubDesc: "The maths hivemind game: five quick prompts where the most common answer wins. The opposite of Deep Dive.",
+      "A free Noillirk-style maths game: Noillirk for maths, and a maths hivemind. Seven prompts, 25 seconds each (name a mathematician, a factor, a shape, a square number and more) where the most common answer wins. Think like the crowd, chain answers for a multiplier and grow your shoal. Daily leaderboard. Deep Dive in reverse. No sign-up.",
+    h1: "Shoal — the maths version of Noillirk",
+    hubDesc: "The maths version of Noillirk: seven “name one of these” prompts where the most common answer scores most. Deep Dive in reverse.",
     intro:
-      "Shoal is a free daily <b>maths hivemind</b> game: five quick prompts — “Pick a number from 1 to 10”, “Name a 3D shape”, “Name a famous mathematician”, “Name a square number”, “Name a type of average” — where <b>the most common answer wins</b>. Don't try to be clever: say what you think everyone else will say. Match the shoal's favourite answer and you score 100; the less popular your answer, the fewer points it earns, up to 500 a day. When you finish you see exactly what the shoal said for every prompt, with the share of players behind each answer, and your result joins the daily leaderboard. It's the opposite of our <a href=\"/deep-dive/\">Deep Dive</a>, where the rarest answer wins — so if you came looking for a maths Noillirk, the reverse of Krillion for maths, this is it. A great whole-class starter too: everyone writes an answer on a mini-whiteboard, then reveal what the country said.",
+      "Shoal is the maths version of <b>Noillirk</b>: a free <b>maths hivemind</b> game, and our <a href=\"/deep-dive/\">Deep Dive</a> turned upside down. You get seven “name one of these” prompts (name a famous mathematician, a 3D shape, a factor of 24, a square number…) with 25 seconds each. Any correct answer scores, but <b>the more common your answer, the more fish you catch</b>: the answer most people would give is a Hivemind answer worth 100, while an obscure one is a Lone fish worth just 5. Chain scoring answers for a multiplier of up to ×2.2 and grow a shoal of up to 952 fish. If an answer isn't recognised, the clock keeps running and you can try again (it usually means hardly anyone says it, so go more obvious). Everyone gets the same seven prompts each day, so compare on the daily leaderboard, then play as many random games as you like. Deep Dive rewards the rarest answer, which makes it our maths Krillion; Shoal rewards the commonest, so if you came looking for a maths Noillirk, this is it. It's a great whole-class starter too: everyone writes the answer they think most people will give, then reveal.",
     steps: [
-      "Press “Swim with today's shoal”. Everyone gets the same five prompts each day.",
-      "Type one answer per prompt and lock it in. Numbers must fit the prompt (a prime must be prime); for words, spelling slips are forgiven.",
-      "Aim for the answer most people will give, not the cleverest. The crowd's favourite scores 100; rarer answers score less.",
-      "See what the shoal said for every prompt, share your fish (🐟🐟🐠🦐🐟) and check the leaderboard. Practice rounds are unlimited.",
+      "Press “Join the shoal”. The daily is seven prompts, the same for everyone today; Random gives you fresh ones any time.",
+      "You have 25 seconds per prompt. Type an answer and press Swim. If it isn't recognised the clock keeps running, so try a more common one, or Pass.",
+      "Score by how common your answer is: Hivemind 100, Big shoal 80, Shoal 60, School 40, Stray 20, Lone fish 5. Scoring answers in a row build a chain multiplier.",
+      "See what most people say for every prompt, share your fish (🐟🐠🦐) and check today's leaderboard.",
     ],
     whoFor: [
-      ["Teachers", "a fun, low-stakes starter: the class predicts the most popular answer, then you reveal the crowd — great for talking about the mode, survey data and why 7 is everyone's “random” number."],
+      ["Teachers", "a fun, low-stakes starter: the class predicts the most popular answer, then you reveal it. Great for talking about the mode, survey data and why everyone's first prime is 2, 3 or 7."],
       ["Students", "a quick daily game where knowing how people think matters as much as knowing the maths."],
-      ["Anyone", "a two-minute daily puzzle with a shareable score — the friendly opposite of a rarity game."],
+      ["Anyone", "a three-minute daily puzzle with a shareable score: the friendly opposite of a rarity game."],
     ],
     faq: [
-      ["Is this a maths version of Noillirk or a hivemind game?", "Yes. Shoal is an independent maths take on the hivemind idea behind games like Noillirk (Krillion backwards): instead of rewarding rare answers, the most common answer wins. So if you searched for a maths Noillirk, Noillirk for maths, or a maths hivemind game, this is it. Shoal isn't affiliated with Noillirk or Krillion."],
-      ["How is the score worked out?", "For each prompt we count the answers everyone has given today. Matching the most popular answer scores 100; any other answer scores in proportion to how popular it is next to the favourite (an answer half as common scores 50). Five prompts, up to 500 points. Your score is fixed when you finish."],
-      ["What if I'm one of the first to play?", "Early in the day there aren't many answers yet, so we blend in our own guess at what people will say (based on common choices like 7 for “a number from 1 to 10”). As more people play, real answers take over. Come back later to see the full results."],
-      ["What answers are allowed?", "Number prompts take any whole number that fits (any prime for “name a prime”). Word prompts accept the answers on our list, with common spellings and symbols (π for pi, + for plus) and small typos forgiven. If an answer isn't on the list you can try another — nothing is lost."],
-      ["How is it different from Deep Dive?", "They're opposites. Deep Dive rewards the rarest, cleverest correct answer (it's our maths Krillion); Shoal rewards the most common one. Play both for a daily double."],
-      ["Is it free and private?", "Completely — no ads and no sign-up. Only your nickname, score and answers are shared, for the leaderboard and the crowd results."],
+      ["Is this the maths version of Noillirk?", "Yes. Shoal is an independent maths take on the idea behind Noillirk (Krillion backwards): instead of rewarding rare answers, the most common correct answer scores most. So if you searched for a maths Noillirk, Noillirk for maths, or a maths hivemind game, this is it. (Shoal isn't affiliated with Noillirk or Krillion.)"],
+      ["How is the score worked out?", "Every prompt has its answers sorted from the ones nearly everyone says to the ones hardly anyone does. A Hivemind answer (the go-to answer) scores 100, then Big shoal 80, Shoal 60, School 40, Stray 20 and Lone fish 5. Each scoring answer in a row adds 12% to a chain multiplier, up to ×2.2; a pass or running out of time breaks the chain. Seven Hivemind answers in a row make a shoal of 952 fish."],
+      ["What if my answer isn't recognised?", "The clock keeps running, so you can try again. In Shoal, an answer that isn't on our list is one hardly anyone gives, so it's usually a sign to go more obvious. Spelling slips are forgiven, and number prompts take any number that fits."],
+      ["How is it different from Deep Dive?", "They're mirror images: the same kind of prompts and the same timer, with opposite scoring. Deep Dive (our maths Krillion) rewards the rarest correct answer; Shoal (the maths Noillirk) rewards the most common. The two dailies never share a prompt on the same day, so play both."],
+      ["Can I play more than once a day?", "The daily counts once, so everyone's score is comparable. After that, Random shoal gives you seven fresh prompts as often as you like (practice games don't post to the board)."],
+      ["Is it free and private?", "Completely: no ads and no sign-up. Only your nickname and score go on the leaderboard."],
     ],
   },
   {
