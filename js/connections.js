@@ -6,10 +6,11 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261214x";
-import { getState, save } from "./storage.js?v=20261214x";
-import * as sound from "./sound.js?v=20261214x";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214x";
+import { el, escapeHtml } from "./quizkit.js?v=20261214y";
+import { getState, save } from "./storage.js?v=20261214y";
+import * as sound from "./sound.js?v=20261214y";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214y";
+import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261214y";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, and a small time penalty (−1 per 2s, capped). A failed
@@ -160,6 +161,7 @@ export function initConnections(root) {
     const card = el("div", "conn-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Maths · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Maths Connections"));
+    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "connections");
     card.appendChild(el("p", "dojo-lede", "Find four hidden groups of four. Every tile — a number, shape or term — belongs to exactly one group, like <b>square numbers</b>, <b>primes</b>, <b>multiples of 7</b> or <b>types of triangle</b>. But some tiles look like they'd fit elsewhere: those are the traps. You get four mistakes. A new puzzle every day."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
@@ -367,6 +369,10 @@ export function initConnections(root) {
     back.addEventListener("click", () => renderLobby());
     btns.append(share, practice, back);
     res.appendChild(btns);
+
+    // Today's dailies: tick this one off and point at the next.
+    if (!state.practice) markDailyDone("connections", state.score || 0);
+    const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "connections");
 
     // Preview of the share grid.
     const prev = el("pre", "conn-sharegrid", grid || "—");

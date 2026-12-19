@@ -3,12 +3,13 @@
 // chesspuzzles.js. Find the forced mate: tap a piece, tap a legal square. A
 // wrong move costs a point but you can try again. Spoiler-free share grid and a
 // daily leaderboard (fewest wrong tries + fastest wins). Resumes on refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261214x";
-import { getState, save } from "./storage.js?v=20261214x";
-import * as sound from "./sound.js?v=20261214x";
-import { parseFEN, toFEN, legalMoves, makeMove, status, CHESS_TEST } from "./chesslib.js?v=20261214x";
-import { PUZZLES } from "./chesspuzzles.js?v=20261214x";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214x";
+import { el, escapeHtml } from "./quizkit.js?v=20261214y";
+import { getState, save } from "./storage.js?v=20261214y";
+import * as sound from "./sound.js?v=20261214y";
+import { parseFEN, toFEN, legalMoves, makeMove, status, CHESS_TEST } from "./chesslib.js?v=20261214y";
+import { PUZZLES } from "./chesspuzzles.js?v=20261214y";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214y";
+import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261214y";
 
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const SQ = CHESS_TEST.SQNAME;
@@ -86,6 +87,7 @@ export function initChessPuzzle(root) {
     const card = el("div", "conn-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Chess · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Daily Chess Puzzle"));
+    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "chess-puzzle");
     card.appendChild(el("p", "dojo-lede", "One fresh puzzle every day — the same for everyone. White to move: find the forced <b>checkmate</b>. Some days it's mate in one, some days mate in two. Tap a piece to see its legal moves, then deliver the mate. Fewest wrong tries and fastest solve top the leaderboard."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
     const how = el("div", "conn-how");
@@ -258,6 +260,8 @@ export function initChessPuzzle(root) {
       });
       const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
       btns.append(share, back); res.appendChild(btns);
+      markDailyDone("chess-puzzle", score || 0);
+      const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "chess-puzzle");
 
       const lb = el("div", "cpz-lb"); res.appendChild(lb);
       renderPuzzleBoard(lb, { game: "chess-puzzle", day: dayNumber(), score: score || 0, secs: secs || 0, moves: wrong, practice: false });

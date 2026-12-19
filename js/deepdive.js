@@ -8,12 +8,13 @@
 // Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
 // worked out from the maths, so scoring is deterministic and fair. Daily &
 // all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214x";
-import { getState, save } from "./storage.js?v=20261214x";
-import * as sound from "./sound.js?v=20261214x";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261214x";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214x";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261214x";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261214y";
+import { getState, save } from "./storage.js?v=20261214y";
+import * as sound from "./sound.js?v=20261214y";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261214y";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261214y";
+import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261214y";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261214y";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -919,6 +920,7 @@ function createDive(root, CFG) {
     card.appendChild(hero);
     card.appendChild(el("p", "dojo-lede", CFG.lede));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
+    if (CFG.board === "ks3") { const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "deep-dive"); }
 
     // Today's theme — the daily dive is a fresh AI "theme of the day" (same for
     // everyone, changes every day). Shown only in Daily mode when AI is on.
@@ -1345,6 +1347,11 @@ function createDive(root, CFG) {
       }
     }
 
+    // Today's dailies: the KS3 daily dive counts towards the combined daily board.
+    if (CFG.board === "ks3" && g.daily && !g.ai) {
+      if (!dailyReplay) markDailyDone("deep-dive", m);
+      const strip = el("div", "dl-strip-mount"); wrap.appendChild(strip); renderDailyStrip(strip, "deep-dive");
+    }
     const row = el("div", "dojo-editbtns");
     const again = el("button", "btn primary", g.ai ? "Dive this theme again" : g.daily ? "Random dive" : "Dive again");
     again.addEventListener("click", () => { game = g.ai && g.pack ? buildAiDive(g.pack, g.theme) : buildDive(false); fx(sound.beep); renderIntro(renderPrompt); });
@@ -1377,7 +1384,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214x)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261214y)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);

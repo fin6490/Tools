@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261214x",
+  token: "20261214y",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -457,6 +457,37 @@ export const TOOLS = [
       ["Are there streaks and achievements?", "Yes. Play the daily dive on consecutive days to build a streak, and collect badges for milestones — reaching each ocean zone, landing a top-tier answer, a five-long chain, a clean sweep of all seven prompts, and more. Your best depth, streak and badges are saved on your device, and you can share a dive as a Wordle-style result (your depth plus a coloured square for each prompt). Make a free account to keep your streak and badges safe across devices."],
       ["Is this the maths (or math) version of Krillion?", "Yes. Deep Dive is an independent, free take on the quiz game Krillion, rebuilt around maths — or math, if you spell it the American way. So whether you searched for a maths Krillion, the math version of Krillion, or just “Krillion for maths”, this is it: the same idea that a rarer, cleverer answer sinks you deeper, pitched at the classroom from KS2 to GCSE."],
       ["Is it free and private?", "Completely — no ads, and you can play with no sign-up; your progress stays in your browser. A free account is optional, just to sync your streak and badges across devices. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
+    ],
+  },
+  {
+    slug: "daily-angle",
+    view: "angle",
+    nav: "Daily Angle",
+    title: "Daily Angle — Free Angle Guessing Game, New Puzzle Every Day | SpinDecks",
+    description:
+      "Guess the angle in six tries. A free daily angle-estimation puzzle: each guess tells you how close you are and whether the angle is bigger or smaller. Acute, obtuse and reflex angles, a shared daily leaderboard, practice mode with a protractor. No sign-up.",
+    h1: "Daily Angle — guess the angle",
+    hubDesc: "A daily angle-guessing puzzle: estimate the angle in six tries with hotter/colder and bigger/smaller clues.",
+    intro:
+      "Daily Angle is a free daily estimation puzzle. You're shown an angle between two rays, tilted at a random angle so you can't line it up with the edge of the screen, and you have six guesses to name it to the exact degree. Each guess tells you how close you are, from Cold to Scorching, and whether the real angle is bigger or smaller, so you can home in. Angles run from 1° to 359°, so acute, obtuse and reflex angles all turn up. When you finish, every guess is drawn on the diagram so you can see how your estimates compared. There's one angle a day, the same for everyone, with a shared leaderboard, plus unlimited practice angles with a protractor overlay for learning.",
+    steps: [
+      "Press Play and look at the angle between the two rays. Is it acute, obtuse or reflex?",
+      "Type your guess in degrees (1–359) and press Guess. Use the ±1 and ±10 buttons to adjust.",
+      "Read the clue: how close you are (Cold, Cool, Warm, Hot, Scorching) and whether the angle is bigger or smaller.",
+      "Hit the exact angle within six guesses, then share your spoiler-free result.",
+    ],
+    whoFor: [
+      ["Students", "a quick daily workout for estimating angles, the skill behind using a protractor."],
+      ["Teachers", "a starter on acute, obtuse and reflex angles. Use practice mode with the protractor on the board."],
+      ["Anyone", "a satisfying daily estimation puzzle with a streak to keep."],
+    ],
+    faq: [
+      ["How do I play?", "Look at the angle and type a whole number of degrees from 1 to 359. Each guess tells you how close you are and whether the real angle is bigger or smaller. Hit the exact degree within six guesses to win."],
+      ["What do the clues mean?", "Scorching means within 5°, Hot within 15°, Warm within 30°, Cool within 60° and Cold more than 60° away. The arrow tells you whether the angle is bigger or smaller than your guess."],
+      ["Why is the angle tilted?", "The first ray points in a random direction each day, so you can't line the angle up with the edge of the screen. You have to estimate it, just as you would before measuring with a protractor."],
+      ["Is there a new angle every day?", "Yes. There's one angle a day, the same for everyone, with a shared leaderboard. Practice mode deals unlimited random angles and has a protractor overlay for learning."],
+      ["How is it scored?", "Solving on the first guess scores 1000, with 120 fewer for each extra guess and a small time penalty. If you don't hit it, you still score a little for how close your best guess got."],
+      ["Is it free?", "Completely free, with no ads and no sign-up. Your streak is stored in your browser."],
     ],
   },
   {

@@ -75,6 +75,11 @@ export const ROUTES = {
     "title": "Deep Dive — Maths Rarity Game, the Math Version of Krillion | SpinDecks",
     "description": "A free Krillion-style maths game — Krillion for maths, and the math version too. Seven prompts, 25 seconds each — name a mathematician, a factor, a shape, a sequence and more — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline."
   },
+  "angle": {
+    "slug": "daily-angle",
+    "title": "Daily Angle — Free Angle Guessing Game, New Puzzle Every Day | SpinDecks",
+    "description": "Guess the angle in six tries. A free daily angle-estimation puzzle: each guess tells you how close you are and whether the angle is bigger or smaller. Acute, obtuse and reflex angles, a shared daily leaderboard, practice mode with a protractor. No sign-up."
+  },
   "connections": {
     "slug": "maths-connections",
     "title": "Maths Connections — Free Daily Maths Grouping Puzzle | SpinDecks",

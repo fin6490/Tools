@@ -11,11 +11,11 @@
 // your real class. Zero dependencies; everything persists in localStorage.
 // (Internal ids — the "clash" slug/view/storage key and stat/contest/item ids —
 // stay stable; only the theming is ocean.)
-import { el, escapeHtml } from "./quizkit.js?v=20261214x";
-import { getState, save } from "./storage.js?v=20261214x";
-import * as sound from "./sound.js?v=20261214x";
-import { burst } from "./confetti.js?v=20261214x";
-import { parseEntries } from "./wheel.js?v=20261214x";
+import { el, escapeHtml } from "./quizkit.js?v=20261214y";
+import { getState, save } from "./storage.js?v=20261214y";
+import * as sound from "./sound.js?v=20261214y";
+import { burst } from "./confetti.js?v=20261214y";
+import { parseEntries } from "./wheel.js?v=20261214y";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 const pick = (arr) => arr[rint(arr.length)];
