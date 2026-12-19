@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261215k";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261215l";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -502,7 +502,7 @@ export async function quizRound(topic, year, count) {
    runs and post their own, clamped by RLS. Ranked by score desc, then time asc
    (a faster solve wins ties). Returns [] on any error so the UI can shrug it off. */
 
-const PUZZLE_GAMES = ["connections", "pips", "chess-puzzle", "lexicon", "angle", "maths-grid", "shoal"];
+const PUZZLE_GAMES = ["connections", "pips", "chess-puzzle", "lexicon", "angle", "maths-grid", "shoal", "percentile"];
 
 // Top runs for a game's daily board. scope "today" = just today's puzzle (pass
 // `day`); "all" = all daily runs, highest first.

@@ -85,6 +85,11 @@ export const ROUTES = {
     "title": "Maths Grid — Free Daily 3×3 Number Puzzle: Fit the Row & Column Rules | SpinDecks",
     "description": "A free daily maths grid puzzle. Fill a 3×3 grid with numbers from 1 to 100 so every square fits its row rule and its column rule — prime, square, multiple of 7, factor of 60, digits add to 10 and more. 12 guesses, each number once, then see how rare your answers were. Like an immaculate grid for maths. No sign-up."
   },
+  "percentile": {
+    "slug": "maths-1-percent-quiz",
+    "title": "Percentile — a 1% Club-Style Maths Quiz Every Day | SpinDecks",
+    "description": "A free 1% Club-style maths quiz every day. Eleven questions get harder, from the 90% question to the 1% question, and one wrong answer knocks you out. See what percentage of today's players got each one right. Logic, patterns and number puzzles, the same for everyone. No sign-up."
+  },
   "angle": {
     "slug": "daily-angle",
     "title": "Daily Angle — Free Daily Angle Game: Guess, Draw, Compare & Find x | SpinDecks",
