@@ -1,8 +1,8 @@
 // slots.js — multiple vertical reels side by side, spun together (slot machine).
-import { parseEntries } from "./wheel.js?v=20261214x";
-import { getState, save } from "./storage.js?v=20261214x";
-import * as sound from "./sound.js?v=20261214x";
-import { burst } from "./confetti.js?v=20261214x";
+import { parseEntries } from "./wheel.js?v=20261214y";
+import { getState, save } from "./storage.js?v=20261214y";
+import * as sound from "./sound.js?v=20261214y";
+import { burst } from "./confetti.js?v=20261214y";
 
 class SlotReel {
   constructor(canvas) {

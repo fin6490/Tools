@@ -6,10 +6,11 @@
 // every region's rule is read off that solution — so the dominoes you're given
 // always have at least one valid placement. Seeded by the date (same for all),
 // resumes on refresh, spoiler-free shareable result. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261214x";
-import { getState, save } from "./storage.js?v=20261214x";
-import * as sound from "./sound.js?v=20261214x";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214x";
+import { el, escapeHtml } from "./quizkit.js?v=20261214y";
+import { getState, save } from "./storage.js?v=20261214y";
+import * as sound from "./sound.js?v=20261214y";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214y";
+import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261214y";
 
 // Points for a solved board: 1000 base, −40 per move spent beyond the minimum
 // (one placement per domino), and a small time penalty (−1 per 2s, capped).
@@ -200,6 +201,7 @@ export function initPips(root) {
     const card = el("div", "pips-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Maths · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Maths Pips"));
+    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "pips");
     card.appendChild(el("p", "dojo-lede", "Place every domino on the board so each coloured region obeys its rule — a target <b>sum</b> (=12), a <b>product</b> (×18) or an <b>inequality</b> (&lt;10, &gt;8) on the dots inside it. There's a fresh puzzle every day."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
     const how = el("div", "pips-how");
@@ -423,6 +425,8 @@ export function initPips(root) {
     practice.addEventListener("click", () => startGame(true));
     const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
     btns.append(share, practice, back); res.appendChild(btns);
+    if (!state.practice) markDailyDone("pips", state.score || 0);
+    const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "pips");
 
     const lbMount = el("div", "pips-board-lb");
     res.appendChild(lbMount);
