@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Maths Pips — Free Daily Domino Puzzle with Maths Rules | SpinDecks</title>
-<meta name="description" content="A free daily domino-placement puzzle with a maths twist. Drop every domino onto the board so each coloured region hits its rule — a target sum, product or inequality on the dots inside it. New puzzle every day, spoiler-free shareable result. No sign-up." />
+<meta name="description" content="A free daily domino-placement puzzle with a maths twist. Drop every domino onto an L, T, U, ring or cross-shaped board so each coloured region hits its rule — a sum, product, inequality, all-same, all-different, prime, square, multiple, mean or range. New puzzle every day, spoiler-free shareable result. No sign-up." />
 <meta name="author" content="SpinDecks" />
 <meta name="theme-color" content="#17131d" />
 <link rel="canonical" href="https://spindecks.app/maths-pips/" />
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="SpinDecks" />
 <meta property="og:title" content="Maths Pips — Free Daily Domino Puzzle with Maths Rules | SpinDecks" />
-<meta property="og:description" content="A free daily domino-placement puzzle with a maths twist. Drop every domino onto the board so each coloured region hits its rule — a target sum, product or inequality on the dots inside it. New puzzle every day, spoiler-free shareable result. No sign-up." />
+<meta property="og:description" content="A free daily domino-placement puzzle with a maths twist. Drop every domino onto an L, T, U, ring or cross-shaped board so each coloured region hits its rule — a sum, product, inequality, all-same, all-different, prime, square, multiple, mean or range. New puzzle every day, spoiler-free shareable result. No sign-up." />
 <meta property="og:url" content="https://spindecks.app/maths-pips/" />
 <meta property="og:image" content="https://spindecks.app/assets/og-image.png?v=4" />
 <meta property="og:image:width" content="1200" />
@@ -20,10 +20,10 @@
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Maths Pips — Free Daily Domino Puzzle with Maths Rules | SpinDecks" />
-<meta name="twitter:description" content="A free daily domino-placement puzzle with a maths twist. Drop every domino onto the board so each coloured region hits its rule — a target sum, product or inequality on the dots inside it. New puzzle every day, spoiler-free shareable result. No sign-up." />
+<meta name="twitter:description" content="A free daily domino-placement puzzle with a maths twist. Drop every domino onto an L, T, U, ring or cross-shaped board so each coloured region hits its rule — a sum, product, inequality, all-same, all-different, prime, square, multiple, mean or range. New puzzle every day, spoiler-free shareable result. No sign-up." />
 <meta name="twitter:image" content="https://spindecks.app/assets/og-image.png?v=4" />
 
-<link rel="stylesheet" href="/css/styles.css?v=20261214y" />
+<link rel="stylesheet" href="/css/styles.css?v=20261214z" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='.6' y='.6' width='30.8' height='30.8' rx='7' fill='%231b0f12'/%3E%3Cg transform='rotate(-27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%233fd0c9' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Cg transform='rotate(27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ffcf4d' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ff5b52' stroke='%23150c0e' stroke-width='.9'/%3E%3Ccircle cx='16' cy='12.4' r='1.5' fill='%232b0b09'/%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
@@ -33,7 +33,7 @@
   "@context": "https://schema.org",
   "@type": "WebApplication",
   "name": "Maths Pips — the daily domino puzzle",
-  "description": "A free daily domino-placement puzzle with a maths twist. Drop every domino onto the board so each coloured region hits its rule — a target sum, product or inequality on the dots inside it. New puzzle every day, spoiler-free shareable result. No sign-up.",
+  "description": "A free daily domino-placement puzzle with a maths twist. Drop every domino onto an L, T, U, ring or cross-shaped board so each coloured region hits its rule — a sum, product, inequality, all-same, all-different, prime, square, multiple, mean or range. New puzzle every day, spoiler-free shareable result. No sign-up.",
   "url": "https://spindecks.app/maths-pips/",
   "applicationCategory": "GameApplication",
   "operatingSystem": "Any",
@@ -70,7 +70,23 @@
       "name": "What do the region rules mean?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Each coloured region shows a rule for the dots inside it: “=N” means they must total exactly N, “×N” means they must multiply to N, “N” means over N. A region glows green when its rule is met and the region is full."
+        "text": "Each coloured region shows a rule for the dots inside it: “=N” means they must total exactly N, “×N” multiply to N, “N” total under or over N, “all =” every pip the same, “all ≠” no two the same, “even”, “odd”, “prime” or “square” describe the total, “÷N” means the total is a multiple of N, “avg N” means the mean is N and “range N” means biggest minus smallest is N. A legend under the board lists the rules in today's puzzle, and a region glows green when its rule is met."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does the board change shape and size?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Boards come in many shapes — L, T, U, H, plus, ring, steps, diamond and more — randomly turned and mirrored. Monday's board is small (8 squares) and each day gets a little bigger and trickier, up to 16–20 squares with pips from 0 to 9 on Sunday. Practice puzzles come in Small, Medium and Big."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I play with numbers instead of dots?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes — press “Show numbers” (or “Show dots”) under the board to switch how the dominoes are drawn. Your choice is remembered."
       }
     },
     {
@@ -751,20 +767,20 @@
 </div>
 <section class="tool-copy">
       <h1>Maths Pips — the daily domino puzzle</h1>
-      <p class="tool-intro">Maths Pips is a free daily puzzle inspired by the New York Times' Pips, built for maths. You're given a set of dominoes and a board split into coloured regions, each stamped with a rule: a target sum (=12), a product (×18) or an inequality (fewer than 10, more than 8) on the dots inside that region. Your job is to place every domino so that each square is covered and every region's rule comes true at once. Pick a domino, turn it to rotate or flip it, and drop it onto the board; tap a placed domino to lift it out again. Regions glow green the moment they're satisfied, so you can feel your way to the solution. There's a fresh puzzle every day (the same for everyone) and unlimited random practice puzzles, plus a spoiler-free result you can share. Every puzzle is generated from a real hidden solution, so the dominoes you're given always fit — it's about finding where.</p>
+      <p class="tool-intro">Maths Pips is a free daily puzzle inspired by the New York Times' Pips, built for maths. You're given a set of dominoes and a board split into coloured regions, each stamped with a rule about the dots inside it: a target sum (=12), a product (×18), an inequality (<10, >8), all the same, all different, an even, odd, prime or square total, a multiple (÷3), a mean (avg 4) or a range. Boards come in all shapes — rectangles, L, T and U shapes, rings, crosses, diamonds — and grow through the week, from a gentle 8-square board on Monday to a 16–20 square board with pips up to 9 on Sunday. Your job is to place every domino so that each square is covered and every region's rule comes true at once. Pick a domino, turn it to rotate or flip it, and drop it onto the board; tap a placed domino to lift it out again. Regions glow green the moment they're satisfied, so you can feel your way to the solution. There's a fresh puzzle every day (the same for everyone) and unlimited random practice puzzles, plus a spoiler-free result you can share. Every puzzle is generated from a real hidden solution, so the dominoes you're given always fit — it's about finding where.</p>
       <details class="tool-more">
         <summary>How to use it, who it's for &amp; FAQ</summary>
         <div class="tool-more-body">
           <h2>How to use it</h2>
           <ol class="tool-steps">
-            <li>Press Play. Read each coloured region's rule — a sum, product or inequality.</li>
+            <li>Press Play. Read each coloured region's rule — the legend under the board explains every symbol.</li>
         <li>Pick a domino from the tray and use Turn to rotate or flip it.</li>
         <li>Tap an empty square to drop the domino across it and the next square along.</li>
         <li>Fill the whole board so every region's rule is satisfied, then share your result.</li>
           </ol>
           <h2>Who it's for</h2>
           <ul class="tool-who">
-            <li><strong>Students:</strong> a calm daily logic puzzle that sharpens addition, multiplication and number sense.</li>
+            <li><strong>Students:</strong> a calm daily logic puzzle that sharpens addition, multiplication, primes, squares, mean and range.</li>
         <li><strong>Teachers:</strong> a great starter on sums, products and inequalities — one shared puzzle for the class each day.</li>
         <li><strong>Anyone:</strong> a satisfying maths twist on dominoes, with a daily streak to keep.</li>
           </ul>
@@ -776,7 +792,15 @@
         </details>
         <details>
           <summary>What do the region rules mean?</summary>
-          <p>Each coloured region shows a rule for the dots inside it: “=N” means they must total exactly N, “×N” means they must multiply to N, “<N” means the total must be under N and “>N” means over N. A region glows green when its rule is met and the region is full.</p>
+          <p>Each coloured region shows a rule for the dots inside it: “=N” means they must total exactly N, “×N” multiply to N, “<N” / “>N” total under or over N, “all =” every pip the same, “all ≠” no two the same, “even”, “odd”, “prime” or “square” describe the total, “÷N” means the total is a multiple of N, “avg N” means the mean is N and “range N” means biggest minus smallest is N. A legend under the board lists the rules in today's puzzle, and a region glows green when its rule is met.</p>
+        </details>
+        <details>
+          <summary>Why does the board change shape and size?</summary>
+          <p>Boards come in many shapes — L, T, U, H, plus, ring, steps, diamond and more — randomly turned and mirrored. Monday's board is small (8 squares) and each day gets a little bigger and trickier, up to 16–20 squares with pips from 0 to 9 on Sunday. Practice puzzles come in Small, Medium and Big.</p>
+        </details>
+        <details>
+          <summary>Can I play with numbers instead of dots?</summary>
+          <p>Yes — press “Show numbers” (or “Show dots”) under the board to switch how the dominoes are drawn. Your choice is remembered.</p>
         </details>
         <details>
           <summary>Is every puzzle solvable?</summary>
@@ -800,12 +824,12 @@
       <nav class="tool-related" aria-label="More games and tools">
         <h2>More tools to try</h2>
         <div class="related-grid">
-          <a class="related-card has-shot" href="/daily-angle/"><span class="card-shot" style="background-image:url(/assets/shots/daily-angle.jpg?v=20261214y)"></span><span class="related-card-name">Daily Angle</span></a>
-          <a class="related-card has-shot" href="/maths-connections/"><span class="card-shot" style="background-image:url(/assets/shots/maths-connections.jpg?v=20261214y)"></span><span class="related-card-name">Maths Connections</span></a>
-          <a class="related-card has-shot" href="/chess-puzzle/"><span class="card-shot" style="background-image:url(/assets/shots/chess-puzzle.jpg?v=20261214y)"></span><span class="related-card-name">Daily Chess Puzzle</span></a>
-          <a class="related-card has-shot" href="/lexicon/"><span class="card-shot" style="background-image:url(/assets/shots/lexicon.jpg?v=20261214y)"></span><span class="related-card-name">Lexicon</span></a>
-          <a class="related-card has-shot" href="/deep-dive/"><span class="card-shot" style="background-image:url(/assets/shots/deep-dive.jpg?v=20261214y)"></span><span class="related-card-name">Deep Dive</span></a>
-          <a class="related-card has-shot" href="/lobster-pots/"><span class="card-shot" style="background-image:url(/assets/shots/lobster-pots.jpg?v=20261214y)"></span><span class="related-card-name">Lobster Pots</span></a>
+          <a class="related-card has-shot" href="/daily-angle/"><span class="card-shot" style="background-image:url(/assets/shots/daily-angle.jpg?v=20261214z)"></span><span class="related-card-name">Daily Angle</span></a>
+          <a class="related-card has-shot" href="/maths-connections/"><span class="card-shot" style="background-image:url(/assets/shots/maths-connections.jpg?v=20261214z)"></span><span class="related-card-name">Maths Connections</span></a>
+          <a class="related-card has-shot" href="/chess-puzzle/"><span class="card-shot" style="background-image:url(/assets/shots/chess-puzzle.jpg?v=20261214z)"></span><span class="related-card-name">Daily Chess Puzzle</span></a>
+          <a class="related-card has-shot" href="/lexicon/"><span class="card-shot" style="background-image:url(/assets/shots/lexicon.jpg?v=20261214z)"></span><span class="related-card-name">Lexicon</span></a>
+          <a class="related-card has-shot" href="/deep-dive/"><span class="card-shot" style="background-image:url(/assets/shots/deep-dive.jpg?v=20261214z)"></span><span class="related-card-name">Deep Dive</span></a>
+          <a class="related-card has-shot" href="/lobster-pots/"><span class="card-shot" style="background-image:url(/assets/shots/lobster-pots.jpg?v=20261214z)"></span><span class="related-card-name">Lobster Pots</span></a>
         </div>
       </nav>
     </section>
@@ -878,8 +902,8 @@
     </div>
     <p class="footer-legal muted">© 2026 SpinDecks · no ads · no accounts · your data stays in your browser</p>
   </footer>
-  <script type="module" src="/js/suggest.js?v=20261214y"></script>
-<script type="module" src="/js/app.js?v=20261214y"></script>
+  <script type="module" src="/js/suggest.js?v=20261214z"></script>
+<script type="module" src="/js/app.js?v=20261214z"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
 </body>
 </html>

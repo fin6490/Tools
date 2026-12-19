@@ -88,7 +88,7 @@ export const ROUTES = {
   "pips": {
     "slug": "maths-pips",
     "title": "Maths Pips — Free Daily Domino Puzzle with Maths Rules | SpinDecks",
-    "description": "A free daily domino-placement puzzle with a maths twist. Drop every domino onto the board so each coloured region hits its rule — a target sum, product or inequality on the dots inside it. New puzzle every day, spoiler-free shareable result. No sign-up."
+    "description": "A free daily domino-placement puzzle with a maths twist. Drop every domino onto an L, T, U, ring or cross-shaped board so each coloured region hits its rule — a sum, product, inequality, all-same, all-different, prime, square, multiple, mean or range. New puzzle every day, spoiler-free shareable result. No sign-up."
   },
   "chess": {
     "slug": "chess",

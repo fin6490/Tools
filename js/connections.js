@@ -6,11 +6,11 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261214y";
-import { getState, save } from "./storage.js?v=20261214y";
-import * as sound from "./sound.js?v=20261214y";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214y";
-import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261214y";
+import { el, escapeHtml } from "./quizkit.js?v=20261214z";
+import { getState, save } from "./storage.js?v=20261214z";
+import * as sound from "./sound.js?v=20261214z";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261214z";
+import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261214z";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, and a small time penalty (−1 per 2s, capped). A failed
@@ -67,7 +67,7 @@ const CONCEPT_CATS = [
   { id: "greek", label: "Greek letters", diff: 2, pool: ["Alpha", "Beta", "Gamma", "Theta", "Sigma", "Delta", "Lambda", "Omega"] },
   { id: "angle", label: "Types of angle", diff: 1, pool: ["Acute", "Obtuse", "Reflex", "Straight"] },
   { id: "branch", label: "Branches of maths", diff: 2, pool: ["Algebra", "Geometry", "Calculus", "Statistics", "Trigonometry"] },
-  { id: "average", label: "Types of average", diff: 2, pool: ["Mean", "Median", "Mode", "Range"] },
+  { id: "average", label: "Averages & spread", diff: 2, pool: ["Mean", "Median", "Mode", "Range"] },
   { id: "prefix", label: "Metric prefixes", diff: 3, pool: ["Kilo", "Centi", "Milli", "Mega", "Deci", "Giga", "Nano"] },
   { id: "op", label: "The four operations", diff: 0, pool: ["Add", "Subtract", "Multiply", "Divide"] },
   { id: "polygon", label: "Polygons", diff: 2, pool: ["Pentagon", "Hexagon", "Heptagon", "Octagon", "Nonagon", "Decagon"] },
@@ -77,6 +77,18 @@ const CONCEPT_CATS = [
 for (const c of CONCEPT_CATS) { const set = new Set(c.pool.map((w) => w.toLowerCase())); c.test = (v) => typeof v === "string" && set.has(v.toLowerCase()); }
 
 const COLORS = ["yellow", "green", "blue", "purple"];
+
+// Long single words get a soft hyphen at a sensible point so narrow phone
+// tiles break "Trigono-metry" rather than "Trigonometr-y".
+const SPLITS = { trigonometry: 7, circumference: 6, parallelogram: 9, equilateral: 4, tetrahedron: 5, millilitre: 5, centimetre: 5, centilitre: 5,
+  millimetre: 5, kilometre: 4, millennium: 6, enlargement: 7, translation: 5, reflection: 6, probability: 5, statistics: 6, archimedes: 5,
+  pythagoras: 5, isosceles: 4, dodecagon: 6, cotangent: 2, cosecant: 2, altogether: 4, impossible: 5, difference: 6, milligram: 5,
+  kilogram: 4, fortnight: 4, pictogram: 5, histogram: 5, rectangle: 4, trapezium: 5, geometry: 3, quotient: 4 };
+const tileHtml = (text) => escapeHtml(text).split(" ").map((w) => {
+  if (w.length < 9 || /[&;]/.test(w)) return w;
+  const at = SPLITS[w.toLowerCase()] || Math.ceil(w.length / 2);
+  return w.slice(0, at) + "&shy;" + w.slice(at);
+}).join(" ");
 
 // Build a solvable 4×4 puzzle for a seed. Returns { groups:[{label,color,members[]}],
 // tiles:[{text,group}], concept }, or null if generation failed (caller retries).
@@ -105,13 +117,253 @@ function buildPuzzle(seed) {
   }
   return null;
 }
+/* ================= Generation 2 =================
+   Daily seeds from GEN2_FROM (and every practice puzzle) use a much bigger bank:
+   more number families, equal-value groups that mix fractions, decimals,
+   percentages, powers and roots ("2⁴", "40%", "6/15"), algebra groups that
+   simplify to the same expression ("3x − x", "4x ÷ 2"), and far more maths
+   vocabulary. Older daily seeds keep generation 1 so a puzzle someone is
+   halfway through still regenerates identically.
+
+   Every tile is an item { t: text, v?: value, f?: fn(x), w?: word }. Every
+   category test is run against every item, so a tile can only fit ONE chosen
+   group: "√64" is never offered as "worth 8" when cube numbers are also on the
+   board (8 is a cube), and "Tangent" is never a circle part when trig
+   functions are in play. */
+const GEN2_FROM = 20261221;
+const N = (n) => ({ t: String(n), v: n });
+const isFib2 = (n) => n === 1 || FIBSET.has(n);
+const isPal = (n) => n >= 10 && String(n) === String(n).split("").reverse().join("");
+const isPow = (b) => (n) => { if (!Number.isInteger(n) || n <= 1) return false; while (n % b === 0) n /= b; return n === 1; };
+const FACTS = new Set([1, 2, 6, 24, 120, 720]);
+const PERFECT = new Set([6, 28, 496, 8128]);
+const intCat = (id, label, diff, pool, pred) => ({ id, label, diff, pool: pool.map(N),
+  test: (it) => typeof it.v === "number" && Number.isInteger(it.v) && it.v > 0 && pred(it.v) });
+const mult = (k, diff, pool) => ({ ...intCat("m" + k, "Multiples of " + k, diff, pool, (n) => n % k === 0), kind: "mult" });
+const facs = (k, diff, pool) => ({ ...intCat("f" + k, "Factors of " + k, diff, pool, (n) => k % n === 0), kind: "fac" });
+// At most this many categories of one kind per grid (three "Multiples of…" is dull).
+const KIND_MAX = { mult: 2, fac: 1 };
+const NUM2 = [
+  intCat("square", "Square numbers", 1, [4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196], isSquare),
+  intCat("cube", "Cube numbers", 2, [8, 27, 64, 125, 216, 343], isCube),
+  intCat("prime", "Prime numbers", 1, [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113], isPrime),
+  intCat("fib", "Fibonacci numbers", 2, [2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233], isFib2),
+  intCat("tri", "Triangular numbers", 2, [3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78, 91, 105, 120], isTri),
+  intCat("pow2", "Powers of 2", 1, [2, 4, 8, 16, 32, 64, 128, 256, 512], isPow(2)),
+  intCat("pow3", "Powers of 3", 2, [3, 9, 27, 81, 243, 729], isPow(3)),
+  intCat("pow10", "Powers of 10", 1, [10, 100, 1000, 10000], isPow(10)),
+  mult(3, 0, [3, 6, 9, 12, 15, 18, 24, 30, 33, 39, 42, 48, 51, 57, 60, 69, 75, 87]),
+  mult(4, 0, [4, 8, 12, 20, 24, 28, 32, 40, 44, 52, 56, 60, 68, 76, 92]),
+  mult(5, 0, [5, 10, 15, 20, 30, 35, 40, 55, 65, 70, 85, 95, 115, 135]),
+  mult(6, 1, [6, 12, 18, 24, 30, 36, 42, 48, 54, 66, 72, 78, 84, 96, 102]),
+  mult(7, 1, [7, 14, 28, 35, 42, 56, 63, 70, 77, 84, 91, 98, 105, 119]),
+  mult(8, 1, [8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112]),
+  mult(9, 1, [9, 18, 27, 45, 54, 63, 72, 90, 99, 108, 117, 126]),
+  mult(11, 1, [11, 22, 33, 44, 55, 66, 77, 88, 99, 121, 132, 143]),
+  mult(12, 1, [12, 24, 36, 48, 60, 72, 84, 96, 108, 120, 132, 144]),
+  mult(13, 2, [13, 26, 39, 52, 65, 78, 91, 104, 117, 130, 143, 169]),
+  facs(24, 1, [2, 3, 4, 6, 8, 12, 24]),
+  facs(36, 1, [2, 3, 4, 6, 9, 12, 18, 36]),
+  facs(60, 2, [2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60]),
+  facs(100, 1, [2, 4, 5, 10, 20, 25, 50, 100]),
+  intCat("pal", "Palindromes (2+ digits)", 1, [11, 22, 33, 44, 55, 66, 77, 88, 99, 101, 111, 121, 131, 141, 151, 161, 171, 181, 191], isPal),
+  intCat("end7", "Numbers ending in 7", 0, [7, 17, 27, 37, 47, 57, 67, 77, 87, 97, 107, 117, 127], (n) => n % 10 === 7),
+  intCat("digsum9", "Digits add up to 9", 3, [18, 27, 36, 45, 54, 63, 72, 81, 90, 108, 117, 126, 135], (n) => digitSum(n) === 9),
+  intCat("digsum10", "Digits add up to 10", 3, [19, 28, 37, 46, 55, 64, 73, 82, 91, 109, 118, 127, 136, 145], (n) => digitSum(n) === 10),
+  intCat("sqp1", "One more than a square", 3, [2, 5, 10, 17, 26, 37, 50, 65, 82, 101, 122, 145, 170], (n) => isSquare(n - 1)),
+  intCat("sqm1", "One less than a square", 3, [3, 8, 15, 24, 35, 48, 63, 80, 99, 120, 143, 168], (n) => isSquare(n + 1)),
+  intCat("threefac", "Exactly three factors", 3, [4, 9, 25, 49, 121, 169], (n) => factorCount(n) === 3),
+  intCat("fourfac", "Exactly four factors", 3, [6, 8, 10, 14, 15, 21, 22, 26, 27, 33, 34, 35, 38, 39, 46, 51, 55, 57, 58, 62, 65, 69, 74, 77, 85, 86, 87, 91, 93, 94, 95], (n) => factorCount(n) === 4),
+  intCat("fact", "Factorials", 3, [2, 6, 24, 120, 720], (n) => FACTS.has(n)),
+  intCat("perfect", "Perfect numbers", 3, [6, 28, 496, 8128], (n) => PERFECT.has(n)),
+];
+// Equal-value groups. Values are computed by the JS itself (no string eval).
+// Their tests also see plain number tiles, so "16" and "2⁴" can't be split.
+const valCat = (id, label, diff, target, items) => ({ id, label, diff, cluster: Number.isInteger(target) ? "int" : "frac",
+  pool: items.map(([t, v]) => ({ t, v })), test: (it) => typeof it.v === "number" && Math.abs(it.v - target) < 1e-9 });
+const VAL2 = [
+  valCat("v_half", "Worth ½", 0, 0.5, [["0.5", 0.5], ["50%", 50 / 100], ["2/4", 2 / 4], ["5/10", 5 / 10], ["3/6", 3 / 6], ["2⁻¹", 2 ** -1], ["√0.25", Math.sqrt(0.25)]]),
+  valCat("v_q", "Worth ¼", 1, 0.25, [["0.25", 0.25], ["25%", 25 / 100], ["2/8", 2 / 8], ["3/12", 3 / 12], ["0.5²", 0.5 ** 2], ["½ × ½", 0.5 * 0.5], ["4⁻¹", 4 ** -1]]),
+  valCat("v_3q", "Worth ¾", 1, 0.75, [["0.75", 0.75], ["75%", 75 / 100], ["6/8", 6 / 8], ["9/12", 9 / 12], ["1 − ¼", 1 - 0.25], ["15/20", 15 / 20]]),
+  valCat("v_5th", "Worth ⅕", 1, 0.2, [["0.2", 0.2], ["20%", 20 / 100], ["2/10", 2 / 10], ["4/20", 4 / 20], ["5⁻¹", 5 ** -1], ["3/15", 3 / 15]]),
+  valCat("v_25th", "Worth ⅖", 2, 0.4, [["0.4", 0.4], ["40%", 40 / 100], ["4/10", 4 / 10], ["6/15", 6 / 15], ["8/20", 8 / 20], ["2/5", 2 / 5]]),
+  valCat("v_10th", "Worth 1/10", 1, 0.1, [["0.1", 0.1], ["10%", 10 / 100], ["10⁻¹", 10 ** -1], ["3/30", 3 / 30], ["5/50", 5 / 50], ["0.5 ÷ 5", 0.5 / 5]]),
+  valCat("v_20th", "Worth 1/20", 3, 0.05, [["0.05", 0.05], ["5%", 5 / 100], ["5/100", 5 / 100], ["2/40", 2 / 40], ["1/20", 1 / 20]]),
+  valCat("v_25", "Worth 1/25", 3, 0.04, [["0.04", 0.04], ["4%", 4 / 100], ["4/100", 4 / 100], ["2/50", 2 / 50], ["0.2²", 0.2 ** 2], ["5⁻²", 5 ** -2]]),
+  valCat("v_8th", "Worth ⅛", 2, 0.125, [["0.125", 0.125], ["12.5%", 12.5 / 100], ["2⁻³", 2 ** -3], ["0.5³", 0.5 ** 3], ["3/24", 3 / 24], ["2/16", 2 / 16]]),
+  valCat("v_3rd", "Worth ⅓", 2, 1 / 3, [["2/6", 2 / 6], ["5/15", 5 / 15], ["4/12", 4 / 12], ["33⅓%", (100 / 3) / 100], ["0.333…", 1 / 3], ["9/27", 9 / 27]]),
+  valCat("v_100th", "Worth 1/100", 3, 0.01, [["0.01", 0.01], ["1%", 1 / 100], ["10⁻²", 10 ** -2], ["0.1²", 0.1 ** 2], ["1/100", 1 / 100]]),
+  valCat("v_one", "Worth 1", 1, 1, [["100%", 100 / 100], ["7/7", 7 / 7], ["5⁰", 5 ** 0], ["√1", Math.sqrt(1)], ["2 × ½", 2 * 0.5], ["0.25 × 4", 0.25 * 4]]),
+  valCat("v_1h", "Worth 1½", 2, 1.5, [["1.5", 1.5], ["150%", 150 / 100], ["3/2", 3 / 2], ["6/4", 6 / 4], ["9/6", 9 / 6], ["0.75 × 2", 0.75 * 2]]),
+  valCat("v8", "Worth 8", 1, 8, [["2³", 2 ** 3], ["∛512", Math.round(Math.cbrt(512))], ["√64", Math.sqrt(64)], ["64 ÷ 8", 64 / 8], ["0.5 × 16", 0.5 * 16], ["32 ÷ 4", 32 / 4]]),
+  valCat("v9", "Worth 9", 1, 9, [["3²", 3 ** 2], ["√81", Math.sqrt(81)], ["∛729", Math.round(Math.cbrt(729))], ["27 ÷ 3", 27 / 3], ["4.5 × 2", 4.5 * 2], ["0.9 × 10", 9]]),
+  valCat("v12", "Worth 12", 0, 12, [["3 × 4", 3 * 4], ["√144", Math.sqrt(144)], ["36 ÷ 3", 36 / 3], ["25% of 48", 0.25 * 48], ["2 × 6", 2 * 6], ["1.2 × 10", 12]]),
+  valCat("v16", "Worth 16", 1, 16, [["2⁴", 2 ** 4], ["4²", 4 ** 2], ["√256", Math.sqrt(256)], ["64 ÷ 4", 64 / 4], ["0.5 × 32", 0.5 * 32], ["8 × 2", 8 * 2]]),
+  valCat("v25", "Worth 25", 1, 25, [["5²", 5 ** 2], ["√625", Math.sqrt(625)], ["100 ÷ 4", 100 / 4], ["0.25 × 100", 0.25 * 100], ["50% of 50", 0.5 * 50]]),
+  valCat("v27", "Worth 27", 2, 27, [["3³", 3 ** 3], ["√729", Math.sqrt(729)], ["81 ÷ 3", 81 / 3], ["9 × 3", 9 * 3], ["13.5 × 2", 13.5 * 2]]),
+  valCat("v32", "Worth 32", 2, 32, [["2⁵", 2 ** 5], ["64 ÷ 2", 64 / 2], ["√1024", Math.sqrt(1024)], ["4 × 8", 4 * 8], ["0.5 × 64", 0.5 * 64]]),
+  valCat("v36", "Worth 36", 1, 36, [["6²", 6 ** 2], ["√1296", Math.sqrt(1296)], ["9 × 4", 9 * 4], ["72 ÷ 2", 72 / 2], ["25% of 144", 0.25 * 144], ["3 × 12", 3 * 12]]),
+  valCat("v64", "Worth 64", 2, 64, [["2⁶", 2 ** 6], ["4³", 4 ** 3], ["8²", 8 ** 2], ["√4096", Math.sqrt(4096)], ["128 ÷ 2", 128 / 2]]),
+  valCat("v81", "Worth 81", 2, 81, [["3⁴", 3 ** 4], ["9²", 9 ** 2], ["√6561", Math.sqrt(6561)], ["27 × 3", 27 * 3], ["162 ÷ 2", 162 / 2]]),
+  valCat("v100", "Worth 100", 1, 100, [["10²", 10 ** 2], ["√10000", Math.sqrt(10000)], ["4 × 25", 4 * 25], ["1000 ÷ 10", 1000 / 10], ["50% of 200", 0.5 * 200]]),
+];
+// Algebra groups: expressions that simplify to the same thing. Equivalence is
+// checked numerically at several x values, so "x + x" (2x) and "x × x" (x²)
+// can never be confused by the checker — only by the player.
+const XS = [2, 3, 5, -1, 0.5, 7];
+const algCat = (id, label, diff, target, items) => ({ id, label, diff,
+  pool: items.map(([t, f]) => ({ t, f })), test: (it) => typeof it.f === "function" && XS.every((x) => Math.abs(it.f(x) - target(x)) < 1e-9) });
+const ALG2 = [
+  algCat("a2x", "Simplifies to 2x", 0, (x) => 2 * x, [["x + x", (x) => x + x], ["4x ÷ 2", (x) => 4 * x / 2], ["3x − x", (x) => 3 * x - x], ["2 × x", (x) => 2 * x], ["6x ÷ 3", (x) => 6 * x / 3], ["5x − 3x", (x) => 5 * x - 3 * x]]),
+  algCat("a3x", "Simplifies to 3x", 1, (x) => 3 * x, [["x + x + x", (x) => x + x + x], ["6x ÷ 2", (x) => 6 * x / 2], ["5x − 2x", (x) => 5 * x - 2 * x], ["x + 2x", (x) => x + 2 * x], ["9x ÷ 3", (x) => 9 * x / 3], ["4x − x", (x) => 4 * x - x]]),
+  algCat("a4x", "Simplifies to 4x", 1, (x) => 4 * x, [["2x + 2x", (x) => 4 * x], ["x + 3x", (x) => x + 3 * x], ["8x ÷ 2", (x) => 8 * x / 2], ["2(2x)", (x) => 2 * (2 * x)], ["7x − 3x", (x) => 7 * x - 3 * x], ["12x ÷ 3", (x) => 12 * x / 3]]),
+  algCat("ax2", "Simplifies to x²", 1, (x) => x * x, [["x × x", (x) => x * x], ["x³ ÷ x", (x) => x ** 3 / x], ["x⁴ ÷ x²", (x) => x ** 4 / x ** 2], ["(−x)²", (x) => (-x) ** 2], ["x⁵ ÷ x³", (x) => x ** 5 / x ** 3]]),
+  algCat("ax3", "Simplifies to x³", 2, (x) => x ** 3, [["x × x × x", (x) => x * x * x], ["x² × x", (x) => x * x * x], ["x⁵ ÷ x²", (x) => x ** 5 / x ** 2], ["x⁶ ÷ x³", (x) => x ** 6 / x ** 3], ["x⁴ ÷ x", (x) => x ** 4 / x]]),
+  algCat("a2x2", "Simplifies to 2x²", 3, (x) => 2 * x * x, [["x² + x²", (x) => 2 * x * x], ["2 × x²", (x) => 2 * x * x], ["4x² ÷ 2", (x) => 4 * x * x / 2], ["2x × x", (x) => 2 * x * x], ["(2x)² ÷ 2", (x) => (2 * x) ** 2 / 2], ["3x² − x²", (x) => 2 * x * x]]),
+  algCat("a4x2", "Simplifies to 4x²", 3, (x) => 4 * x * x, [["(2x)²", (x) => (2 * x) ** 2], ["2x × 2x", (x) => 4 * x * x], ["x² + 3x²", (x) => 4 * x * x], ["8x² ÷ 2", (x) => 8 * x * x / 2], ["4 × x²", (x) => 4 * x * x]]),
+  algCat("axp2", "Simplifies to x + 2", 0, (x) => x + 2, [["2 + x", (x) => 2 + x], ["x + 1 + 1", (x) => x + 2], ["3 + x − 1", (x) => 3 + x - 1], ["(2x + 4) ÷ 2", (x) => (2 * x + 4) / 2], ["x + 5 − 3", (x) => x + 5 - 3]]),
+  algCat("axm2", "Simplifies to x − 2", 1, (x) => x - 2, [["−2 + x", (x) => -2 + x], ["x − 1 − 1", (x) => x - 2], ["3x − 2 − 2x", (x) => 3 * x - 2 - 2 * x], ["x + 3 − 5", (x) => x + 3 - 5], ["(2x − 4) ÷ 2", (x) => (2 * x - 4) / 2]]),
+  algCat("a2xp2", "Simplifies to 2x + 2", 2, (x) => 2 * x + 2, [["2(x + 1)", (x) => 2 * (x + 1)], ["x + x + 2", (x) => 2 * x + 2], ["4x + 2 − 2x", (x) => 4 * x + 2 - 2 * x], ["2 + 2x", (x) => 2 + 2 * x], ["(4x + 4) ÷ 2", (x) => (4 * x + 4) / 2]]),
+  algCat("ahalf", "Simplifies to ½x", 1, (x) => x / 2, [["x ÷ 2", (x) => x / 2], ["0.5x", (x) => 0.5 * x], ["2x ÷ 4", (x) => 2 * x / 4], ["3x ÷ 6", (x) => 3 * x / 6], ["x − 0.5x", (x) => x - 0.5 * x]]),
+  algCat("ax2p2x", "Equivalent to x² + 2x", 3, (x) => x * x + 2 * x, [["x(x + 2)", (x) => x * (x + 2)], ["x² + x + x", (x) => x * x + 2 * x], ["(x + 1)² − 1", (x) => (x + 1) ** 2 - 1], ["2x + x²", (x) => 2 * x + x * x]]),
+  algCat("ax2m1", "Equivalent to x² − 1", 3, (x) => x * x - 1, [["(x + 1)(x − 1)", (x) => (x + 1) * (x - 1)], ["(x − 1)(x + 1)", (x) => (x - 1) * (x + 1)], ["x × x − 1", (x) => x * x - 1], ["x² − 2 + 1", (x) => x * x - 1]]),
+];
+// Vocabulary. A word listed in two pools (Tangent, Deca, Acute…) is simply
+// excluded whenever both categories are chosen.
+// `also` words count for the test but are never dealt as members (so "Add"
+// can't sit in "Words meaning add", yet still can't be split from it).
+const wordCat = (id, label, diff, pool, re, also = []) => {
+  const set = new Set([...pool, ...also].map((w) => w.toLowerCase()));
+  return { id, label, diff, pool: pool.map((w) => ({ t: w, w: true })),
+    test: (it) => it.w === true && (re ? re.test(it.t) : set.has(it.t.toLowerCase())) };
+};
+const CONCEPT2 = [
+  wordCat("triangle", "Types of triangle", 1, ["Equilateral", "Isosceles", "Scalene", "Right-angled", "Acute", "Obtuse"]),
+  wordCat("quad", "Quadrilaterals", 1, ["Rectangle", "Rhombus", "Trapezium", "Kite", "Parallelogram", "Square", "Oblong"]),
+  wordCat("solid", "3D solids", 1, ["Sphere", "Cone", "Cylinder", "Prism", "Pyramid", "Cuboid", "Tetrahedron", "Cube"]),
+  wordCat("polygon", "Polygons with 5+ sides", 2, ["Pentagon", "Hexagon", "Heptagon", "Octagon", "Nonagon", "Decagon", "Dodecagon"]),
+  wordCat("angle", "Types of angle", 1, ["Acute", "Obtuse", "Reflex", "Straight", "Right"]),
+  wordCat("circle", "Parts of a circle", 1, ["Radius", "Diameter", "Chord", "Arc", "Sector", "Segment", "Tangent", "Circumference", "Secant"]),
+  wordCat("trig", "Trig functions", 3, ["Sine", "Cosine", "Tangent", "Secant", "Cosecant", "Cotangent"]),
+  wordCat("transform", "Transformations", 1, ["Reflection", "Rotation", "Translation", "Enlargement", "Dilation"]),
+  wordCat("greek", "Greek letters", 2, ["Alpha", "Beta", "Gamma", "Theta", "Sigma", "Delta", "Lambda", "Omega", "Epsilon"]),
+  wordCat("branch", "Branches of maths", 2, ["Algebra", "Geometry", "Calculus", "Statistics", "Trigonometry", "Probability"]),
+  wordCat("average", "Averages & spread", 1, ["Mean", "Median", "Mode", "Range"]),
+  wordCat("prob", "Probability words", 1, ["Impossible", "Unlikely", "Even chance", "Likely", "Certain"]),
+  wordCat("chart", "Charts & graphs", 1, ["Pictogram", "Histogram", "Bar chart", "Pie chart", "Scatter graph", "Line graph", "Box plot", "Tally chart"]),
+  wordCat("op", "The four operations", 0, ["Add", "Subtract", "Multiply", "Divide"]),
+  wordCat("w_add", "Words meaning add", 1, ["Sum", "Total", "Plus", "Altogether", "Combined"], null, ["Add"]),
+  wordCat("w_sub", "Words meaning subtract", 1, ["Difference", "Minus", "Take away", "Fewer", "Less"], null, ["Subtract"]),
+  wordCat("w_mul", "Words meaning multiply", 2, ["Product", "Times", "Lots of", "Groups of", "Double"], null, ["Multiply"]),
+  wordCat("w_div", "Words meaning divide", 2, ["Quotient", "Share", "Split", "Per", "Halve"], null, ["Divide"]),
+  wordCat("prefix", "Metric prefixes", 2, ["Kilo", "Centi", "Milli", "Mega", "Deci", "Giga", "Nano", "Micro", "Deca"]),
+  wordCat("numprefix", "Number prefixes", 2, ["Uni", "Bi", "Tri", "Quad", "Penta", "Hexa", "Octo", "Deca"]),
+  wordCat("u_len", "Units of length", 0, ["Metre", "Mile", "Inch", "Foot", "Yard", "Kilometre", "Centimetre", "Millimetre"]),
+  wordCat("u_mass", "Units of mass", 1, ["Gram", "Kilogram", "Tonne", "Ounce", "Pound", "Stone", "Milligram"]),
+  wordCat("u_time", "Units of time", 0, ["Second", "Minute", "Hour", "Decade", "Century", "Fortnight", "Millennium"]),
+  wordCat("u_cap", "Units of capacity", 1, ["Litre", "Millilitre", "Pint", "Gallon", "Centilitre"]),
+  wordCat("people", "Famous mathematicians", 2, ["Pythagoras", "Euclid", "Newton", "Euler", "Gauss", "Fibonacci", "Turing", "Lovelace", "Archimedes", "Noether"]),
+  wordCat("roman", "Spelt only in Roman numerals", 3, ["Civic", "Livid", "Mimic", "Vivid", "Mix", "Dim", "Mild", "Civil"], /^[ivxlcdm]+$/i),
+  wordCat("hidden", "Hidden number words", 3, ["Often", "Weight", "Canine", "Phone", "Freight", "Network", "Money", "Attend", "Height"], /one|two|three|four|five|six|seven|eight|nine|ten/i),
+];
+// The family is fixed per seed (so tricky families aren't crowded out by
+// retries); only the four categories are re-drawn until a grid works.
+function pickFamily(rng) {
+  const r = rng();
+  return r < 0.28 ? "number" : r < 0.50 ? "words" : r < 0.67 ? "value" : r < 0.80 ? "algebra" : "mixed";
+}
+const FRAC = VAL2.filter((c) => c.cluster === "frac"), WHOLE = VAL2.filter((c) => c.cluster === "int");
+function pickCats(rng, family, avoid) {
+  // Skip recently used categories while enough remain.
+  const fresh = (list, n) => { const f = avoid ? list.filter((c) => !avoid.has(c.id)) : list; return shuffleR(rng, f.length >= n + 2 ? f : list).slice(0, n); };
+  if (family === "number") return fresh(NUM2, 4);
+  if (family === "words") return fresh(CONCEPT2, 4);
+  if (family === "algebra") return fresh(ALG2, 4);
+  if (family === "value") {
+    // All fractions, all whole numbers, or a blend.
+    const cl = rng();
+    return cl < 0.45 ? fresh(FRAC, 4) : cl < 0.75 ? fresh(WHOLE, 4) : [...fresh(FRAC, 2), ...fresh(WHOLE, 2)];
+  }
+  // Mixed: two number families + two "worth N" groups, where "6²" vs "36" is the trap.
+  return [...fresh(NUM2, 2), ...fresh(WHOLE, 2)];
+}
+function buildPuzzle2(seed, fam, avoid) {
+  const rng = mulberry32((seed ^ 0x2c0ffee) >>> 0);
+  const family = fam || pickFamily(rng);
+  for (let attempt = 0; attempt < 600; attempt++) {
+    const chosen = pickCats(rng, family, avoid);
+    const kinds = {};
+    if (chosen.some((c) => c.kind && (kinds[c.kind] = (kinds[c.kind] || 0) + 1) > KIND_MAX[c.kind])) continue;
+    const groups = [];
+    let ok = true;
+    for (const cat of chosen) {
+      const others = chosen.filter((c) => c !== cat);
+      const members = shuffleR(rng, cat.pool).filter((it) => cat.test(it) && !others.some((o) => o.test(it))).slice(0, 4);
+      if (members.length < 4) { ok = false; break; }
+      groups.push({ cat, members });
+    }
+    if (!ok) continue;
+    const all = groups.flatMap((g) => g.members);
+    if (new Set(all.map((a) => a.t)).size !== 16) continue;                          // no duplicate tiles
+    if (!all.every((it) => chosen.filter((c) => c.test(it)).length === 1)) continue; // unique membership
+    const keyed = groups.map((g) => ({ g, k: g.cat.diff + rng() * 0.5 })).sort((a, b) => a.k - b.k).map((x) => x.g);
+    const out = keyed.map((g, i) => ({ id: g.cat.id, label: g.cat.label, color: COLORS[i], members: g.members.map((m) => m.t) }));
+    const tiles = shuffleR(rng, out.flatMap((g, gi) => g.members.map((t) => ({ text: t, group: gi }))));
+    return { seed, family, concept: family === "words", groups: out, tiles, gen: 2 };
+  }
+  return null;
+}
+// Dailies follow a weekly theme so every kind of puzzle comes round each week,
+// and no category is reused within six days. Each day's puzzle depends on the
+// days before it, so the chain restarts every 28 days to stay cheap (≤28 builds,
+// memoised).
+const isDateSeed = (seed) => seed >= 19000101 && seed <= 29991231;
+const useGen1 = (seed) => isDateSeed(seed) && seed < GEN2_FROM;
+const seedDays = (s) => Math.floor(Date.UTC(Math.floor(s / 10000), Math.floor(s / 100) % 100 - 1, s % 100) / 86400000);
+const daysSeed = (d) => { const t = new Date(d * 86400000); return t.getUTCFullYear() * 10000 + (t.getUTCMonth() + 1) * 100 + t.getUTCDate(); };
+//                 Sun      Mon       Tue      Wed      Thu        Fri      Sat
+const DAY_FAMILY = ["words", "number", "value", "words", "algebra", "mixed", "number"];
+const FAMILY_INFO = {
+  number: { icon: "🔢", name: "Number day", blurb: "primes, squares, multiples, factors & more" },
+  words: { icon: "🔤", name: "Word day", blurb: "shapes, units, vocabulary & wordplay" },
+  value: { icon: "⚖️", name: "Equal values", blurb: "fractions, decimals, percentages, powers & roots" },
+  algebra: { icon: "✖️", name: "Algebra day", blurb: "expressions that simplify to the same thing" },
+  mixed: { icon: "🎲", name: "Mixed day", blurb: "number properties meet equal values" },
+};
+const dailyMemo = new Map();
+function buildDaily(seed, avoid) {
+  const family = DAY_FAMILY[new Date(seedDays(seed) * 86400000).getUTCDay()];
+  for (let k = 0; k < 40; k++) { const p = buildPuzzle2(seed + k * 7919, family, k < 20 ? avoid : null); if (p) return { ...p, seed }; }
+  return { ...buildPuzzle2(1234567), seed };
+}
+function dailyPuzzle(seed) {
+  if (dailyMemo.has(seed)) return dailyMemo.get(seed);
+  const day = seedDays(seed), day0 = seedDays(GEN2_FROM);
+  const start = day - ((day - day0) % 28);
+  const recent = [];
+  let p = null;
+  for (let d = start; d <= day; d++) {
+    const s = daysSeed(d);
+    p = dailyMemo.get(s) || buildDaily(s, new Set(recent.slice(-6).flat()));
+    dailyMemo.set(s, p);
+    recent.push(p.groups.map((g) => g.id));
+  }
+  return p;
+}
 // A guaranteed puzzle: a few seeds always generate, so fall back if one is unlucky.
 function puzzleForSeed(seed) {
-  for (let s = seed; s < seed + 50; s++) { const p = buildPuzzle(s); if (p) return { ...p, seed }; }
-  return buildPuzzle(1234567);
+  if (useGen1(seed)) {
+    for (let s = seed; s < seed + 50; s++) { const p = buildPuzzle(s); if (p) return { ...p, seed }; }
+    return buildPuzzle(1234567);
+  }
+  if (isDateSeed(seed)) return dailyPuzzle(seed);
+  for (let s = seed; s < seed + 50; s++) { const p = buildPuzzle2(s); if (p) return { ...p, seed }; }
+  return { ...buildPuzzle2(1234567), seed };
 }
+// Practice seeds sit above any date so they always use the newest generator.
+const practiceSeed = () => 30000000 + Math.floor(Math.random() * 2e9);
 
-export const CONN_TEST = { buildPuzzle, puzzleForSeed, NUM_CATS, CONCEPT_CATS, isPrime, isFib, isTri, factorCount };
+export const CONN_TEST = { buildPuzzle, buildPuzzle2, puzzleForSeed, DAY_FAMILY, FAMILY_INFO, NUM_CATS, CONCEPT_CATS, NUM2, VAL2, ALG2, CONCEPT2, GEN2_FROM, isPrime, isFib, isTri, factorCount };
 
 export function initConnections(root) {
   const panel = root.querySelector(".connections-panel");
@@ -139,7 +391,7 @@ export function initConnections(root) {
   const persist = () => { if (state && !state.practice) { cfg().game = state; save(); } };
 
   function startGame(practice) {
-    const seed = practice ? ((Math.floor(Math.random() * 2 ** 31) >>> 0) || 7) : dateSeed();
+    const seed = practice ? practiceSeed() : dateSeed();
     puzzle = puzzleForSeed(seed);
     state = { seed, found: [], history: [], mistakes: 0, over: false, won: false, practice: !!practice, startedAt: Date.now() };
     selection = [];
@@ -162,7 +414,9 @@ export function initConnections(root) {
     card.appendChild(el("p", "dojo-eyebrow", "Maths · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Maths Connections"));
     const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "connections");
-    card.appendChild(el("p", "dojo-lede", "Find four hidden groups of four. Every tile — a number, shape or term — belongs to exactly one group, like <b>square numbers</b>, <b>primes</b>, <b>multiples of 7</b> or <b>types of triangle</b>. But some tiles look like they'd fit elsewhere: those are the traps. You get four mistakes. A new puzzle every day."));
+    const theme = FAMILY_INFO[puzzleForSeed(dateSeed()).family];
+    if (theme) card.appendChild(el("p", "conn-theme", `${theme.icon} Today: <b>${theme.name}</b> — ${theme.blurb}`));
+    card.appendChild(el("p", "dojo-lede", "Find four hidden groups of four. Every tile — a number, value, expression or term — belongs to exactly one group, like <b>square numbers</b>, <b>things worth ¼</b> (0.25, 25%, 2/8…), <b>expressions that simplify to 2x</b> or <b>parts of a circle</b>. But some tiles look like they'd fit elsewhere: those are the traps. You get four mistakes. A new puzzle every day."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const how = el("div", "conn-how");
@@ -172,6 +426,7 @@ export function initConnections(root) {
         <li>Get all four right and the group locks in, colour-coded from easiest (yellow) to trickiest (purple).</li>
         <li><b>Four mistakes</b> and the puzzle ends. If three of your four are in one group, you'll be told “one away”.</li>
         <li>Watch out — many tiles look like they belong in more than one group. Only one is correct.</li>
+        <li>Each weekday has a theme: number properties, maths words, equal values (½ = 0.5 = 50%), algebra (3x − x = 2x) or a mix.</li>
       </ul>`;
     card.appendChild(how);
 
@@ -201,7 +456,8 @@ export function initConnections(root) {
     panel.innerHTML = "";
     const wrap = el("div", "conn-game");
     const top = el("div", "conn-top");
-    top.innerHTML = `<span class="conn-ttl">${state.practice ? "Practice puzzle" : "Maths Connections #" + dayNumber()}</span>`;
+    const fam = FAMILY_INFO[puzzle.family];
+    top.innerHTML = `<span class="conn-ttl">${state.practice ? "Practice puzzle" : "Maths Connections #" + dayNumber()}${fam ? ` <span class="conn-fam">${fam.icon} ${fam.name}</span>` : ""}</span>`;
     const quit = el("button", "btn ghost conn-quit", "Back");
     quit.addEventListener("click", () => renderLobby());
     top.appendChild(quit);
@@ -250,7 +506,8 @@ export function initConnections(root) {
     const renderBoard = () => {
       board.innerHTML = "";
       display.forEach((t) => {
-        const b = el("button", "conn-tile" + (selection.includes(t.text) ? " sel" : ""), escapeHtml(t.text));
+        const len = t.text.length;
+        const b = el("button", "conn-tile" + (len > 10 ? " xlong" : len > 7 ? " long" : "") + (selection.includes(t.text) ? " sel" : ""), tileHtml(t.text));
         b.disabled = state.over;
         b.addEventListener("click", () => {
           if (state.over || busy) return;
