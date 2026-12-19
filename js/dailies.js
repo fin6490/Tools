@@ -8,8 +8,8 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261214y";
-import { enabled as supaEnabled, dailyComboRows, myDeviceId } from "./supa.js?v=20261214y";
+import { el, escapeHtml } from "./quizkit.js?v=20261214z";
+import { enabled as supaEnabled, dailyComboRows, myDeviceId } from "./supa.js?v=20261214z";
 
 export const DAILIES = [
   { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Guess the angle in six tries." },

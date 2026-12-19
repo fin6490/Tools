@@ -2,7 +2,7 @@
 // the dailies you've finished today, shows today's progress, and (on /daily/)
 // draws the combined Daily Champion leaderboard, syncing ticks from the server
 // so games played in their own app (Lobster Pots) count too.
-import { DAILIES, dailyDone, renderComboBoard, syncDoneFromBoard } from "./dailies.js?v=20261214y";
+import { DAILIES, dailyDone, renderComboBoard, syncDoneFromBoard } from "./dailies.js?v=20261214z";
 
 function paintTicks() {
   const done = dailyDone();
