@@ -8,15 +8,14 @@
 // Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
 // worked out from the maths, so scoring is deterministic and fair. Daily &
 // all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215n";
-import { getState, save } from "./storage.js?v=20261215n";
-import * as sound from "./sound.js?v=20261215n";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215n";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215n";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser } from "./dailies.js?v=20261215n";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215n";
-import { createSeaScene, seaStage, ladderHtml, rateRow, nextKeys } from "./seascene.js?v=20261215n";
-import { dayNumber as dailyDayNumber } from "./dailies.js?v=20261215n";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215o";
+import { getState, save } from "./storage.js?v=20261215o";
+import * as sound from "./sound.js?v=20261215o";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215o";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215o";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser } from "./dailies.js?v=20261215o";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215o";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215o";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -426,10 +425,10 @@ const FACTORIES = [
   F("know", L("Name a unit of length", "e.g. metre, centimetre, mile…", [
     [0, "metre, meter, centimetre, centimeter, cm, kilometre, kilometer, km"],
     [1, "millimetre, millimeter, mm, mile, inch, foot, feet"],
-    [2, "yard, micrometre, micron, hand"],
-    [3, "nanometre, nautical mile, light year, lightyear, chain"],
-    [4, "furlong, fathom, cubit, league, rod, pole, perch"],
-    [5, "angstrom, parsec, astronomical unit, planck length, picometre, femtometre"],
+    [2, "yard, micrometre, micron, hand, decimetre, decimeter"],
+    [3, "nanometre, nautical mile, light year, lightyear, chain, thou, mil, hectometre, decametre"],
+    [4, "furlong, fathom, cubit, league, rod, pole, perch, span, ell, link"],
+    [5, "angstrom, parsec, astronomical unit, planck length, picometre, femtometre, barleycorn, pica, megaparsec"],
   ])),
   F("know", L("Name a maths symbol or operation", "e.g. plus, minus, equals…", [
     [0, "plus, +, minus, -, times, ×, multiply, divide, ÷, add, subtract"],
@@ -1332,7 +1331,7 @@ function createDive(root, CFG) {
       try { card.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch {}
     };
     // After every answer: how it scored, where it sits on the tier ladder, a
-    // deeper answer to learn, a "Good question?" vote, then Next when ready.
+    // deeper answer to learn, then Next when ready.
     const revealCard = (res) => {
       const t = res.tier >= 0 ? TIERS[res.tier] : null;
       const card = el("div", "qf-card");
@@ -1350,7 +1349,6 @@ function createDive(root, CFG) {
         if (deeper.length) hint = `💡 ${res.tier >= 0 ? "Deeper" : "You could've said"}: ${deeper.map((x) => `<b>${escapeHtml(x)}</b>`).join(" · ")}`;
       } else if (p.deep) hint = p.deep;
       if (hint) card.appendChild(el("p", "qf-hint", hint));
-      if (!g.ai) card.appendChild(rateRow({ game: "deep-dive", prompt: p.text, day: dailyDayNumber() }));
       const last = g.i + 1 >= N_PROMPTS;
       const next = el("button", "btn primary qf-next", last ? "See your dive ▸" : "Next prompt ▸");
       card.appendChild(next);
@@ -1640,7 +1638,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215n)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215o)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);

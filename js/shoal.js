@@ -6,15 +6,15 @@
 // score. It deals from Deep Dive's tiered answer banks (deepdive.js) and flips
 // the points. The daily is the same for everyone, never repeats a prompt from
 // today's Deep Dive or the last two Shoals, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215n";
-import { getState, save } from "./storage.js?v=20261215n";
-import * as sound from "./sound.js?v=20261215n";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215n";
-import { puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215n";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215n";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215n";
-import { DIVE_CORE } from "./deepdive.js?v=20261215n";
-import { createSeaScene, seaStage, ladderHtml, rateRow, nextKeys } from "./seascene.js?v=20261215n";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215o";
+import { getState, save } from "./storage.js?v=20261215o";
+import * as sound from "./sound.js?v=20261215o";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215o";
+import { puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215o";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215o";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215o";
+import { DIVE_CORE } from "./deepdive.js?v=20261215o";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215o";
 
 const { ALL_FACTORIES, factoriesForDay, dealFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -427,7 +427,7 @@ export function initShoal(root) {
       try { card.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch {}
     };
     // After every answer: how it scored, the live board of today's answers on the
-    // daily (once three players have answered), a "Good question?" vote, then Next.
+    // daily (once three players have answered), then Next.
     const revealCard = (res) => {
       const t = res.tier >= 0 ? TIERS[res.tier] : null;
       const myLabel = t ? (labelOf(p, answerKey(p, res.answer)) || "Something else") : null;
@@ -460,7 +460,6 @@ export function initShoal(root) {
         const hint = res.tier === 0 ? "🐟 Spot on: that's what most people say." : common.length ? `🐟 Most people say ${common.map((x) => `<b>${escapeHtml(x)}</b>`).join(" or ")}` : "";
         if (hint) card.appendChild(el("p", "qf-hint", hint));
       }
-      card.appendChild(rateRow({ game: GAME, prompt: p.text, day: g.day }));
       const last = g.i + 1 >= N_PROMPTS;
       const next = el("button", "btn primary qf-next", last ? "See your shoal ▸" : "Next prompt ▸");
       card.appendChild(next);
@@ -642,7 +641,7 @@ export function initShoal(root) {
       ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
     ].forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215n)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215o)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
