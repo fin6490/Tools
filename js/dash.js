@@ -7,12 +7,12 @@
 // you go the faster, busier AND harder it gets: speed keeps climbing, hazards pack
 // in and cluster, and the maths questions scale up level by level. Global board.
 // Zero deps, canvas 2D.
-import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261215l";
-import { SUPPORT } from "./support.js?v=20261215l";
-import { getState, save } from "./storage.js?v=20261215l";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215l";
-import { topDashScores, submitDashScore } from "./supa.js?v=20261215l";
-import * as sound from "./sound.js?v=20261215l";
+import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261215m";
+import { SUPPORT } from "./support.js?v=20261215m";
+import { getState, save } from "./storage.js?v=20261215m";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215m";
+import { topDashScores, submitDashScore } from "./supa.js?v=20261215m";
+import * as sound from "./sound.js?v=20261215m";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
@@ -459,14 +459,14 @@ export function initDash(root) {
       more.appendChild(el("p", "dash-more-ttl", "More games to play"));
       const mgrid = el("div", "dash-more-grid");
       const moreGames = [
-        ["deep-dive", "Deep Dive", "A maths rarity game — how deep can you get?", "/deep-dive/"],
+        ["deep-dive", "Deep Dive (maths Krillion)", "A maths rarity game — how deep can you get?", "/deep-dive/"],
         ["lobster-pots", "Lobster Pots", "Our mascot's own fishing game.", "/lobster-pots/play/"],
         ["lexicon", "Lexicon", "A new word puzzle every day.", "/lexicon/"],
         ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
       ];
       moreGames.forEach(([shot, name, desc, href]) => {
         const a = el("a", "dash-more-card"); a.href = href;
-        a.innerHTML = `<span class="dash-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215l)" aria-hidden="true"></span><span class="dash-more-body"><span class="dash-more-name">${escapeHtml(name)}</span><span class="dash-more-desc">${escapeHtml(desc)}</span></span>`;
+        a.innerHTML = `<span class="dash-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215m)" aria-hidden="true"></span><span class="dash-more-body"><span class="dash-more-name">${escapeHtml(name)}</span><span class="dash-more-desc">${escapeHtml(desc)}</span></span>`;
         mgrid.appendChild(a);
       });
       more.appendChild(mgrid);

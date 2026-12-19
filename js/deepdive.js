@@ -8,13 +8,13 @@
 // Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
 // worked out from the maths, so scoring is deterministic and fair. Daily &
 // all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215l";
-import { getState, save } from "./storage.js?v=20261215l";
-import * as sound from "./sound.js?v=20261215l";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215l";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215l";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser } from "./dailies.js?v=20261215l";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215l";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215m";
+import { getState, save } from "./storage.js?v=20261215m";
+import * as sound from "./sound.js?v=20261215m";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215m";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215m";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser } from "./dailies.js?v=20261215m";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215m";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1108,7 +1108,7 @@ function createDive(root, CFG) {
     hero.innerHTML = `
       <div class="dd-hero-sea"><div class="dd-hero-bubbles">${"<span></span>".repeat(6)}</div><div class="dd-hero-lob">${LOBSTER}</div></div>
       <p class="dojo-eyebrow">${escapeHtml(CFG.eyebrow)}</p>
-      <h2 class="dojo-title dd-hero-ttl">${escapeHtml(CFG.title)}</h2>`;
+      <h2 class="dojo-title dd-hero-ttl">${escapeHtml(CFG.title)}${CFG.titleSub ? ` <span class="dojo-title-sub">${escapeHtml(CFG.titleSub)}</span>` : ""}</h2>`;
     card.appendChild(hero);
     card.appendChild(el("p", "dojo-lede", CFG.lede));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
@@ -1570,7 +1570,7 @@ function createDive(root, CFG) {
     // A quiet, low-key row of other games to try — no interstitials, no featured
     // promo. HADAL sits among them as a plain link; its own 13+ age gate guards entry.
     const moreGames = [
-      ["maths-hivemind", "Shoal", "The opposite game: the most common answer wins.", "/maths-hivemind/"],
+      ["maths-hivemind", "Shoal (maths Noillirk)", "The opposite game: the most common answer wins.", "/maths-hivemind/"],
       ["maths-grid", "Maths Grid", "Fill today's 3×3 number grid.", "/maths-grid/"],
       ["quiz-dash", "Quiz Dash", "Run, jump and answer — beat your distance.", "/quiz-dash/"],
       ["lobster-pots", "Lobster Pots", "Our mascot's own fishing game.", "/lobster-pots/play/"],
@@ -1579,7 +1579,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215l)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215m)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
@@ -1599,7 +1599,7 @@ const DEEPDIVE_CFG = {
   panelSel: ".deepdive-panel", storeKey: "deepdive", board: "ks3", cloudStats: true,
   // Dailies deal from the bank as it stood that day; practice gets every prompt.
   factoriesFor: (day) => (day == null ? ALL_FACTORIES : factoriesForDay(day)), facts: FACTS, themeForDay, aiPrefix: "",
-  eyebrow: "Maths · Krillion-style", title: "Deep Dive",
+  eyebrow: "Maths · the rarest answer wins", title: "Deep Dive", titleSub: "(maths Krillion)",
   lede: "Name one of each — any right answer scores, rarer ones sink deeper. How deep can you go?",
   boardTitle: "Deepest dives", shareName: "Deep Dive", shareUrl: "spindecks.app/deep-dive",
 };

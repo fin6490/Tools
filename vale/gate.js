@@ -1,7 +1,7 @@
 // gate.js — VALE is hidden while it's being built. Only the site owner (decided
 // server-side, so no owner email ships in the browser) sees a way in; everyone
 // else sees an empty page. Sign in from the site header first.
-import { isSiteOwner } from "/js/supa.js?v=20261215l";
+import { isSiteOwner } from "/js/supa.js?v=20261215m";
 
 const cta = document.querySelector("#hdCta");
 isSiteOwner().then((owner) => {
