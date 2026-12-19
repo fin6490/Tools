@@ -8,8 +8,8 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261215f";
-import { enabled as supaEnabled, dailyComboRows, myDeviceId } from "./supa.js?v=20261215f";
+import { el, escapeHtml } from "./quizkit.js?v=20261215g";
+import { enabled as supaEnabled, dailyComboRows, myDeviceId } from "./supa.js?v=20261215g";
 
 export const DAILIES = [
   { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Four rounds: guess, draw, compare, find x." },
@@ -22,6 +22,12 @@ export const DAILIES = [
   { id: "deep-dive", name: "Deep Dive", short: "Deep Dive", href: "/deep-dive/", icon: "🤿", blurb: "Rarer maths answers dive deeper." },
 ];
 const BY_ID = Object.fromEntries(DAILIES.map((d) => [d.id, d]));
+// The bonus daily: Lobster Pots' Daily Catch is a longer game, so it's optional.
+// It adds up to BONUS_MAX to the Champion board but doesn't count towards "8/8"
+// or the daily set. The game ticks itself off (same origin) when a trip ends.
+export const BONUS = { id: "lobster-pots", name: "Lobster Pots — Daily Catch", short: "Lobster Pots", href: "/lobster-pots/play/", icon: "🦞", blurb: "Bonus round: one fishing trip a day, the same weather for everyone." };
+export const BONUS_MAX = 50;
+const ANY_BY_ID = { ...BY_ID, [BONUS.id]: BONUS };
 
 // Puzzle number: days since 2026-01-01 (UTC) — the same `day` the boards use.
 export const dayNumber = () => Math.max(1, Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 86400000) + 1);
@@ -40,7 +46,7 @@ function writeDone(rec) { try { localStorage.setItem(DONE_KEY, JSON.stringify(re
 // short, spoiler-free result for the combined share card ("3/6", "4,210 m", "✅").
 // Idempotent. Finishing DAILY_SET dailies in a day keeps the daily-set streak.
 export function markDailyDone(id, score, label) {
-  if (!BY_ID[id]) return;
+  if (!ANY_BY_ID[id]) return;
   const rec = readDone();
   const prev = rec.done[id];
   const entry = { score: Math.max(+score || 0, (prev && prev.score) || 0) };
@@ -80,21 +86,34 @@ export function dailySet() {
 }
 
 /* ---------- combined share card ---------- */
-const resultLabel = (e) => (e && e.label) || (e && e.score > 0 ? Math.round(e.score).toLocaleString("en-GB") + " pts" : "✅");
-// "SpinDecks Daily #353 · 4/6 🔥3\n🤿 4,210 m · 🟪 ✅ · 📐 3/6\nspindecks.app/daily"
+// A short, spoiler-free result per daily ("2/6", "3,952 m", "✅"). Drops a trailing
+// icon that repeats the game's own ("720 🐟" from 🐟 Shoal reads "720").
+const resultLabel = (e, d) => {
+  let lbl = (e && e.label) || (e && e.score > 0 ? Math.round(e.score).toLocaleString("en-GB") : "✅");
+  if (d && d.icon && lbl.endsWith(d.icon)) lbl = lbl.slice(0, -d.icon.length).trim();
+  return lbl;
+};
+// SpinDecks Daily #353 · 8/8 🔥3
+// 📐 2/6 · 🔢 9/9 · 🐟 720 · 🟪 ✅
+// 🎲 ✅ · ♞ ✅ · 🔤 5/6 · 🤿 3,952 m
+// 🦞 Bonus 1,234
+// spindecks.app/daily
 export function dailySetShareText() {
   const done = dailyDone();
   const list = DAILIES.filter((d) => done[d.id]);
   const { streak } = dailySet();
-  const head = `SpinDecks Daily #${dayNumber()} · ${list.length}/${DAILIES.length}${streak >= 2 ? ` 🔥${streak}` : ""}`;
-  const body = list.map((d) => `${d.icon} ${resultLabel(done[d.id])}`).join(" · ");
-  return `${head}\n${body || "—"}\nspindecks.app/daily`;
+  const lines = [`SpinDecks Daily #${dayNumber()} · ${list.length}/${DAILIES.length}${streak >= 2 ? ` 🔥${streak}` : ""}`];
+  for (let i = 0; i < list.length; i += 4) lines.push(list.slice(i, i + 4).map((d) => `${d.icon} ${resultLabel(done[d.id], d)}`).join(" · "));
+  if (!list.length) lines.push("—");
+  if (done[BONUS.id]) lines.push(`${BONUS.icon} Bonus ${resultLabel(done[BONUS.id], BONUS)}`);
+  lines.push("spindecks.app/daily");
+  return lines.join("\n");
 }
 async function shareOrCopy(btn, text, idle) {
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
   try { await navigator.clipboard.writeText(text); btn.textContent = "Copied ✓"; setTimeout(() => (btn.textContent = idle), 1600); } catch { btn.textContent = "Copy failed"; }
 }
-// The streak line + combined share button (used in the strip and on /daily/).
+// The streak line + combined share button (used in the strip).
 function setLine(n) {
   const { streak, doneToday } = dailySet();
   const box = el("div", "dl-set");
@@ -112,14 +131,44 @@ function setLine(n) {
   }
   return box;
 }
+// The "Today" card at the top of /daily/: progress, streak, a tidy grid of
+// today's results (each links to its game) with the bonus underneath, and Share.
 export function renderSetCard(mount) {
   if (!mount) return;
   const draw = () => {
     const done = dailyDone();
     const n = DAILIES.filter((d) => done[d.id]).length;
+    const { streak, doneToday } = dailySet();
     mount.innerHTML = "";
-    mount.appendChild(setLine(n));
-    if (n >= 2) mount.appendChild(el("pre", "conn-sharegrid dl-set-preview", escapeHtml(dailySetShareText())));
+    const card = el("section", "dl-today");
+    card.setAttribute("aria-label", "Today's results");
+    const all = n === DAILIES.length;
+    const left = DAILY_SET - Math.min(n, DAILY_SET);
+    const streakTxt = doneToday ? `🔥 ${streak}-day streak` : left > 0 ? `${left} more for today's set${streak ? ` · 🔥 ${streak}` : ""}` : "";
+    card.innerHTML = `<div class="dl-today-head"><span class="dl-today-ttl">Today <span class="muted">#${dayNumber()}</span></span>`
+      + `<span class="dl-today-prog${all ? " all" : ""}">${n}/${DAILIES.length}${all ? " ✓" : ""}</span></div>`
+      + (streakTxt ? `<p class="dl-today-streak">${streakTxt}</p>` : "");
+    const grid = el("div", "dl-today-grid");
+    const cell = (d, bonus) => {
+      const e = done[d.id];
+      const a = el("a", "dl-res" + (e ? " done" : "") + (bonus ? " bonus" : ""));
+      a.href = d.href;
+      a.innerHTML = `<span class="dl-res-ico" aria-hidden="true">${d.icon}</span>`
+        + `<span class="dl-res-name">${bonus ? "Bonus · " : ""}${escapeHtml(d.short)}</span>`
+        + `<span class="dl-res-val">${e ? escapeHtml(resultLabel(e, d)) : bonus ? `+${BONUS_MAX} →` : "Play →"}</span>`;
+      return a;
+    };
+    DAILIES.forEach((d) => grid.appendChild(cell(d, false)));
+    grid.appendChild(cell(BONUS, true));
+    card.appendChild(grid);
+    if (n >= 1) {
+      const idle = all ? "Share today's results" : `Share today's ${n}/${DAILIES.length}`;
+      const b = el("button", "btn primary dl-today-share", idle);
+      b.type = "button";
+      b.addEventListener("click", () => shareOrCopy(b, dailySetShareText(), idle));
+      card.appendChild(b);
+    }
+    mount.appendChild(card);
   };
   draw();
   document.addEventListener("spindeck:daily-done", () => { if (mount.isConnected) draw(); });
@@ -133,7 +182,7 @@ export async function renderDailyTeaser(mount, currentId) {
   const done = dailyDone();
   if (currentId !== "angle" && !done.angle) {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215f");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215g");
       const d = new Date();
       const pz = anglePuzzle(d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate());
       const a = el("a", "dl-teaser");
@@ -182,6 +231,14 @@ export function renderDailyStrip(mount, currentId) {
       if (d.id === currentId) a.setAttribute("aria-current", "page");
       chips.appendChild(a);
     });
+    {
+      const isDone = !!done[BONUS.id];
+      const a = el("a", "dl-chip dl-chip-bonus" + (isDone ? " done" : "") + (BONUS.id === currentId ? " current" : ""));
+      a.href = BONUS.href;
+      a.title = `Bonus: ${BONUS.name}${isDone ? " — done today" : ` (up to +${BONUS_MAX} on the Champion board)`}`;
+      a.innerHTML = `<span class="dl-chip-ico" aria-hidden="true">${BONUS.icon}</span><span class="dl-chip-name">Bonus</span>${isDone ? '<span class="dl-chip-tick" aria-label="done">✓</span>' : ""}`;
+      chips.appendChild(a);
+    }
     strip.appendChild(chips);
     strip.appendChild(setLine(n));
     if (done[currentId] && next) {
@@ -204,11 +261,11 @@ export function renderDailyStrip(mount, currentId) {
 
 // Collapse raw rows into one best score per player per game, then normalise each
 // game so its top scorer gets 100 and anyone who played gets at least 10.
-export function computeCombo({ puzzles = [], dives = [] } = {}) {
+export function computeCombo({ puzzles = [], dives = [], lobster = [] } = {}) {
   const per = {};   // game -> Map(key -> { score, name, at })
   const names = {}; // key -> { name, at } (most recent name wins)
-  const add = (game, devId, name, score, at) => {
-    const key = devId ? "d:" + devId : "n:" + String(name || "").trim().toLowerCase();
+  const add = (game, devId, name, score, at, rawKey) => {
+    const key = rawKey || (devId ? "d:" + devId : "n:" + String(name || "").trim().toLowerCase());
     if (!per[game]) per[game] = new Map();
     const m = per[game];
     const cur = m.get(key);
@@ -219,16 +276,39 @@ export function computeCombo({ puzzles = [], dives = [] } = {}) {
   };
   puzzles.forEach((r) => { if (BY_ID[r.game]) add(r.game, r.device_id, r.name, r.score, r.created_at); });
   dives.forEach((r) => add("deep-dive", r.device_id, r.name, r.depth, r.created_at));
-  // (Lobster Pots keeps its own board and league; it isn't part of the combined one.)
+  // Bonus: Lobster Pots rows carry a public `player` tag (md5 of the game's own id).
+  lobster.forEach((r) => add(BONUS.id, null, r.name, r.score, r.created_at, r.player ? "p:" + r.player : ""));
+  // The game runs in its own app, which may carry a different id: fold a
+  // Lobster-only player into a web player with exactly the same name.
+  const lob = per[BONUS.id];
+  if (lob) {
+    const webKeys = new Set();
+    Object.entries(per).forEach(([g, m]) => { if (g !== BONUS.id) m.forEach((_, k) => webKeys.add(k)); });
+    const byName = {};
+    webKeys.forEach((k) => { const nm = ((names[k] && names[k].name) || "").trim().toLowerCase(); if (nm) byName[nm] = byName[nm] || k; });
+    [...lob.entries()].forEach(([k, v]) => {
+      if (webKeys.has(k)) return;
+      const nm = ((names[k] && names[k].name) || "").trim().toLowerCase();
+      const target = nm && byName[nm];
+      if (target && target !== k) {
+        lob.delete(k);
+        const cur = lob.get(target);
+        if (!cur || v.score > cur.score) lob.set(target, v);
+      }
+    });
+  }
 
   const players = new Map();
   Object.entries(per).forEach(([game, m]) => {
     let top = 0; m.forEach((v) => { if (v.score > top) top = v.score; });
+    const bonus = game === BONUS.id;
     m.forEach((v, key) => {
-      const pts = Math.round(10 + 90 * (top > 0 ? v.score / top : 0));
-      if (!players.has(key)) players.set(key, { key, name: (names[key] && names[key].name) || "Anon", total: 0, games: {}, played: 0 });
+      const k = top > 0 ? v.score / top : 0;
+      // A daily: 10 for playing + up to 90. The bonus: 5 + up to 45 (max BONUS_MAX).
+      const pts = bonus ? Math.round(5 + (BONUS_MAX - 5) * k) : Math.round(10 + 90 * k);
+      if (!players.has(key)) players.set(key, { key, name: (names[key] && names[key].name) || "Anon", total: 0, games: {}, raw: {}, played: 0 });
       const p = players.get(key);
-      p.games[game] = pts; p.total += pts; p.played += 1;
+      p.games[game] = pts; p.raw[game] = v.score; p.total += pts; if (!bonus) p.played += 1;
     });
   });
   return [...players.values()].sort((a, b) => b.total - a.total || b.played - a.played || a.name.localeCompare(b.name));
@@ -243,7 +323,7 @@ export async function renderComboBoard(mount, { limit = 50, title = "🏆 Daily 
   mount.innerHTML = "";
   const box = el("div", "lb dl-combo");
   box.appendChild(el("p", "lb-ttl", title));
-  box.appendChild(el("p", "muted dl-combo-sub", `Every daily is worth up to 100 points: 10 for playing, plus up to 90 for how close you got to the day's best. Play all ${DAILIES.length} to win.`));
+  box.appendChild(el("p", "muted dl-combo-sub", `Every daily is worth up to 100 points: 10 for playing, plus up to 90 for how close you got to the day's best. Play all ${DAILIES.length} to win, and the ${BONUS.icon} Lobster Pots Daily Catch adds a bonus of up to ${BONUS_MAX}.`));
   const summary = el("p", "dl-combo-me"); summary.hidden = true;
   const list = el("div", "lb-list dl-combo-list");
   list.appendChild(el("p", "muted lb-empty", "Loading…"));
@@ -259,13 +339,15 @@ export async function renderComboBoard(mount, { limit = 50, title = "🏆 Daily 
   if (me) {
     summary.hidden = false;
     const left = DAILIES.length - me.played;
-    summary.innerHTML = `You're <b>#${meIdx + 1}</b> of ${rows.length} with <b>${me.total}</b> pts from ${me.played} daily${me.played === 1 ? "" : "s"}${left > 0 ? ` — ${left} more to play today.` : " — all done!"}`;
+    summary.innerHTML = `You're <b>#${meIdx + 1}</b> of ${rows.length} with <b>${me.total}</b> pts from ${me.played} ${me.played === 1 ? "daily" : "dailies"}${me.games[BONUS.id] != null ? ` + ${BONUS.icon} bonus` : ""}${left > 0 ? ` — ${left} more to play today.` : " — all done!"}`;
   }
   rows.slice(0, limit).forEach((r, i) => {
     const row = el("div", "lb-row dl-combo-row" + (r.key === meKey ? " me" : ""));
-    const dots = DAILIES.map((d) => {
+    const dots = [...DAILIES, BONUS].map((d) => {
       const pts = r.games[d.id];
-      return `<span class="dl-dot${pts != null ? " on" : ""}" title="${escapeHtml(d.short)}${pts != null ? ": " + pts + " pts" : ": not played"}">${d.icon}</span>`;
+      const bonus = d.id === BONUS.id;
+      if (bonus && pts == null) return "";
+      return `<span class="dl-dot${pts != null ? " on" : ""}${bonus ? " bonus" : ""}" title="${bonus ? "Bonus · " : ""}${escapeHtml(d.short)}${pts != null ? ": " + pts + " pts" : ": not played"}">${d.icon}</span>`;
     }).join("");
     row.innerHTML = `<span class="lb-rank">${i + 1}.</span><span class="lb-name">${escapeHtml(r.name)}</span><span class="dl-dots">${dots}</span><span class="lb-score">${r.total}</span>`;
     list.appendChild(row);
@@ -274,8 +356,8 @@ export async function renderComboBoard(mount, { limit = 50, title = "🏆 Daily 
 }
 
 // Ask the server which of today's dailies this device has played and fold them
-// into the local "done" record (catches Lobster Pots, which posts from its own app).
+// into the local "done" record (catches the Lobster Pots bonus, which posts from its own app).
 export function syncDoneFromBoard(me) {
   if (!me) return;
-  Object.keys(me.games || {}).forEach((id) => { if (!dailyDone()[id]) markDailyDone(id, 0); });
+  Object.keys(me.games || {}).forEach((id) => { if (!dailyDone()[id]) markDailyDone(id, (me.raw && me.raw[id]) || 0); });
 }

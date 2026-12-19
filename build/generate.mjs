@@ -796,7 +796,7 @@ function toolCopy(t) {
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
       const name = rt.nav || rt.h1.replace(/ —.*/, "");
-      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215f)"></span>` : "";
+      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215g)"></span>` : "";
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .join("\n          ");
@@ -977,7 +977,7 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215f)"></span>` : "";
+    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215g)"></span>` : "";
     const dailyId = (DAILY_PAGE.find((d) => d[1] === slug) || [])[0];
     const href = HUB_HREF[slug] || `/${t.slug}/`;
     return `        <a class="hub-card${shot ? " has-shot" : ""}" href="${href}"${dailyId ? ` data-daily-id="${dailyId}"` : ""}>
@@ -1012,7 +1012,7 @@ ${simpleHeader()}
   <a class="hub-card hr-feature dl-feature" href="/daily/">
     <span class="hr-badge dl-badge">Daily · new every day</span>
     <span class="hub-card-title">Today's daily puzzles</span>
-    <span class="hub-card-desc">Eight quick puzzles: Angle, Maths Grid, Shoal, Connections, Pips, Chess, Lexicon and Deep Dive. Play them all to top the Daily Champion board. <b class="dl-feature-prog" data-daily-progress></b></span>
+    <span class="hub-card-desc">Eight quick puzzles: Angle, Maths Grid, Shoal, Connections, Pips, Chess, Lexicon and Deep Dive, plus a Lobster Pots bonus. Play them all to top the Daily Champion board. <b class="dl-feature-prog" data-daily-progress></b></span>
   </a>
   <a class="hub-card hr-feature starter-feature" href="/reveal-cards/?starter=1">
     <span class="hr-badge starter-badge">Starter</span>
@@ -1055,7 +1055,7 @@ ${SW_REG}
 // combined "Daily Champion" leaderboard (js/dailyhub.js fills both in).
 function dailyPage() {
   const title = "Daily Puzzles — Angle, Connections, Pips, Chess & More | SpinDecks";
-  const description = "Seven free daily puzzles, new every day and the same for everyone: Daily Angle, Maths Connections, Maths Pips, a chess mate puzzle, Lexicon, Deep Dive and the Lobster Pots Daily Catch. Play them all to top the combined Daily Champion leaderboard.";
+  const description = "Eight free daily puzzles, new every day and the same for everyone: Daily Angle, Maths Grid, Shoal (the maths Noillirk), Maths Connections, Maths Pips, a chess puzzle, Lexicon and Deep Dive, plus a Lobster Pots bonus. Play them all to top the combined Daily Champion leaderboard.";
   const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: "SpinDecks daily puzzles", url: SITE.origin + "/daily/", description };
   const h = head({ title, description, canonicalPath: "/daily/", jsonld: [ld] });
   const cards = DAILY_PAGE.map(([id, slug, href, name, blurb]) => {
@@ -1064,7 +1064,11 @@ function dailyPage() {
         ${shot}<span class="hub-card-body"><span class="hub-card-title">${esc(name)}</span>
         <span class="hub-card-desc">${esc(blurb)}</span></span>
       </a>`;
-  }).join("\n");
+  }).join("\n") + `
+      <a class="hub-card dl-card dl-bonus-card${existsSync("assets/shots/lobster-pots.jpg") ? " has-shot" : ""}" href="/lobster-pots/play/" data-daily-id="lobster-pots">
+        ${existsSync("assets/shots/lobster-pots.jpg") ? `<span class="card-shot" style="background-image:url(/assets/shots/lobster-pots.jpg?v=${T})"></span>` : ""}<span class="dl-bonus-tag">Bonus</span><span class="hub-card-body"><span class="hub-card-title">🦞 Lobster Pots — Daily Catch</span>
+        <span class="hub-card-desc">A longer bonus round: one fishing trip a day, the same weather for everyone. Adds up to 50 to your Champion score.</span></span>
+      </a>`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -1074,17 +1078,12 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main daily-main">
   <h1>Daily puzzles</h1>
-  <p class="lede">Eight quick puzzles, new every day and the same for everyone. Play them all to top the Daily Champion board.</p>
-  <p class="dl-progress" data-daily-progress></p>
+  <p class="lede">Eight quick puzzles, new every day and the same for everyone, plus a Lobster Pots bonus. Play them all to top the Daily Champion board.</p>
   <div id="dailySetCard" class="dl-setcard"></div>
   <div class="hub-grid dl-grid">
 ${cards}
   </div>
   <div id="dailyComboBoard" class="dl-board-mount"></div>
-  <a class="hub-card dl-extra" href="/lobster-pots/play/">
-    <span class="hub-card-title">🦞 Also every day: Lobster Pots — Daily Catch</span>
-    <span class="hub-card-desc">A longer game: run a lobster business for a 14-day season against four rivals, with the same weather for everyone. It has its own worldwide leaderboard and monthly league, separate from the Daily Champion board.</span>
-  </a>
 </main>
 ${footer()}
 ${SITE_JS}

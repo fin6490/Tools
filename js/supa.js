@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261215f";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261215g";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -617,11 +617,14 @@ export async function dailyComboRows(day) {
       return Array.isArray(j) ? j : [];
     } catch { return []; }
   };
-  const [puzzles, dives] = await Promise.all([
+  const dk = String(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
+  const [puzzles, dives, lobster] = await Promise.all([
     get(`puzzle_scores?select=game,name,score,secs,device_id,created_at&mode=eq.daily&day=eq.${+day}&game=in.(${PUZZLE_GAMES.join(",")})&order=created_at.asc&limit=5000`),
     get(`dive_scores?select=name,depth,device_id,created_at&mode=eq.daily&created_at=gte.${midnight}&order=created_at.asc&limit=5000`),
+    // Lobster Pots (the bonus): anon can read the public `player` tag (md5 of the private device id), not device_id.
+    get(`daily_scores?select=name,score,player,created_at&date_key=eq.${dk}&order=created_at.asc&limit=5000`),
   ]);
-  return { puzzles, dives };
+  return { puzzles, dives, lobster };
 }
 
 // Post a run. Clamps/sanitises so a bad value can't 400 the user. mode "practice"
