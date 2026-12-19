@@ -8,13 +8,13 @@
 // Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
 // worked out from the maths, so scoring is deterministic and fair. Daily &
 // all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215j";
-import { getState, save } from "./storage.js?v=20261215j";
-import * as sound from "./sound.js?v=20261215j";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215j";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215j";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser } from "./dailies.js?v=20261215j";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215j";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215k";
+import { getState, save } from "./storage.js?v=20261215k";
+import * as sound from "./sound.js?v=20261215k";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215k";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215k";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser } from "./dailies.js?v=20261215k";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215k";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -216,26 +216,29 @@ function closeWord(input, target) {
 // (so "pythagorus" or "isosolese" still score).
 // Build a rarity scorer from tiered answer banks. groups = [[tier, "a,b,c"], …].
 // Accepts an exact match, or the nearest accepted answer within a spelling budget.
-function tierScorer(groups) {
+// Match a typed answer against a tiered bank: { tier, word } where word is the
+// bank entry it matched (Shoal records it to show the real crowd split).
+function bankMatcher(groups) {
   const map = new Map();
   groups.forEach(([tier, words]) => String(words).split(",").forEach((w) => { const k = normA(w); if (k) map.set(k, tier); }));
   return (raw) => {
-    const s = normA(raw); if (!s) return -1;
-    if (map.has(s)) return map.get(s);
-    let bestTier = -1, bestDist = Infinity;
+    const s = normA(raw); if (!s) return { tier: -1, word: "" };
+    if (map.has(s)) return { tier: map.get(s), word: s };
+    let bestTier = -1, bestDist = Infinity, bestWord = "";
     const sa = stripArticles(s);
     for (const [k, t] of map) {
       // article/plural/word-order equivalence counts as a perfect match
-      if (sameAnswer(s, k)) { if (bestDist > 0) { bestDist = 0; bestTier = t; } continue; }
+      if (sameAnswer(s, k)) { if (bestDist > 0) { bestDist = 0; bestTier = t; bestWord = k; } continue; }
       if (k.length < 4) continue;
       const kb = stripArticles(k);
       const budget = kb.length <= 6 ? 1 : kb.length <= 10 ? 2 : 3;
       const d = editDistance(sa, kb, budget);
-      if (d <= budget && d < bestDist) { bestDist = d; bestTier = t; }
+      if (d <= budget && d < bestDist) { bestDist = d; bestTier = t; bestWord = k; }
     }
-    return bestTier;
+    return { tier: bestTier, word: bestWord };
   };
 }
+function tierScorer(groups) { const m = bankMatcher(groups); return (raw) => m(raw).tier; }
 // Title-case a bank answer for display ("reduction formula" → "Reduction formula").
 const prettyAns = (s) => { s = String(s).trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
 // A compact distribution of this week's dive depths, with the player's own bucket
@@ -281,7 +284,7 @@ function topFromGroups(groups) {
 // built-in open prompt can ask the Dive-Master to rate a valid-but-unlisted
 // answer against the same rarity examples the local matcher uses.
 const tiersOf = (groups) => { const a = ["", "", "", "", "", ""]; groups.forEach(([t, w]) => { if (t >= 0 && t < 6) a[t] = String(w); }); return a; };
-const L = (text, example, groups, extra = {}) => () => ({ text, example, score: tierScorer(groups), deep: deepFromGroups(groups), top: topFromGroups(groups), tiers: tiersOf(groups), ...extra });
+const L = (text, example, groups, extra = {}) => () => { const match = bankMatcher(groups); return { text, example, score: (raw) => match(raw).tier, match, deep: deepFromGroups(groups), top: topFromGroups(groups), tiers: tiersOf(groups), ...extra }; };
 
 // Turn an AI theme-pack prompt ({ text, example, tiers:[csv×6], reveal? }) into the
 // same prompt shape the dive engine plays, scored locally by the shared tier scorer.
@@ -742,8 +745,192 @@ const FACTORIES = [
       score(raw) { const s = normA(raw); return accept.some((a) => { const k = normA(a); return k === s || closeWord(s, k); }) || (name === "right-angled" && /right/.test(s)) ? tier : -1; } }; }),
 ];
 
+// ===== More prompts, added 20 Dec 2026 =====
+// Dealt into the dailies from puzzle day NEW_BANK_DAY, so earlier days' puzzles
+// never change; random (practice) dives use them straight away.
+const NEW_BANK_DAY = 354;
+const mapScore = (m, ok = () => true) => (raw) => { const n = numOf(raw); if (!Number.isInteger(n) || !ok(n)) return -1; return m.has(n) ? m.get(n) : 5; };
+const FACTORIES_V2 = [
+  F("know", L("Name a unit of mass or weight", "e.g. gram, kilogram, pound…", [
+    [0, "gram, kilogram, kg, g"],
+    [1, "tonne, ton, pound, ounce, milligram, kilo, lb, oz, mg"],
+    [2, "stone, microgram, carat"],
+    [3, "hundredweight, grain, metric ton, megagram"],
+    [4, "dram, pennyweight, troy ounce, slug, dalton, atomic mass unit"],
+    [5, "scruple, solar mass, planck mass, long ton, short ton, quintal"],
+  ])),
+  F("know", L("Name a unit of time", "e.g. second, minute, hour…", [
+    [0, "second, minute, hour"],
+    [1, "day, week, month, year"],
+    [2, "decade, century, millisecond, fortnight"],
+    [3, "millennium, microsecond, nanosecond, leap year, quarter"],
+    [4, "picosecond, aeon, eon, era, epoch, olympiad, lustrum"],
+    [5, "jiffy, shake, planck time, sidereal day, femtosecond, attosecond, galactic year"],
+  ])),
+  F("know", L("Name a unit of volume or capacity", "e.g. litre, millilitre, pint…", [
+    [0, "litre, millilitre, liter, milliliter, ml"],
+    [1, "pint, gallon, cubic metre, cubic centimetre, cubic meter, cubic centimeter"],
+    [2, "centilitre, cup, teaspoon, tablespoon"],
+    [3, "fluid ounce, quart, cubic inch, barrel, cubic foot, decilitre"],
+    [4, "bushel, hectolitre, peck, cubic yard, kilolitre"],
+    [5, "gill, minim, hogshead, firkin, acre-foot, kilderkin"],
+  ])),
+  F("know", L("Name a unit of area", "e.g. square metre, hectare…", [
+    [0, "square metre, square centimetre, square meter, square centimeter"],
+    [1, "hectare, acre, square kilometre, square mile, square kilometer"],
+    [2, "square foot, square inch, square millimetre, square feet, square millimeter"],
+    [3, "square yard, are"],
+    [4, "rood, perch, dunam, section"],
+    [5, "barn, township, hide, oxgang"],
+  ])),
+  F("know", L("Name a type of fraction", "e.g. proper, improper, mixed…", [
+    [0, "proper fraction, improper fraction, mixed number, proper, improper, mixed fraction, mixed"],
+    [1, "unit fraction, equivalent fraction, simplified fraction, unit, equivalent, simplest form"],
+    [2, "decimal fraction, vulgar fraction, top heavy, top-heavy, common fraction"],
+    [3, "compound fraction, complex fraction, algebraic fraction, recurring decimal"],
+    [4, "egyptian fraction, continued fraction, partial fraction"],
+    [5, "farey fraction, dyadic fraction, mediant, sexagesimal fraction"],
+  ])),
+  F("know", L("Name a type of line", "e.g. straight, parallel, perpendicular…", [
+    [0, "straight, parallel, perpendicular, straight line"],
+    [1, "diagonal, horizontal, vertical, curved, zigzag"],
+    [2, "line segment, ray, tangent, dotted, dashed, line of symmetry, segment"],
+    [3, "transversal, bisector, chord, number line, axis"],
+    [4, "skew lines, asymptote, normal, secant, median, skew"],
+    [5, "geodesic, directrix, generatrix, isocline, contour line, loxodrome"],
+  ])),
+  F("know", L("Name a word used in probability", "e.g. likely, impossible, certain…", [
+    [0, "likely, unlikely, impossible, certain, chance"],
+    [1, "even chance, evens, fifty fifty, probable, odds, random"],
+    [2, "outcome, event, fair, biased, trial, experiment"],
+    [3, "independent, sample space, expected value, relative frequency, tree diagram, mutually exclusive"],
+    [4, "conditional probability, complement, exhaustive, expectation, distribution, venn diagram, conditional"],
+    [5, "bayesian, posterior, prior, likelihood, stochastic, markov chain, martingale"],
+  ])),
+  F("know", L("Name a word used in algebra", "e.g. equation, variable, expression…", [
+    [0, "equation, variable, unknown, letter, x"],
+    [1, "expression, formula, term, solve, simplify"],
+    [2, "coefficient, expand, factorise, substitute, inequality, brackets, factorize"],
+    [3, "quadratic, linear, identity, indices, like terms, constant, index"],
+    [4, "polynomial, simultaneous equations, function, inverse, rearrange, subject, simultaneous"],
+    [5, "monomial, binomial, trinomial, discriminant, completing the square, cubic"],
+  ])),
+  F("know", L("Name a famous female mathematician", "e.g. Ada Lovelace, Hypatia…", [
+    [0, "ada lovelace, lovelace, ada"],
+    [1, "katherine johnson, hypatia, florence nightingale, nightingale"],
+    [2, "emmy noether, sophie germain, mary somerville, maryam mirzakhani, hannah fry, noether, germain, somerville, mirzakhani"],
+    [3, "dorothy vaughan, mary jackson, grace hopper, sofia kovalevskaya, emilie du chatelet, kovalevskaya, du chatelet"],
+    [4, "maria agnesi, julia robinson, karen uhlenbeck, ingrid daubechies, mary cartwright, agnesi, uhlenbeck, daubechies"],
+    [5, "olga ladyzhenskaya, hertha ayrton, grace chisholm young, cathleen morawetz, dusa mcduff, ladyzhenskaya, morawetz, mcduff"],
+  ])),
+  F("know", L("Name a famous British mathematician", "e.g. Isaac Newton, Alan Turing…", [
+    [0, "isaac newton, alan turing, newton, turing"],
+    [1, "ada lovelace, charles babbage, lovelace, babbage"],
+    [2, "florence nightingale, george boole, john napier, andrew wiles, nightingale, boole, napier, wiles"],
+    [3, "thomas bayes, john venn, lewis carroll, charles dodgson, roger penrose, hannah fry, bayes, venn, penrose"],
+    [4, "g h hardy, augustus de morgan, arthur cayley, brook taylor, mary somerville, james clerk maxwell, hardy, de morgan, cayley, somerville, maxwell"],
+    [5, "john wallis, james sylvester, john littlewood, mary cartwright, henry briggs, william oughtred, isaac barrow, wallis, sylvester, littlewood, briggs, oughtred"],
+  ])),
+  F("know", L("Name a curve", "e.g. parabola, circle, sine wave…", [
+    [0, "circle, parabola, wave"],
+    [1, "sine wave, ellipse, oval, spiral, bell curve, arc, sine curve"],
+    [2, "hyperbola, cubic, exponential, cosine curve, helix, s-curve, s curve"],
+    [3, "catenary, cycloid, logarithmic spiral, cardioid, reciprocal, spiral of archimedes"],
+    [4, "lemniscate, astroid, deltoid, involute, tractrix, limacon, limaçon"],
+    [5, "witch of agnesi, folium of descartes, brachistochrone, clothoid, cissoid, conchoid, nephroid"],
+  ])),
+  F("know", L("Name a maths word beginning with P", "e.g. pi, prime, percentage…", [
+    [0, "pi, prime, plus, percentage, percent"],
+    [1, "perimeter, parallel, pentagon, product, pyramid, protractor, place value"],
+    [2, "polygon, prism, power, probability, perpendicular, parallelogram, proportion, positive"],
+    [3, "parabola, polynomial, pythagoras, polyhedron, pie chart, prime factor"],
+    [4, "permutation, plane, point, proof, pascal's triangle, periodic, pentagram"],
+    [5, "parametric, polar, palindrome, partition, pigeonhole, poisson, pandigital, polyomino"],
+  ])),
+  F("know", L("Name a maths word beginning with T", "e.g. triangle, times, total…", [
+    [0, "triangle, times, total, ten, two, three"],
+    [1, "take away, thousand, times table, tally, third, table"],
+    [2, "term, tangent, trapezium, tetrahedron, translation, tenth"],
+    [3, "transformation, trigonometry, theorem, tessellation, tree diagram, torus"],
+    [4, "transversal, transpose, trillion, tau, theta, trapezoid"],
+    [5, "topology, tensor, transcendental, tautology, tetration, triangular number"],
+  ])),
+  F("know", L("Name a button on a scientific calculator", "e.g. equals, plus, square root…", [
+    [0, "equals, plus, minus, times, divide, add, subtract, multiply"],
+    [1, "clear, delete, square root, percent, decimal point, on, off, ac, del"],
+    [2, "sin, cos, tan, squared, shift, ans, power, pi, x squared, answer"],
+    [3, "memory, mode, log, ln, exp, fraction, brackets, negative, reciprocal"],
+    [4, "store, recall, ncr, npr, factorial, inverse, hyp, cube root, sto, rcl"],
+    [5, "eng, drg, rand, abs, alpha, setup, calc, solve, integration, base-n"],
+  ])),
+  F("know", L("Name a word for a set number of things", "e.g. pair, dozen, trio…", [
+    [0, "pair, dozen, couple"],
+    [1, "trio, half dozen, score, duo, twins, twin"],
+    [2, "gross, quartet, baker's dozen, decade, century, triple, double, bakers dozen"],
+    [3, "brace, quintet, sextet, octet, hat-trick, quadruple, hat trick"],
+    [4, "ream, great gross, septet, nonet, chiliad, myriad, quire"],
+    [5, "lakh, crore, googol, small gross, long hundred, shock"],
+  ])),
+  F("know", L("Name a money maths word", "e.g. profit, interest, discount…", [
+    [0, "money, profit, cost, price, change, pound, pence, sale"],
+    [1, "interest, discount, loss, tax, budget, wage, salary, savings"],
+    [2, "vat, percentage increase, percentage decrease, loan, debt, credit, exchange rate"],
+    [3, "simple interest, compound interest, depreciation, mortgage, inflation, commission, apr, overdraft"],
+    [4, "dividend, insurance, premium, revenue, appreciation, mark-up, markup"],
+    [5, "amortisation, annuity, equity, yield, aer, compound annual growth rate, gilt, amortization"],
+  ])),
+  F("know", L("Name an imperial unit", "e.g. inch, foot, mile, pound…", [
+    [0, "inch, foot, mile, pound, feet"],
+    [1, "yard, stone, pint, ounce, gallon"],
+    [2, "acre, ton, fluid ounce, quart, hundredweight"],
+    [3, "furlong, chain, fathom, square mile, cubic foot, league"],
+    [4, "rod, perch, pole, peck, bushel, dram, grain, rood"],
+    [5, "gill, scruple, minim, hand, link, firkin, hogshead, barleycorn"],
+  ])),
+  F("know", L("Name a polygon with more than four sides", "e.g. pentagon, hexagon…", [
+    [0, "pentagon, hexagon, octagon"],
+    [1, "heptagon, decagon, nonagon"],
+    [2, "dodecagon, septagon, hendecagon, undecagon"],
+    [3, "icosagon, pentadecagon, pentagram, irregular pentagon"],
+    [4, "tetradecagon, hexadecagon, octadecagon, enneagon, hexagram, chiliagon"],
+    [5, "megagon, myriagon, googolgon, apeirogon, triacontagon, enneadecagon"],
+  ])),
+  F("know", L("Name something you can count or measure on a 3D shape", "e.g. faces, edges, volume…", [
+    [0, "faces, edges, vertices, corners"],
+    [1, "volume, surface area, height, sides"],
+    [2, "length, width, depth, base, net, cross-section, cross section"],
+    [3, "slant height, apex, diagonal, plane of symmetry, lateral surface area"],
+    [4, "euler characteristic, dihedral angle, circumradius, inradius"],
+    [5, "solid angle, genus, midradius, schlafli symbol, schläfli symbol"],
+  ])),
+  F("num", () => { const vals = [7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77, 84, 91, 98]; const m = new Map(vals.map((v, i) => [v, Math.min(5, Math.round(i / (vals.length - 1) * 5))]));
+    return { text: "Name a multiple of 7 (under 100)", example: "7, 14, 21…", deep: deepFromMap(m), score: mapScore(m, (n) => n % 7 === 0 && n >= 7 && n < 100) }; }),
+  F("num", () => { const m = new Map([[2, 0], [3, 0], [5, 0], [7, 0], [11, 1], [13, 1], [17, 2], [19, 2], [23, 3], [29, 3], [31, 3], [37, 4], [41, 4], [43, 4], [47, 5]]);
+    return { text: "Name a prime number less than 50", example: "2, 3, 5, 7… (1 isn't prime)", deep: deepFromMap(m), score: mapScore(m, (n) => isPrime(n) && n < 50) }; }),
+  F("num", () => { const m = new Map([[6, 0], [8, 0], [10, 1], [14, 1], [15, 1], [21, 2], [22, 2], [26, 3], [27, 3], [33, 3], [34, 4], [35, 4], [38, 4], [39, 5], [46, 5]]);
+    return { text: "Name a number with exactly four factors (under 50)", example: "6 works: 1, 2, 3 and 6", deep: deepFromMap(m), score: mapScore(m, (n) => n > 0 && n < 50 && factorsOf(n).length === 4) }; }),
+  F("num", () => { const m = new Map([[60, 0], [90, 0], [120, 1], [108, 2], [135, 2], [140, 3], [144, 3], [150, 4]]);
+    return { text: "Name the interior angle of a regular polygon, in degrees", example: "a square's is 90°; more sides, bigger angle", deep: deepFromMap(m),
+      score: mapScore(m, (n) => n >= 60 && n < 180 && 360 % (180 - n) === 0) }; }),
+  F("num", () => { const m = new Map([[12, 0], [18, 1], [20, 1], [28, 2], [32, 2], [44, 3], [45, 3], [50, 3], [52, 4], [63, 4], [68, 4], [75, 4]]);
+    return { text: "Name a number with exactly six factors (under 100)", example: "12 works: 1, 2, 3, 4, 6 and 12", deep: deepFromMap(m), score: mapScore(m, (n) => n > 0 && n < 100 && factorsOf(n).length === 6) }; }),
+  F("num", () => { const m = new Map([[24, 0], [48, 1], [72, 2], [96, 2], [120, 3], [144, 3], [168, 4], [192, 5]]);
+    return { text: "Name a common multiple of 6 and 8 (under 200)", example: "it's in both times tables", deep: deepFromMap(m), score: mapScore(m, (n) => n > 0 && n < 200 && n % 24 === 0) }; }),
+  F("num", () => { const m = new Map([[19, 0], [55, 0], [28, 1], [91, 1], [37, 2], [46, 2], [64, 3], [73, 3], [82, 4]]);
+    return { text: "Name a two-digit number whose digits add up to 10", example: "e.g. 19, because 1 + 9 = 10", deep: deepFromMap(m), score: mapScore(m, (n) => n >= 10 && n <= 99 && Math.floor(n / 10) + (n % 10) === 10) }; }),
+  F("num", () => { const pal = (n) => String(n) === String(n).split("").reverse().join("");
+    const tierOf = (n) => { const a = Math.floor(n / 100), b = Math.floor(n / 10) % 10; if (n === 101 || n === 111) return 0; if (n === 121 || n === 555 || n === 999) return 1; if (a === b || a === 1) return 2; if (b === 0) return 3; return a + b < 10 ? 4 : 5; };
+    return { text: "Name a three-digit palindromic number", example: "it reads the same both ways, like 101", deep: "💡 You could've said <b>868</b> — One in a krillion",
+      score(raw) { const n = numOf(raw); if (!Number.isInteger(n) || n < 100 || n > 999 || !pal(n)) return -1; return tierOf(n); } }; }),
+  F("num", () => { const m = new Map([[2, 0], [5, 0], [10, 1], [17, 2], [26, 2], [37, 3], [50, 3], [65, 4], [82, 5], [1, 5]]);
+    return { text: "Name a number that is one more than a square number (under 100)", example: "e.g. 5, because 4 + 1 = 5", deep: deepFromMap(m), score: mapScore(m, (n) => n >= 1 && n < 100 && Number.isInteger(Math.sqrt(n - 1))) }; }),
+];
+const ALL_FACTORIES = [...FACTORIES, ...FACTORIES_V2];
+const factoriesForDay = (day) => (day >= NEW_BANK_DAY ? ALL_FACTORIES : FACTORIES);
+const dayOfSeed = (seed) => Math.round((Date.UTC(Math.floor(seed / 10000), Math.floor(seed / 100) % 100 - 1, seed % 100) - Date.UTC(2026, 0, 1)) / 86400000) + 1;
+
 // Exposed for unit tests (scoring correctness).
-export const DD_TEST = { FACTORIES, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
+export const DD_TEST = { FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
 
 // Build a dive of N open "name one — rarer answers score more" prompts. Only the
 // open rarity factories (know/num) are dealt: every prompt takes any valid answer
@@ -758,7 +945,7 @@ function buildPrompts(rng, factories) { return dealFactories(rng, factories).map
 
 // Shared with Shoal (the opposite game): the same prompt banks, dealt the same
 // way, with the points flipped there so the commonest answers score most.
-export const DIVE_CORE = { FACTORIES, dealFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS };
+export const DIVE_CORE = { FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS };
 
 function createDive(root, CFG) {
   const panel = root.querySelector(CFG.panelSel);
@@ -877,7 +1064,7 @@ function createDive(root, CFG) {
   function buildDive(daily) {
     const seed = daily ? dateSeed() : (Math.floor(Math.random() * 2 ** 32) >>> 0) || 1;
     const rng = mulberry32(seed);
-    return { daily, seed, prompts: buildPrompts(rng, CFG.factories), i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
+    return { daily, seed, prompts: buildPrompts(rng, CFG.factoriesFor(daily ? dayOfSeed(seed) : null)), i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
   }
 
   // Today's daily dive: a fresh AI "theme of the day" (same for everyone, changes
@@ -893,7 +1080,7 @@ function createDive(root, CFG) {
     // Always base the daily on a VARIED local dive (mathematicians, shapes,
     // number types, insight numbers…) so the seven prompts never feel same-y, then
     // sprinkle in up to two fresh AI "theme of the day" prompts for daily novelty.
-    const base = buildPrompts(rng, CFG.factories);
+    const base = buildPrompts(rng, CFG.factoriesFor(dayOfSeed(seed)));
     if (!pack || pack.length < 3) {
       return { daily: true, seed, theme: null, prompts: base, i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
     }
@@ -1392,7 +1579,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215j)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215k)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
@@ -1410,7 +1597,8 @@ function createDive(root, CFG) {
 /* ---------- the configured game ---------- */
 const DEEPDIVE_CFG = {
   panelSel: ".deepdive-panel", storeKey: "deepdive", board: "ks3", cloudStats: true,
-  factories: FACTORIES, facts: FACTS, themeForDay, aiPrefix: "",
+  // Dailies deal from the bank as it stood that day; practice gets every prompt.
+  factoriesFor: (day) => (day == null ? ALL_FACTORIES : factoriesForDay(day)), facts: FACTS, themeForDay, aiPrefix: "",
   eyebrow: "Maths · Krillion-style", title: "Deep Dive",
   lede: "Name one of each — any right answer scores, rarer ones sink deeper. How deep can you go?",
   boardTitle: "Deepest dives", shareName: "Deep Dive", shareUrl: "spindecks.app/deep-dive",

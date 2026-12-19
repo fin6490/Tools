@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261215j",
+  token: "20261215k",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -488,7 +488,8 @@ export const TOOLS = [
       ["What if my answer isn't recognised?", "The clock keeps running, so you can try again. In Shoal, an answer that isn't on our list is one hardly anyone gives, so it's usually a sign to go more obvious. Spelling slips are forgiven, and number prompts take any number that fits."],
       ["How is it different from Deep Dive?", "They're mirror images: the same kind of prompts and the same timer, with opposite scoring. Deep Dive (our maths Krillion) rewards the rarest correct answer; Shoal (the maths Noillirk) rewards the most common. The two dailies never share a prompt on the same day, so play both."],
       ["Can I play more than once a day?", "The daily counts once, so everyone's score is comparable. After that, Random shoal gives you seven fresh prompts as often as you like (practice games don't post to the board)."],
-      ["Is it free and private?", "Completely: no ads and no sign-up. Only your nickname and score go on the leaderboard."],
+      ["Can I see how everyone else answered?", "Yes. After the daily, “How today's shoal answered” shows the real split of today's answers for each prompt, with your own answer outlined. Real answers also help us re-sort the answer lists over time, so the Hivemind answers keep matching what people actually say."],
+      ["Is it free and private?", "Completely: no ads and no sign-up. Your nickname and score go on the leaderboard, and each daily answer is stored as a short code (which listed answer you gave), never as free text."],
     ],
   },
   {

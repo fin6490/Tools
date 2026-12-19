@@ -6,15 +6,16 @@
 // score. It deals from Deep Dive's tiered answer banks (deepdive.js) and flips
 // the points. The daily is the same for everyone, never repeats a prompt from
 // today's Deep Dive or the last two Shoals, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215j";
-import { getState, save } from "./storage.js?v=20261215j";
-import * as sound from "./sound.js?v=20261215j";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215j";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215j";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215j";
-import { DIVE_CORE } from "./deepdive.js?v=20261215j";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215k";
+import { getState, save } from "./storage.js?v=20261215k";
+import * as sound from "./sound.js?v=20261215k";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215k";
+import { puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215k";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215k";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215k";
+import { DIVE_CORE } from "./deepdive.js?v=20261215k";
 
-const { FACTORIES, dealFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
+const { ALL_FACTORIES, factoriesForDay, dealFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
 
 // Points by Deep Dive's rarity tier (0 = the answer most people give). Flipped:
@@ -58,15 +59,19 @@ function schoolHtml(n, cls = "") {
 /* ---------- dealing the prompts ---------- */
 // Every open Deep Dive prompt except "Make N", where the commonest answer is
 // just typing N itself.
-const POOL = FACTORIES.filter((f) => (f.cat === "know" || f.cat === "num") && !/^Make /.test(f.make(mulberry32(1)).text));
+const poolOf = (factories) => factories.filter((f) => (f.cat === "know" || f.cat === "num") && !/^Make /.test(f.make(mulberry32(1)).text));
+const POOL = poolOf(ALL_FACTORIES);
+// A daily deals from the bank as it stood that day (new prompts join on day 354).
+const poolMemo = new Map();
+const poolForDay = (day) => { const fs = factoriesForDay(day); if (!poolMemo.has(fs)) poolMemo.set(fs, poolOf(fs)); return poolMemo.get(fs); };
 // Today's Deep Dive daily deals with the date as its seed; Shoal never repeats one
 // of those prompts, so the two dailies always feel different.
 const ymdOf = (day) => { const d = new Date(Date.UTC(2026, 0, 1) + (day - 1) * 86400000); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
 const EPOCH = 350; // the first day of this version; the no-repeat chain starts here
 function dealDay(day, recent) {
   const rng = mulberry32((0x5a0a1 + day * 7919) >>> 0);
-  const skip = new Set([...dealFactories(mulberry32(ymdOf(day)), FACTORIES), ...recent]);
-  const pool = shuffleR(rng, POOL.filter((f) => !skip.has(f)));
+  const skip = new Set([...dealFactories(mulberry32(ymdOf(day)), factoriesForDay(day)), ...recent]);
+  const pool = shuffleR(rng, poolForDay(day).filter((f) => !skip.has(f)));
   return { rng, chosen: pool.slice(0, N_PROMPTS) };
 }
 const chosenMemo = new Map();
@@ -114,7 +119,80 @@ function commonOf(p, max = 3) {
   return res.slice(0, max);
 }
 
-export const SHOAL_TEST = { TIERS, MAXFISH, scaleFor, POOL, dailyPrompts, randomPrompts, commonOf, chosenFor, ymdOf, sizeFor };
+/* ---------- real answers ---------- */
+// Each daily answer is posted as a number so the results can show how today's
+// players really answered: (tier + 1) × 100000 + key, or 9 for a miss. The key
+// is a 5-digit hash of the bank entry matched (aliases are merged for display),
+// a whole number itself for number prompts, or 99999 for anything else. Older
+// posts stored just the tier (one digit) and carry no key.
+const KEY_OTHER = 99999;
+const fnv = (str) => { let h = 0x811c9dc5; for (const ch of str) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
+const wordKey = (w) => fnv(normA(w)) % 99991;
+const tripleText = (raw) => { const ns = (String(raw).match(/\d+/g) || []).map(Number).sort((a, b) => a - b); return ns.length > 1 ? ns.join(",") : ""; };
+function answerKey(p, raw) {
+  if (!raw) return KEY_OTHER;
+  if (p.match) { const m = p.match(raw); return m && m.word ? wordKey(m.word) : KEY_OTHER; }
+  const t = String(raw).trim();
+  if (/^\d+$/.test(t)) return +t < 99991 ? +t : KEY_OTHER;
+  const tri = tripleText(t);
+  return tri ? wordKey(tri) : KEY_OTHER;
+}
+const encodePick = (p, r) => (r.tier >= 0 ? (r.tier + 1) * 100000 + answerKey(p, r.answer) : 9);
+function decodePicks(str) {
+  return String(str || "").split(",").map((x) => {
+    const v = +x;
+    if (!x || !Number.isFinite(v)) return null;
+    if (v >= 100000) return { tier: Math.floor(v / 100000) - 1, key: v % 100000 };
+    return { tier: v === 9 ? -1 : v, key: null };
+  });
+}
+// key → the answer to show, aliases merged ("Isaac Newton" and "Newton" both
+// show as the first one listed in the bank).
+function keyLabels(p) {
+  if (p._labels) return p._labels;
+  const map = new Map();
+  if (p.tiers) {
+    p.tiers.forEach((csv) => {
+      const groups = []; // aliases always share a tier, so group within each tier
+      String(csv || "").split(",").map((w) => w.trim()).filter(Boolean).forEach((w) => {
+        const toks = normA(w).split(" ").map((x) => (x.length >= 4 && /[^su]s$/.test(x) ? x.slice(0, -1) : x));
+        let g = groups.find((gr) => gr.toks.every((x) => toks.includes(x)) || toks.every((x) => gr.toks.includes(x)));
+        if (!g) { g = { toks, label: pretty(w) }; groups.push(g); }
+        const k = wordKey(w);
+        if (!map.has(k)) map.set(k, g.label);
+      });
+    });
+  } else if (/pythagorean/i.test(p.text)) {
+    for (let c = 5; c <= 100; c++) for (let a = 3; a < c; a++) { const b = Math.sqrt(c * c - a * a); if (Number.isInteger(b) && b > a) map.set(wordKey(`${a},${b},${c}`), `${a}, ${b}, ${c}`); }
+  }
+  p._labels = map;
+  return map;
+}
+const labelOf = (p, key) => {
+  if (key == null || key === KEY_OTHER) return null;
+  const m = keyLabels(p);
+  if (m.has(key)) return m.get(key);
+  return p.tiers ? null : String(key);
+};
+// Tally today's posts into, per prompt, [{ label, n }] (most first) and the
+// number of players who answered with a recorded key.
+function crowdSplit(prompts, rows) {
+  return prompts.map((p, i) => {
+    const counts = new Map(); let total = 0;
+    rows.forEach((r) => {
+      const dec = decodePicks(r.picks);
+      if (!dec.some((x) => x && x.key != null)) return; // an older post: tiers only
+      const d = dec[i];
+      if (!d) return;
+      total += 1;
+      const lbl = d.tier < 0 ? "No answer" : (labelOf(p, d.key) || "Something else");
+      counts.set(lbl, (counts.get(lbl) || 0) + 1);
+    });
+    return { total, top: [...counts.entries()].map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n) };
+  });
+}
+
+export const SHOAL_TEST = { TIERS, MAXFISH, scaleFor, POOL, dailyPrompts, randomPrompts, commonOf, chosenFor, ymdOf, sizeFor, answerKey, encodePick, decodePicks, keyLabels, crowdSplit, wordKey };
 
 export function initShoal(root) {
   const panel = root.querySelector(".shoal-panel");
@@ -390,6 +468,43 @@ export function initShoal(root) {
     });
     wrap.appendChild(list);
 
+    // How today's players really answered (daily only): fetched after the run,
+    // with this player's own answers counted in even if their post is still on its way.
+    if (g.daily) {
+      const crowd = el("details", "dd-topans sh-crowd");
+      crowd.open = true;
+      crowd.innerHTML = `<summary>📊 How today's shoal answered</summary>`;
+      const cb = el("div", "dd-topans-body");
+      cb.appendChild(el("p", "muted sh-crowd-note", "Counting today's answers…"));
+      crowd.appendChild(cb);
+      wrap.appendChild(crowd);
+      const mine = { picks: g.results.map((r, i) => encodePick(g.prompts[i], r)).join(",") };
+      const meDev = myDeviceId();
+      puzzleDayPicks({ game: GAME, day: g.day }).then((rows) => {
+        const all = [...rows.filter((r) => r.device_id !== meDev), mine];
+        const split = crowdSplit(g.prompts, all);
+        const players = Math.max(0, ...split.map((x) => x.total));
+        cb.innerHTML = "";
+        if (players < 3) {
+          cb.appendChild(el("p", "muted sh-crowd-note", `You're one of the first ${players > 1 ? players + " players" : "players"} today. Check back later to see how the shoal answered.`));
+          return;
+        }
+        cb.appendChild(el("p", "muted sh-crowd-note", `${fmt(players)} players so far today. Your answer is outlined.`));
+        g.prompts.forEach((p, i) => {
+          const sp = split[i]; if (!sp.total) return;
+          const r = g.results[i];
+          const myLabel = r.tier >= 0 ? (labelOf(p, answerKey(p, r.answer)) || "Something else") : "No answer";
+          const row = el("div", "dd-tarow sh-crowd-row");
+          const shown = sp.top.slice(0, 3);
+          const mineEntry = sp.top.find((x) => x.label === myLabel);
+          if (mineEntry && !shown.includes(mineEntry)) shown.push(mineEntry);
+          const bar = (x) => { const pc = Math.round(x.n / sp.total * 100); return `<span class="sh-bar${x.label === myLabel ? " me" : ""}" style="--w:${pc}%"><span>${escapeHtml(x.label)}</span><span>${pc}%</span></span>`; };
+          row.innerHTML = `<span class="dd-taq">${mathHtml(p.text)}</span><span class="sh-split">${shown.map(bar).join("")}</span>`;
+          cb.appendChild(row);
+        });
+      }).catch(() => { cb.innerHTML = ""; cb.appendChild(el("p", "muted sh-crowd-note", "Couldn't load today's answers. Check your connection.")); });
+    }
+
     {
       const box = el("details", "dd-topans");
       box.innerHTML = `<summary>🐟 What the shoal says</summary>`;
@@ -406,7 +521,7 @@ export function initShoal(root) {
     // Today's board: the first daily posts (once a day); practice runs just show it.
     const pb = el("div", "sh-board"); wrap.appendChild(pb);
     if (g.daily && firstDaily) {
-      renderPuzzleBoard(pb, { game: GAME, day: g.day, score: n, secs, moves: tiers.filter((t) => t >= 0).length, picks: tiers.map((t) => (t < 0 ? 9 : t)).join(",") });
+      renderPuzzleBoard(pb, { game: GAME, day: g.day, score: n, secs, moves: tiers.filter((t) => t >= 0).length, picks: g.results.map((r, i) => encodePick(g.prompts[i], r)).join(",") });
     } else {
       if (!g.daily) wrap.insertBefore(el("p", "dd-practice muted", "Random games are practice. Play the daily to post a score."), pb);
       renderPuzzleBoard(pb, { game: GAME, day: g.day, practice: true });
@@ -439,7 +554,7 @@ export function initShoal(root) {
       ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
     ].forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215j)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215k)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
