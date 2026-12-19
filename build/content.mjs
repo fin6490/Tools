@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261215k",
+  token: "20261215l",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -521,6 +521,37 @@ export const TOOLS = [
       ["Is it the same grid for everyone?", "Yes. The daily grid is built from the date, so everyone gets the same rules each day and a new grid comes at midnight UK time. Grids are gentler early in the week and tougher by Saturday. Practice grids are random and don't count."],
       ["Is this like the immaculate grid, for maths?", "It's the same kind of 3×3 puzzle, where every square must satisfy its row and its column, built around number properties instead of sports or films. Maths Grid is an independent SpinDecks game."],
       ["Is it free and private?", "Completely — no ads and no sign-up. Your streak stays in your browser; only your nickname, score and the nine numbers you chose are shared, for the leaderboard and the rarity stats."],
+    ],
+  },
+  {
+    slug: "maths-1-percent-quiz",
+    view: "percentile",
+    nav: "Percentile",
+    title: "Percentile — a 1% Club-Style Maths Quiz Every Day | SpinDecks",
+    description:
+      "A free 1% Club-style maths quiz every day. Eleven questions get harder, from the 90% question to the 1% question, and one wrong answer knocks you out. See what percentage of today's players got each one right. Logic, patterns and number puzzles, the same for everyone. No sign-up.",
+    h1: "Percentile — the daily 1% Club-style maths quiz",
+    hubDesc: "A 1% Club-style daily maths quiz: 11 questions from the 90% question to the 1% question. One wrong answer and you're out.",
+    intro:
+      "Percentile is a free daily maths quiz in the style of <b>The 1% Club</b>. You climb a ladder of eleven questions that get steadily harder: the first is one about <b>90%</b> of people get right, then 80%, 70% and on down to 10%, 5% and finally the <b>1% question</b>. Get one wrong, or run out of time, and you're out. You don't need a calculator or any specialist knowledge, just logic, patterns and number sense: the hard ones reward a clear head rather than hard sums. After every answer you see <b>what percentage of today's players got it right</b>, so you know exactly how you compare. Everyone gets the same ladder each day, so it's perfect for 1% Club-style maths questions in class, at home or with friends, and you can share your result without spoilers.",
+    steps: [
+      "Press “Start today's ladder”. Question 1 is the 90% question; the badge shows which rung you're on.",
+      "Type your answer (or tap an option) and lock it in before the timer runs out: 30 seconds a question, rising to 60 for the 1% question. There are no second tries.",
+      "Clear a question to climb to the next rung. One wrong answer or running out of time ends your run, and you see the answer with a short explanation.",
+      "See which club you made (the 20% club, the 5% club… or the 1%), what share of today's players got each question right, and the whole ladder with answers. Share your result and check the daily leaderboard.",
+    ],
+    whoFor: [
+      ["Teachers", "a ready-made 1% Club-style maths starter: put today's ladder on the board, let the class vote on each answer, then reveal what percentage of players got it right."],
+      ["Students", "a daily workout in mental maths, sequences and problem solving that gets harder exactly as you get better."],
+      ["Anyone", "a five-minute brain teaser with a daily leaderboard: can you make the 1%?"],
+    ],
+    faq: [
+      ["Is this the 1% Club maths quiz?", "It's our own maths quiz in the style of The 1% Club: a ladder of questions from the 90% question down to the 1% question, where one wrong answer knocks you out. Percentile is independent and isn't affiliated with or endorsed by The 1% Club, its makers or ITV. Every question is an original maths, logic or pattern puzzle, and there's a new ladder every day."],
+      ["How are the percentages worked out?", "Each rung is pitched at roughly the share of people we'd expect to get it right: 90%, 80% and so on down to 5% and 1%. After you answer, you also see the real figure: the share of today's players who reached that question and got it right. Over time those real figures help us keep each question on the right rung."],
+      ["What kind of questions are they?", "Mental arithmetic and percentages near the bottom; sequences, clock angles, order of operations and classic trick questions (the bat and the ball, the lily pads, the machines and widgets) in the middle; and counting puzzles at the top, such as how many squares are on a chessboard or how many zeros end 25 factorial. None needs a calculator."],
+      ["How does scoring work?", "Every question you clear is worth 100 points, plus a speed bonus of up to 99 for the time you have left, so clearing one more question always beats answering faster. The best possible score is 1,199. Your club is the last rung you cleared: clear the 10% question and you're in the 10% club."],
+      ["Is it the same for everyone?", "Yes. The daily ladder is built from the date, so everyone gets the same eleven questions and a new ladder comes at midnight UK time. You get one go at the daily; after that, play as many random practice ladders as you like."],
+      ["Is it free and private?", "Completely: no ads and no sign-up. Your nickname, your score and which questions you got right are shared, for the leaderboard and the “what percentage got it right” figures."],
     ],
   },
   {

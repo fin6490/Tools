@@ -9,11 +9,12 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261215k";
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261215k";
+import { el, escapeHtml } from "./quizkit.js?v=20261215l";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261215l";
 
 export const DAILIES = [
   { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Four rounds: guess, draw, compare, find x." },
+  { id: "percentile", name: "Percentile", short: "Percentile", href: "/maths-1-percent-quiz/", icon: "💯", blurb: "The 1% Club-style maths ladder: one wrong and you're out." },
   { id: "maths-grid", name: "Maths Grid", short: "Grid", href: "/maths-grid/", icon: "🔢", blurb: "Fill the 3×3 grid: every number fits its row and its column." },
   { id: "shoal", name: "Shoal", short: "Shoal", href: "/maths-hivemind/", icon: "🐟", blurb: "The maths Noillirk: the most common answer wins." },
   { id: "connections", name: "Maths Connections", short: "Connections", href: "/maths-connections/", icon: "🟪", blurb: "Sort 16 tiles into 4 hidden groups." },
@@ -24,7 +25,7 @@ export const DAILIES = [
 ];
 const BY_ID = Object.fromEntries(DAILIES.map((d) => [d.id, d]));
 // The bonus daily: Lobster Pots' Daily Catch is a longer game, so it's optional.
-// It adds up to BONUS_MAX to the Champion board but doesn't count towards "8/8"
+// It adds up to BONUS_MAX to the Champion board but doesn't count towards "9/9"
 // or the daily set. The game ticks itself off (same origin) when a trip ends.
 export const BONUS = { id: "lobster-pots", name: "Lobster Pots — Daily Catch", short: "Lobster Pots", href: "/lobster-pots/play/", icon: "🦞", blurb: "Bonus round: one fishing trip a day, the same weather for everyone." };
 export const BONUS_MAX = 50;
@@ -98,7 +99,7 @@ const resultLabel = (e, d) => {
   if (d && d.icon && lbl.endsWith(d.icon)) lbl = lbl.slice(0, -d.icon.length).trim();
   return lbl;
 };
-// SpinDecks Daily #353 · 8/8 🔥3
+// SpinDecks Daily #353 · 9/9 🔥3
 // 📐 2/6 · 🔢 9/9 · 🐟 720 · 🟪 ✅
 // 🎲 ✅ · ♞ ✅ · 🔤 5/6 · 🤿 3,952 m
 // 🦞 Bonus 1,234
@@ -187,7 +188,7 @@ export async function renderDailyTeaser(mount, currentId) {
   const done = dailyDone();
   if (currentId !== "angle" && !done.angle) {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215k");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215l");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
