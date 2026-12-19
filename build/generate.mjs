@@ -188,7 +188,7 @@ function footer() {
     "tournament-bracket": "Tournament bracket",
     "bt-dojo": "The BT Dojo",
     "reveal-cards": "Reveal cards",
-    "deep-dive": "Deep Dive",
+    "deep-dive": "Deep Dive (maths Krillion)",
     "maths-connections": "Maths Connections",
     "maths-pips": "Maths Pips",
     "chess": "Chess",
@@ -202,7 +202,7 @@ function footer() {
     "noughts-and-crosses": "Noughts & crosses",
     "lexicon": "Lexicon",
     "maths-grid": "Maths Grid",
-    "maths-1-percent-quiz": "Percentile (1% Club-style quiz)",
+    "maths-1-percent-quiz": "Percentile (maths 1% Club)",
     "maths-hivemind": "Shoal (maths Noillirk)",
     "numberwang": "Numberwang",
     "maths-pirates": "Maths Pirates",
@@ -801,7 +801,7 @@ function toolCopy(t) {
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
       const name = rt.nav || rt.h1.replace(/ —.*/, "");
-      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215l)"></span>` : "";
+      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215m)"></span>` : "";
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .join("\n          ");
@@ -926,21 +926,21 @@ const HUB_HREF = { "lobster-pots": "/lobster-pots/play/" };
 // The daily line-up for the /daily/ page (keep in sync with DAILIES in js/dailies.js).
 const DAILY_PAGE = [
   ["angle", "daily-angle", "/daily-angle/", "Daily Angle", "Four rounds: guess, draw, compare, find x."],
-  ["percentile", "maths-1-percent-quiz", "/maths-1-percent-quiz/", "Percentile", "The 1% Club-style maths ladder: 11 questions, one wrong and you're out."],
+  ["percentile", "maths-1-percent-quiz", "/maths-1-percent-quiz/", "Percentile (maths 1% Club)", "The daily maths ladder: 11 questions, one wrong and you're out."],
   ["maths-grid", "maths-grid", "/maths-grid/", "Maths Grid", "Fill the 3×3 grid: every number fits its row and its column."],
-  ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal", "The maths Noillirk: seven prompts where the most common answer wins."],
+  ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal (maths Noillirk)", "Seven prompts where the most common answer wins."],
   ["connections", "maths-connections", "/maths-connections/", "Maths Connections", "Sort 16 tiles into 4 hidden maths groups."],
   ["pips", "maths-pips", "/maths-pips/", "Maths Pips", "Place the dominoes so every region's rule holds."],
   ["chess-puzzle", "chess-puzzle", "/chess-puzzle/", "Daily Chess Puzzle", "A real tactic every day: easy Monday, tough Saturday."],
   ["lexicon", "lexicon", "/lexicon/", "Lexicon", "Guess the five-letter word."],
-  ["deep-dive", "deep-dive", "/deep-dive/", "Deep Dive", "Rarer maths answers dive deeper."],
+  ["deep-dive", "deep-dive", "/deep-dive/", "Deep Dive (maths Krillion)", "Seven prompts where the rarest answer wins."],
 ];
 const HUB_BLURB = {
-  "maths-1-percent-quiz": "A 1% Club-style daily maths quiz: 11 questions from the 90% question to the 1% question. One wrong answer and you're out.",
+  "maths-1-percent-quiz": "A daily maths ladder: 11 questions from the 90% question to the 1% question. One wrong answer and you're out.",
   "daily-angle": "Four quick angle rounds every day: guess it, draw it, spot the bigger one, then find x.",
-  "maths-hivemind": "Shoal, the maths version of Noillirk: seven timed prompts where the most common answer wins. Deep Dive in reverse.",
+  "maths-hivemind": "Seven timed prompts where the most common answer wins. Deep Dive in reverse.",
   "maths-grid": "A daily 3×3 number grid: every square needs a number that fits its row rule and its column rule. Rare answers stand out.",
-  "deep-dive": "A Krillion-style maths game — rarer answers dive deeper. Daily puzzle & leaderboard.",
+  "deep-dive": "Seven timed prompts where rarer maths answers dive deeper. Daily puzzle & leaderboard.",
   "lobster-pots": "Run a lobster business for 14 days against four rivals. Daily Catch with its own worldwide board.",
   "maths-connections": "Daily grouping puzzle — sort 16 tiles into 4 hidden maths groups in 4 mistakes.",
   "maths-pips": "Daily domino puzzle — fill the board so each region hits its sum, product or inequality.",
@@ -984,7 +984,7 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215l)"></span>` : "";
+    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215m)"></span>` : "";
     const dailyId = (DAILY_PAGE.find((d) => d[1] === slug) || [])[0];
     const href = HUB_HREF[slug] || `/${t.slug}/`;
     return `        <a class="hub-card${shot ? " has-shot" : ""}" href="${href}"${dailyId ? ` data-daily-id="${dailyId}"` : ""}>
@@ -1062,7 +1062,7 @@ ${SW_REG}
 // combined "Daily Champion" leaderboard (js/dailyhub.js fills both in).
 function dailyPage() {
   const title = "Daily Puzzles — Angle, Connections, Pips, Chess & More | SpinDecks";
-  const description = "Nine free daily puzzles, new every day and the same for everyone: Daily Angle, Percentile (a 1% Club-style maths quiz), Maths Grid, Shoal (the maths Noillirk), Maths Connections, Maths Pips, a chess puzzle, Lexicon and Deep Dive, plus a Lobster Pots bonus. Play them all to top the combined Daily Champion leaderboard.";
+  const description = "Nine free daily puzzles, new every day and the same for everyone: Daily Angle, Percentile (maths 1% Club), Maths Grid, Shoal (maths Noillirk), Maths Connections, Maths Pips, a chess puzzle, Lexicon and Deep Dive (maths Krillion), plus a Lobster Pots bonus. Play them all to top the combined Daily Champion leaderboard.";
   const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: "SpinDecks daily puzzles", url: SITE.origin + "/daily/", description };
   const h = head({ title, description, canonicalPath: "/daily/", jsonld: [ld] });
   const cards = DAILY_PAGE.map(([id, slug, href, name, blurb]) => {

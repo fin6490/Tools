@@ -72,12 +72,12 @@ export const ROUTES = {
   },
   "deepdive": {
     "slug": "deep-dive",
-    "title": "Deep Dive — Maths Rarity Game, the Math Version of Krillion | SpinDecks",
+    "title": "Deep Dive (maths Krillion) — the Math Version of Krillion, Rarest Answer Wins | SpinDecks",
     "description": "A free Krillion-style maths game — Krillion for maths, and the math version too. Seven prompts, 25 seconds each — name a mathematician, a factor, a shape, a sequence and more — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline."
   },
   "shoal": {
     "slug": "maths-hivemind",
-    "title": "Shoal — the Maths Version of Noillirk: Most Common Answer Wins | SpinDecks",
+    "title": "Shoal (maths Noillirk) — the Maths Version of Noillirk: Most Common Answer Wins | SpinDecks",
     "description": "A free Noillirk-style maths game: Noillirk for maths, and a maths hivemind. Seven prompts, 25 seconds each (name a mathematician, a factor, a shape, a square number and more) where the most common answer wins. Think like the crowd, chain answers for a multiplier and grow your shoal. Daily leaderboard. Deep Dive in reverse. No sign-up."
   },
   "mathsgrid": {
@@ -87,7 +87,7 @@ export const ROUTES = {
   },
   "percentile": {
     "slug": "maths-1-percent-quiz",
-    "title": "Percentile — a 1% Club-Style Maths Quiz Every Day | SpinDecks",
+    "title": "Percentile (maths 1% Club) — a 1% Club-Style Maths Quiz Every Day | SpinDecks",
     "description": "A free 1% Club-style maths quiz every day. Eleven questions get harder, from the 90% question to the 1% question, and one wrong answer knocks you out. See what percentage of today's players got each one right. Logic, patterns and number puzzles, the same for everyone. No sign-up."
   },
   "angle": {

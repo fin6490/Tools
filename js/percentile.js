@@ -4,13 +4,13 @@
 // answer you see what share of today's players got it right (from the results
 // posted with each score), and the results show the whole ladder. Questions:
 // percentile-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261215l";
-import { getState, save } from "./storage.js?v=20261215l";
-import * as sound from "./sound.js?v=20261215l";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215l";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261215l";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215l";
-import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261215l";
+import { el, escapeHtml } from "./quizkit.js?v=20261215m";
+import { getState, save } from "./storage.js?v=20261215m";
+import * as sound from "./sound.js?v=20261215m";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215m";
+import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261215m";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215m";
+import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261215m";
 
 const GAME = "percentile";
 const N = RUNGS.length;
@@ -68,7 +68,7 @@ export function initPercentile(root) {
     const sd = savedDaily();
     const card = el("div", "pc-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Daily maths ladder"));
-    card.appendChild(el("h2", "dojo-title", "Percentile"));
+    card.appendChild(el("h2", "dojo-title", 'Percentile <span class="dojo-title-sub">(maths 1% Club)</span>'));
     const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME);
     card.appendChild(el("p", "dojo-lede", `Eleven maths questions, each harder than the last. The first is one <b>90%</b> of people get right; the last is the <b>1% question</b>. One wrong answer, or running out of time, and you're out. How far up the ladder can you climb?`));
     const wrap = el("div", "pc-lobby-row");

@@ -6,14 +6,14 @@
 // score. It deals from Deep Dive's tiered answer banks (deepdive.js) and flips
 // the points. The daily is the same for everyone, never repeats a prompt from
 // today's Deep Dive or the last two Shoals, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215l";
-import { getState, save } from "./storage.js?v=20261215l";
-import * as sound from "./sound.js?v=20261215l";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215l";
-import { puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215l";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215l";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215l";
-import { DIVE_CORE } from "./deepdive.js?v=20261215l";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215m";
+import { getState, save } from "./storage.js?v=20261215m";
+import * as sound from "./sound.js?v=20261215m";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215m";
+import { puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215m";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215m";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215m";
+import { DIVE_CORE } from "./deepdive.js?v=20261215m";
 
 const { ALL_FACTORIES, factoriesForDay, dealFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -249,8 +249,8 @@ export function initShoal(root) {
     const hero = el("div", "dd-hero");
     hero.innerHTML = `
       <div class="sh-sea sh-hero-sea"><div class="sh-rays"></div><div class="sh-school">${schoolHtml(13)}</div></div>
-      <p class="dojo-eyebrow">Maths · Noillirk-style</p>
-      <h2 class="dojo-title dd-hero-ttl">Shoal</h2>`;
+      <p class="dojo-eyebrow">Maths · the most common answer wins</p>
+      <h2 class="dojo-title dd-hero-ttl">Shoal <span class="dojo-title-sub">(maths Noillirk)</span></h2>`;
     card.appendChild(hero);
     card.appendChild(el("p", "dojo-lede", "Name one of each, but think like the crowd: the answer <b>most people</b> would give scores most. How big can your shoal grow?"));
     { const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME); }
@@ -317,7 +317,7 @@ export function initShoal(root) {
 
     const flip = el("a", "sh-flip");
     flip.href = "/deep-dive/";
-    flip.innerHTML = `<span>🦞 Prefer the rare answers? <b>Deep Dive</b> is the opposite game</span><span aria-hidden="true">→</span>`;
+    flip.innerHTML = `<span>🦞 Prefer the rare answers? <b>Deep Dive (maths Krillion)</b> is the opposite game</span><span aria-hidden="true">→</span>`;
     card.appendChild(flip);
     panel.appendChild(card);
   }
@@ -546,7 +546,7 @@ export function initShoal(root) {
     more.appendChild(el("p", "dd-more-ttl", "More games to play"));
     const grid = el("div", "dd-more-grid");
     [
-      ["deep-dive", "Deep Dive", "The opposite game: the rarest answer wins.", "/deep-dive/"],
+      ["deep-dive", "Deep Dive (maths Krillion)", "The opposite game: the rarest answer wins.", "/deep-dive/"],
       ["maths-grid", "Maths Grid", "Fill today's 3×3 number grid.", "/maths-grid/"],
       ["daily-angle", "Daily Angle", "Guess today's angle in four rounds.", "/daily-angle/"],
       ["quiz-dash", "Quiz Dash", "Run, jump and answer — beat your distance.", "/quiz-dash/"],
@@ -554,7 +554,7 @@ export function initShoal(root) {
       ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
     ].forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215l)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215m)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);

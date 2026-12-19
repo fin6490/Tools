@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261215l",
+  token: "20261215m",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -428,11 +428,11 @@ export const TOOLS = [
   {
     slug: "deep-dive",
     view: "deepdive",
-    nav: "Deep Dive",
-    title: "Deep Dive — Maths Rarity Game, the Math Version of Krillion | SpinDecks",
+    nav: "Deep Dive (maths Krillion)",
+    title: "Deep Dive (maths Krillion) — the Math Version of Krillion, Rarest Answer Wins | SpinDecks",
     description:
       "A free Krillion-style maths game — Krillion for maths, and the math version too. Seven prompts, 25 seconds each — name a mathematician, a factor, a shape, a sequence and more — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline.",
-    h1: "Deep Dive — the maths rarity game",
+    h1: "Deep Dive (maths Krillion) — the maths rarity game",
     hubDesc: "A Krillion-style maths game: seven “name one of these” prompts where the rarer and cleverer your answer, the deeper you dive.",
     intro:
       "A fast, addictive maths game in the style of Krillion. You get seven prompts — “Name a factor of 24”, “Name a famous mathematician”, “Name a 3D shape”, “Make 24” — with 25 seconds each, and every one takes lots of correct answers. That's the twist: obvious answers (1, a triangle, Pythagoras) barely get you wet, while rare, clever, less-remembered ones sink you to the trench floor. Deeper almost never means bigger — a forgotten factor beats the biggest one. Chain answers together for a multiplier, across six rarity tiers from Plankton to One in a krillion.",
@@ -463,11 +463,11 @@ export const TOOLS = [
   {
     slug: "maths-hivemind",
     view: "shoal",
-    nav: "Shoal",
-    title: "Shoal — the Maths Version of Noillirk: Most Common Answer Wins | SpinDecks",
+    nav: "Shoal (maths Noillirk)",
+    title: "Shoal (maths Noillirk) — the Maths Version of Noillirk: Most Common Answer Wins | SpinDecks",
     description:
       "A free Noillirk-style maths game: Noillirk for maths, and a maths hivemind. Seven prompts, 25 seconds each (name a mathematician, a factor, a shape, a square number and more) where the most common answer wins. Think like the crowd, chain answers for a multiplier and grow your shoal. Daily leaderboard. Deep Dive in reverse. No sign-up.",
-    h1: "Shoal — the maths version of Noillirk",
+    h1: "Shoal (maths Noillirk) — the most common answer wins",
     hubDesc: "The maths version of Noillirk: seven “name one of these” prompts where the most common answer scores most. Deep Dive in reverse.",
     intro:
       "Shoal is the maths version of <b>Noillirk</b>: a free <b>maths hivemind</b> game, and our <a href=\"/deep-dive/\">Deep Dive</a> turned upside down. You get seven “name one of these” prompts (name a famous mathematician, a 3D shape, a factor of 24, a square number…) with 25 seconds each. Any correct answer scores, but <b>the more common your answer, the more fish you catch</b>: the answer most people would give is a Hivemind answer worth 1,000 fish, while an obscure one is a Lone fish worth just 50. Chain scoring answers for a multiplier of up to ×2.2 and grow a shoal of up to 9,520 fish. If an answer isn't recognised, the clock keeps running and you can try again (it usually means hardly anyone says it, so go more obvious). Everyone gets the same seven prompts each day, so compare on the daily leaderboard, then play as many random games as you like. Deep Dive rewards the rarest answer, which makes it our maths Krillion; Shoal rewards the commonest, so if you came looking for a maths Noillirk, this is it. It's a great whole-class starter too: everyone writes the answer they think most people will give, then reveal.",
@@ -526,11 +526,11 @@ export const TOOLS = [
   {
     slug: "maths-1-percent-quiz",
     view: "percentile",
-    nav: "Percentile",
-    title: "Percentile — a 1% Club-Style Maths Quiz Every Day | SpinDecks",
+    nav: "Percentile (maths 1% Club)",
+    title: "Percentile (maths 1% Club) — a 1% Club-Style Maths Quiz Every Day | SpinDecks",
     description:
       "A free 1% Club-style maths quiz every day. Eleven questions get harder, from the 90% question to the 1% question, and one wrong answer knocks you out. See what percentage of today's players got each one right. Logic, patterns and number puzzles, the same for everyone. No sign-up.",
-    h1: "Percentile — the daily 1% Club-style maths quiz",
+    h1: "Percentile (maths 1% Club) — the daily maths ladder",
     hubDesc: "A 1% Club-style daily maths quiz: 11 questions from the 90% question to the 1% question. One wrong answer and you're out.",
     intro:
       "Percentile is a free daily maths quiz in the style of <b>The 1% Club</b>. You climb a ladder of eleven questions that get steadily harder: the first is one about <b>90%</b> of people get right, then 80%, 70% and on down to 10%, 5% and finally the <b>1% question</b>. Get one wrong, or run out of time, and you're out. You don't need a calculator or any specialist knowledge, just logic, patterns and number sense: the hard ones reward a clear head rather than hard sums. After every answer you see <b>what percentage of today's players got it right</b>, so you know exactly how you compare. Everyone gets the same ladder each day, so it's perfect for 1% Club-style maths questions in class, at home or with friends, and you can share your result without spoilers.",
