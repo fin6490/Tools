@@ -6,11 +6,11 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261215g";
-import { getState, save } from "./storage.js?v=20261215g";
-import * as sound from "./sound.js?v=20261215g";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215g";
-import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261215g";
+import { el, escapeHtml } from "./quizkit.js?v=20261215h";
+import { getState, save } from "./storage.js?v=20261215h";
+import * as sound from "./sound.js?v=20261215h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215h";
+import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261215h";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, and a small time penalty (−1 per 2s, capped). A failed
@@ -628,7 +628,7 @@ export function initConnections(root) {
     res.appendChild(btns);
 
     // Today's dailies: tick this one off and point at the next.
-    if (!state.practice) markDailyDone("connections", state.score || 0, won ? (state.mistakes === 0 ? "✅ flawless" : "✅") : "❌");
+    if (!state.practice) markDailyDone("connections", state.score || 0, state.score > 0 ? `${state.score.toLocaleString("en-GB")} pts` : "❌");
     const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "connections");
 
     // Preview of the share grid.

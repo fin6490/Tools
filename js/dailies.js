@@ -8,8 +8,8 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261215g";
-import { enabled as supaEnabled, dailyComboRows, myDeviceId } from "./supa.js?v=20261215g";
+import { el, escapeHtml } from "./quizkit.js?v=20261215h";
+import { enabled as supaEnabled, dailyComboRows, myDeviceId } from "./supa.js?v=20261215h";
 
 export const DAILIES = [
   { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Four rounds: guess, draw, compare, find x." },
@@ -87,9 +87,13 @@ export function dailySet() {
 
 /* ---------- combined share card ---------- */
 // A short, spoiler-free result per daily ("2/6", "3,952 m", "✅"). Drops a trailing
-// icon that repeats the game's own ("720 🐟" from 🐟 Shoal reads "720").
+// icon that repeats the game's own ("720 🐟" from 🐟 Shoal reads "720"), and a
+// bare tick becomes the points scored.
 const resultLabel = (e, d) => {
-  let lbl = (e && e.label) || (e && e.score > 0 ? Math.round(e.score).toLocaleString("en-GB") : "✅");
+  let lbl = e && e.label;
+  // A bare tick ("✅", "✅ clean") says less than the points it scored: show those.
+  if ((!lbl || /^✅/.test(lbl)) && e && e.score > 0) lbl = Math.round(e.score).toLocaleString("en-GB") + " pts";
+  lbl = lbl || "✅";
   if (d && d.icon && lbl.endsWith(d.icon)) lbl = lbl.slice(0, -d.icon.length).trim();
   return lbl;
 };
@@ -182,7 +186,7 @@ export async function renderDailyTeaser(mount, currentId) {
   const done = dailyDone();
   if (currentId !== "angle" && !done.angle) {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215g");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215h");
       const d = new Date();
       const pz = anglePuzzle(d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate());
       const a = el("a", "dl-teaser");
