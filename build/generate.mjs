@@ -70,7 +70,7 @@ ${ld}`;
 // group is the display order; the TOOLS array order still drives page/sitemap
 // generation. Slugs must match content.mjs.
 const TAB_GROUPS = [
-  { label: "Daily puzzles", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, "daily-angle", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "deep-dive", { href: "/lobster-pots/play/", nav: "Lobster Pots — Daily Catch" }] },
+  { label: "Daily puzzles", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, "daily-angle", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "deep-dive"] },
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Quiz games", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
@@ -785,7 +785,7 @@ function toolCopy(t) {
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
       const name = rt.nav || rt.h1.replace(/ —.*/, "");
-      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215a)"></span>` : "";
+      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215b)"></span>` : "";
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .join("\n          ");
@@ -897,8 +897,8 @@ ${SW_REG}
 // Hub layout: tools grouped into clear categories with a short one-line blurb
 // each (kept here so the cards stay tight without touching every tool's content).
 const HUB_CATS = [
-  { label: "Daily puzzles", slugs: ["daily-angle", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "deep-dive", "lobster-pots"] },
-  { label: "Maths games", slugs: ["numberwang", "maths-pirates", "quiz-dash", "axiom"] },
+  { label: "Daily puzzles", slugs: ["daily-angle", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "deep-dive"] },
+  { label: "Maths games", slugs: ["numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "axiom"] },
   { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
   { label: "Word & puzzle games", slugs: ["chess", "hangman", "countdown", "noughts-and-crosses"] },
   { label: "Classroom pickers", slugs: ["wheel-of-names", "random-team-generator", "first-player-picker", "slot-machine", "dice-roller", "random-number-generator", "tournament-bracket"] },
@@ -909,18 +909,17 @@ const HUB_CATS = [
 const HUB_HREF = { "lobster-pots": "/lobster-pots/play/" };
 // The daily line-up for the /daily/ page (keep in sync with DAILIES in js/dailies.js).
 const DAILY_PAGE = [
-  ["angle", "daily-angle", "/daily-angle/", "Daily Angle", "Guess the angle in six tries."],
+  ["angle", "daily-angle", "/daily-angle/", "Daily Angle", "Four rounds: guess, draw, compare, find x."],
   ["connections", "maths-connections", "/maths-connections/", "Maths Connections", "Sort 16 tiles into 4 hidden maths groups."],
   ["pips", "maths-pips", "/maths-pips/", "Maths Pips", "Place the dominoes so every region's rule holds."],
   ["chess-puzzle", "chess-puzzle", "/chess-puzzle/", "Daily Chess Puzzle", "A real tactic every day: easy Monday, tough Saturday."],
   ["lexicon", "lexicon", "/lexicon/", "Lexicon", "Guess the five-letter word."],
   ["deep-dive", "deep-dive", "/deep-dive/", "Deep Dive", "Rarer maths answers dive deeper."],
-  ["lobster-pots", "lobster-pots", "/lobster-pots/play/", "Lobster Pots — Daily Catch", "One fishing trip a day, the same weather for everyone."],
 ];
 const HUB_BLURB = {
-  "daily-angle": "Guess the angle in six tries — hotter/colder and bigger/smaller clues. New every day.",
+  "daily-angle": "Four quick angle rounds every day: guess it, draw it, spot the bigger one, then find x.",
   "deep-dive": "A Krillion-style maths game — rarer answers dive deeper. Daily puzzle & leaderboard.",
-  "lobster-pots": "The Daily Catch: one fishing trip a day, the same weather for everyone, a worldwide board.",
+  "lobster-pots": "Run a lobster business for 14 days against four rivals. Daily Catch with its own worldwide board.",
   "maths-connections": "Daily grouping puzzle — sort 16 tiles into 4 hidden maths groups in 4 mistakes.",
   "maths-pips": "Daily domino puzzle — fill the board so each region hits its sum, product or inequality.",
   "chess": "Play chess against the computer or a friend — all the real rules, every move highlighted. Add a clock for speed chess.",
@@ -963,7 +962,7 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215a)"></span>` : "";
+    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215b)"></span>` : "";
     const dailyId = (DAILY_PAGE.find((d) => d[1] === slug) || [])[0];
     const href = HUB_HREF[slug] || `/${t.slug}/`;
     return `        <a class="hub-card${shot ? " has-shot" : ""}" href="${href}"${dailyId ? ` data-daily-id="${dailyId}"` : ""}>
@@ -998,7 +997,7 @@ ${simpleHeader()}
   <a class="hub-card hr-feature dl-feature" href="/daily/">
     <span class="hr-badge dl-badge">Daily · new every day</span>
     <span class="hub-card-title">Today's daily puzzles</span>
-    <span class="hub-card-desc">Seven quick puzzles: Angle, Connections, Pips, Chess, Lexicon, Deep Dive and Lobster Pots. Play them all to top the Daily Champion board. <b class="dl-feature-prog" data-daily-progress></b></span>
+    <span class="hub-card-desc">Six quick puzzles: Angle, Connections, Pips, Chess, Lexicon and Deep Dive. Play them all to top the Daily Champion board. <b class="dl-feature-prog" data-daily-progress></b></span>
   </a>
   <a class="hub-card hr-feature starter-feature" href="/reveal-cards/?starter=1">
     <span class="hr-badge starter-badge">Starter</span>
@@ -1060,13 +1059,17 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main daily-main">
   <h1>Daily puzzles</h1>
-  <p class="lede">Seven quick puzzles, new every day and the same for everyone. Play them all to top the Daily Champion board.</p>
+  <p class="lede">Six quick puzzles, new every day and the same for everyone. Play them all to top the Daily Champion board.</p>
   <p class="dl-progress" data-daily-progress></p>
   <div id="dailySetCard" class="dl-setcard"></div>
   <div class="hub-grid dl-grid">
 ${cards}
   </div>
   <div id="dailyComboBoard" class="dl-board-mount"></div>
+  <a class="hub-card dl-extra" href="/lobster-pots/play/">
+    <span class="hub-card-title">🦞 Also every day: Lobster Pots — Daily Catch</span>
+    <span class="hub-card-desc">A longer game: run a lobster business for a 14-day season against four rivals, with the same weather for everyone. It has its own worldwide leaderboard and monthly league, separate from the Daily Champion board.</span>
+  </a>
 </main>
 ${footer()}
 ${SITE_JS}

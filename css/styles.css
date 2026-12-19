@@ -3194,6 +3194,7 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .dl-setcard .dl-set-txt { flex: 0 1 auto; }
 .dl-set-preview { margin: 8px auto 0; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; max-width: 100%; box-sizing: border-box; }
 .dl-setcard:empty { display: none; }
+.dl-extra { display: block; max-width: 560px; margin: 18px auto 0; text-decoration: none; }
 /* "try today's Angle" teaser */
 .dl-teaser { display: flex; align-items: center; gap: 14px; max-width: 520px; margin: 14px auto; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line)); border-radius: 14px; background: color-mix(in srgb, var(--accent) 8%, var(--panel)); color: var(--ink); text-decoration: none; text-align: left; transition: transform .15s ease, border-color .15s ease; }
 .dl-teaser:hover { transform: translateY(-2px); border-color: var(--accent); }
@@ -3287,6 +3288,58 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .ang-distk { font-weight: 800; color: var(--muted); text-align: right; }
 .ang-distbar { display: block; background: var(--panel-2); border-radius: 4px; padding: 2px 6px; text-align: right; font-weight: 800; min-width: 18px; box-sizing: border-box; }
 .ang-distrow.mine .ang-distbar { background: var(--accent-2); color: var(--accent-2-ink); }
+.ang-everyone { margin: 12px auto 4px; }
+.ang-dist-ttl { font-family: var(--mono); font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-dim); margin: 0 0 6px; }
+.ang-dist-note { font-size: 12px; margin: 6px 0 0; }
+.ang-distbar { white-space: nowrap; }
+/* Daily Angle: four rounds */
+.a2-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px 0 12px; }
+.a2-step { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px 5px 5px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-size: 13px; font-weight: 700; color: var(--ink-dim); }
+.a2-step b { color: var(--gold); }
+.a2-step-n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--panel-2); font: 800 12px var(--mono); }
+.a2-step.cur { border-color: var(--accent); color: var(--ink); box-shadow: 0 0 0 1px var(--accent) inset; }
+.a2-step.cur .a2-step-n { background: var(--accent); color: #fff; }
+.a2-step.done { border-color: color-mix(in srgb, var(--good) 55%, var(--line)); background: color-mix(in srgb, var(--good) 12%, var(--panel)); color: var(--ink); }
+.a2-step.done .a2-step-n { background: var(--good); color: #062; }
+.a2-body { text-align: center; }
+.a2-ttl { font-family: var(--mono); font-size: 13px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--accent-2); margin: 0 0 4px; }
+.a2-sub { font-size: 13.5px; margin: 0 auto 8px; max-width: 440px; }
+.a2-target { font-size: 22px; font-weight: 800; margin: 2px 0 4px; }
+.a2-target b { font-family: var(--mono); color: var(--accent); font-size: 30px; }
+.a2-pts { font: 800 18px var(--mono); color: var(--gold); margin: 6px 0 10px; }
+.a2-next { min-width: 200px; margin: 8px auto 0; display: block; }
+.a2-after { margin-top: 6px; }
+.a2-res { font-weight: 800; margin: 8px 0 2px; }
+.a2-res.good { color: var(--good); } .a2-res.ok { color: #e0a92b; } .a2-res.bad { color: var(--warn); }
+.a2-drawfig { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.a2-handle { fill: var(--accent-2); stroke: #fff; stroke-width: 3; }
+.a2-drawctl { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px auto; max-width: 440px; }
+.a2-slider { flex: 1 1 auto; min-width: 0; accent-color: var(--accent-2); }
+.a2-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 460px; margin: 6px auto; }
+.a2-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; border-radius: 16px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; transition: transform .12s ease, border-color .12s ease; }
+.a2-card:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--accent-2); }
+.a2-card-fig { width: 100%; max-width: 180px; }
+.a2-card-lbl { font: 800 22px var(--mono); }
+.a2-card.big { border-color: var(--good); }
+.a2-card.right { background: color-mix(in srgb, var(--good) 16%, var(--panel)); }
+.a2-card.wrong { background: color-mix(in srgb, var(--warn) 16%, var(--panel)); border-color: var(--warn); }
+.a2-card:disabled { cursor: default; opacity: 1; }
+.a2-factfig { width: min(340px, 88vw); margin: 0 auto; }
+.a2-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.a2-ray { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.a2-arc { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.a2-dot { fill: var(--accent); }
+.a2-tri { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+.a2-tick { stroke: var(--ink); stroke-width: 3; }
+.a2-lbl { fill: var(--ink); font: 800 15px var(--mono); text-anchor: middle; dominant-baseline: middle; }
+.a2-lbl.x { fill: var(--accent-2); font-size: 19px; }
+.a2-xeq { font: 800 24px var(--mono); margin-right: 6px; }
+.a2-working { max-width: 440px; margin: 4px auto 6px; font-size: 14px; line-height: 1.45; color: var(--ink-dim); }
+.a2-sum { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 10px; max-width: 380px; margin: 4px auto 12px; text-align: left; font-size: 14px; font-weight: 700; }
+.a2-sum-bar { height: 10px; border-radius: 999px; background: var(--panel-2); overflow: hidden; }
+.a2-sum-bar span { display: block; height: 100%; background: var(--accent-2); border-radius: 999px; }
+.a2-sum-v { font-family: var(--mono); text-align: right; }
+.a2-sum-v small { color: var(--muted); font-weight: 600; }
 
 /* Lexicon results + board */
 .lexicon-results { text-align: center; margin-top: 14px; }
