@@ -627,6 +627,41 @@ export async function dailyComboRows(day) {
   return { puzzles, dives, lobster };
 }
 
+// A run of puzzle days (UTC day numbers, inclusive) for the weekly league, split
+// by day: { [day]: { puzzles, dives, lobster } }. Pages through each table so a
+// busy week isn't cut off at the server's row cap.
+export async function dailyComboRowsRange(fromDay, toDay) {
+  const dayStart = (n) => new Date(Date.UTC(2026, 0, 1) + (n - 1) * 86400000);
+  const ymd = (dt) => dt.getUTCFullYear() * 10000 + (dt.getUTCMonth() + 1) * 100 + dt.getUTCDate();
+  const dayOfIso = (iso) => { const t = Date.parse(iso || ""); return Number.isFinite(t) ? Math.floor((t - Date.UTC(2026, 0, 1)) / 86400000) + 1 : 0; };
+  const dayOfKey = (k) => { const n = +k; return n ? Math.round((Date.UTC(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100) - Date.UTC(2026, 0, 1)) / 86400000) + 1 : 0; };
+  const getAll = async (path) => {
+    const out = [];
+    for (let off = 0; off < 20000; off += 1000) {
+      let page = [];
+      try {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}&limit=1000&offset=${off}`, { headers: { apikey: SUPABASE_ANON_KEY } });
+        if (r.ok) { const j = await r.json(); if (Array.isArray(j)) page = j; }
+      } catch { /* offline: use what we have */ }
+      out.push(...page);
+      if (page.length < 1000) break;
+    }
+    return out;
+  };
+  const from = dayStart(fromDay).toISOString(), to = dayStart(toDay + 1).toISOString();
+  const [puzzles, dives, lobster] = await Promise.all([
+    getAll(`puzzle_scores?select=game,name,score,secs,device_id,created_at,day&mode=eq.daily&day=gte.${+fromDay}&day=lte.${+toDay}&game=in.(${PUZZLE_GAMES.join(",")})&order=created_at.asc,id.asc`),
+    getAll(`dive_scores?select=name,depth,device_id,created_at&mode=eq.daily&created_at=gte.${from}&created_at=lt.${to}&order=created_at.asc,id.asc`),
+    getAll(`daily_scores?select=name,score,player,created_at,date_key&date_key=gte.${ymd(dayStart(fromDay))}&date_key=lte.${ymd(dayStart(toDay))}&order=created_at.asc`),
+  ]);
+  const byDay = {};
+  for (let n = fromDay; n <= toDay; n++) byDay[n] = { puzzles: [], dives: [], lobster: [] };
+  puzzles.forEach((r) => { if (byDay[r.day]) byDay[r.day].puzzles.push(r); });
+  dives.forEach((r) => { const n = dayOfIso(r.created_at); if (byDay[n]) byDay[n].dives.push(r); });
+  lobster.forEach((r) => { const n = dayOfKey(r.date_key); if (byDay[n]) byDay[n].lobster.push(r); });
+  return byDay;
+}
+
 // Post a run. Clamps/sanitises so a bad value can't 400 the user. mode "practice"
 // is stored but never shown on the (daily-only) boards.
 export async function submitPuzzleScore({ game, name, score, secs, moves, day, mode = "daily", picks }) {

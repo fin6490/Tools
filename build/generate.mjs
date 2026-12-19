@@ -1078,7 +1078,7 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main daily-main">
   <h1>Daily puzzles</h1>
-  <p class="lede">Eight quick puzzles, new every day and the same for everyone, plus a Lobster Pots bonus. Play them all to top the Daily Champion board. Every daily changes at midnight UK time.</p>
+  <p class="lede">Eight quick puzzles, new every day and the same for everyone, plus a Lobster Pots bonus. Play them all to top the Daily Champion board, and come back each day to climb the weekly league. Every daily changes at midnight UK time.</p>
   <div id="dailySetCard" class="dl-setcard"></div>
   <div class="hub-grid dl-grid">
 ${cards}
