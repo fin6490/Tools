@@ -639,7 +639,7 @@ export function initPips(root) {
     practice.addEventListener("click", () => startGame(true, puzzle.level != null ? puzzle.level : 3));
     const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
     btns.append(share, practice, back); res.appendChild(btns);
-    if (!state.practice) markDailyDone("pips", state.score || 0);
+    if (!state.practice) markDailyDone("pips", state.score || 0, "✅");
     const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "pips");
 
     const lbMount = el("div", "pips-board-lb");

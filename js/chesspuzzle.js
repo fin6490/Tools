@@ -260,7 +260,7 @@ export function initChessPuzzle(root) {
       });
       const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
       btns.append(share, back); res.appendChild(btns);
-      markDailyDone("chess-puzzle", score || 0);
+      markDailyDone("chess-puzzle", score || 0, won ? (wrong === 0 ? "✅ clean" : "✅") : "❌");
       const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "chess-puzzle");
 
       const lb = el("div", "cpz-lb"); res.appendChild(lb);

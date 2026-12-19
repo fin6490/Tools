@@ -1062,6 +1062,7 @@ ${simpleHeader()}
   <h1>Daily puzzles</h1>
   <p class="lede">Seven quick puzzles, new every day and the same for everyone. Play them all to top the Daily Champion board.</p>
   <p class="dl-progress" data-daily-progress></p>
+  <div id="dailySetCard" class="dl-setcard"></div>
   <div class="hub-grid dl-grid">
 ${cards}
   </div>
