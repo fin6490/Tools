@@ -8,8 +8,8 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261214z";
-import { enabled as supaEnabled, dailyComboRows, myDeviceId } from "./supa.js?v=20261214z";
+import { el, escapeHtml } from "./quizkit.js?v=20261215a";
+import { enabled as supaEnabled, dailyComboRows, myDeviceId } from "./supa.js?v=20261215a";
 
 export const DAILIES = [
   { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Guess the angle in six tries." },
@@ -100,8 +100,8 @@ export function renderDailyStrip(mount, currentId) {
 export function computeCombo({ puzzles = [], dives = [], lobster = [] } = {}) {
   const per = {};   // game -> Map(key -> { score, name, at })
   const names = {}; // key -> { name, at } (most recent name wins)
-  const add = (game, devId, name, score, at) => {
-    const key = devId ? "d:" + devId : "n:" + String(name || "").trim().toLowerCase();
+  const add = (game, devId, name, score, at, rawKey) => {
+    const key = rawKey || (devId ? "d:" + devId : "n:" + String(name || "").trim().toLowerCase());
     if (!per[game]) per[game] = new Map();
     const m = per[game];
     const cur = m.get(key);
@@ -112,7 +112,8 @@ export function computeCombo({ puzzles = [], dives = [], lobster = [] } = {}) {
   };
   puzzles.forEach((r) => { if (BY_ID[r.game]) add(r.game, r.device_id, r.name, r.score, r.created_at); });
   dives.forEach((r) => add("deep-dive", r.device_id, r.name, r.depth, r.created_at));
-  lobster.forEach((r) => add("lobster-pots", r.device_id, r.name, r.score, r.created_at));
+  // Lobster Pots rows carry a public `player` tag (md5 of the game's own device id).
+  lobster.forEach((r) => add("lobster-pots", null, r.name, r.score, r.created_at, r.player ? "p:" + r.player : ""));
 
   // Lobster Pots runs in its own app, which may carry a different device id: fold a
   // Lobster-only player into a web player with exactly the same name.
