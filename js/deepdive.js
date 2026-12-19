@@ -8,13 +8,15 @@
 // Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
 // worked out from the maths, so scoring is deterministic and fair. Daily &
 // all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215m";
-import { getState, save } from "./storage.js?v=20261215m";
-import * as sound from "./sound.js?v=20261215m";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215m";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215m";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser } from "./dailies.js?v=20261215m";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215m";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215n";
+import { getState, save } from "./storage.js?v=20261215n";
+import * as sound from "./sound.js?v=20261215n";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215n";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215n";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser } from "./dailies.js?v=20261215n";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215n";
+import { createSeaScene, seaStage, ladderHtml, rateRow, nextKeys } from "./seascene.js?v=20261215n";
+import { dayNumber as dailyDayNumber } from "./dailies.js?v=20261215n";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -947,6 +949,30 @@ function buildPrompts(rng, factories) { return dealFactories(rng, factories).map
 // way, with the points flipped there so the commonest answers score most.
 export const DIVE_CORE = { FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS };
 
+// The sea a dive sinks through: zones, creatures, a wreck and the abyss.
+const WRECK = `<svg viewBox="0 0 130 64" width="130" height="64" aria-hidden="true"><path d="M4 36 L126 27 L110 55 L20 60 Z" fill="#3a2a22"/><path d="M20 60 L110 55 L106 60 L24 63Z" fill="#241913"/><path d="M44 33 L47 3 L51 3 L54 32Z" fill="#2c201a"/><path d="M51 7 L77 17 L52 23Z" fill="#6a5340" opacity=".75"/><path d="M80 30 L82 14 L85 14 L86 29Z" fill="#2c201a"/><circle cx="32" cy="45" r="3.4" fill="#120c09"/><circle cx="56" cy="43.5" r="3.4" fill="#120c09"/><circle cx="80" cy="42" r="3.4" fill="#120c09"/></svg>`;
+const ROCKS = `<svg viewBox="0 0 120 40" width="120" height="40" aria-hidden="true"><path d="M0 40 C8 18 22 12 34 22 C42 6 60 4 70 20 C80 10 96 12 104 26 C110 20 118 24 120 40Z" fill="#0d1022"/></svg>`;
+function diveScene() {
+  const decor = [
+    { at: "sky", top: 60, x: 74, html: "⛵", cls: "sea-boat" }, { at: "sky", top: 14, x: 16, html: "🐦", cls: "sea-gull" },
+    { at: 45, x: 16, html: "🐠" }, { at: 130, x: 80, html: "🐟" }, { at: 215, x: 28, html: "🐡" },
+    { at: 390, x: 76, html: "🐢" }, { at: 560, x: 14, html: "🐬" }, { at: 830, x: 72, html: "🦈" }, { at: 1080, x: 22, html: "🪼", cls: "sea-glowy" },
+    { at: 1500, x: 78, html: "🦑" }, { at: 1950, x: 16, html: "🪼", cls: "sea-glowy" }, { at: 2500, x: 70, html: "🐙" },
+    { at: 3300, x: 16, html: "⚓" }, { at: 3720, x: 66, html: WRECK, cls: "sea-wreck" }, { at: 4350, x: 22, html: "🪙", cls: "sea-glowy" },
+    { at: 5400, x: 76, html: "🐟", cls: "sea-pale" }, { at: 6300, x: 18, html: "🪼", cls: "sea-glowy" },
+    { at: 7300, x: 74, html: "🦀", cls: "sea-pale" }, { at: 8050, x: 22, html: ROCKS, cls: "sea-rocks" },
+    { at: 8900, x: 74, html: "👀", cls: "sea-eyes" }, { at: 9450, x: 20, html: '<span class="sea-lure"></span>' },
+  ];
+  for (let i = 0; i < 22; i++) decor.push({ at: 1300 + i * 400 + ((i * 137) % 220), x: 8 + ((i * 47) % 84), html: '<span class="sea-dot"></span>', cls: "sea-dotwrap" });
+  return createSeaScene({
+    dir: "down", max: MAPMAX, pxPer: 0.34,
+    stops: [[0, "#8fdcff"], [250, "#3d8fe0"], [1200, "#1d3f93"], [3000, "#10225f"], [5000, "#0a1338"], [7000, "#070b24"], [8500, "#05061a"], [MAPMAX, "#020210"]],
+    marks: ZONES.map((z) => ({ at: z.m, label: z.name, sub: z.m ? z.m.toLocaleString("en-GB") + " m" : "" })),
+    ticks: { every: 1000, fmt: (v) => v.toLocaleString("en-GB") + " m" },
+    decor, actorHtml: LOBSTER, cls: "dd-sea",
+  });
+}
+
 function createDive(root, CFG) {
   const panel = root.querySelector(CFG.panelSel);
   if (!panel) return;
@@ -1255,14 +1281,17 @@ function createDive(root, CFG) {
   function renderPrompt() {
     stopTimer();
     const g = game, p = g.prompts[g.i];
-    panel.innerHTML = "";
+    // One sea per dive: the stage stays put between prompts so the lobster's
+    // position (and its idle animation) carries on; only the card is rebuilt.
+    if (!g.scene) { g.scene = diveScene(); const s = seaStage(g.scene, "dd-stage"); g.stage = s.stage; g.slot = s.content; }
+    if (g.stage.parentNode !== panel) { panel.innerHTML = ""; panel.appendChild(g.stage); }
+    g.slot.innerHTML = "";
     const wrap = el("div", "dd-dive");
-    wrap.style.setProperty("--dd-depth", Math.min(1, g.depth / MAPMAX).toFixed(3));
     wrap.appendChild(el("div", "dojo-toprow", `
       <span class="dojo-set">${g.daily ? "Daily dive #" + g.seed : CFG.shareName}</span>
       <span class="dojo-topbtns">
         ${g.chain >= 2 ? `<span class="dd-chain">🔥 ×${chainMult(g.chain).toFixed(1)}</span>` : ""}
-        <span class="dd-depth" id="ddDepth">${g.depth} m</span>
+        <span class="dd-depth" id="ddDepth">${g.depth.toLocaleString("en-GB")} m</span>
         <button class="btn ghost" id="ddQuit">End</button>
       </span>`));
     wrap.appendChild(el("p", "dd-count", `Prompt ${g.i + 1} of ${N_PROMPTS} · ${zoneFor(g.depth).name}`));
@@ -1277,9 +1306,9 @@ function createDive(root, CFG) {
     form.append(input, dive, pass);
     wrap.appendChild(form);
     // On-screen maths keyboard for the awkward-to-type symbols (π, √, ², fractions…).
-    mathKeyboard(input, { layout: "full", anchor: form });
+    const pad = mathKeyboard(input, { layout: "full", anchor: form });
     const fb = el("p", "dd-feedback"); wrap.appendChild(fb);
-    panel.appendChild(wrap);
+    g.slot.appendChild(wrap);
 
     panel.querySelector("#ddQuit").addEventListener("click", () => { if (confirm("End this dive?")) renderLobby(); });
     setTimeout(() => input.focus(), 30);
@@ -1287,15 +1316,47 @@ function createDive(root, CFG) {
     let done = false; // locked once this prompt is scored/passed
     let grading = false; // awaiting an AI grade
     let asked = false; // the Dive-Master has already been asked to adjudicate this prompt
-    const finish = (res, msg, cls, hold) => {
+    const finish = (res) => {
       if (done) return; done = true; stopTimer();
       g.results.push(res); if (res.tier >= 0) g.depth += res.gain || 0;
-      fb.className = "dd-feedback " + (cls || ""); fb.innerHTML = msg;
+      fb.className = "dd-feedback"; fb.textContent = "";
       input.disabled = dive.disabled = pass.disabled = true;
-      const d = panel.querySelector("#ddDepth"); if (d) d.textContent = g.depth + " m";
+      const d = panel.querySelector("#ddDepth"); if (d) d.textContent = g.depth.toLocaleString("en-GB") + " m";
       if (res.tier >= 3) { wrap.classList.remove("dd-pulse"); void wrap.offsetWidth; wrap.classList.add("dd-pulse"); }
-      const wait = hold != null ? hold : (res.tier >= 0 ? 1300 : 900);
-      setTimeout(() => { g.i++; if (g.i >= N_PROMPTS) renderResults(); else renderPrompt(); }, wait);
+      // The sea: sink by the gain, or shrug on a miss.
+      if (res.tier >= 0) g.scene.set(g.depth, { pop: `+${res.gain.toLocaleString("en-GB")} m`, kind: TIERS[res.tier].cls, big: res.tier >= 3 });
+      else g.scene.miss("0 m");
+      form.hidden = true; if (pad) pad.hidden = true;
+      const card = revealCard(res);
+      wrap.appendChild(card);
+      try { card.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch {}
+    };
+    // After every answer: how it scored, where it sits on the tier ladder, a
+    // deeper answer to learn, a "Good question?" vote, then Next when ready.
+    const revealCard = (res) => {
+      const t = res.tier >= 0 ? TIERS[res.tier] : null;
+      const card = el("div", "qf-card");
+      const why = t ? `<b class="dd-${t.cls}">${escapeHtml(t.name)}</b>` : `<b class="qf-miss">${res.why === "pass" ? "Passed" : res.why === "time" ? "Out of time" : "Not this time"}</b>`;
+      const gain = t ? `+${res.gain.toLocaleString("en-GB")} m${res.mult > 1 ? ` <span class="dd-multtag">🔥×${res.mult.toFixed(1)}</span>` : ""}` : "0 m";
+      card.innerHTML = `<div class="qf-head"><span class="qf-kicker">${why}</span><span class="qf-gain">${gain}</span></div>`
+        + (res.answer ? `<p class="qf-ans">“${escapeHtml(res.answer)}”${res.note ? ` <span class="muted qf-note">${escapeHtml(res.note)}</span>` : ""}</p>` : "")
+        + (p.oneShot ? "" : ladderHtml(TIERS, res.tier, [0, 1, 2, 3, 4, 5]));
+      let hint = "";
+      if (p.oneShot && p.reveal) hint = `💡 ${mathHtml(p.reveal)}`;
+      else if (res.tier === 5) hint = "🏆 One of the deepest answers there is.";
+      else if (p.top && p.top.length) {
+        const mine = normA(res.answer || "");
+        const deeper = p.top.filter((x) => !mine || normA(x.replace(/\s*\([^)]*\)\s*$/, "")) !== mine).slice(0, 2);
+        if (deeper.length) hint = `💡 ${res.tier >= 0 ? "Deeper" : "You could've said"}: ${deeper.map((x) => `<b>${escapeHtml(x)}</b>`).join(" · ")}`;
+      } else if (p.deep) hint = p.deep;
+      if (hint) card.appendChild(el("p", "qf-hint", hint));
+      if (!g.ai) card.appendChild(rateRow({ game: "deep-dive", prompt: p.text, day: dailyDayNumber() }));
+      const last = g.i + 1 >= N_PROMPTS;
+      const next = el("button", "btn primary qf-next", last ? "See your dive ▸" : "Next prompt ▸");
+      card.appendChild(next);
+      nextKeys(next, () => { g.i++; if (g.i >= N_PROMPTS) renderResults(); else renderPrompt(); });
+      setTimeout(() => { try { next.focus({ preventScroll: true }); } catch {} }, 60);
+      return card;
     };
     // Apply a scoring answer: grow the chain, work out the multiplied gain.
     const applyScore = (tier) => {
@@ -1309,7 +1370,7 @@ function createDive(root, CFG) {
       const t = TIERS[tier], { gain, mult } = applyScore(tier);
       const multTxt = mult > 1 ? ` <span class="dd-multtag">🔥×${mult.toFixed(1)}</span>` : "";
       const revealTxt = p.oneShot && p.reveal ? ` · <span class="muted">${mathHtml(p.reveal)}</span>` : "";
-      finish({ answer: input.value.trim(), tier, gain, mult, prompt: p.text, reveal: p.reveal }, `<b class="dd-${t.cls}">${t.name}</b> · +${gain} m${extraNote || ""}${multTxt}${revealTxt}`, t.cls, p.oneShot && p.reveal ? 2200 : undefined);
+      finish({ answer: input.value.trim(), tier, gain, mult, prompt: p.text, reveal: p.reveal, note: extraNote ? "Dive-Master approved" : "" }, `<b class="dd-${t.cls}">${t.name}</b> · +${gain} m${extraNote || ""}${multTxt}${revealTxt}`, t.cls, p.oneShot && p.reveal ? 2200 : undefined);
       fx(tier >= 3 ? sound.fanfare : sound.beep);
     };
     const submit = () => {
@@ -1321,7 +1382,7 @@ function createDive(root, CFG) {
         input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz); return;
       }
       if (tier < 0) {
-        if (p.oneShot) { breakChain(); finish({ answer: raw, tier: -1, gain: 0, prompt: p.text, reveal: p.reveal }, p.reveal ? `<b>Not this time.</b> ${mathHtml(p.reveal)}` : "Not quite · 0 m", "dim", 2200); fx(sound.buzz); return; }
+        if (p.oneShot) { breakChain(); finish({ answer: raw, tier: -1, gain: 0, prompt: p.text, reveal: p.reveal, why: "wrong" }, p.reveal ? `<b>Not this time.</b> ${mathHtml(p.reveal)}` : "Not quite · 0 m", "dim", 2200); fx(sound.buzz); return; }
         // Open prompt, answer not in the local banks. On the DAILY dive (and in the
         // AI-theme practice mode), if this prompt carries example rarity banks the
         // player can INSIST: the Dive-Master checks their answer is a genuine,
@@ -1359,7 +1420,7 @@ function createDive(root, CFG) {
     };
     dive.addEventListener("click", submit);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
-    pass.addEventListener("click", () => { breakChain(); finish({ answer: null, tier: -1, gain: 0, prompt: p.text }, "Passed · 0 m", "dim"); });
+    pass.addEventListener("click", () => { breakChain(); finish({ answer: null, tier: -1, gain: 0, prompt: p.text, why: "pass" }, "Passed · 0 m", "dim"); });
 
     // 25-second clock
     const start = Date.now();
@@ -1367,7 +1428,7 @@ function createDive(root, CFG) {
       const left = Math.max(0, SECS * 1000 - (Date.now() - start));
       fill.style.width = (left / (SECS * 1000) * 100) + "%";
       fill.classList.toggle("low", left < 6000);
-      if (left <= 0) { fx(sound.buzz); breakChain(); finish({ answer: input.value.trim() || null, tier: -1, gain: 0, prompt: p.text }, "Out of time · 0 m", "dim"); }
+      if (left <= 0) { fx(sound.buzz); breakChain(); finish({ answer: input.value.trim() || null, tier: -1, gain: 0, prompt: p.text, why: "time" }, "Out of time · 0 m", "dim"); }
     }, 100);
   }
 
@@ -1579,7 +1640,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215m)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215n)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
