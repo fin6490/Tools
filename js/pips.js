@@ -6,11 +6,11 @@
 // every region's rule is read off that solution — so the dominoes you're given
 // always have at least one valid placement. Seeded by the date (same for all),
 // resumes on refresh, spoiler-free shareable result. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261215h";
-import { getState, save } from "./storage.js?v=20261215h";
-import * as sound from "./sound.js?v=20261215h";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215h";
-import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261215h";
+import { el, escapeHtml } from "./quizkit.js?v=20261215i";
+import { getState, save } from "./storage.js?v=20261215i";
+import * as sound from "./sound.js?v=20261215i";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215i";
+import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261215i";
 
 // Points for a solved board: 1000 base, −40 per move spent beyond the minimum
 // (one placement per domino), and a small time penalty (−1 per 2s, capped).
@@ -24,7 +24,7 @@ function scorePips(moves, nDominoes, secs, grace = 0) {
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const rint = (rng, n) => Math.floor(rng() * n);
 function shuffleR(rng, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(rng, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-const dateSeed = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+const dateSeed = () => { const d = new Date(); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
 const dayNumber = () => Math.max(1, Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 86400000) + 1);
 
 const key = (r, c) => r + "," + c;
@@ -603,7 +603,7 @@ export function initPips(root) {
         const d = cfg();
         if (won) {
           d.solved += 1;
-          const today = dateSeed(); const y = new Date(); y.setDate(y.getDate() - 1); const yday = y.getFullYear() * 10000 + (y.getMonth() + 1) * 100 + y.getDate();
+          const today = dateSeed(); const y = new Date(); y.setUTCDate(y.getUTCDate() - 1); const yday = y.getUTCFullYear() * 10000 + (y.getUTCMonth() + 1) * 100 + y.getUTCDate();
           d.streak = (d.lastWin === yday) ? (d.streak || 0) + 1 : (d.lastWin === today ? d.streak : 1);
           d.lastWin = today;
         }

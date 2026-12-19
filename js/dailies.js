@@ -2,14 +2,14 @@
 //  • DAILIES: today's line-up (one list, used everywhere).
 //  • markDailyDone / dailyDone: a per-device "done today" record, so every daily
 //    can show what's left and nudge you on to the next one.
-//  • renderDailyStrip: the compact cross-link strip shown in each daily's lobby
+//  • renderDailyStrip: the one-line cross-link strip in each daily (expands to chips)
 //    and results ("Today's dailies 3/6 · Next: Pips →").
 //  • renderComboBoard: the combined "Daily Champion" leaderboard. Each daily is
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261215h";
-import { enabled as supaEnabled, dailyComboRows, myDeviceId } from "./supa.js?v=20261215h";
+import { el, escapeHtml } from "./quizkit.js?v=20261215i";
+import { enabled as supaEnabled, dailyComboRows, myDeviceId } from "./supa.js?v=20261215i";
 
 export const DAILIES = [
   { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Four rounds: guess, draw, compare, find x." },
@@ -186,9 +186,9 @@ export async function renderDailyTeaser(mount, currentId) {
   const done = dailyDone();
   if (currentId !== "angle" && !done.angle) {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215h");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215i");
       const d = new Date();
-      const pz = anglePuzzle(d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate());
+      const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
       a.href = "/daily-angle/";
       a.innerHTML = `<span class="dl-teaser-fig" aria-hidden="true">${ANGLE_TEST.angleSvg(pz)}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">📐 Today's Daily Angle</span><span class="dl-teaser-q">How big is this angle?</span><span class="dl-teaser-sub">Six guesses, hot-or-cold hints. Takes a minute.</span><span class="btn primary dl-teaser-go">Guess it →</span></span>`;
@@ -210,21 +210,43 @@ export const dailyDone = () => readDone().done;
 
 // Render the strip into `mount`. currentId = the daily this page is showing.
 // Re-renders itself when another daily is marked done (e.g. on the results screen).
+const STRIP_OPEN_KEY = "spindeck.dlStripOpen";
+
 export function renderDailyStrip(mount, currentId) {
   if (!mount) return;
   const draw = () => {
     const done = dailyDone();
     const n = DAILIES.filter((d) => done[d.id]).length;
     const next = DAILIES.find((d) => d.id !== currentId && !done[d.id]);
+    const bigNext = !!(done[currentId] && next);
+    let open = false;
+    try { open = localStorage.getItem(STRIP_OPEN_KEY) === "1"; } catch { /* private mode */ }
     mount.innerHTML = "";
-    const strip = el("nav", "dl-strip");
+    const strip = el("nav", "dl-strip" + (open ? " open" : ""));
     strip.setAttribute("aria-label", "Today's daily puzzles");
-    const head = el("div", "dl-strip-head");
-    head.appendChild(el("span", "dl-strip-ttl", `Today's dailies <b>${n}/${DAILIES.length}</b>`));
-    const board = el("a", "dl-strip-board", "🏆 Champion board");
-    board.href = "/daily/";
-    head.appendChild(board);
-    strip.appendChild(head);
+    // One line: "Dailies 3/8 ●●●○○○○○ ▾ · Next: Pips →". The chips, set
+    // progress and Share sit behind the toggle.
+    const line = el("div", "dl-strip-line");
+    const tog = el("button", "dl-strip-toggle");
+    tog.type = "button";
+    tog.setAttribute("aria-expanded", open ? "true" : "false");
+    const dots = DAILIES.map((d) => `<span class="dl-mini${done[d.id] ? " on" : ""}${d.id === currentId ? " cur" : ""}"></span>`).join("");
+    tog.innerHTML = `<span class="dl-strip-ttl">Dailies <b>${n}/${DAILIES.length}</b></span><span class="dl-minis" aria-hidden="true">${dots}${done[BONUS.id] ? '<span class="dl-mini-bonus">' + BONUS.icon + "</span>" : ""}</span><span class="dl-strip-caret" aria-hidden="true">▾</span>`;
+    tog.title = open ? "Hide today's dailies" : "Show all of today's dailies";
+    line.appendChild(tog);
+    let go;
+    if (next && !bigNext) {
+      go = el("a", "dl-strip-go", `<span class="dl-go-lbl">Next:</span> ${next.icon} ${escapeHtml(next.short)} →`);
+      go.href = next.href;
+    } else {
+      go = el("a", "dl-strip-go board", "🏆 Board");
+      go.href = "/daily/";
+      go.title = "Today's Champion board";
+    }
+    line.appendChild(go);
+    strip.appendChild(line);
+    const more = el("div", "dl-strip-more");
+    more.hidden = !open;
     const chips = el("div", "dl-chips");
     DAILIES.forEach((d) => {
       const isDone = !!done[d.id];
@@ -243,12 +265,26 @@ export function renderDailyStrip(mount, currentId) {
       a.innerHTML = `<span class="dl-chip-ico" aria-hidden="true">${BONUS.icon}</span><span class="dl-chip-name">Bonus</span>${isDone ? '<span class="dl-chip-tick" aria-label="done">✓</span>' : ""}`;
       chips.appendChild(a);
     }
-    strip.appendChild(chips);
-    strip.appendChild(setLine(n));
-    if (done[currentId] && next) {
-      const go = el("a", "btn primary dl-next", `Next daily: ${next.icon} ${escapeHtml(next.short)} →`);
-      go.href = next.href;
-      strip.appendChild(go);
+    more.appendChild(chips);
+    more.appendChild(setLine(n));
+    if (go.classList.contains("board") === false) {
+      const board = el("a", "dl-strip-board", "🏆 Champion board");
+      board.href = "/daily/";
+      more.appendChild(board);
+    }
+    strip.appendChild(more);
+    tog.addEventListener("click", () => {
+      const isOpen = more.hidden;
+      more.hidden = !isOpen;
+      strip.classList.toggle("open", isOpen);
+      tog.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      tog.title = isOpen ? "Hide today's dailies" : "Show all of today's dailies";
+      try { localStorage.setItem(STRIP_OPEN_KEY, isOpen ? "1" : "0"); } catch { /* private mode */ }
+    });
+    if (bigNext) {
+      const nx = el("a", "btn primary dl-next", `Next daily: ${next.icon} ${escapeHtml(next.short)} →`);
+      nx.href = next.href;
+      strip.appendChild(nx);
     } else if (done[currentId] && !next) {
       strip.appendChild(el("p", "dl-alldone", "🎉 All of today's dailies done — see where you rank on the champion board."));
     }
