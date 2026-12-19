@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261215a";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261215b";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -545,6 +545,21 @@ export async function puzzleRankPct({ game, score, day } = {}) {
   } catch { return null; }
 }
 
+// Today's daily rows for one game (moves + score, one per device) — used for
+// "how everyone did" charts. [] offline.
+export async function puzzleDayRows({ game, day } = {}) {
+  if (!PUZZLE_GAMES.includes(game)) return [];
+  try {
+    const q = `select=moves,score,device_id&game=eq.${game}&mode=eq.daily&day=eq.${+day}&order=created_at.asc&limit=5000`;
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/puzzle_scores?${q}`, { headers: { apikey: SUPABASE_ANON_KEY } });
+    if (!res.ok) return [];
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return [];
+    const seen = new Set();
+    return rows.filter((r) => { const k = String(r.device_id || ""); if (k && seen.has(k)) return false; seen.add(k); return true; });
+  } catch { return []; }
+}
+
 // How early this device was to today's daily puzzle: its 1-based arrival position
 // among today's distinct players (earliest first) and the total so far. Call after
 // the player's own run has posted. Returns null offline / on error / if not found.
@@ -579,7 +594,6 @@ export const myDeviceId = () => deviceId();
 export async function dailyComboRows(day) {
   const d = new Date();
   const midnight = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())).toISOString();
-  const dk = String(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
   const get = async (path) => {
     try {
       const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON_KEY } });
@@ -588,13 +602,11 @@ export async function dailyComboRows(day) {
       return Array.isArray(j) ? j : [];
     } catch { return []; }
   };
-  const [puzzles, dives, lobster] = await Promise.all([
+  const [puzzles, dives] = await Promise.all([
     get(`puzzle_scores?select=game,name,score,secs,device_id,created_at&mode=eq.daily&day=eq.${+day}&game=in.(${PUZZLE_GAMES.join(",")})&order=created_at.asc&limit=5000`),
     get(`dive_scores?select=name,depth,device_id,created_at&mode=eq.daily&created_at=gte.${midnight}&order=created_at.asc&limit=5000`),
-    // Lobster Pots: anon can read the public `player` tag (md5 of the private device id), not device_id.
-    get(`daily_scores?select=name,score,player,created_at&date_key=eq.${dk}&order=created_at.asc&limit=5000`),
   ]);
-  return { puzzles, dives, lobster };
+  return { puzzles, dives };
 }
 
 // Post a run. Clamps/sanitises so a bad value can't 400 the user. mode "practice"

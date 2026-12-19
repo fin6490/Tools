@@ -77,8 +77,8 @@ export const ROUTES = {
   },
   "angle": {
     "slug": "daily-angle",
-    "title": "Daily Angle — Free Angle Guessing Game, New Puzzle Every Day | SpinDecks",
-    "description": "Guess the angle in six tries. A free daily angle-estimation puzzle: each guess tells you how close you are and whether the angle is bigger or smaller. Acute, obtuse and reflex angles, a shared daily leaderboard, practice mode with a protractor. No sign-up."
+    "title": "Daily Angle — Free Daily Angle Game: Guess, Draw, Compare & Find x | SpinDecks",
+    "description": "A free daily angle game in four quick rounds: guess the angle in six tries, draw three angles by eye, spot the bigger angle as they get closer, then find the missing angle with the angle facts. Same for everyone, up to 1000 points, daily leaderboard. No sign-up."
   },
   "connections": {
     "slug": "maths-connections",

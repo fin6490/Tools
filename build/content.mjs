@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261215a",
+  token: "20261215b",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -463,30 +463,30 @@ export const TOOLS = [
     slug: "daily-angle",
     view: "angle",
     nav: "Daily Angle",
-    title: "Daily Angle — Free Angle Guessing Game, New Puzzle Every Day | SpinDecks",
+    title: "Daily Angle — Free Daily Angle Game: Guess, Draw, Compare & Find x | SpinDecks",
     description:
-      "Guess the angle in six tries. A free daily angle-estimation puzzle: each guess tells you how close you are and whether the angle is bigger or smaller. Acute, obtuse and reflex angles, a shared daily leaderboard, practice mode with a protractor. No sign-up.",
-    h1: "Daily Angle — guess the angle",
-    hubDesc: "A daily angle-guessing puzzle: estimate the angle in six tries with hotter/colder and bigger/smaller clues.",
+      "A free daily angle game in four quick rounds: guess the angle in six tries, draw three angles by eye, spot the bigger angle as they get closer, then find the missing angle with the angle facts. Same for everyone, up to 1000 points, daily leaderboard. No sign-up.",
+    h1: "Daily Angle — guess, draw, compare and find x",
+    hubDesc: "Four quick angle rounds every day: guess it, draw it, spot the bigger one, then find x with the angle facts.",
     intro:
-      "Daily Angle is a free daily estimation puzzle. You're shown an angle between two rays, tilted at a random angle so you can't line it up with the edge of the screen, and you have six guesses to name it to the exact degree. Each guess tells you how close you are, from Cold to Scorching, and whether the real angle is bigger or smaller, so you can home in. Angles run from 1° to 359°, so acute, obtuse and reflex angles all turn up. When you finish, every guess is drawn on the diagram so you can see how your estimates compared. There's one angle a day, the same for everyone, with a shared leaderboard, plus unlimited practice angles with a protractor overlay for learning.",
+      "Daily Angle is a free daily maths game in <b>four quick rounds</b>, the same for everyone. <b>Round 1 — Guess it:</b> you're shown an angle between two rays, tilted so you can't line it up with the screen, and you have six guesses to name it to the exact degree; each guess tells you how close you are (Cold to Scorching) and whether it's bigger or smaller. <b>Round 2 — Draw it:</b> make three target angles by dragging a ray, with no numbers on show — points for how close you get. <b>Round 3 — Which is bigger?:</b> five pairs of angles, each pair closer than the last, from 24° apart down to just 3°. <b>Round 4 — Find x:</b> three angle-fact questions — angles on a straight line, angles around a point, and a triangle (sometimes isosceles) — with the working shown after each one. Angles run from 1° to 359°, so acute, obtuse and reflex angles all turn up. Score up to 1000 points, see how everyone did today, share a spoiler-free result, and play unlimited practice rounds.",
     steps: [
-      "Press Play and look at the angle between the two rays. Is it acute, obtuse or reflex?",
-      "Type your guess in degrees (1–359) and press Guess. Use the ±1 and ±10 buttons to adjust.",
-      "Read the clue: how close you are (Cold, Cool, Warm, Hot, Scorching) and whether the angle is bigger or smaller.",
-      "Hit the exact angle within six guesses, then share your spoiler-free result.",
+      "Round 1: type your guess in degrees and use the clues to hit the exact angle within six tries.",
+      "Round 2: drag the dot (or the slider) to draw each target angle by eye, then lock it in.",
+      "Round 3: tap the bigger of two angles — five times, as the gap shrinks.",
+      "Round 4: use the angle facts to find x three times, then share your score out of 1000.",
     ],
     whoFor: [
-      ["Students", "a quick daily workout for estimating angles, the skill behind using a protractor."],
-      ["Teachers", "a starter on acute, obtuse and reflex angles. Use practice mode with the protractor on the board."],
-      ["Anyone", "a satisfying daily estimation puzzle with a streak to keep."],
+      ["Students", "a quick daily workout for estimating, drawing and comparing angles, plus the angle facts that come up in every exam."],
+      ["Teachers", "a ready-made starter covering acute, obtuse and reflex angles, angles on a line, around a point and in a triangle."],
+      ["Anyone", "a satisfying daily puzzle with a streak to keep and a leaderboard to climb."],
     ],
     faq: [
-      ["How do I play?", "Look at the angle and type a whole number of degrees from 1 to 359. Each guess tells you how close you are and whether the real angle is bigger or smaller. Hit the exact degree within six guesses to win."],
-      ["What do the clues mean?", "Scorching means within 5°, Hot within 15°, Warm within 30°, Cool within 60° and Cold more than 60° away. The arrow tells you whether the angle is bigger or smaller than your guess."],
-      ["Why is the angle tilted?", "The first ray points in a random direction each day, so you can't line the angle up with the edge of the screen. You have to estimate it, just as you would before measuring with a protractor."],
-      ["Is there a new angle every day?", "Yes. There's one angle a day, the same for everyone, with a shared leaderboard. Practice mode deals unlimited random angles and has a protractor overlay for learning."],
-      ["How is it scored?", "Solving on the first guess scores 1000, with 120 fewer for each extra guess and a small time penalty. If you don't hit it, you still score a little for how close your best guess got."],
+      ["How do I play?", "There are four short rounds: guess an angle in six tries, draw three angles by eye, pick the bigger angle five times, and find a missing angle x three times using the angle facts."],
+      ["What do the clues mean in round 1?", "Scorching means within 5°, Hot within 15°, Warm within 30°, Cool within 60° and Cold more than 60° away. The arrow tells you whether the angle is bigger or smaller than your guess."],
+      ["Which angle facts come up?", "Angles on a straight line add up to 180°, angles around a point add up to 360°, and angles in a triangle add up to 180° (in an isosceles triangle the two base angles are equal). The working is shown after every question."],
+      ["How is it scored?", "Up to 1000 points: round 1 is worth up to 400 (fewer guesses score more), round 2 up to 100 per angle drawn, round 3 is 30 for each right pick, and round 4 is 50 for a first-try answer or 25 on the second try."],
+      ["Is there a new puzzle every day?", "Yes — one set of rounds a day, the same for everyone, with a leaderboard and a chart of how everyone did. Practice mode deals unlimited random rounds."],
       ["Is it free?", "Completely free, with no ads and no sign-up. Your streak is stored in your browser."],
     ],
   },

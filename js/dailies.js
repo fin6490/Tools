@@ -3,22 +3,21 @@
 //  • markDailyDone / dailyDone: a per-device "done today" record, so every daily
 //    can show what's left and nudge you on to the next one.
 //  • renderDailyStrip: the compact cross-link strip shown in each daily's lobby
-//    and results ("Today's dailies 3/7 · Next: Pips →").
+//    and results ("Today's dailies 3/6 · Next: Pips →").
 //  • renderComboBoard: the combined "Daily Champion" leaderboard. Each daily is
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261215a";
-import { enabled as supaEnabled, dailyComboRows, myDeviceId } from "./supa.js?v=20261215a";
+import { el, escapeHtml } from "./quizkit.js?v=20261215b";
+import { enabled as supaEnabled, dailyComboRows, myDeviceId } from "./supa.js?v=20261215b";
 
 export const DAILIES = [
-  { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Guess the angle in six tries." },
+  { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Four rounds: guess, draw, compare, find x." },
   { id: "connections", name: "Maths Connections", short: "Connections", href: "/maths-connections/", icon: "🟪", blurb: "Sort 16 tiles into 4 hidden groups." },
   { id: "pips", name: "Maths Pips", short: "Pips", href: "/maths-pips/", icon: "🎲", blurb: "Place the dominoes so every region's rule holds." },
   { id: "chess-puzzle", name: "Daily Chess Puzzle", short: "Chess", href: "/chess-puzzle/", icon: "♞", blurb: "A real tactic every day: easy Monday, tough Saturday." },
   { id: "lexicon", name: "Lexicon", short: "Lexicon", href: "/lexicon/", icon: "🔤", blurb: "Guess the five-letter word." },
   { id: "deep-dive", name: "Deep Dive", short: "Deep Dive", href: "/deep-dive/", icon: "🤿", blurb: "Rarer maths answers dive deeper." },
-  { id: "lobster-pots", name: "Lobster Pots — Daily Catch", short: "Lobster Pots", href: "/lobster-pots/play/", icon: "🦞", blurb: "One fishing trip a day, same weather for all." },
 ];
 const BY_ID = Object.fromEntries(DAILIES.map((d) => [d.id, d]));
 
@@ -80,7 +79,7 @@ export function dailySet() {
 
 /* ---------- combined share card ---------- */
 const resultLabel = (e) => (e && e.label) || (e && e.score > 0 ? Math.round(e.score).toLocaleString("en-GB") + " pts" : "✅");
-// "SpinDecks Daily #353 · 4/7 🔥3\n🤿 4,210 m · 🟪 ✅ · 📐 3/6\nspindecks.app/daily"
+// "SpinDecks Daily #353 · 4/6 🔥3\n🤿 4,210 m · 🟪 ✅ · 📐 3/6\nspindecks.app/daily"
 export function dailySetShareText() {
   const done = dailyDone();
   const list = DAILIES.filter((d) => done[d.id]);
@@ -132,7 +131,7 @@ export async function renderDailyTeaser(mount, currentId) {
   const done = dailyDone();
   if (currentId !== "angle" && !done.angle) {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215a");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215b");
       const d = new Date();
       const pz = anglePuzzle(d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate());
       const a = el("a", "dl-teaser");
@@ -203,11 +202,11 @@ export function renderDailyStrip(mount, currentId) {
 
 // Collapse raw rows into one best score per player per game, then normalise each
 // game so its top scorer gets 100 and anyone who played gets at least 10.
-export function computeCombo({ puzzles = [], dives = [], lobster = [] } = {}) {
+export function computeCombo({ puzzles = [], dives = [] } = {}) {
   const per = {};   // game -> Map(key -> { score, name, at })
   const names = {}; // key -> { name, at } (most recent name wins)
-  const add = (game, devId, name, score, at, rawKey) => {
-    const key = rawKey || (devId ? "d:" + devId : "n:" + String(name || "").trim().toLowerCase());
+  const add = (game, devId, name, score, at) => {
+    const key = devId ? "d:" + devId : "n:" + String(name || "").trim().toLowerCase();
     if (!per[game]) per[game] = new Map();
     const m = per[game];
     const cur = m.get(key);
@@ -218,28 +217,7 @@ export function computeCombo({ puzzles = [], dives = [], lobster = [] } = {}) {
   };
   puzzles.forEach((r) => { if (BY_ID[r.game]) add(r.game, r.device_id, r.name, r.score, r.created_at); });
   dives.forEach((r) => add("deep-dive", r.device_id, r.name, r.depth, r.created_at));
-  // Lobster Pots rows carry a public `player` tag (md5 of the game's own device id).
-  lobster.forEach((r) => add("lobster-pots", null, r.name, r.score, r.created_at, r.player ? "p:" + r.player : ""));
-
-  // Lobster Pots runs in its own app, which may carry a different device id: fold a
-  // Lobster-only player into a web player with exactly the same name.
-  const lob = per["lobster-pots"];
-  if (lob) {
-    const webKeys = new Set();
-    Object.entries(per).forEach(([g, m]) => { if (g !== "lobster-pots") m.forEach((_, k) => webKeys.add(k)); });
-    const byName = {};
-    webKeys.forEach((k) => { const nm = (names[k] && names[k].name || "").trim().toLowerCase(); if (nm) byName[nm] = byName[nm] || k; });
-    [...lob.entries()].forEach(([k, v]) => {
-      if (webKeys.has(k)) return;
-      const nm = (names[k] && names[k].name || "").trim().toLowerCase();
-      const target = nm && byName[nm];
-      if (target && target !== k) {
-        lob.delete(k);
-        const cur = lob.get(target);
-        if (!cur || v.score > cur.score) lob.set(target, v);
-      }
-    });
-  }
+  // (Lobster Pots keeps its own board and league; it isn't part of the combined one.)
 
   const players = new Map();
   Object.entries(per).forEach(([game, m]) => {
