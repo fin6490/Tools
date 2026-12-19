@@ -97,8 +97,8 @@ export const ROUTES = {
   },
   "chesspuzzle": {
     "slug": "chess-puzzle",
-    "title": "Daily Chess Puzzle — Free Mate-in-One & Mate-in-Two | SpinDecks",
-    "description": "A free daily chess puzzle — the same for everyone, every day. White to move: find the forced checkmate (mate in one or mate in two). Play it on the board, solve it in as few tries as you can, and climb the daily leaderboard. No sign-up, works offline."
+    "title": "Daily Chess Puzzle — Free Daily Tactic, Easy Monday to Hard Saturday | SpinDecks",
+    "description": "A free daily chess puzzle from real games — the same for everyone, every day. Find the best move: checkmates, forks, pins and winning material. Easy on Monday, tough by Saturday, with a daily leaderboard and unlimited practice puzzles. No sign-up."
   },
   "codebreaker": {
     "slug": "codebreaker",

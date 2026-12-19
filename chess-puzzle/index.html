@@ -3,24 +3,24 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Daily Chess Puzzle — Free Mate-in-One &amp; Mate-in-Two | SpinDecks</title>
-<meta name="description" content="A free daily chess puzzle — the same for everyone, every day. White to move: find the forced checkmate (mate in one or mate in two). Play it on the board, solve it in as few tries as you can, and climb the daily leaderboard. No sign-up, works offline." />
+<title>Daily Chess Puzzle — Free Daily Tactic, Easy Monday to Hard Saturday | SpinDecks</title>
+<meta name="description" content="A free daily chess puzzle from real games — the same for everyone, every day. Find the best move: checkmates, forks, pins and winning material. Easy on Monday, tough by Saturday, with a daily leaderboard and unlimited practice puzzles. No sign-up." />
 <meta name="author" content="SpinDecks" />
 <meta name="theme-color" content="#17131d" />
 <link rel="canonical" href="https://spindecks.app/chess-puzzle/" />
 
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="SpinDecks" />
-<meta property="og:title" content="Daily Chess Puzzle — Free Mate-in-One &amp; Mate-in-Two | SpinDecks" />
-<meta property="og:description" content="A free daily chess puzzle — the same for everyone, every day. White to move: find the forced checkmate (mate in one or mate in two). Play it on the board, solve it in as few tries as you can, and climb the daily leaderboard. No sign-up, works offline." />
+<meta property="og:title" content="Daily Chess Puzzle — Free Daily Tactic, Easy Monday to Hard Saturday | SpinDecks" />
+<meta property="og:description" content="A free daily chess puzzle from real games — the same for everyone, every day. Find the best move: checkmates, forks, pins and winning material. Easy on Monday, tough by Saturday, with a daily leaderboard and unlimited practice puzzles. No sign-up." />
 <meta property="og:url" content="https://spindecks.app/chess-puzzle/" />
 <meta property="og:image" content="https://spindecks.app/assets/og-image.png?v=4" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Daily Chess Puzzle — Free Mate-in-One &amp; Mate-in-Two | SpinDecks" />
-<meta name="twitter:description" content="A free daily chess puzzle — the same for everyone, every day. White to move: find the forced checkmate (mate in one or mate in two). Play it on the board, solve it in as few tries as you can, and climb the daily leaderboard. No sign-up, works offline." />
+<meta name="twitter:title" content="Daily Chess Puzzle — Free Daily Tactic, Easy Monday to Hard Saturday | SpinDecks" />
+<meta name="twitter:description" content="A free daily chess puzzle from real games — the same for everyone, every day. Find the best move: checkmates, forks, pins and winning material. Easy on Monday, tough by Saturday, with a daily leaderboard and unlimited practice puzzles. No sign-up." />
 <meta name="twitter:image" content="https://spindecks.app/assets/og-image.png?v=4" />
 
 <link rel="stylesheet" href="/css/styles.css?v=20261215a" />
@@ -33,7 +33,7 @@
   "@context": "https://schema.org",
   "@type": "WebApplication",
   "name": "Daily Chess Puzzle",
-  "description": "A free daily chess puzzle — the same for everyone, every day. White to move: find the forced checkmate (mate in one or mate in two). Play it on the board, solve it in as few tries as you can, and climb the daily leaderboard. No sign-up, works offline.",
+  "description": "A free daily chess puzzle from real games — the same for everyone, every day. Find the best move: checkmates, forks, pins and winning material. Easy on Monday, tough by Saturday, with a daily leaderboard and unlimited practice puzzles. No sign-up.",
   "url": "https://spindecks.app/chess-puzzle/",
   "applicationCategory": "GameApplication",
   "operatingSystem": "Any",
@@ -62,7 +62,23 @@
       "name": "What's the daily chess puzzle?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Each day everyone gets the same position with White to move and a forced checkmate to find — either mate in one or mate in two. A new puzzle appears every day."
+        "text": "Each day everyone gets the same position from a real game. Your opponent has just moved; find the best move — a checkmate, a fork, a pin, or a move that wins material — and play out the rest of the line."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Where do the puzzles come from?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "From the Lichess open puzzle database, which Lichess releases into the public domain (CC0). We pick well-rated, popular puzzles and check every solution with our own chess engine."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How hard are they?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It follows the week: Monday's puzzle is the gentlest (rated about 900), and each day gets harder up to Saturday (about 1900). Sunday is in the middle. The rating is shown before you start."
       }
     },
     {
@@ -70,23 +86,15 @@
       "name": "How is it scored?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "You start at 1000 points for the day. Each wrong move costs 200, with a small time penalty, and solving cleanly (no wrong moves) scores highest. Your score goes on the day's leaderboard, ranked by points then speed."
+        "text": "You start at 1000 points for the day. Each wrong move costs 200, with a small time penalty, and solving cleanly scores highest. Your score goes on the day's leaderboard, ranked by points then speed."
       }
     },
     {
       "@type": "Question",
-      "name": "What's a mate in two?",
+      "name": "Can I play more than one?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "A forced checkmate in two of your moves: you play one key move, your opponent makes any legal reply, and then you have a checkmate. On this puzzle the key first move is always unique."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Are the puzzles real?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes — every puzzle is verified by the game's own chess engine, so the forced mate always exists and the solution is sound."
+        "text": "Yes — after the daily, tap Practice puzzle for as many extra puzzles as you like. They don't count for the leaderboard."
       }
     },
     {
@@ -94,7 +102,7 @@
       "name": "Do I need an account?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. Everyone can play and appear on the leaderboard under a name you choose — no sign-up, and it works offline once loaded."
+        "text": "No. Everyone can play and appear on the leaderboard under a name you choose — no sign-up needed."
       }
     }
   ]
@@ -743,44 +751,48 @@
 </div>
 <section class="tool-copy">
       <h1>Daily Chess Puzzle</h1>
-      <p class="tool-intro">A fresh chess puzzle every day — the same one for everyone, so you can compare with friends. You're always <b>White to move</b>, and your job is to find the <b>forced checkmate</b>: some days it's mate in one, some days mate in two. Tap a piece and its legal moves light up; tap a square to play it. On a mate-in-two you play the key move, your opponent makes its best defence, and then you finish the mate. Every puzzle is engine-verified, so there's always a real, forced solution — and the first move is unique. A wrong move costs you a point but you can keep trying, and the fewer tries (and the faster) you solve it, the higher you land on the day's leaderboard. There's a spoiler-free result you can share, a daily streak to keep up, and of course it's free, needs no account, and works offline once loaded. Want a full game instead? Try <a href="/chess/">Chess</a> — against the computer or a friend.</p>
+      <p class="tool-intro">A fresh chess puzzle every day — the same one for everyone, so you can compare with friends. Each puzzle is a real position from the <b>Lichess open puzzle database</b> (released into the public domain), picked for quality from puzzles played thousands of times. Your opponent has just moved and their move is highlighted: find the <b>best move</b>. Some days it's a checkmate, some days a fork, a pin, a skewer or simply winning a piece, and longer puzzles carry on — your opponent replies and you find the next move. You might be White or Black (your pieces are always at the bottom). Difficulty follows the week: <b>Monday is gentle (about 900), Saturday is tough (about 1900)</b> and Sunday sits in the middle. A wrong move costs a point but you can keep trying, and the fewer tries (and the faster) you solve it, the higher you land on the day's leaderboard. After solving you see the puzzle's themes, the full solution and its rating, and you can keep going with unlimited practice puzzles. There's a spoiler-free result to share, a daily streak to keep up, and it's free with no account. Want a full game instead? Try <a href="/chess/">Chess</a> — against the computer or a friend.</p>
       <details class="tool-more">
         <summary>How to use it, who it's for &amp; FAQ</summary>
         <div class="tool-more-body">
           <h2>How to use it</h2>
           <ol class="tool-steps">
-            <li>Press Play today's puzzle. You're White, to move.</li>
-        <li>Read how many moves the mate takes (shown above the board).</li>
-        <li>Tap a piece to light up its legal moves, then tap a square to move.</li>
-        <li>Deliver checkmate in as few tries as you can — then share your result.</li>
+            <li>Press Play today's puzzle. Your opponent's move is played and highlighted.</li>
+        <li>Tap one of your pieces to light up its legal moves, then tap a square to move.</li>
+        <li>Find the best move; if the line goes on, your opponent replies and you find the next one.</li>
+        <li>Solve it in as few tries as you can, then share your result or try a practice puzzle.</li>
           </ol>
           <h2>Who it's for</h2>
           <ul class="tool-who">
             <li><strong>Daily players:</strong> a quick, satisfying brain-teaser every day — the same puzzle for everyone, with a leaderboard and a streak.</li>
-        <li><strong>Improvers:</strong> spotting forced mates trains the single most useful tactical skill in chess.</li>
-        <li><strong>Teachers & clubs:</strong> a ready daily starter for a chess club or a maths-logic warm-up.</li>
+        <li><strong>Improvers:</strong> real tactics from real games, rated from beginner to club strength, with the themes named so you learn the patterns.</li>
+        <li><strong>Teachers & clubs:</strong> a ready daily starter for a chess club or a logic warm-up, easiest at the start of the week.</li>
           </ul>
           <h2>FAQ</h2>
           <div class="tool-faq">
             <details>
           <summary>What's the daily chess puzzle?</summary>
-          <p>Each day everyone gets the same position with White to move and a forced checkmate to find — either mate in one or mate in two. A new puzzle appears every day.</p>
+          <p>Each day everyone gets the same position from a real game. Your opponent has just moved; find the best move — a checkmate, a fork, a pin, or a move that wins material — and play out the rest of the line.</p>
+        </details>
+        <details>
+          <summary>Where do the puzzles come from?</summary>
+          <p>From the Lichess open puzzle database, which Lichess releases into the public domain (CC0). We pick well-rated, popular puzzles and check every solution with our own chess engine.</p>
+        </details>
+        <details>
+          <summary>How hard are they?</summary>
+          <p>It follows the week: Monday's puzzle is the gentlest (rated about 900), and each day gets harder up to Saturday (about 1900). Sunday is in the middle. The rating is shown before you start.</p>
         </details>
         <details>
           <summary>How is it scored?</summary>
-          <p>You start at 1000 points for the day. Each wrong move costs 200, with a small time penalty, and solving cleanly (no wrong moves) scores highest. Your score goes on the day's leaderboard, ranked by points then speed.</p>
+          <p>You start at 1000 points for the day. Each wrong move costs 200, with a small time penalty, and solving cleanly scores highest. Your score goes on the day's leaderboard, ranked by points then speed.</p>
         </details>
         <details>
-          <summary>What's a mate in two?</summary>
-          <p>A forced checkmate in two of your moves: you play one key move, your opponent makes any legal reply, and then you have a checkmate. On this puzzle the key first move is always unique.</p>
-        </details>
-        <details>
-          <summary>Are the puzzles real?</summary>
-          <p>Yes — every puzzle is verified by the game's own chess engine, so the forced mate always exists and the solution is sound.</p>
+          <summary>Can I play more than one?</summary>
+          <p>Yes — after the daily, tap Practice puzzle for as many extra puzzles as you like. They don't count for the leaderboard.</p>
         </details>
         <details>
           <summary>Do I need an account?</summary>
-          <p>No. Everyone can play and appear on the leaderboard under a name you choose — no sign-up, and it works offline once loaded.</p>
+          <p>No. Everyone can play and appear on the leaderboard under a name you choose — no sign-up needed.</p>
         </details>
           </div>
         </div>

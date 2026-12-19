@@ -15,7 +15,7 @@ export const DAILIES = [
   { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Guess the angle in six tries." },
   { id: "connections", name: "Maths Connections", short: "Connections", href: "/maths-connections/", icon: "🟪", blurb: "Sort 16 tiles into 4 hidden groups." },
   { id: "pips", name: "Maths Pips", short: "Pips", href: "/maths-pips/", icon: "🎲", blurb: "Place the dominoes so every region's rule holds." },
-  { id: "chess-puzzle", name: "Daily Chess Puzzle", short: "Chess", href: "/chess-puzzle/", icon: "♞", blurb: "Find the forced checkmate." },
+  { id: "chess-puzzle", name: "Daily Chess Puzzle", short: "Chess", href: "/chess-puzzle/", icon: "♞", blurb: "A real tactic every day: easy Monday, tough Saturday." },
   { id: "lexicon", name: "Lexicon", short: "Lexicon", href: "/lexicon/", icon: "🔤", blurb: "Guess the five-letter word." },
   { id: "deep-dive", name: "Deep Dive", short: "Deep Dive", href: "/deep-dive/", icon: "🤿", blurb: "Rarer maths answers dive deeper." },
   { id: "lobster-pots", name: "Lobster Pots — Daily Catch", short: "Lobster Pots", href: "/lobster-pots/play/", icon: "🦞", blurb: "One fishing trip a day, same weather for all." },

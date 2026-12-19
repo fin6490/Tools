@@ -1,13 +1,18 @@
 // chesspuzzle.js — the Daily Chess Puzzle. Each day everyone gets the same
-// engine-verified mate-in-1 or mate-in-2 (White to move) from the bank in
-// chesspuzzles.js. Find the forced mate: tap a piece, tap a legal square. A
-// wrong move costs a point but you can try again. Spoiler-free share grid and a
-// daily leaderboard (fewest wrong tries + fastest wins). Resumes on refresh.
+// puzzle. From 20 Dec 2026 (day GEN2_DAY) it's a real position from the Lichess
+// open puzzle database (CC0, chesspuzzles2.js): you might be White or Black,
+// the opponent's last move is played for you, and you find the winning line
+// (mates, forks, pins, winning material...). Difficulty rises Monday to
+// Saturday. Before that it was a synthetic mate-in-1/2 (chesspuzzles.js), kept
+// so an in-progress game from those days still resumes. A wrong move costs a
+// point but you can try again. Spoiler-free share and a daily leaderboard
+// (fewest wrong tries + fastest wins). Resumes on refresh.
 import { el, escapeHtml } from "./quizkit.js?v=20261215a";
 import { getState, save } from "./storage.js?v=20261215a";
 import * as sound from "./sound.js?v=20261215a";
-import { parseFEN, toFEN, legalMoves, makeMove, status, CHESS_TEST } from "./chesslib.js?v=20261215a";
+import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261215a";
 import { PUZZLES } from "./chesspuzzles.js?v=20261215a";
+import { WEEK } from "./chesspuzzles2.js?v=20261215a";
 import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215a";
 import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261215a";
 
@@ -15,7 +20,27 @@ const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const SQ = CHESS_TEST.SQNAME;
 const uci = (m) => SQ(m.from) + SQ(m.to) + (m.promo || "");
 const dayNumber = () => Math.max(1, Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 86400000) + 1);
-const puzzleForDay = (d) => PUZZLES[(d - 1) % PUZZLES.length];
+// Day 354 = 20 Dec 2026: the switch to the Lichess bank (one list per weekday).
+export const GEN2_DAY = 354;
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const weekdayOf = (d) => new Date(Date.UTC(2026, 0, d)).getUTCDay();
+const unpack = ([id, fen, mv, r, th], extra) => ({ gen: 2, id, fen, moves: mv.split(" "), rating: r, themes: th ? th.split(" ") : [], ...extra });
+function puzzle2ForDay(d) {
+  const wd = weekdayOf(d), bank = WEEK[wd];
+  const k = Math.floor((d - GEN2_DAY) / 7);
+  return unpack(bank[((k % bank.length) + bank.length) % bank.length], { wd });
+}
+// A random puzzle from the whole bank (practice; never scored).
+function practicePuzzle() {
+  const all = WEEK.flat();
+  return unpack(all[Math.floor(Math.random() * all.length)], { practice: true });
+}
+const puzzleForDay = (d) => (d >= GEN2_DAY ? puzzle2ForDay(d) : PUZZLES[(d - 1) % PUZZLES.length]);
+const mateIn = (p) => { const t = (p.themes || []).find((x) => /^mateIn\d$/.test(x)); return t ? +t.slice(6) : 0; };
+// Friendly names for Lichess theme tags (shown after solving).
+const THEME_NAMES = { mateIn1: "Mate in 1", mateIn2: "Mate in 2", mateIn3: "Mate in 3", fork: "Fork", pin: "Pin", skewer: "Skewer", discoveredAttack: "Discovered attack", doubleCheck: "Double check", deflection: "Deflection", attraction: "Attraction", sacrifice: "Sacrifice", hangingPiece: "Hanging piece", trappedPiece: "Trapped piece", promotion: "Promotion", underPromotion: "Under-promotion", intermezzo: "In-between move", clearance: "Clearance", interference: "Interference", xRayAttack: "X-ray attack", quietMove: "Quiet move", capturingDefender: "Remove the defender", zugzwang: "Zugzwang", advancedPawn: "Advanced pawn", exposedKing: "Exposed king", kingsideAttack: "Kingside attack", crushing: "Crushing", advantage: "Winning material", backRankMate: "Back-rank mate", smotheredMate: "Smothered mate", anastasiaMate: "Anastasia's mate", arabianMate: "Arabian mate", hookMate: "Hook mate", bodenMate: "Boden's mate", doubleBishopMate: "Two-bishop mate", dovetailMate: "Dovetail mate", opening: "Opening", middlegame: "Middlegame", endgame: "Endgame", rookEndgame: "Rook endgame", pawnEndgame: "Pawn endgame", queenEndgame: "Queen endgame", bishopEndgame: "Bishop endgame", knightEndgame: "Knight endgame", queenRookEndgame: "Queen & rook endgame", enPassant: "En passant", castling: "Castling", oneMove: "One move", short: "Short", long: "Long" };
+const themeList = (p) => (p.themes || []).filter((t) => THEME_NAMES[t] && !["short", "long", "oneMove", "crushing", "advantage"].includes(t)).map((t) => THEME_NAMES[t]);
+export const CHESS2_TEST = { puzzle2ForDay, weekdayOf, mateIn, themeList, WEEK };
 const scorePuzzle = (wrong, secs) => Math.max(100, 1000 - wrong * 200 - Math.min(300, Math.floor((secs || 0) / 2)));
 const mateMoves = (s) => legalMoves(s).filter((m) => status(makeMove(s, m)) === "checkmate");
 
@@ -40,6 +65,11 @@ export function initChessPuzzle(root) {
 
   function startGame() {
     const day = dayNumber();
+    if (day >= GEN2_DAY) {
+      const sg = cfg().game;   // never restart today's puzzle: carry on (or show the result)
+      if (sg && sg.gen === 2 && sg.day === day && !sg.practice) { resume2(sg); return; }
+      startGame2(puzzle2ForDay(day)); return;
+    }
     puz = puzzleForDay(day);
     def = chooseDefence(puz);
     startFen = puz.fen; st = parseFEN(startFen);
@@ -51,7 +81,8 @@ export function initChessPuzzle(root) {
 
   function resumeOrLobby() {
     const d = cfg();
-    if (d.game && d.game.day === dayNumber()) {
+    if (d.game && d.game.day === dayNumber() && d.game.gen === 2) { resume2(d.game); return; }
+    if (d.game && d.game.day === dayNumber() && dayNumber() < GEN2_DAY) {
       game = d.game; puz = puzzleForDay(game.day); def = chooseDefence(puz);
       startFen = puz.fen; st = parseFEN(game.cur || startFen);
       step = game.step || 0; wrong = game.wrong || 0; over = !!game.over; won = !!game.won; revealed = !!game.revealed;
@@ -88,10 +119,23 @@ export function initChessPuzzle(root) {
     card.appendChild(el("p", "dojo-eyebrow", "Chess · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Daily Chess Puzzle"));
     const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "chess-puzzle");
-    card.appendChild(el("p", "dojo-lede", "One fresh puzzle every day — the same for everyone. White to move: find the forced <b>checkmate</b>. Some days it's mate in one, some days mate in two. Tap a piece to see its legal moves, then deliver the mate. Fewest wrong tries and fastest solve top the leaderboard."));
+    const gen2 = dayNumber() >= GEN2_DAY;
+    if (gen2) {
+      const tp = puzzle2ForDay(dayNumber());
+      card.appendChild(el("p", "dojo-lede", "A real puzzle every day from the <b>Lichess</b> open database — the same for everyone. Your opponent has just moved: find the <b>best move</b>, then keep going until you've won. Some days it's checkmate, some days a fork, a pin or winning a piece. <b>Monday is gentle, Saturday is tough.</b>"));
+      card.appendChild(el("p", "cpz-today", `Today: <b>${DAY_NAMES[tp.wd]}</b> · rated <b>${tp.rating}</b> · you play <b>${tp.fen.split(" ")[1] === "w" ? "Black" : "White"}</b>`));
+    } else {
+      card.appendChild(el("p", "dojo-lede", "One fresh puzzle every day — the same for everyone. White to move: find the forced <b>checkmate</b>. Some days it's mate in one, some days mate in two. Tap a piece to see its legal moves, then deliver the mate. Fewest wrong tries and fastest solve top the leaderboard."));
+    }
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
     const how = el("div", "conn-how");
-    how.innerHTML = `<p class="conn-how-ttl">How to play</p>
+    how.innerHTML = gen2 ? `<p class="conn-how-ttl">How to play</p>
+      <ul class="conn-how-list">
+        <li>Your opponent's last move is played for you and highlighted. Your pieces are at the bottom.</li>
+        <li>Tap one of your pieces; its legal moves light up. Tap a square to move.</li>
+        <li>Find the best move. If there's more to the line, your opponent replies and you find the next one.</li>
+        <li>A wrong move costs a point but you can try again. Fewest wrong tries and fastest solve top the leaderboard.</li>
+      </ul>` : `<p class="conn-how-ttl">How to play</p>
       <ul class="conn-how-list">
         <li>You're <b>White</b> — find the move that forces checkmate.</li>
         <li>Tap one of your pieces; its legal moves light up. Tap a square to move.</li>
@@ -99,9 +143,15 @@ export function initChessPuzzle(root) {
         <li>A wrong move costs a point but you can try again. Solve it in as few as possible.</li>
       </ul>`;
     card.appendChild(how);
-    const go = el("button", "btn primary dojo-begin", "▶ Play today's puzzle");
+    const sg = d.game && d.game.gen === 2 && d.game.day === dayNumber() ? d.game : null;
+    const go = el("button", "btn primary dojo-begin", sg && sg.over ? "✓ See today's result" : sg ? "▶ Resume today's puzzle" : "▶ Play today's puzzle");
     go.addEventListener("click", () => { fx(sound.beep); startGame(); });
     card.appendChild(go);
+    if (gen2) {
+      const pr = el("button", "btn ghost cpz-practice", "Practice puzzle (not scored)");
+      pr.addEventListener("click", () => { fx(sound.beep); startGame2(practicePuzzle()); });
+      card.appendChild(pr);
+    }
     const sr = el("div", "conn-stats");
     const tile = (v, l) => `<div class="conn-stat"><span class="conn-stat-v">${v}</span><span class="conn-stat-l">${l}</span></div>`;
     sr.innerHTML = tile(d.played, "Played") + tile(d.solved, "Solved") + tile((d.streak || 0) + (d.streak ? "" : ""), "Streak");
@@ -270,6 +320,201 @@ export function initChessPuzzle(root) {
 
     recompute(); drawBoard(); drawStatus();
     if (over) renderResults(game.secs || 0, game.score || 0);
+  }
+
+  /* ---------- gen 2: Lichess puzzles (either colour, multi-move lines) ---------- */
+  // g = { gen:2, day, practice, ply, wrong, over, won, revealed, startedAt, secs, score, cur, last:[from,to] }
+  let p2, g2;
+  function startGame2(p) {
+    p2 = p;
+    g2 = { gen: 2, day: dayNumber(), practice: !!p.practice, pid: p.id, ply: 0, wrong: 0, over: false, won: false, revealed: false, startedAt: Date.now(), cur: p.fen, last: null };
+    if (!g2.practice) { const c = cfg(); c.game = g2; c.played += 1; save(); }
+    renderGame2(true);
+  }
+  function resume2(saved) {
+    const p = puzzle2ForDay(saved.day);
+    if (saved.pid && saved.pid !== p.id) { renderLobby(); return; }
+    p2 = p; g2 = saved;
+    renderGame2(false);
+  }
+  const persist2 = () => { if (!g2.practice) { cfg().game = g2; save(); } };
+
+  function renderGame2(fresh) {
+    panel.innerHTML = "";
+    const me = p2.fen.split(" ")[1] === "w" ? "b" : "w";   // the opponent moves first
+    const flip = me === "b";
+    const mate = mateIn(p2);
+    let st = parseFEN(g2.cur || p2.fen);
+    let legal = [], selected = null, busy = false;
+
+    const wrap = el("div", "chess-game cpz-game");
+    const top = el("div", "chess-top");
+    const statusEl = el("span", "chess-status");
+    const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
+    top.append(statusEl, back); wrap.appendChild(top);
+    const label = g2.practice ? "Practice puzzle" : `Daily Chess Puzzle #${g2.day}`;
+    wrap.appendChild(el("p", "cpz-sub muted", `${label} · You're ${me === "w" ? "White" : "Black"} · Rated ${p2.rating}${mate ? ` · Mate in ${mate}` : ""}`));
+    const boardEl = el("div", "chess-board"); wrap.appendChild(boardEl);
+    const msg = el("p", "cpz-msg"); wrap.appendChild(msg);
+    const bar = el("div", "chess-bar");
+    const revealBtn = el("button", "btn ghost", "Show solution");
+    bar.append(revealBtn); wrap.appendChild(bar);
+    const resWrap = el("div", "cpz-results"); wrap.appendChild(resWrap);
+    panel.appendChild(wrap);
+
+    const flash = (t, cls) => { msg.className = "cpz-msg" + (cls ? " " + cls : ""); msg.textContent = t; };
+    const recompute = () => { legal = (g2.over || busy || st.turn !== me) ? [] : legalMoves(st); };
+    const findMove = (s, u) => legalMoves(s).find((m) => uci(m) === u);
+    const play = (m) => { st = makeMove(st, m); g2.last = [m.from, m.to]; g2.cur = toFEN(st); };
+
+    function drawStatus() {
+      if (g2.over && g2.won) { statusEl.textContent = "Solved!"; statusEl.className = "chess-status win"; }
+      else if (g2.over) { statusEl.textContent = "Solution shown"; statusEl.className = "chess-status"; }
+      else if (busy) { statusEl.textContent = "Opponent to move…"; statusEl.className = "chess-status"; }
+      else if (g2.ply > 1) { statusEl.textContent = "Good — keep going"; statusEl.className = "chess-status chk"; }
+      else { statusEl.textContent = mate ? `Find mate in ${mate}` : "Find the best move"; statusEl.className = "chess-status"; }
+    }
+    function drawBoard() {
+      boardEl.innerHTML = "";
+      const targets = selected != null ? new Set(legal.filter((m) => m.from === selected).map((m) => m.to)) : new Set();
+      const last = new Set(g2.last || []);
+      for (let v = 0; v < 64; v++) {
+        const i = flip ? 63 - v : v;
+        const [r, c] = [i >> 3, i & 7];
+        const dark = (r + c) % 2 === 1;
+        const cell = el("button", "chess-sq " + (dark ? "dark" : "light") + (last.has(i) ? " last" : "") + (selected === i ? " sel" : "") + (targets.has(i) ? (st.board[i] ? " cap" : " mv") : ""));
+        cell.type = "button";
+        cell.setAttribute("aria-label", SQ(i));
+        const pc = st.board[i];
+        if (pc) cell.appendChild(el("span", "chess-pc " + (pc === pc.toUpperCase() ? "w" : "b"), GLYPH[pc.toLowerCase()]));
+        if ((v & 7) === 0) cell.appendChild(el("span", "chess-coord rank", String(8 - r)));
+        if (v >= 56) cell.appendChild(el("span", "chess-coord file", "abcdefgh"[c]));
+        cell.addEventListener("click", () => onSquare(i));
+        boardEl.appendChild(cell);
+      }
+    }
+    const redraw = () => { recompute(); drawBoard(); drawStatus(); };
+
+    function askPromotion(cb) {
+      const ov = el("div", "chess-promo");
+      const row = el("div", "chess-promo-row");
+      ["q", "r", "b", "n"].forEach((pr) => { const b = el("button", "chess-promo-pc " + me, GLYPH[pr]); b.addEventListener("click", () => { ov.remove(); cb(pr); }); row.appendChild(b); });
+      ov.append(el("p", "chess-promo-ttl", "Promote to:"), row);
+      panel.appendChild(ov);
+    }
+    function onSquare(i) {
+      if (g2.over || busy || st.turn !== me) return;
+      const ms = legal.filter((m) => m.from === selected && m.to === i);
+      if (selected != null && ms.length) {
+        if (ms.length > 1 && ms[0].promo) askPromotion((pr) => tryMove(ms.find((m) => m.promo === pr)));
+        else tryMove(ms[0]);
+        return;
+      }
+      const pc = st.board[i];
+      const mine = pc && (me === "w" ? pc === pc.toUpperCase() : pc === pc.toLowerCase());
+      selected = mine && selected !== i ? i : null;
+      if (mine) fx(sound.tick);
+      drawBoard();
+    }
+    // The opponent's move after a delay, so you can see it happen.
+    function opponent(then) {
+      busy = true; redraw();
+      setTimeout(() => {
+        const m = findMove(st, p2.moves[g2.ply]);
+        if (m) play(m);
+        g2.ply += 1; busy = false; persist2(); redraw();
+        if (then) then();
+      }, 550);
+    }
+    function tryMove(m) {
+      if (!m) return;
+      const u = uci(m), want = p2.moves[g2.ply];
+      const after = makeMove(st, m);
+      const lastOfLine = g2.ply === p2.moves.length - 1;
+      // Lichess rule: the listed move, or any checkmate on the final move.
+      if (u === want || (lastOfLine && status(after) === "checkmate")) {
+        play(m); selected = null; g2.ply += 1; fx(sound.tick);
+        if (g2.ply >= p2.moves.length) { finish(true); return; }
+        flash("Good move!", "ok"); persist2();
+        opponent(() => flash("Now find the next move.", "ok"));
+        return;
+      }
+      g2.wrong += 1; selected = null; fx(sound.buzz);
+      flash(status(after) === "checkmate" ? "Mate — but not the one we're after." : "Not the move — try again.", "bad");
+      persist2(); redraw();
+    }
+    function finish(won) {
+      g2.over = true; g2.won = won; selected = null;
+      g2.secs = Math.round((Date.now() - (g2.startedAt || Date.now())) / 1000);
+      g2.score = won && !g2.practice ? scorePuzzle(g2.wrong, g2.secs) : 0;
+      if (won && !g2.practice) {
+        const c = cfg(); c.solved += 1;
+        const today = g2.day;
+        c.streak = (c.lastWin === today - 1) ? (c.streak || 0) + 1 : (c.lastWin === today ? c.streak : 1);
+        c.lastWin = today;
+      }
+      persist2();
+      fx(won ? sound.fanfare : sound.buzz);
+      flash(won ? (g2.wrong === 0 ? "Solved — first try!" : "Solved!") : "Here's the winning line.", won ? "ok" : "");
+      redraw(); renderResults2();
+    }
+    function reveal() {
+      g2.revealed = true;
+      while (g2.ply < p2.moves.length) { const m = findMove(st, p2.moves[g2.ply]); if (!m) break; play(m); g2.ply += 1; }
+      finish(false);
+    }
+    revealBtn.addEventListener("click", () => { if (g2.over || busy) return; if (g2.practice || confirm("Show the solution? Today's puzzle won't score.")) reveal(); });
+
+    // The whole solution in move notation, from the position after the opponent's first move.
+    function solutionSAN() {
+      let s = parseFEN(p2.fen); const out = [];
+      p2.moves.forEach((u, k) => { const m = findMove(s, u); if (!m) return; const san = moveSAN(s, m); if (k > 0) out.push((k % 2 === 1 ? "" : "…") + san); s = makeMove(s, m); });
+      return out.join("  ");
+    }
+    function renderResults2() {
+      resWrap.innerHTML = ""; revealBtn.disabled = true;
+      const res = el("div", "cpz-res");
+      const won = g2.won, wrong = g2.wrong;
+      res.appendChild(el("p", "conn-res-ttl", won ? "Solved it!" : "Solution shown"));
+      res.appendChild(el("p", "conn-res-sub muted", won ? (wrong === 0 ? "First try — clean solve!" : `Solved with ${wrong} wrong move${wrong === 1 ? "" : "s"}.`) : "Here's the winning line. Come back tomorrow for a new puzzle!"));
+      if (won && !g2.practice) res.appendChild(el("p", "conn-res-score", `${g2.score} points`));
+      const th = themeList(p2);
+      const info = el("p", "cpz-themes");
+      info.innerHTML = `${th.length ? `<b>${escapeHtml(th.join(" · "))}</b><br>` : ""}Solution: <span class="cpz-line">${escapeHtml(solutionSAN())}</span><br><span class="muted">Rated ${p2.rating} · <a href="https://lichess.org/training/${encodeURIComponent(p2.id)}" target="_blank" rel="noopener">puzzle ${escapeHtml(p2.id)} from the Lichess open database ↗</a></span>`;
+      res.appendChild(info);
+      const btns = el("div", "conn-res-btns");
+      const emo = won ? (wrong === 0 ? "✅ clean" : "✅") : "❌";
+      if (!g2.practice) {
+        const shareText = `Daily Chess Puzzle #${g2.day}\n♟ ${DAY_NAMES[weekdayOf(g2.day)]} · rated ${p2.rating} ${emo}${won ? ` · ${wrong} wrong` : ""}\nspindecks.app/chess-puzzle`;
+        const share = el("button", "btn primary", "Share result");
+        share.addEventListener("click", async () => {
+          try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
+          try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
+        });
+        btns.appendChild(share);
+      }
+      const more = el("button", g2.practice ? "btn primary" : "btn ghost", "Practice puzzle");
+      more.addEventListener("click", () => { fx(sound.beep); startGame2(practicePuzzle()); });
+      const bk = el("button", "btn ghost", "Back"); bk.addEventListener("click", () => renderLobby());
+      btns.append(more, bk); res.appendChild(btns);
+      if (!g2.practice) {
+        markDailyDone("chess-puzzle", g2.score || 0, emo);
+        const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "chess-puzzle");
+      }
+      const lb = el("div", "cpz-lb"); res.appendChild(lb);
+      renderPuzzleBoard(lb, { game: "chess-puzzle", day: g2.day, score: g2.score || 0, secs: g2.secs || 0, moves: wrong, practice: g2.practice });
+      resWrap.appendChild(res);
+    }
+
+    redraw();
+    if (g2.over) { flash(g2.won ? "Solved!" : "Here's the winning line.", g2.won ? "ok" : ""); renderResults2(); return; }
+    if (g2.ply === 0) {
+      // Show the position for a beat, then the opponent's move.
+      flash(fresh ? "Your opponent is moving…" : "", "");
+      opponent(() => flash(mate ? `Your move: find mate in ${mate}.` : "Your move: find the best move.", ""));
+    } else if (st.turn !== me && g2.ply < p2.moves.length) {
+      opponent();   // reloaded mid-reply
+    }
   }
 
   resumeOrLobby();
