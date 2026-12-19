@@ -3383,3 +3383,50 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .pips-practice-row { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 12px; }
 .pips-practice-row .pips-practice { margin-top: 0; }
 .pips-badge { white-space: nowrap; z-index: 1; }
+
+/* ===================== Maths Grid (mathsgrid.js) ===================== */
+.mg-lobby, .mg-game { max-width: 560px; margin: 0 auto; }
+.mg-lobby-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 14px 0 6px; }
+.mg-left { text-align: center; margin: 4px 0 8px; color: var(--muted); font-size: 14px; min-height: 20px; }
+.mg-left b { color: var(--ink); }
+.mg-board { display: grid; grid-template-columns: minmax(78px, .9fr) repeat(3, minmax(0, 1fr)); gap: 6px; width: min(520px, 100%); margin: 0 auto; }
+.mg-corner { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; font-size: 13px; color: var(--muted); line-height: 1.1; }
+.mg-corner b { font-family: var(--mono); font-size: 22px; color: var(--accent); }
+.mg-rule { border: 1px solid color-mix(in srgb, var(--accent-2) 45%, var(--line)); background: color-mix(in srgb, var(--accent-2) 10%, var(--panel)); color: var(--ink); border-radius: 10px; padding: 6px 5px; font-size: clamp(11px, 2.9vw, 13.5px); font-weight: 700; line-height: 1.2; cursor: pointer; min-height: 54px; display: flex; align-items: center; justify-content: center; text-align: center; hyphens: auto; overflow-wrap: anywhere; }
+.mg-rule.mg-row { text-align: left; justify-content: flex-start; }
+.mg-rule:hover { filter: brightness(1.08); }
+.mg-cell { position: relative; aspect-ratio: 1 / 1; border: 2px solid var(--line); border-radius: 12px; background: var(--panel-2); color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; }
+.mg-cell.sel { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+.mg-cell.filled { background: color-mix(in srgb, #35d183 22%, var(--panel-2)); border-color: #35d183; }
+.mg-cell.missed { opacity: .6; }
+.mg-cell.shake { animation: lxshake .4s; }
+.mg-num { font-family: var(--mono); font-weight: 800; font-size: clamp(24px, 8vw, 38px); }
+.mg-pct { display: inline-block; margin-top: 3px; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 800; font-family: var(--mono); }
+.mg-pct.uniq { background: #8e5cf0; color: #fff; }
+.mg-pct.rare { background: #3d8be0; color: #fff; }
+.mg-pct.mid { background: #2fb36e; color: #04210f; }
+.mg-pct.pop { background: #e6b23e; color: #2a1e05; }
+.mg-info { text-align: center; margin: 10px auto 4px; max-width: 520px; min-height: 22px; font-size: 14.5px; line-height: 1.45; }
+.mg-info .mg-mine { color: var(--accent); }
+.mg-info .mg-fav { color: #e6b23e; }
+.mg-favline { display: block; margin-top: 4px; color: var(--muted); }
+.mg-entry { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.mg-typed { font-family: var(--mono); font-size: 30px; font-weight: 800; min-width: 120px; text-align: center; padding: 4px 14px; border-bottom: 3px solid var(--accent); min-height: 46px; }
+.mg-typed .muted { font-size: 16px; font-weight: 600; }
+.mg-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(300px, 86vw); }
+.mg-key { padding: 12px 0; border: none; border-radius: 10px; background: var(--panel-2); color: var(--ink); font-family: var(--mono); font-weight: 800; font-size: 18px; cursor: pointer; }
+.mg-key:hover { filter: brightness(1.1); }
+.mg-key.go { background: var(--accent); color: #fff; font-size: 14px; }
+.mg-status { text-align: center; min-height: 22px; font-weight: 700; margin: 8px 0 2px; }
+.mg-status.ok { color: #35d183; }
+.mg-status.bad { color: #e0554d; }
+.mg-status.warn { color: #e0a92b; }
+.mg-actions { display: flex; justify-content: center; margin-top: 6px; }
+.mg-results { text-align: center; margin-top: 12px; }
+.mg-res-sub { margin: 2px 0 10px; }
+.mg-crowd { max-width: 520px; margin: 6px auto 10px; }
+.mg-crowd-head { font-size: 17px; margin: 4px 0; }
+.mg-crowd-key { font-size: 13px; line-height: 1.8; }
+.mg-crowd-note { font-size: 14.5px; }
+.mg-refresh { margin-top: 4px; }
+@media (max-width: 420px) { .mg-board { grid-template-columns: minmax(64px, .8fr) repeat(3, minmax(0, 1fr)); gap: 4px; } .mg-rule { min-height: 46px; padding: 4px 3px; } }

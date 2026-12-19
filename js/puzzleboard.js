@@ -4,8 +4,8 @@
 // public puzzle_scores table via supa.js. Renders into a mount element: a name
 // row, the player's rank, and today's top list. Daily runs only are ranked;
 // practice runs show the board read-only. Safe no-op when Supabase is off.
-import { el, escapeHtml } from "./quizkit.js?v=20261215b";
-import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct, puzzlePlayPlace } from "./supa.js?v=20261215b";
+import { el, escapeHtml } from "./quizkit.js?v=20261215c";
+import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct, puzzlePlayPlace } from "./supa.js?v=20261215c";
 
 const NAME_KEY = "spindeck.name";
 const ADJ = ["Swift", "Clever", "Prime", "Golden", "Cosmic", "Brave", "Sharp", "Lucky", "Mega", "Quantum", "Nimble", "Bright", "Bold", "Rapid", "Sly", "Zen"];
@@ -27,7 +27,7 @@ const medal = (i) => (i + 1) + ".";
 // Render the board into `mount`. opts: { game, day, score, secs, moves, practice,
 // detail } — detail is a short extra column label per row builder (optional).
 export async function renderPuzzleBoard(mount, opts) {
-  const { game, day, score = 0, secs = 0, moves = 0, practice = false, preview = false } = opts || {};
+  const { game, day, score = 0, secs = 0, moves = 0, practice = false, preview = false, picks, onPosted } = opts || {};
   if (!mount) return;
   if (!supaEnabled) { mount.hidden = true; return; }
   mount.hidden = false;
@@ -122,8 +122,9 @@ export async function renderPuzzleBoard(mount, opts) {
     const nm = (inp.value || "").trim().slice(0, 24) || displayName();
     setName(nm);
     try {
-      await submitPuzzleScore({ game, name: nm, score, secs, moves, day, mode: "daily" });
+      await submitPuzzleScore({ game, name: nm, score, secs, moves, day, mode: "daily", picks });
       markSubmitted();
+      if (onPosted) try { onPosted(); } catch {}
       await drawRank();
       await drawList();
       lockPosted(nm);
@@ -136,6 +137,6 @@ export async function renderPuzzleBoard(mount, opts) {
 
   await drawRank();
   await drawList();
-  if (alreadySubmitted()) { lockPosted(displayName()); }
+  if (alreadySubmitted()) { lockPosted(displayName()); if (onPosted) try { onPosted(); } catch {} }
   else { post(input, saveBtn); } // auto-submit once per day so everyone lands on the board
 }
