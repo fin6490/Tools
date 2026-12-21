@@ -54,7 +54,7 @@ function appHead(path) {
 
 function head({ title, description, canonicalPath, jsonld = [], noindex = false }) {
   const url = SITE.origin + canonicalPath;
-  const img = SITE.origin + "/assets/og-image.png?v=4";
+  const img = SITE.origin + "/assets/og-image.png?v=5";
   const ld = jsonld.map((o) => `<script type="application/ld+json">\n${JSON.stringify(o, null, 2)}\n</script>`).join("\n");
   return `<meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -243,7 +243,7 @@ function footer() {
     <div class="footer-cols">
       <div class="footer-col">
         <p class="footer-brand">SpinDecks</p>
-        <p class="muted">Free, ad-free tools that run in your browser. No accounts, works offline.</p>
+        <p class="muted">Free tools that run in your browser. No accounts, works offline.</p>
       </div>
       <nav class="footer-col" aria-label="Tools">
         <p class="footer-head">Tools</p>
@@ -270,7 +270,7 @@ function footer() {
         <p id="suggestNote" class="muted suggest-note" hidden></p>
       </div>
     </div>
-    <p class="footer-legal muted">© ${new Date().getFullYear()} SpinDecks · no ads · no accounts · your data stays in your browser</p>
+    <p class="footer-legal muted">© ${new Date().getFullYear()} SpinDecks · free · no accounts · your data stays in your browser</p>
   </footer>
   <script type="module" src="/js/suggest.js?v=${T}"></script>
   <script type="module" src="/js/topbar.js?v=${T}"></script>
@@ -789,7 +789,7 @@ const MODALS = String.raw`  <div id="winnerModal" class="modal" hidden>
         <h2 id="supportTitle">SpinDecks <span class="pro-badge">Pro</span></h2>
         <button id="supportClose" class="icon-btn" aria-label="Close">✕</button>
       </div>
-      <p class="muted support-lead">SpinDecks is free and ad-free, and always will be. An optional Pro tier adds extras for teachers and creators — sign in with the <strong>Account</strong> button (top right) to turn it on with an unlock code.</p>
+      <p class="muted support-lead">SpinDecks is free, and always will be. An optional Pro tier adds extras for teachers and creators — sign in with the <strong>Account</strong> button (top right) to turn it on with an unlock code.</p>
       <ul class="pro-list">
         <li><span class="pro-live">Live</span> Cloud sync — your wheels, quiz sets and leaderboards on every device</li>
         <li><span class="pro-live">Live</span> Custom branding — your accent colour and name on screen</li>
@@ -800,7 +800,7 @@ const MODALS = String.raw`  <div id="winnerModal" class="modal" hidden>
         <button class="btn primary" data-open-account>Sign in &amp; go Premium</button>
       </div>
       <div id="tipBlock" class="tip-block" hidden>
-        <p class="muted">Enjoying it? A small tip keeps it running and ad-free — entirely optional.</p>
+        <p class="muted">Enjoying it? A small tip helps keep it running — entirely optional.</p>
         <a id="tipBtn" class="btn tip-btn">Leave a tip</a>
       </div>
     </div>
@@ -1269,11 +1269,11 @@ const TERMS_BODY = `  <p>SpinDecks is a free set of browser-based tools provided
   <h2>Contact</h2>
   <p>Questions? Email <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>.</p>`;
 
-const ABOUT_BODY = `  <p class="lede">SpinDecks is a growing set of simple, fast, ad-free tools for teachers, streamers and board gamers — a wheel of names, a random team maker, a darts scoreboard, a number generator, a timer, tally counters and a slot-reel picker, all in one place.</p>
+const ABOUT_BODY = `  <p class="lede">SpinDecks is a growing set of simple, fast, free tools for teachers, streamers and board gamers — a wheel of names, a random team maker, a darts scoreboard, a number generator, a timer, tally counters and a slot-reel picker, all in one place.</p>
   <h2>The idea</h2>
-  <p>The tools people reach for every day — a name picker, a timer, a score counter — are usually buried in ads or locked behind sign-ups. SpinDecks is the opposite: no ads and no accounts. Everything runs in your browser and keeps working offline, so it’s fast, private and dependable in a classroom or on stream.</p>
+  <p>The tools people reach for every day — a name picker, a timer, a score counter — are usually cluttered or locked behind sign-ups. SpinDecks is the opposite: free, fast and no accounts. Everything runs in your browser and keeps working offline, so it’s fast, private and dependable in a classroom or on stream.</p>
   <h2>How it stays free</h2>
-  <p>Because it’s a static site with no servers, SpinDecks costs almost nothing to run — which is what makes an honest “no ads, ever” promise possible. If it ever earns money, it’ll be through an optional Pro tier (extras like cloud sync and stream overlays), never ads.</p>
+  <p>SpinDecks is a static site, so it costs very little to run, and every tool is free to use. An optional Pro tier adds extras like cloud sync and custom branding, and tips are always welcome.</p>
   <h2>Your data is yours</h2>
   <p>Your wheels, lists and settings live only in your browser. There’s one-tap export/import if you want to move them between devices, and shareable links that encode a wheel into the URL — no server involved.</p>
   <h2>Get in touch</h2>
