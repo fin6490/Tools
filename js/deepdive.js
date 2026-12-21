@@ -1,25 +1,26 @@
-// deepdive.js — Deep Dive: a Krillion-style maths game, tuned to be the pinnacle
-// maths version. Each dive is 7 open "name one of these" prompts: every prompt
-// takes many valid answers and any correct one scores, but the rarer / cleverer
-// it is, the deeper you sink — six tiers from Plankton (10) to One in a krillion
+// deepdive.js — Deep Dive: the rarest-answer game, with numbers as the theme.
+// Each dive is 7 open "name one of these" prompts — numbers, shapes and counting
+// in films, songs, places, sport and history, plus two maths prompts. Every
+// prompt takes many valid answers and any correct one scores, but the rarer it
+// is, the deeper you sink — six tiers from Tiddler (10) to Sunken treasure
 // (100). Chain scoring answers together for a multiplier that can take you past
-// the trench floor into the Abyss. Prompts span curated knowledge and insight
-// numbers; when an answer isn't in the local list it is checked automatically
+// the trench floor into the Abyss. When an answer isn't in the local list it is checked automatically
 // (the clock pauses) and, if genuine, rated for rarity. Accepted answers are
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215y";
-import { getState, save } from "./storage.js?v=20261215y";
-import * as sound from "./sound.js?v=20261215y";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215y";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215y";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261215y";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261215y";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215y";
-import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261215y";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215z";
+import { getState, save } from "./storage.js?v=20261215z";
+import * as sound from "./sound.js?v=20261215z";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215z";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215z";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261215z";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261215z";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215z";
+import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261215z";
+import { GK_BANK } from "./divebank.js?v=20261215z";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215y";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215z";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -100,21 +101,26 @@ const FACTS = [
 ];
 // Six rarity tiers (points; base depth = points × 10 m, before any chain bonus).
 const TIERS = [
-  { name: "Plankton", pts: 10, cls: "t0" },
-  { name: "Too clever", pts: 15, cls: "t1" },
-  { name: "Schooler", pts: 30, cls: "t2" },
-  { name: "Rare", pts: 60, cls: "t3" },
-  { name: "Deep cut", pts: 85, cls: "t4" },
-  { name: "One in a krillion", pts: 100, cls: "t5" },
+  { name: "Tiddler", pts: 10, cls: "t0" },
+  { name: "Keeper", pts: 15, cls: "t1" },
+  { name: "Good catch", pts: 30, cls: "t2" },
+  { name: "Rare catch", pts: 60, cls: "t3" },
+  { name: "Prize catch", pts: 85, cls: "t4" },
+  { name: "Sunken treasure", pts: 100, cls: "t5" },
 ];
-// Ocean zones, now reaching past the trench floor into chain territory.
+// Ocean zones, spaced so a typical dive (about 2,000 m) reaches the wreck,
+// half-way down; the top quarter reach the hadal zone and beyond.
 const ZONES = [
-  { m: 0, name: "Sunlit shallows" }, { m: 250, name: "Twilight zone" }, { m: 1200, name: "Midnight zone" },
-  { m: 3000, name: "The wreck" }, { m: 5000, name: "Hadal zone" }, { m: 7000, name: "Trench floor" },
-  { m: 8500, name: "The Abyss" },
+  { m: 0, name: "Sunlit shallows" }, { m: 400, name: "Twilight zone" }, { m: 1000, name: "Midnight zone" },
+  { m: 1800, name: "The wreck" }, { m: 3000, name: "Hadal zone" }, { m: 4500, name: "Trench floor" },
+  { m: 6500, name: "The Abyss" },
 ];
+const ZONE_COLS = ["#8fdcff", "#3d8fe0", "#1d3f93", "#10225f", "#0a1338", "#070b24", "#05061a"];
+// The depth gauge reads on a square-root scale, so the busy first few thousand
+// metres get room and a typical dive sits mid-gauge.
+const mapPos = (m) => Math.sqrt(Math.max(0, Math.min(MAPMAX, m)) / MAPMAX) * 100;
 const zoneFor = (m) => ZONES.reduce((z, x) => (m >= x.m ? x : z), ZONES[0]);
-// Chain multiplier: each consecutive scoring answer adds 10%, capped at ×2.
+// Chain multiplier: each consecutive scoring answer adds 12%, capped at ×2.2.
 const chainMult = (chain) => Math.min(2.2, 1 + 0.12 * Math.max(0, chain - 1));
 
 /* ---------- seeded RNG so a Daily dive is the same for everyone ---------- */
@@ -260,7 +266,7 @@ function depthHistogram(depths, me) {
   return `<p class="dd-dist-ttl">This week's dives — your depth is the highlighted bar</p><div class="dd-distbars">${bars}</div><div class="dd-distaxis"><span>shallow</span><span>deep</span></div>`;
 }
 // A representative deep answer to reveal when a prompt is missed — teaches the
-// player a rare answer they could have given. Prefers a "Deep cut"/"Rare" tier
+// player a rare answer they could have given. Prefers a "Prize catch"/"Rare catch" tier
 // (impressive but learnable) over the very rarest, and never the shallowest.
 function deepFromGroups(groups) {
   const byTier = new Map();
@@ -304,10 +310,10 @@ const pkOf = (text) => { let h = 0x811c9dc5; for (const ch of normA(String(text)
 // triple, or else the tidied text.
 function canonAnswer(p, raw) {
   const t = String(raw || "").trim().slice(0, 60); if (!t) return null;
-  if (p.match) { const m = p.match(t); if (m && m.word) return { ans: m.word.slice(0, 60), disp: prettyAns(m.word).slice(0, 60) }; }
+  if (p.match) { const m = p.match(t); if (m && m.word) return { ans: m.word.slice(0, 60), disp: prettyAns(m.disp || m.word).slice(0, 60) }; }
   const n = numOf(t); if (Number.isFinite(n)) return { ans: String(n), disp: n.toLocaleString("en-GB") };
   if (/^[\d\s,;.+×x*-]+$/.test(t)) { const ns = (t.match(/\d+(?:\.\d+)?/g) || []).map(Number).sort((a, b) => a - b); if (ns.length > 1) return { ans: ns.join(","), disp: ns.join(", ") }; }
-  const s = normA(t); if (!s) return null;
+  const s = (p.norm || normA)(t); if (!s) return null;
   return { ans: s.slice(0, 60), disp: prettyAns(t) };
 }
 // Rarity tier from the share of players who gave this answer; null = not enough answers yet.
@@ -589,7 +595,7 @@ const FACTORIES = [
       deep: `${BULB} A longer product (e.g. with × and several steps) sinks deeper than a plain sum`, noCrowd: true,
       score(raw) { const v = evalExpr(raw); if (v === null || Math.abs(v - N) > 1e-9) return -1; const c = opCount(raw); let t = c <= 1 ? 0 : c === 2 ? 2 : c === 3 ? 3 : c === 4 ? 4 : 5; if (/[*/×÷]/.test(String(raw))) t = Math.min(5, t + 1); return t; } }; }),
   F("num", () => ({ text: "Name a Pythagorean triple — whole numbers where a² + b² = c²", example: "3, 4, 5 is the famous one; the rarer triples go deeper",
-    deep: `${BULB} You could've said a primitive like <b>5, 12, 13</b> — Deep cut`,
+    deep: `${BULB} You could've said a primitive like <b>5, 12, 13</b> — Prize catch`,
     score(raw) { const parts = String(raw).split(/[\s,]+/).map(Number).filter((x) => Number.isInteger(x) && x > 0); if (parts.length !== 3) return -1; const s = parts.slice().sort((x, y) => x - y); const [a, b, c] = s; if (a * a + b * b !== c * c) return -1; const g = gcdN(a, gcdN(b, c)); if (a / g === 3 && b / g === 4 && c / g === 5) return g === 1 ? 0 : 1; return Math.min(5, 2 + Math.round(Math.min(1, (c / g - 13) / 30) * 3)); } })),
   F("num", () => { const m = new Map([[4, 0], [16, 1], [36, 2], [64, 4]]);
     return { text: "Name a number that is both square and even (under 100)", example: "e.g. 4, 16…", deep: deepFromMap(m),
@@ -990,7 +996,7 @@ const FACTORIES_V2 = [
     return { text: "Name a two-digit number whose digits add up to 10", example: "e.g. 19, because 1 + 9 = 10", deep: deepFromMap(m), score: mapScore(m, (n) => n >= 10 && n <= 99 && Math.floor(n / 10) + (n % 10) === 10) }; }),
   F("num", () => { const pal = (n) => String(n) === String(n).split("").reverse().join("");
     const tierOf = (n) => { const a = Math.floor(n / 100), b = Math.floor(n / 10) % 10; if (n === 101 || n === 111) return 0; if (n === 121 || n === 555 || n === 999) return 1; if (a === b || a === 1) return 2; if (b === 0) return 3; return a + b < 10 ? 4 : 5; };
-    return { text: "Name a three-digit palindromic number", example: "it reads the same both ways, like 101", deep: `${BULB} You could've said <b>868</b> — One in a krillion`,
+    return { text: "Name a three-digit palindromic number", example: "it reads the same both ways, like 101", deep: `${BULB} You could've said <b>868</b> — Sunken treasure`,
       score(raw) { const n = numOf(raw); if (!Number.isInteger(n) || n < 100 || n > 999 || !pal(n)) return -1; return tierOf(n); } }; }),
   F("num", () => { const m = new Map([[2, 0], [5, 0], [10, 1], [17, 2], [26, 2], [37, 3], [50, 3], [65, 4], [82, 5], [1, 5]]);
     return { text: "Name a number that is one more than a square number (under 100)", example: "e.g. 5, because 4 + 1 = 5", deep: deepFromMap(m), score: mapScore(m, (n) => n >= 1 && n < 100 && Number.isInteger(Math.sqrt(n - 1))) }; }),
@@ -999,8 +1005,122 @@ const ALL_FACTORIES = [...FACTORIES, ...FACTORIES_V2];
 const factoriesForDay = (day) => (day >= NEW_BANK_DAY ? ALL_FACTORIES : FACTORIES);
 const dayOfSeed = (seed) => Math.round((Date.UTC(Math.floor(seed / 10000), Math.floor(seed / 100) % 100 - 1, seed % 100) - Date.UTC(2026, 0, 1)) / 86400000) + 1;
 
+
+/* ---------- the general-knowledge bank (Deep Dive only) ----------
+   Numbers, shapes and counting in films, songs, places, sport, money and
+   history (js/divebank.js), dealt from puzzle day GK_DAY: each daily is two easy,
+   two medium and one hard general-knowledge prompt plus an easy and a medium maths
+   one, ramping up. Shoal keeps its own pool (DIVE_CORE is untouched). */
+const GK_DAY = 356;
+// Number-aware spelling: "Ocean's Eleven" = "oceans 11", "Henry the Eighth" =
+// "Henry VIII", "twenty one pilots" = "21 Pilots", "nineteen eighty-four" = "1984".
+const NW_UNIT = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
+const NW_TEEN = { ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+const NW_TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const NW_ORD = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12, thirteenth: 13, fourteenth: 14, fifteenth: 15, sixteenth: 16, seventeenth: 17, eighteenth: 18, nineteenth: 19, twentieth: 20 };
+const NW_ALL = { zero: 0, ...NW_UNIT, ...NW_TEEN, ...NW_TENS, ...NW_ORD };
+const W_UNIT = Object.keys(NW_UNIT).join("|"), W_TEEN = Object.keys(NW_TEEN).join("|"), W_TENS = Object.keys(NW_TENS).join("|");
+const ROMAN_RE = /^(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})$/;
+const romanVal = (r) => { const v = { i: 1, v: 5, x: 10, l: 50, c: 100 }; let n = 0; for (let i = 0; i < r.length; i++) { const a = v[r[i]], b = v[r[i + 1]] || 0; n += a < b ? -a : a; } return n; };
+function numify(raw) {
+  let s = normA(String(raw).replace(/&/g, " and ").replace(/%/g, " percent ").replace(/½/g, " and a half "));
+  s = s.replace(/\ba (hundred|thousand|million)\b/g, "one $1");
+  // years said as words: "nineteen eighty four", "twenty twelve"
+  s = s.replace(new RegExp(`\\b(${W_TEEN}|twenty) (?:(${W_TENS})(?: (${W_UNIT}))?|(${W_TEEN}))\\b`, "g"),
+    (m, a, t, u, tn) => String(NW_ALL[a] * 100 + (t ? NW_TENS[t] + (u ? NW_UNIT[u] : 0) : NW_TEEN[tn])));
+  s = s.replace(new RegExp(`\\b(${W_TENS}) (${W_UNIT})\\b`, "g"), (m, t, u) => String(NW_TENS[t] + NW_UNIT[u]));
+  s = s.replace(/\b[a-z]+\b/g, (w) => (w in NW_ALL ? String(NW_ALL[w]) : w));
+  s = s.replace(/\b(\d+)(?:st|nd|rd|th)\b/g, "$1");
+  s = s.replace(/\b(\d+) hundred(?: and)? (\d{1,2})\b/g, (m, a, b) => String(+a * 100 + +b)).replace(/\b(\d+) hundred\b/g, (m, a) => String(+a * 100)).replace(/\bhundred\b/g, "100");
+  s = s.replace(/\b(\d+) thousand(?: and)? (\d{1,3})\b/g, (m, a, b) => String(+a * 1000 + +b)).replace(/\b(\d+) thousand\b/g, (m, a) => String(+a * 1000)).replace(/\bthousand\b/g, "1000");
+  s = s.replace(/\b(\d+) million\b/g, (m, a) => String(+a * 1e6)).replace(/\bmillion\b/g, "1000000");
+  // Roman numerals after a word: "Henry VIII" → "henry 8", "GTA V" → "gta 5"
+  s = s.split(" ").map((w, i) => (i > 0 && w && ROMAN_RE.test(w) ? String(romanVal(w)) : w)).join(" ");
+  s = s.replace(/\b(?:number|no) (\d+)/g, "$1").replace(/\bthe (\d+)/g, "$1");
+  return s.replace(/\s+/g, " ").trim();
+}
+// Like bankMatcher, on number-aware spellings. A near-miss only counts when the
+// digits agree, so "Apollo 18" is never taken for "Apollo 13"; `exact` prompts
+// (hidden words, prefixes) take no near-misses at all.
+function gkMatcher(groups, exact) {
+  const map = new Map(), disp = new Map();
+  groups.forEach(([tier, words]) => String(words).split(",").forEach((w) => { const k = numify(w); if (k && !map.has(k)) { map.set(k, tier); disp.set(k, w.trim()); } }));
+  const digits = (x) => x.replace(/\D/g, "");
+  const hit = (k) => ({ tier: map.get(k), word: k, disp: disp.get(k) });
+  return (raw) => {
+    const s = numify(raw); if (!s) return { tier: -1, word: "" };
+    if (map.has(s)) return hit(s);
+    let best = "", bestDist = Infinity;
+    const sa = stripArticles(s), ds = digits(s);
+    for (const k of map.keys()) {
+      if (sameAnswer(s, k)) { if (bestDist > 0) { bestDist = 0; best = k; } continue; }
+      if (exact || k.length < 4 || digits(k) !== ds) continue;
+      const kb = stripArticles(k);
+      const budget = kb.length <= 6 ? 1 : kb.length <= 10 ? 2 : 3;
+      const d = editDistance(sa, kb, budget);
+      if (d <= budget && d < bestDist) { bestDist = d; best = k; }
+    }
+    return best ? hit(best) : { tier: -1, word: "" };
+  };
+}
+const GK = GK_BANK.map((e) => ({ cat: "gk", lvl: e.lvl, fam: e.fam, from: e.from || 0, make: () => {
+  const groups = e.g.map((w, i) => [i, w]);
+  const match = gkMatcher(groups, e.exact);
+  return { text: e.text, example: e.example, score: (raw) => match(raw).tier, match, norm: numify, deep: deepFromGroups(groups), top: topFromGroups(groups), tiers: tiersOf(groups) };
+} }));
+// The two maths slots come from the existing banks: everyday maths first, then
+// a step up. Matched by prompt wording (some prompts pick their own numbers).
+const MATHS_EASY = ["Name a 2D shape", "Name a 3D shape", "Name a unit of length", "Name a unit of time", "Name a unit of mass", "Name a unit of volume", "Name a type of triangle", "Name a type of quadrilateral", "Name a type of graph or chart", "Name a square number", "Name a multiple of 9", "Name a multiple of 7", "Name a famous mathematician", "Name a maths symbol", "Name a type of angle", "Name a part of a circle", "Name a polygon with more than four sides", "Name a factor of", "Make ", "Name a two-digit prime", "Name a word for the result", "Name a money maths word", "Name a button on a scientific calculator", "Name a cube number"];
+const MATHS_MED = ["Name a type of number", "Name a famous maths constant", "Name a metric prefix", "Name a Greek letter", "Name a branch of maths", "Name a triangular number", "Name a power of 2", "Name a Fibonacci number", "Name a word used in probability", "Name a word used in algebra", "Name a type of fraction", "Name an average", "Name a geometric transformation", "Name a type of symmetry", "Name a named large number", "Name a famous female mathematician", "Name a famous British mathematician", "Name a prime number less than 50", "Name a prime number between 50", "Name a number that is a multiple of both 3 and 4", "Name a 2-digit number whose digits multiply", "Name a two-digit number whose digits add", "Name a three-digit palindromic", "Name a unit of area", "Name an imperial unit", "Name a curve", "Name a type of line", "Name a mathematical or measuring instrument", "Name a number that is both square and even", "Name a common multiple of 6 and 8"];
+let mathsPools = null;
+function getMathsPools() {
+  if (mathsPools) return mathsPools;
+  const textOf = (f) => { try { return String(f.make(mulberry32(1)).text || ""); } catch { return ""; } };
+  const open = ALL_FACTORIES.filter((f) => f.cat === "know" || f.cat === "num").map((f) => ({ f, t: textOf(f) }));
+  const pool = (list) => open.filter((x) => list.some((pre) => x.t.startsWith(pre))).map((x) => x.f);
+  return (mathsPools = { easy: pool(MATHS_EASY), med: pool(MATHS_MED) });
+}
+// A day's line-up: [easy, easy, easy maths, medium, medium maths, medium, hard].
+// Dailies rotate least-recently-used, so a prompt doesn't come back until most of
+// its pool has had a turn, and two of one family (two "shaped like…", two
+// "there are N of…") never share a day. Practice dives just pick at random.
+const SLOTS = [["gk", 1], ["gk", 1], ["m", "easy"], ["gk", 2], ["m", "med"], ["gk", 2], ["gk", 3]];
+function pickSlots(rng, day, last) {
+  const mp = getMathsPools(), fams = new Set(), used = new Set(), out = [];
+  for (const [kind, lv] of SLOTS) {
+    let pool = kind === "gk" ? GK.filter((f) => f.lvl === lv && (day == null || f.from <= day)) : mp[lv];
+    pool = pool.filter((f) => !used.has(f));
+    const keyed = pool.map((f) => ({ f, r: rng(), u: last ? (last.has(f) ? last.get(f) : -1e9) : 0 }));
+    keyed.sort((a, b) => a.u - b.u || a.r - b.r);
+    const win = keyed.slice(0, last ? Math.min(keyed.length, 3) : keyed.length);
+    const ok = win.filter((x) => !(x.f.fam && fams.has(x.f.fam)));
+    const choice = (ok.length ? ok : win.length ? win : keyed)[0];
+    if (!choice) continue;
+    used.add(choice.f); if (choice.f.fam) fams.add(choice.f.fam); out.push(choice.f);
+  }
+  return out;
+}
+const planCache = new Map();
+function gkPlanForDay(day) {
+  if (planCache.has(day)) return planCache.get(day);
+  const last = new Map(); let plan = [];
+  for (let d = GK_DAY; d <= day; d++) {
+    plan = pickSlots(mulberry32((d * 2654435761) >>> 0), d, last);
+    plan.forEach((f) => last.set(f, d));
+  }
+  planCache.set(day, plan);
+  return plan;
+}
+// Deep Dive's dealer: the GK line-up for a daily from GK_DAY, or a random one for
+// practice; null means "use the old maths-only deal" (earlier dailies).
+function dealGkDive(rng, day) {
+  if (day != null && day < GK_DAY) return null;
+  const fs = day == null ? pickSlots(rng, null, null) : gkPlanForDay(day);
+  return fs.map((f) => f.make(rng));
+}
+
 // Exposed for unit tests (scoring correctness).
-export const DD_TEST = { FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
+export const DD_TEST = { FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
 
 // Build a dive of N open "name one — rarer answers score more" prompts. Only the
 // open rarity factories (know/num) are dealt: every prompt takes any valid answer
@@ -1015,7 +1135,12 @@ function buildPrompts(rng, factories) { return dealFactories(rng, factories).map
 
 // Shared with Shoal (the opposite game): the same prompt banks, dealt the same
 // way, with the points flipped there so the commonest answers score most.
-export const DIVE_CORE = { FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS };
+// The bank prompts Deep Dive's daily uses on a puzzle day (Shoal skips them so
+// the two dailies never share a prompt): the old seven-prompt deal before GK_DAY,
+// then just the two maths slots (the general-knowledge bank is Deep Dive's own).
+const ymdOfDay = (day) => { const d = new Date(Date.UTC(2026, 0, 1) + (day - 1) * 86400000); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+const diveDailyFactories = (day) => (day >= GK_DAY ? gkPlanForDay(day).filter((f) => f.cat !== "gk") : dealFactories(mulberry32(ymdOfDay(day)), factoriesForDay(day)));
+export const DIVE_CORE = { FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, diveDailyFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS };
 
 // The sea a dive sinks through: zones, creatures, a wreck and the abyss.
 const WRECK = `<svg viewBox="0 0 130 64" width="130" height="64" aria-hidden="true"><path d="M4 36 L126 27 L110 55 L20 60 Z" fill="#3a2a22"/><path d="M20 60 L110 55 L106 60 L24 63Z" fill="#241913"/><path d="M44 33 L47 3 L51 3 L54 32Z" fill="#2c201a"/><path d="M51 7 L77 17 L52 23Z" fill="#6a5340" opacity=".75"/><path d="M80 30 L82 14 L85 14 L86 29Z" fill="#2c201a"/><circle cx="32" cy="45" r="3.4" fill="#120c09"/><circle cx="56" cy="43.5" r="3.4" fill="#120c09"/><circle cx="80" cy="42" r="3.4" fill="#120c09"/></svg>`;
@@ -1023,18 +1148,18 @@ const ROCKS = `<svg viewBox="0 0 120 40" width="120" height="40" aria-hidden="tr
 function diveScene() {
   const decor = [
     { at: "sky", top: 60, x: 74, html: SEA.boat, cls: "sea-boat" }, { at: "sky", top: 14, x: 16, html: SEA.gull, cls: "sea-gull" },
-    { at: 45, x: 16, html: SEA.clown }, { at: 130, x: 80, html: SEA.blue, cls: "sea-flip" }, { at: 215, x: 28, html: SEA.puffer },
-    { at: 390, x: 76, html: SEA.turtle, cls: "sea-flip" }, { at: 560, x: 14, html: SEA.dolphin }, { at: 830, x: 72, html: SEA.shark, cls: "sea-flip" }, { at: 1080, x: 22, html: SEA.jelly, cls: "sea-glowy" },
-    { at: 1500, x: 78, html: SEA.squid }, { at: 1950, x: 16, html: SEA.jelly, cls: "sea-glowy" }, { at: 2500, x: 70, html: SEA.octopus },
-    { at: 3300, x: 16, html: SEA.anchor, cls: "sea-still" }, { at: 3720, x: 66, html: WRECK, cls: "sea-wreck" }, { at: 4350, x: 22, html: SEA.chest, cls: "sea-glowy sea-still" },
-    { at: 5400, x: 76, html: SEA.pale, cls: "sea-pale sea-flip" }, { at: 6300, x: 18, html: SEA.jelly, cls: "sea-glowy" },
-    { at: 7300, x: 74, html: SEA.crab, cls: "sea-pale" }, { at: 8050, x: 22, html: ROCKS, cls: "sea-rocks" },
-    { at: 8900, x: 74, html: SEA.eyes, cls: "sea-eyes" }, { at: 9450, x: 20, html: '<span class="sea-lure"></span>' },
+    { at: 70, x: 16, html: SEA.clown }, { at: 210, x: 80, html: SEA.blue, cls: "sea-flip" }, { at: 340, x: 28, html: SEA.puffer },
+    { at: 490, x: 76, html: SEA.turtle, cls: "sea-flip" }, { at: 600, x: 14, html: SEA.dolphin }, { at: 770, x: 72, html: SEA.shark, cls: "sea-flip" }, { at: 920, x: 22, html: SEA.jelly, cls: "sea-glowy" },
+    { at: 1130, x: 78, html: SEA.squid }, { at: 1330, x: 16, html: SEA.jelly, cls: "sea-glowy" }, { at: 1580, x: 70, html: SEA.octopus },
+    { at: 1980, x: 16, html: SEA.anchor, cls: "sea-still" }, { at: 2230, x: 66, html: WRECK, cls: "sea-wreck" }, { at: 2610, x: 22, html: SEA.chest, cls: "sea-glowy sea-still" },
+    { at: 3300, x: 76, html: SEA.pale, cls: "sea-pale sea-flip" }, { at: 3980, x: 18, html: SEA.jelly, cls: "sea-glowy" },
+    { at: 4900, x: 74, html: SEA.crab, cls: "sea-pale" }, { at: 5900, x: 22, html: ROCKS, cls: "sea-rocks" },
+    { at: 7430, x: 74, html: SEA.eyes, cls: "sea-eyes" }, { at: 8720, x: 20, html: '<span class="sea-lure"></span>' },
   ];
-  for (let i = 0; i < 22; i++) decor.push({ at: 1300 + i * 400 + ((i * 137) % 220), x: 8 + ((i * 47) % 84), html: '<span class="sea-dot"></span>', cls: "sea-dotwrap" });
+  for (let i = 0; i < 22; i++) decor.push({ at: 1100 + i * 400 + ((i * 137) % 220), x: 8 + ((i * 47) % 84), html: '<span class="sea-dot"></span>', cls: "sea-dotwrap" });
   return createSeaScene({
     dir: "down", max: MAPMAX, pxPer: 0.34,
-    stops: [[0, "#8fdcff"], [250, "#3d8fe0"], [1200, "#1d3f93"], [3000, "#10225f"], [5000, "#0a1338"], [7000, "#070b24"], [8500, "#05061a"], [MAPMAX, "#020210"]],
+    stops: [...ZONES.map((z, i) => [z.m, ZONE_COLS[i]]), [MAPMAX, "#020210"]],
     marks: ZONES.map((z) => ({ at: z.m, label: z.name, sub: z.m ? z.m.toLocaleString("en-GB") + " m" : "" })),
     ticks: { every: 1000, fmt: (v) => v.toLocaleString("en-GB") + " m" },
     decor, actorHtml: LOBSTER, cls: "dd-sea",
@@ -1070,16 +1195,16 @@ function createDive(root, CFG) {
   // depth/tiers/chain plus the running totals (dives, streak, best).
   const ACH = [
     { id: "first", icon: badge("mask", "depth"), label: "Maiden dive", desc: "Complete your first dive", test: (c) => c.dives >= 1 },
-    { id: "twilight", icon: badge("wave", "depth"), label: "Twilight", desc: "Reach 250 m", test: (c) => c.depth >= 250 },
-    { id: "midnight", icon: badge("moon", "depth"), label: "Midnight zone", desc: "Reach 1,200 m", test: (c) => c.depth >= 1200 },
-    { id: "wreck", icon: badge("ship", "depth"), label: "The wreck", desc: "Reach 3,000 m", test: (c) => c.depth >= 3000 },
-    { id: "hadal", icon: badge("squid", "depth"), label: "Hadal zone", desc: "Reach 5,000 m", test: (c) => c.depth >= 5000 },
-    { id: "trench", icon: badge("anchor", "depth"), label: "Trench floor", desc: "Reach 7,000 m", test: (c) => c.depth >= 7000 },
-    { id: "abyss", icon: badge("octopus", "depth"), label: "Into the Abyss", desc: "Reach 8,500 m", test: (c) => c.depth >= 8500 },
-    { id: "challenger", icon: badge("down", "depth"), label: "Challenger Deep", desc: "Reach 9,500 m", test: (c) => c.depth >= 9500 },
-    { id: "krillion", icon: badge("sparkle", "rare"), label: "One in a krillion", desc: "Land a top-tier answer", test: (c) => c.tiers.includes(5) },
-    { id: "rarefind", icon: badge("pearl", "rare"), label: "Rare find", desc: "Land a rare answer (tier 4+)", test: (c) => c.tiers.some((t) => t >= 4) },
-    { id: "doublekrill", icon: badge("gem", "rare"), label: "Double krillion", desc: "Land two top-tier answers in one dive", test: (c) => c.tiers.filter((t) => t === 5).length >= 2 },
+    { id: "twilight", icon: badge("wave", "depth"), label: "Twilight", desc: "Reach 400 m", test: (c) => c.depth >= 400 },
+    { id: "midnight", icon: badge("moon", "depth"), label: "Midnight zone", desc: "Reach 1,000 m", test: (c) => c.depth >= 1000 },
+    { id: "wreck", icon: badge("ship", "depth"), label: "The wreck", desc: "Reach 1,800 m", test: (c) => c.depth >= 1800 },
+    { id: "hadal", icon: badge("squid", "depth"), label: "Hadal zone", desc: "Reach 3,000 m", test: (c) => c.depth >= 3000 },
+    { id: "trench", icon: badge("anchor", "depth"), label: "Trench floor", desc: "Reach 4,500 m", test: (c) => c.depth >= 4500 },
+    { id: "abyss", icon: badge("octopus", "depth"), label: "Into the Abyss", desc: "Reach 6,500 m", test: (c) => c.depth >= 6500 },
+    { id: "challenger", icon: badge("down", "depth"), label: "Challenger Deep", desc: "Reach 9,000 m", test: (c) => c.depth >= 9000 },
+    { id: "krillion", icon: badge("sparkle", "rare"), label: "Sunken treasure", desc: "Land a top-tier answer", test: (c) => c.tiers.includes(5) },
+    { id: "rarefind", icon: badge("pearl", "rare"), label: "Prize catch", desc: "Land a Prize catch or better", test: (c) => c.tiers.some((t) => t >= 4) },
+    { id: "doublekrill", icon: badge("gem", "rare"), label: "Treasure trove", desc: "Land two top-tier answers in one dive", test: (c) => c.tiers.filter((t) => t === 5).length >= 2 },
     { id: "chain", icon: badge("flame", "chain"), label: "Chain reaction", desc: "Chain 5 answers in a row", test: (c) => c.diveChain >= 5 },
     { id: "unbroken", icon: badge("chain", "chain"), label: "Unbroken", desc: "Chain all seven answers", test: (c) => c.diveChain >= 7 },
     { id: "sweep", icon: badge("check", "chain"), label: "Clean sweep", desc: "Score on all seven prompts", test: (c) => c.allScored },
@@ -1323,8 +1448,9 @@ function createDive(root, CFG) {
 
   function buildDive(daily) {
     const seed = daily ? dateSeed() : (Math.floor(Math.random() * 2 ** 32) >>> 0) || 1;
-    const rng = mulberry32(seed);
-    return { daily, seed, prompts: buildPrompts(rng, CFG.factoriesFor(daily ? dayOfSeed(seed) : null)), i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
+    const rng = mulberry32(seed), day = daily ? dayOfSeed(seed) : null;
+    const prompts = (CFG.deal && CFG.deal(rng, day)) || buildPrompts(rng, CFG.factoriesFor(day));
+    return { daily, seed, prompts, i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
   }
 
   // Today's daily dive: a fresh AI "theme of the day" (same for everyone, changes
@@ -1334,6 +1460,8 @@ function createDive(root, CFG) {
   async function buildDailyDive() {
     const seed = dateSeed();
     const rng = mulberry32(seed);
+    // From GK_DAY the daily is a fixed line-up (no AI theme prompts).
+    if (CFG.deal) { const fixed = CFG.deal(rng, dayOfSeed(seed)); if (fixed) return { daily: true, seed, theme: null, prompts: fixed, i: 0, results: [], depth: 0, chain: 0, bestChain: 0 }; }
     const theme = CFG.themeForDay();
     let pack = null;
     if (SUPABASE_ENABLED) { try { pack = await divePack(CFG.aiPrefix ? CFG.aiPrefix + theme : theme); } catch { pack = null; } }
@@ -1379,13 +1507,13 @@ function createDive(root, CFG) {
     // everyone, changes every day). Shown only in Daily mode when AI is on.
     const brief = el("div", "dd-briefing"); brief.hidden = true;
     brief.innerHTML = `<p class="dd-brief-ttl">${ico("sparkle", "ico-sparkle")} Today's twist</p><p class="dd-brief-body">Fresh <b>${escapeHtml(CFG.themeForDay())}</b> prompts in today's dive.</p>`;
-    const syncBrief = () => { brief.hidden = !(cfg().daily && SUPABASE_ENABLED); };
+    const syncBrief = () => { brief.hidden = !(cfg().daily && SUPABASE_ENABLED && !(CFG.deal && dayOfSeed(dateSeed()) >= GK_DAY)); };
 
     const modeRow = el("div", "dojo-field dojo-field-inline");
     modeRow.appendChild(el("label", "dojo-lbl", "Mode"));
     const seg = el("div", "seg-toggle");
     const mk = (on, label, title) => { const b = el("button", "seg" + (cfg().daily === on ? " is-active" : ""), label); b.title = title; b.addEventListener("click", () => { cfg().daily = on; save(); [...seg.children].forEach((c) => c.classList.remove("is-active")); b.classList.add("is-active"); syncBrief(); syncDone(); }); return b; };
-    seg.append(mk(true, "Daily dive", "A fresh AI theme of the day — same for everyone today"), mk(false, "Random dive", "7 fresh prompts every time"));
+    seg.append(mk(true, "Daily dive", "Today's seven prompts — the same for everyone"), mk(false, "Random dive", "7 fresh prompts every time"));
     modeRow.appendChild(seg);
     card.appendChild(modeRow);
     // Today's daily counts once — once it's posted, the daily can't be replayed
@@ -1753,9 +1881,9 @@ function createDive(root, CFG) {
 
     // depth map — the lobster sinks to your depth
     const map = el("div", "dd-map");
-    const target = Math.max(2, Math.min(100, m / MAPMAX * 100));
+    const target = Math.max(2, Math.min(100, mapPos(m)));
     map.innerHTML = `<div class="dd-map-fill"></div><div class="dd-map-bubbles">${"<span></span>".repeat(6)}</div><div class="dd-diver">${LOBSTER}</div>`;
-    ZONES.forEach((z) => { const tick = el("div", "dd-map-tick"); tick.style.top = (z.m / MAPMAX * 100) + "%"; tick.innerHTML = `<span>${z.m} m</span>`; map.appendChild(tick); });
+    ZONES.forEach((z) => { const tick = el("div", "dd-map-tick"); tick.style.top = mapPos(z.m) + "%"; tick.innerHTML = `<span>${z.m.toLocaleString("en-GB")} m</span>`; map.appendChild(tick); });
     const mapWrap = el("div", "dd-mapwrap"); mapWrap.appendChild(map); wrap.appendChild(mapWrap);
     const fill = map.querySelector(".dd-map-fill"), diver = map.querySelector(".dd-diver");
     requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.height = target.toFixed(1) + "%"; diver.style.top = `calc(${target.toFixed(1)}% - 16px)`; }));
@@ -1942,7 +2070,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261215y" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261215z" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
@@ -1969,8 +2097,11 @@ const DEEPDIVE_CFG = {
   panelSel: ".deepdive-panel", storeKey: "deepdive", board: "ks3", cloudStats: true,
   // Dailies deal from the bank as it stood that day; practice gets every prompt.
   factoriesFor: (day) => (day == null ? ALL_FACTORIES : factoriesForDay(day)), facts: FACTS, themeForDay, aiPrefix: "",
-  eyebrow: "Maths · the rarest answer wins", title: "Deep Dive", titleSub: "(maths Krillion)",
-  lede: "Name one of each — any right answer scores, rarer ones sink deeper. How deep can you go?",
+  // Daily and practice dives deal the general-knowledge line-up (dailies before
+  // GK_DAY fall back to the maths-only deal above).
+  deal: dealGkDive,
+  eyebrow: "Numbers & pop culture · the rarest answer wins", title: "Deep Dive", titleSub: "(maths Krillion)",
+  lede: "Seven prompts about numbers — in films, songs, places, history and maths. Name one of each: any right answer scores, rarer ones sink deeper. How deep can you go?",
   boardTitle: "Deepest dives", shareName: "Deep Dive", shareUrl: "spindecks.app/deep-dive",
 };
 
