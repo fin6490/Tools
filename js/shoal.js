@@ -1,24 +1,26 @@
-// shoal.js — Shoal: the maths hivemind game, and Deep Dive turned upside down.
-// The same game: seven "name one of these" prompts, 25 seconds each, any valid
-// answer scores, try again if it isn't recognised, and a chain of scoring answers
-// builds a multiplier. The difference is that the MOST COMMON answer wins: the
-// answer most people would give scores 100 fish, while the obscure ones barely
-// score. It deals from Deep Dive's tiered answer banks (deepdive.js) and flips
-// the points. The daily is the same for everyone, never repeats a prompt from
-// today's Deep Dive or the last two Shoals, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215z";
-import { getState, save } from "./storage.js?v=20261215z";
-import * as sound from "./sound.js?v=20261215z";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215z";
-import { puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215z";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215z";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215z";
-import { DIVE_CORE } from "./deepdive.js?v=20261215z";
-import { SEA, ico, badge, lockedBadge } from "./art.js?v=20261215z";
+// shoal.js — Shoal: the hivemind game with numbers as the theme, and Deep Dive
+// turned upside down. The same game: seven "name one of these" prompts (numbers
+// in films, places, history and sport, plus two maths prompts), 25 seconds each,
+// any valid answer scores, try again if it isn't recognised, and a chain of
+// scoring answers builds a multiplier. The difference is that the MOST COMMON
+// answer wins: the answer most people would give scores 1,000 fish, while the
+// obscure ones barely score. It deals from Deep Dive's tiered answer banks
+// (deepdive.js, divebank.js) and flips the points. The daily is the same for
+// everyone, ramps from easy to hard, never shares a prompt with today's Deep
+// Dive, and posts to the puzzle board.
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216a";
+import { getState, save } from "./storage.js?v=20261216a";
+import * as sound from "./sound.js?v=20261216a";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216a";
+import { puzzleDayPicks, myDeviceId } from "./supa.js?v=20261216a";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261216a";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216a";
+import { DIVE_CORE } from "./deepdive.js?v=20261216a";
+import { SEA, ico, badge, lockedBadge } from "./art.js?v=20261216a";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215z";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216a";
 
-const { ALL_FACTORIES, factoriesForDay, diveDailyFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
+const { ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
 
 // Points by Deep Dive's rarity tier (0 = the answer most people give). Flipped:
@@ -39,10 +41,13 @@ const scaleFor = (day) => (day >= 354 ? 10 : 1);
 const fmt = (n) => Math.round(n).toLocaleString("en-GB");
 // Seven Hivemind answers in an unbroken chain (in points, before the scale).
 const MAXFISH = Array.from({ length: N_PROMPTS }, (_, i) => Math.round(100 * chainMult(i + 1))).reduce((a, b) => a + b, 0);
+// Shoal sizes (in points), spaced so a typical daily (about 6,500 fish) makes a
+// Shoal, mid-table; a Hivemind needs nearly every answer spot on and chained.
 const SIZES = [
-  { n: 0, name: "Lone fish" }, { n: 120, name: "Small school" }, { n: 280, name: "School" },
-  { n: 440, name: "Shoal" }, { n: 600, name: "Big shoal" }, { n: 760, name: "Bait ball" }, { n: 880, name: "Hivemind" },
+  { n: 0, name: "Lone fish" }, { n: 200, name: "Small school" }, { n: 400, name: "School" },
+  { n: 550, name: "Shoal" }, { n: 700, name: "Big shoal" }, { n: 820, name: "Bait ball" }, { n: 920, name: "Hivemind" },
 ];
+const sizeAt = (name) => SIZES.find((z) => z.name === name).n;
 const sizeFor = (n, scale = 1) => SIZES.reduce((z, x) => (n / scale >= x.n ? x : z), SIZES[0]);
 const fishEmoji = (t) => (t < 0 ? "🫧" : t <= 1 ? "🐟" : t <= 3 ? "🐠" : "🦐");
 
@@ -85,14 +90,31 @@ function chosenFor(day) {
   }
   return chosenMemo.get(day);
 }
+// From SHOAL_GK_DAY the daily is the general-knowledge line-up: two easy, two
+// medium and one hard prompt plus an easy and a medium maths one, rotating
+// least-recently-used and never sharing a prompt with that day's Deep Dive.
+// "Make N" is left out (the commonest answer is just N).
+const SHOAL_GK_DAY = Math.max(GK_DAY, 356);
+const MAKE = new Set(ALL_FACTORIES.filter((f) => { try { return /^Make /.test(f.make(mulberry32(1)).text); } catch { return false; } }));
+const gkMemo = new Map(), gkLast = new Map();
+let gkUpTo = SHOAL_GK_DAY - 1;
+function gkChosenFor(day) {
+  while (gkUpTo < day) {
+    const d = ++gkUpTo, plan = pickSlots(mulberry32((0x5a0a1 + d * 7919) >>> 0), d, gkLast, new Set([...gkPlanForDay(d), ...MAKE]));
+    plan.forEach((f) => gkLast.set(f, d));
+    gkMemo.set(d, plan);
+  }
+  return gkMemo.get(day) || [];
+}
 function dailyPrompts(day) {
+  if (day >= SHOAL_GK_DAY) { const rng = mulberry32((0x5b0b2 + day * 7919) >>> 0); return gkChosenFor(day).map((f) => f.make(rng)); }
   const recent = day > EPOCH ? [...chosenFor(day - 1), ...(day - 2 >= EPOCH ? chosenFor(day - 2) : [])] : [];
   const { rng, chosen } = dealDay(day, recent);
   return chosen.map((f) => f.make(rng));
 }
 function randomPrompts() {
   const rng = mulberry32((Math.floor(Math.random() * 2 ** 32) >>> 0) || 1);
-  return shuffleR(rng, POOL).slice(0, N_PROMPTS).map((f) => f.make(rng));
+  return pickSlots(rng, null, null, MAKE).map((f) => f.make(rng));
 }
 
 // The answers most people would give to a prompt: its tier-0 bank (or the next
@@ -106,7 +128,7 @@ function commonOf(p, max = 3) {
     if (p.tiers) {
       const seen = [];
       String(p.tiers[t] || "").split(",").map((w) => w.trim()).filter(Boolean).forEach((w) => {
-        const toks = normA(w).split(" ").map((x) => (x.length >= 4 && /[^su]s$/.test(x) ? x.slice(0, -1) : x));
+        const toks = (p.norm || normA)(w).split(" ").map((x) => (x.length >= 4 && /[^su]s$/.test(x) ? x.slice(0, -1) : x));
         // Skip aliases of an answer already listed ("isaac newton" after "newton").
         if (seen.some((s) => s.every((x) => toks.includes(x)) || toks.every((x) => s.includes(x)))) return;
         seen.push(toks); out.push(pretty(w));
@@ -157,10 +179,11 @@ function keyLabels(p) {
     p.tiers.forEach((csv) => {
       const groups = []; // aliases always share a tier, so group within each tier
       String(csv || "").split(",").map((w) => w.trim()).filter(Boolean).forEach((w) => {
-        const toks = normA(w).split(" ").map((x) => (x.length >= 4 && /[^su]s$/.test(x) ? x.slice(0, -1) : x));
+        const toks = (p.norm || normA)(w).split(" ").map((x) => (x.length >= 4 && /[^su]s$/.test(x) ? x.slice(0, -1) : x));
         let g = groups.find((gr) => gr.toks.every((x) => toks.includes(x)) || toks.every((x) => gr.toks.includes(x)));
         if (!g) { g = { toks, label: pretty(w) }; groups.push(g); }
-        const k = wordKey(w);
+        // The matcher reports its number-aware spelling ("oceans 11"), so key on that.
+        const k = wordKey(p.norm ? p.norm(w) : w);
         if (!map.has(k)) map.set(k, g.label);
       });
     });
@@ -207,7 +230,7 @@ function shoalScene(scale) {
   ];
   return createSeaScene({
     dir: "up", max: MAXFISH, pxPer: 3.2,
-    stops: [[0, "#0c3140"], [200, "#13566a"], [450, "#1f8299"], [700, "#3fb5c9"], [880, "#8fe0d4"], [MAXFISH, "#d2f5fb"]],
+    stops: [[0, "#0c3140"], [sizeAt("Small school"), "#13566a"], [sizeAt("Shoal"), "#1f8299"], [sizeAt("Big shoal"), "#3fb5c9"], [sizeAt("Hivemind"), "#8fe0d4"], [MAXFISH, "#d2f5fb"]],
     marks: SIZES.map((z) => ({ at: z.n, label: z.name, sub: z.n ? fmt(z.n * scale) + " fish" : "" })),
     decor, actorHtml: `<div class="sea-school">${schoolHtml(1)}</div>`, cls: "sh-sea-scene",
   });
@@ -222,7 +245,7 @@ function growSchool(scene, pts) {
   [...tmp.children].slice(have).forEach((f, i) => { f.style.setProperty("--jd", (i * 0.06).toFixed(2) + "s"); box.appendChild(f); });
 }
 
-export const SHOAL_TEST = { TIERS, MAXFISH, scaleFor, POOL, dailyPrompts, randomPrompts, commonOf, chosenFor, sizeFor, answerKey, encodePick, decodePicks, keyLabels, crowdSplit, wordKey };
+export const SHOAL_TEST = { TIERS, MAXFISH, SIZES, SHOAL_GK_DAY, gkChosenFor, scaleFor, POOL, dailyPrompts, randomPrompts, commonOf, chosenFor, sizeFor, answerKey, encodePick, decodePicks, keyLabels, crowdSplit, wordKey };
 
 export function initShoal(root) {
   const panel = root.querySelector(".shoal-panel");
@@ -248,11 +271,11 @@ export function initShoal(root) {
   const reach = (n) => `Reach ${fmt(n * S)} fish`;
   const ACH = [
     { id: "first", icon: badge("fish", "dives"), label: "First swim", desc: "Finish your first game", test: (c) => c.games >= 1 },
-    { id: "school", icon: badge("fish2", "depth"), label: "School", desc: reach(280), test: (c) => c.fish >= 280 },
-    { id: "shoal", icon: badge("puffer", "depth"), label: "Shoal", desc: reach(440), test: (c) => c.fish >= 440 },
-    { id: "bigshoal", icon: badge("wave", "depth"), label: "Big shoal", desc: reach(600), test: (c) => c.fish >= 600 },
-    { id: "baitball", icon: badge("swirl", "depth"), label: "Bait ball", desc: reach(760), test: (c) => c.fish >= 760 },
-    { id: "hivemind", icon: badge("crowd", "rare"), label: "Hivemind", desc: reach(880), test: (c) => c.fish >= 880 },
+    { id: "school", icon: badge("fish2", "depth"), label: "School", desc: reach(sizeAt("School")), test: (c) => c.fish >= sizeAt("School") },
+    { id: "shoal", icon: badge("puffer", "depth"), label: "Shoal", desc: reach(sizeAt("Shoal")), test: (c) => c.fish >= sizeAt("Shoal") },
+    { id: "bigshoal", icon: badge("wave", "depth"), label: "Big shoal", desc: reach(sizeAt("Big shoal")), test: (c) => c.fish >= sizeAt("Big shoal") },
+    { id: "baitball", icon: badge("swirl", "depth"), label: "Bait ball", desc: reach(sizeAt("Bait ball")), test: (c) => c.fish >= sizeAt("Bait ball") },
+    { id: "hivemind", icon: badge("crowd", "rare"), label: "Hivemind", desc: reach(sizeAt("Hivemind")), test: (c) => c.fish >= sizeAt("Hivemind") },
     { id: "mindreader", icon: badge("eye", "rare"), label: "Mind reader", desc: "Three Hivemind answers in one game", test: (c) => c.tiers.filter((t) => t === 0).length >= 3 },
     { id: "onemind", icon: badge("gem", "rare"), label: "One mind", desc: "A Hivemind answer on all seven prompts", test: (c) => c.tiers.length === N_PROMPTS && c.tiers.every((t) => t === 0) },
     { id: "sync", icon: badge("flame", "chain"), label: "In sync", desc: "Chain 5 answers in a row", test: (c) => c.chain >= 5 },
@@ -279,10 +302,10 @@ export function initShoal(root) {
     const hero = el("div", "dd-hero");
     hero.innerHTML = `
       <div class="sh-sea sh-hero-sea"><div class="sh-rays"></div><div class="sh-school">${schoolHtml(13)}</div></div>
-      <p class="dojo-eyebrow">Maths · the most common answer wins</p>
+      <p class="dojo-eyebrow">Numbers &amp; pop culture · the most common answer wins</p>
       <h2 class="dojo-title dd-hero-ttl">Shoal <span class="dojo-title-sub">(maths Noillirk)</span></h2>`;
     card.appendChild(hero);
-    card.appendChild(el("p", "dojo-lede", "Name one of each, but think like the crowd: the answer <b>most people</b> would give scores most. How big can your shoal grow?"));
+    card.appendChild(el("p", "dojo-lede", "Seven prompts about numbers — in films, songs, places, history and maths. Name one of each, but think like the crowd: the answer <b>most people</b> would give scores most. How big can your shoal grow?"));
     { const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME); }
 
     const modeRow = el("div", "dojo-field dojo-field-inline");
@@ -642,7 +665,7 @@ export function initShoal(root) {
       ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
     ].forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261215z" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216a" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
