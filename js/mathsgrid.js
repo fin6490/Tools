@@ -4,13 +4,13 @@
 // (all nine, no wrong guesses). After a daily, the grid shows how rare each answer
 // was among today's players (from the answers posted with each score) and the
 // crowd's favourite for every square. Rules and the daily grid: mathsgrid-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261215p";
-import { getState, save } from "./storage.js?v=20261215p";
-import * as sound from "./sound.js?v=20261215p";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215p";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261215p";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215p";
-import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261215p";
+import { el, escapeHtml } from "./quizkit.js?v=20261215q";
+import { getState, save } from "./storage.js?v=20261215q";
+import * as sound from "./sound.js?v=20261215q";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215q";
+import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261215q";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215q";
+import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261215q";
 
 const GAME = "maths-grid";
 const GUESSES = 12;

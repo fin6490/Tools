@@ -23,7 +23,7 @@
 <meta name="twitter:description" content="The classic letters, numbers and conundrum game for the whiteboard. Pick your letters, reach the target number, or crack the nine-letter conundrum — each with a 30-second clock. Free, no sign-up, works offline." />
 <meta name="twitter:image" content="https://spindecks.app/assets/og-image.png?v=4" />
 
-<link rel="stylesheet" href="/css/styles.css?v=20261215p" />
+<link rel="stylesheet" href="/css/styles.css?v=20261215q" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='.6' y='.6' width='30.8' height='30.8' rx='7' fill='%231b0f12'/%3E%3Cg transform='rotate(-27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%233fd0c9' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Cg transform='rotate(27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ffcf4d' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ff5b52' stroke='%23150c0e' stroke-width='.9'/%3E%3Ccircle cx='16' cy='12.4' r='1.5' fill='%232b0b09'/%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
@@ -130,6 +130,7 @@
           <a class="tab navlink" href="/daily/">All dailies + champion board</a>
           <a class="tab" data-view-btn="angle" href="/daily-angle/">Daily Angle</a>
           <a class="tab" data-view-btn="percentile" href="/maths-1-percent-quiz/">Percentile (maths 1% Club)</a>
+          <a class="tab" data-view-btn="axiomdaily" href="/maths-daily-quiz/">Axiom Daily (maths daily quiz)</a>
           <a class="tab" data-view-btn="mathsgrid" href="/maths-grid/">Maths Grid</a>
           <a class="tab" data-view-btn="shoal" href="/maths-hivemind/">Shoal (maths Noillirk)</a>
           <a class="tab" data-view-btn="connections" href="/maths-connections/">Maths Connections</a>
@@ -673,6 +674,10 @@
   <main class="view view-percentile" data-view-panel="percentile" hidden>
     <section class="panel percentile-panel" aria-label="Percentile, the daily 1% Club-style maths quiz"></section>
   </main>
+  <!-- AXIOM DAILY (the maths daily quiz: an equation crossword finished from a tile tray; axiomdaily.js builds the screens) -->
+  <main class="view view-axiomdaily" data-view-panel="axiomdaily" hidden>
+    <section class="panel axiomdaily-panel" aria-label="Axiom Daily, the maths daily quiz"></section>
+  </main>
   <!-- MATHS GRID (daily 3×3 number-property grid; mathsgrid.js builds the screens) -->
   <main class="view view-mathsgrid" data-view-panel="mathsgrid" hidden>
     <section class="panel mathsgrid-panel" aria-label="Maths Grid daily puzzle"></section>
@@ -791,12 +796,12 @@
       <nav class="tool-related" aria-label="More games and tools">
         <h2>More tools to try</h2>
         <div class="related-grid">
-          <a class="related-card has-shot" href="/chess/"><span class="card-shot" style="background-image:url(/assets/shots/chess.jpg?v=20261215p)"></span><span class="related-card-name">Chess</span></a>
-          <a class="related-card has-shot" href="/hangman/"><span class="card-shot" style="background-image:url(/assets/shots/hangman.jpg?v=20261215p)"></span><span class="related-card-name">Hangman</span></a>
-          <a class="related-card has-shot" href="/noughts-and-crosses/"><span class="card-shot" style="background-image:url(/assets/shots/noughts-and-crosses.jpg?v=20261215p)"></span><span class="related-card-name">Noughts & crosses</span></a>
-          <a class="related-card has-shot" href="/daily-angle/"><span class="card-shot" style="background-image:url(/assets/shots/daily-angle.jpg?v=20261215p)"></span><span class="related-card-name">Daily Angle</span></a>
-          <a class="related-card has-shot" href="/maths-1-percent-quiz/"><span class="card-shot" style="background-image:url(/assets/shots/maths-1-percent-quiz.jpg?v=20261215p)"></span><span class="related-card-name">Percentile (maths 1% Club)</span></a>
-          <a class="related-card has-shot" href="/maths-grid/"><span class="card-shot" style="background-image:url(/assets/shots/maths-grid.jpg?v=20261215p)"></span><span class="related-card-name">Maths Grid</span></a>
+          <a class="related-card has-shot" href="/chess/"><span class="card-shot" style="background-image:url(/assets/shots/chess.jpg?v=20261215q)"></span><span class="related-card-name">Chess</span></a>
+          <a class="related-card has-shot" href="/hangman/"><span class="card-shot" style="background-image:url(/assets/shots/hangman.jpg?v=20261215q)"></span><span class="related-card-name">Hangman</span></a>
+          <a class="related-card has-shot" href="/noughts-and-crosses/"><span class="card-shot" style="background-image:url(/assets/shots/noughts-and-crosses.jpg?v=20261215q)"></span><span class="related-card-name">Noughts & crosses</span></a>
+          <a class="related-card has-shot" href="/daily-angle/"><span class="card-shot" style="background-image:url(/assets/shots/daily-angle.jpg?v=20261215q)"></span><span class="related-card-name">Daily Angle</span></a>
+          <a class="related-card has-shot" href="/maths-1-percent-quiz/"><span class="card-shot" style="background-image:url(/assets/shots/maths-1-percent-quiz.jpg?v=20261215q)"></span><span class="related-card-name">Percentile (maths 1% Club)</span></a>
+          <a class="related-card has-shot" href="/maths-daily-quiz/"><span class="card-shot" style="background-image:url(/assets/shots/maths-daily-quiz.jpg?v=20261215q)"></span><span class="related-card-name">Axiom Daily (maths daily quiz)</span></a>
         </div>
       </nav>
     </section>
@@ -824,6 +829,7 @@
         <a href="/reveal-cards/">Reveal cards</a>
         <a href="/deep-dive/">Deep Dive (maths Krillion)</a>
         <a href="/maths-hivemind/">Shoal (maths Noillirk)</a>
+        <a href="/maths-daily-quiz/">Axiom Daily (maths daily quiz)</a>
         <a href="/maths-grid/">Maths Grid</a>
         <a href="/maths-1-percent-quiz/">Percentile (maths 1% Club)</a>
         <a href="/daily-angle/">Daily Angle</a>
@@ -872,9 +878,9 @@
     </div>
     <p class="footer-legal muted">© 2026 SpinDecks · no ads · no accounts · your data stays in your browser</p>
   </footer>
-  <script type="module" src="/js/suggest.js?v=20261215p"></script>
-  <script type="module" src="/js/topbar.js?v=20261215p"></script>
-<script type="module" src="/js/app.js?v=20261215p"></script>
+  <script type="module" src="/js/suggest.js?v=20261215q"></script>
+  <script type="module" src="/js/topbar.js?v=20261215q"></script>
+<script type="module" src="/js/app.js?v=20261215q"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
 </body>
 </html>
