@@ -83,7 +83,7 @@ export const ROUTES = {
   "axiomdaily": {
     "slug": "maths-daily-quiz",
     "title": "Maths Daily Quiz — Axiom Daily: a Free Daily Equation Puzzle | SpinDecks",
-    "description": "A free maths daily quiz: finish a crossword of crossing equations using only the number and operator tiles in your tray, with a few decoys to dodge. New every day and the same for everyone, gentle on Monday and fiendish by Sunday, with a daily leaderboard. No sign-up."
+    "description": "A free maths daily quiz: finish a crossword of crossing equations using only the number and operator tiles in your tray, with a few decoys to dodge. New every day and the same for everyone, a warm-up on Monday and fiendish by Sunday, with a daily leaderboard. No sign-up."
   },
   "mathsgrid": {
     "slug": "maths-grid",

@@ -3813,7 +3813,15 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .pal-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 50%; }
 .pal-bob { display: block; width: 100%; height: 100%; animation: pal-bob 2.8s ease-in-out infinite; }
 .pal-svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.pal-svg .pal-p1, .pal-svg .pal-p2, .pal-svg .pal-eyes, .pal-svg .pal-tent, .pal-svg .pal-spout, .pal-svg .pal-puff, .pal-svg .pal-egg { transform-box: fill-box; transform-origin: center; }
+.pal-svg .pal-p1, .pal-svg .pal-p2, .pal-svg .pal-eyes, .pal-svg .pal-tent, .pal-svg .pal-spout, .pal-svg .pal-puff, .pal-svg .pal-egg, .pal-svg .pal-glow, .pal-svg .pal-flap, .pal-svg .pal-lid, .pal-svg .pal-twinkle { transform-box: fill-box; transform-origin: center; }
+.pal-svg .pal-glow { animation: pal-glow 1.8s ease-in-out infinite; }
+.pal-svg .pal-flap { animation: pal-flap 2.2s ease-in-out infinite; }
+.pal-svg .pal-lid { transform-origin: 50% 100%; animation: pal-lid 3.4s ease-in-out infinite; }
+.pal-svg .pal-twinkle { animation: pal-twinkle 3s ease-in-out infinite; }
+@keyframes pal-glow { 0%, 100% { opacity: .45; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.08); } }
+@keyframes pal-flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.78); } }
+@keyframes pal-lid { 0%, 55%, 100% { transform: rotate(0); } 70%, 85% { transform: rotate(-7deg) translateY(-2px); } }
+@keyframes pal-twinkle { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
 .pal-svg .pal-p1 { animation: pal-wig 1.5s ease-in-out infinite; }
 .pal-svg .pal-p2 { animation: pal-wig 1.5s ease-in-out infinite reverse; }
 .pal-svg .pal-eyes { animation: pal-blink 5s infinite; }
@@ -3863,18 +3871,23 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .tr-count { font-family: var(--mono); color: var(--gold); }
 .tr-caret { margin-left: auto; color: var(--muted); transition: transform .15s ease; }
 .tr-cab[open] .tr-caret { transform: rotate(180deg); }
-.tr-minis { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; max-width: 420px; }
-.tr-mini { aspect-ratio: 1; display: block; padding: 3px; border-radius: 10px; background: var(--panel-2); }
+.tr-minis { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; max-width: 540px; }
+.tr-mini { aspect-ratio: 1; display: block; padding: 2px; border-radius: 8px; background: var(--panel-2); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--metal) 70%, transparent); }
 .tr-mini.mine { outline: 2px solid var(--gold); }
 .tr-mini .pal-svg *, .tr-card .pal-svg * { animation-play-state: paused; }
 .tr-mini.locked .pal-svg, .tr-card.locked .pal-svg { filter: grayscale(1) brightness(.3) contrast(.8); opacity: .75; }
 .tr-next { font-size: 13.5px; color: var(--ink-dim); }
 .tr-body { padding: 0 14px 14px; }
 .tr-intro { margin: 0 0 10px; font-size: 14px; color: var(--ink-dim); }
+.tr-tier { margin: 14px 0 0; }
+.tr-tier-h { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 1rem; }
+.tr-tier-n { font: 700 12.5px var(--mono); color: var(--muted); }
 .tr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .tr-card { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; padding: 12px 10px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
 .tr-card.has { border-color: color-mix(in srgb, var(--metal) 60%, var(--line)); }
 .tr-card.mine { box-shadow: 0 0 0 2px var(--gold); }
+.tr-card.next { border: 2px dashed color-mix(in srgb, var(--metal) 75%, var(--line)); }
+.tr-card.next::before { content: "Next up"; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 0 7px; border-radius: 999px; font: 800 10px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: #1d1530; background: var(--metal); }
 .tr-card.has .pal-svg * { animation-play-state: running; }
 .tr-fig { width: 72px; height: 72px; }
 .tr-metal { padding: 1px 8px; border-radius: 999px; font: 800 10.5px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: #1d1530; background: var(--metal); }

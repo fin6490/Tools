@@ -2,13 +2,14 @@
 // closed Daily Champion boards. A placing counts once that day's board has
 // closed (midnight UK time); the check reads the last two weeks of boards, so
 // recent results count straight away. Rules and art live in pals.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261215r";
-import { PALS, METAL_COLOR, readT, writeT, award, statsOf, currentPal, palSvg, dayNum } from "./pals.js?v=20261215r";
-import { DAILIES, dailyDone, computeCombo, computeWeek, weekStartDay } from "./dailies.js?v=20261215r";
-import { enabled as supaEnabled, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261215r";
+import { el, escapeHtml } from "./quizkit.js?v=20261215s";
+import { PALS, TIERS, METAL_COLOR, T_VERSION, readT, writeT, award, statsOf, currentPal, nextTrophy, palSvg, dayNum } from "./pals.js?v=20261215s";
+import { DAILIES, dailyDone, computeCombo, computeWeek, weekStartDay } from "./dailies.js?v=20261215s";
+import { enabled as supaEnabled, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261215s";
 
 const fmtDay = (d) => new Date(Date.UTC(2026, 0, 1) + (d - 1) * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const OPEN_KEY = "spindeck.trophyCabOpen";
+const BOARDS_FROM = 350;   // the first day of the Daily Champion boards (16 Dec 2026)
 
 // Fold today's ticks and the closed boards into the trophy record, award what's
 // new, and tell the page (pal.js announces it). Safe to call often.
@@ -17,33 +18,39 @@ export async function checkBoards({ force = false } = {}) {
   t.total = DAILIES.length;
   const done = dailyDone(), n = DAILIES.filter((d) => done[d.id]).length;
   if (n || done["lobster-pots"]) { t.days.push(today); t.counts[today] = Math.max(t.counts[today] || 0, n); }
-  if (supaEnabled && (force || t.checked !== today)) {
-    const byDay = await dailyComboRowsRange(today - 14, today - 1);
+  if (supaEnabled && (force || t.checked !== today || t.v !== T_VERSION)) {
+    // the last two weeks, or back to the last check if that was longer ago (up to 60 days)
+    // (from a Monday, so every closed weekly league in range is whole)
+    const from = weekStartDay(Math.max(BOARDS_FROM, Math.min(today - 14, Math.max(today - 60, (t.checked || today) - 8))));
+    const byDay = await dailyComboRowsRange(from, today - 1);
     const me = "d:" + myDeviceId();
-    if (!Array.isArray(t.fullDays)) t.fullDays = [];
-    for (let d = today - 14; d < today; d++) {
+    for (let d = from; d < today; d++) {
       const day = byDay && byDay[d];
       if (!day) continue;
       const rows = computeCombo(day);
       const i = rows.findIndex((r) => r.key === me);
       if (i < 0) continue;
+      const r = rows[i];
       t.days.push(d);
-      t.counts[d] = Math.max(t.counts[d] || 0, rows[i].played);
-      // a full set: every daily that ran that day (the line-up has grown over time)
-      const games = new Set(day.puzzles.map((r) => r.game));
+      t.counts[d] = Math.max(t.counts[d] || 0, r.played);
+      // the dailies that ran that day (the line-up has grown over time)
+      const games = new Set(day.puzzles.map((x) => x.game));
       if (day.dives.length) games.add("deep-dive");
-      if (games.size >= 8 && rows[i].played >= games.size && !t.fullDays.includes(d)) t.fullDays.push(d);
+      // a top score: the best of anyone in that daily that day (100 Champion points)
+      const wins = Object.values(r.games || {}).filter((pts) => pts >= 100).length;
+      t.board[d] = [i + 1, r.played, wins, games.size, rows.length];
+      if (games.size >= 8 && r.played >= games.size && !t.fullDays.includes(d)) t.fullDays.push(d);
       if (!t.bestRank || i + 1 < t.bestRank) { t.bestRank = i + 1; t.bestRankDay = d; }
     }
-    // weekly leagues that have closed and sit wholly inside the two weeks read
+    // weekly leagues that have closed and sit wholly inside the days read
     const mon = weekStartDay(today);
-    [mon - 7, mon - 14].filter((m) => m >= today - 14).forEach((m) => {
+    for (let m = mon - 7; m >= from; m -= 7) {
       const rows = computeWeek(byDay, m, m + 6);
-      const i = rows.findIndex((r) => r.key === me);
-      if (i >= 0 && (!t.bestWeek || i + 1 < t.bestWeek)) { t.bestWeek = i + 1; t.bestWeekMon = m; }
-    });
-    t.fullDays = t.fullDays.slice(-60);
+      const i = rows.findIndex((x) => x.key === me);
+      if (i >= 0) { t.weeks[m] = i + 1; if (!t.bestWeek || i + 1 < t.bestWeek) { t.bestWeek = i + 1; t.bestWeekMon = m; } }
+    }
     t.checked = today;
+    t.v = T_VERSION;
   }
   const fresh = award(t);
   writeT(t);
@@ -62,39 +69,46 @@ export function renderCabinet(mount) {
   function draw() {
     const t = readT(), s = statsOf(t), mine = currentPal(t);
     const got = PALS.filter((p) => t.got[p.id]).length;
-    const next = PALS.find((p) => !t.got[p.id]);
+    const next = nextTrophy(t);
     mount.innerHTML = "";
     const det = el("details", "tr-cab");
     det.open = open;
     det.addEventListener("toggle", () => { open = det.open; try { localStorage.setItem(OPEN_KEY, open ? "1" : "0"); } catch {} });
     const sum = el("summary", "tr-sum");
     sum.innerHTML = `<span class="tr-sum-top"><span class="tr-ttl">🏆 Trophies &amp; pals</span><b class="tr-count">${got}/${PALS.length}</b><span class="tr-caret" aria-hidden="true">▾</span></span>
-      <span class="tr-minis" aria-hidden="true">${PALS.map((p) => `<span class="tr-mini${t.got[p.id] ? "" : " locked"}${p.id === mine ? " mine" : ""}">${palSvg(p.id)}</span>`).join("")}</span>
-      <span class="tr-next">${next ? `Next: <b>${escapeHtml(next.name)}</b>. ${escapeHtml(next.req)}.` : "Every pal unlocked. You're a legend! 🐋"}</span>`;
+      <span class="tr-minis" aria-hidden="true">${PALS.map((p) => `<span class="tr-mini${t.got[p.id] ? "" : " locked"}${p.id === mine ? " mine" : ""}" style="--metal:${METAL_COLOR[p.metal]}">${palSvg(p.id)}</span>`).join("")}</span>
+      <span class="tr-next">${next ? `Next up: <b>${escapeHtml(next.name)}</b>. ${escapeHtml(next.req)}.${(() => { const tx = next.prog(s)[2]; return tx ? ` <span class="muted">${escapeHtml(tx)}.</span>` : ""; })()}` : "Every pal unlocked. You're a legend! 🦈"}</span>`;
     det.appendChild(sum);
 
     const body = el("div", "tr-body");
-    body.appendChild(el("p", "tr-intro", "Each trophy hatches a pal. Your pal lives in the corner of every page (tap it for today's progress), and you can make it your mouse cursor too. Board placings count once a day's board closes at midnight UK time."));
-    const grid = el("div", "tr-grid");
-    PALS.forEach((p) => {
-      const has = !!t.got[p.id];
-      const [have, need, txt] = p.prog(s);
-      const card = el("div", "tr-card" + (has ? " has" : " locked") + (p.id === mine ? " mine" : ""));
-      card.style.setProperty("--metal", METAL_COLOR[p.metal]);
-      card.innerHTML = `<div class="tr-fig">${palSvg(p.id)}</div>
-        <span class="tr-metal">${p.metal}</span>
-        <p class="tr-name">${escapeHtml(p.name)}</p>
-        <p class="tr-req">${escapeHtml(p.req)}</p>
-        ${has ? `<p class="tr-prog got">✓ Unlocked ${fmtDay(t.got[p.id])}</p>` : `<div class="tr-bar"><span style="width:${Math.round(100 * have / need)}%"></span></div>${txt ? `<p class="tr-prog">${escapeHtml(txt)}</p>` : ""}`}`;
-      if (has) {
-        const pick = el("button", "btn ghost tr-pick" + (p.id === mine ? " is-mine" : ""), p.id === mine ? "✓ Your pal" : "Make my pal");
-        pick.type = "button";
-        pick.addEventListener("click", () => { const tt = readT(); tt.pal = p.id; tt.palOn = true; writeT(tt); tell(); draw(); });
-        card.appendChild(pick);
-      }
-      grid.appendChild(card);
+    body.appendChild(el("p", "tr-intro", "Each trophy hatches a pal, from Bronze up to Legend. The first ones come quickly; the top tiers take months. Your pal lives in the corner of every page (tap it for today's progress), and you can make it your mouse cursor too. Board placings and top scores count once a day's board closes at midnight UK time."));
+    TIERS.forEach((metal) => {
+      const tier = PALS.filter((p) => p.metal === metal);
+      const n = tier.filter((p) => t.got[p.id]).length;
+      const sec = el("section", "tr-tier");
+      sec.style.setProperty("--metal", METAL_COLOR[metal]);
+      sec.appendChild(el("h4", "tr-tier-h", `<span class="pal-metal" style="--metal:${METAL_COLOR[metal]}">${metal}</span> <span class="tr-tier-n">${n}/${tier.length}</span>`));
+      const grid = el("div", "tr-grid");
+      tier.forEach((p) => {
+        const has = !!t.got[p.id];
+        const [have, need, txt] = p.prog(s);
+        const card = el("div", "tr-card" + (has ? " has" : " locked") + (p.id === mine ? " mine" : "") + (next && p.id === next.id ? " next" : ""));
+        card.style.setProperty("--metal", METAL_COLOR[p.metal]);
+        card.innerHTML = `<div class="tr-fig">${palSvg(p.id)}</div>
+          <p class="tr-name">${escapeHtml(p.name)}</p>
+          <p class="tr-req">${escapeHtml(p.req)}</p>
+          ${has ? `<p class="tr-prog got">✓ Unlocked ${fmtDay(t.got[p.id])}</p>` : `<div class="tr-bar"><span style="width:${Math.round(100 * have / need)}%"></span></div>${txt ? `<p class="tr-prog">${escapeHtml(txt)}</p>` : ""}`}`;
+        if (has) {
+          const pick = el("button", "btn ghost tr-pick" + (p.id === mine ? " is-mine" : ""), p.id === mine ? "✓ Your pal" : "Make my pal");
+          pick.type = "button";
+          pick.addEventListener("click", () => { const tt = readT(); tt.pal = p.id; tt.palOn = true; writeT(tt); tell(); draw(); });
+          card.appendChild(pick);
+        }
+        grid.appendChild(card);
+      });
+      sec.appendChild(grid);
+      body.appendChild(sec);
     });
-    body.appendChild(grid);
 
     const opts = el("div", "tr-opts");
     const opt = (key, label, disabled) => {
@@ -108,8 +122,12 @@ export function renderCabinet(mount) {
     const facts = [];
     if (s.days) facts.push(`${s.days} ${s.days === 1 ? "day" : "days"} played`);
     if (s.streak > 1) facts.push(`best run ${s.streak} days`);
-    if (t.bestRank) facts.push(`best daily finish #${t.bestRank}`);
-    if (t.bestWeek) facts.push(`best week #${t.bestWeek}`);
+    if (s.fullSets) facts.push(`${s.fullSets} full ${s.fullSets === 1 ? "day" : "days"}`);
+    if (s.gameWins) facts.push(`${s.gameWins} top ${s.gameWins === 1 ? "score" : "scores"}`);
+    if (s.bestRank < Infinity) facts.push(`best daily finish #${s.bestRank}`);
+    if (s.champDays) facts.push(`Daily Champion ${s.champDays}×`);
+    if (s.bestWeek < Infinity) facts.push(`best week #${s.bestWeek}`);
+    if (s.weekWins) facts.push(`${s.weekWins} ${s.weekWins === 1 ? "week" : "weeks"} won`);
     if (facts.length) body.appendChild(el("p", "tr-facts muted", "Your record: " + facts.join(" · ") + "."));
     det.appendChild(body);
     mount.appendChild(det);

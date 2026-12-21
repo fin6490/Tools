@@ -3,7 +3,7 @@
 // today's progress and your next trophy. Before your first daily, the daily
 // pages show an egg to hatch instead. Optional: your pal as the mouse cursor.
 // Records each finished daily for the trophies (pals.js holds the rules).
-import { readT, writeT, award, currentPal, nextTrophy, statsOf, palSvg, cursorUrl, PAL_BY_ID, METAL_COLOR, dayNum } from "./pals.js?v=20261215r";
+import { readT, writeT, award, currentPal, nextTrophy, statsOf, palSvg, cursorUrl, PAL_BY_ID, METAL_COLOR, dayNum, T_VERSION } from "./pals.js?v=20261215s";
 
 const DAILY_PATHS = ["/daily/", "/daily-angle/", "/maths-1-percent-quiz/", "/maths-daily-quiz/", "/maths-grid/", "/maths-hivemind/", "/maths-connections/", "/maths-pips/", "/chess-puzzle/", "/lexicon/", "/deep-dive/"];
 const onDailyPage = DAILY_PATHS.includes(location.pathname);
@@ -85,7 +85,7 @@ function bubbleHtml(msg, fresh) {
   const p = PAL_BY_ID[id];
   let nextLine = "";
   if (next) { const [, , txt] = next.prog(s); nextLine = `<p class="pal-b-next">Next trophy: <b>${esc(next.name)}</b>. ${esc(next.req)}.${txt ? ` <span>${esc(txt)}</span>` : ""}</p>`; }
-  else nextLine = `<p class="pal-b-next">You've unlocked every pal. Legend! 🐋</p>`;
+  else nextLine = `<p class="pal-b-next">You've unlocked every pal. Legend! 🦈</p>`;
   return `${close}<p class="pal-b-ttl"><span class="pal-metal" style="--metal:${METAL_COLOR[p.metal]}">${p.metal}</span> ${esc(p.name)}</p>
     <p>${msg || (n ? `${n} of ${total} dailies done today${n >= total ? ". All done! 🎉" : "."}` : "Ready for today's dailies?")}</p>${nextLine}
     <p class="pal-b-links"><a href="/daily/">Dailies →</a> <a href="/daily/#dailyTrophies">Trophies →</a></p>
@@ -163,6 +163,6 @@ render();
   else if (fresh.length) announce(fresh);
 }
 // On the daily pages, check the closed Champion boards once a day (placings).
-if (onDailyPage && location.pathname !== "/daily/" && readT().checked !== dayNum()) {
-  setTimeout(() => { import("./trophies.js?v=20261215r").then((m) => m.checkBoards()).catch(() => {}); }, 4000);
+if (onDailyPage && location.pathname !== "/daily/" && (readT().checked !== dayNum() || readT().v !== T_VERSION)) {
+  setTimeout(() => { import("./trophies.js?v=20261215s").then((m) => m.checkBoards()).catch(() => {}); }, 4000);
 }

@@ -2,16 +2,17 @@
 // equations (number, operator, number, =, number), partly filled in. Finish it
 // with the tiles in the tray (it holds a few decoys too). Every equation must
 // come out true. A finished line glows green when it's right and red when it's
-// wrong (a wrong line is a slip). Same puzzle for everyone each day, gentle on
-// Monday and fiendish by Sunday; every daily is checked to have exactly one
-// answer. Score: 1000, less 50 a slip, 100 a hint and 1 per 2 seconds after the
-// first 30 (never below 50). Random practice puzzles at any level.
-import { el, escapeHtml } from "./quizkit.js?v=20261215r";
-import { getState, save } from "./storage.js?v=20261215r";
-import * as sound from "./sound.js?v=20261215r";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215r";
-import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini } from "./dailies.js?v=20261215r";
-import { enabled as supaEnabled } from "./supa.js?v=20261215r";
+// wrong (a wrong line is a slip). Same puzzle for everyone each day, a warm-up
+// on Monday and fiendish by Sunday; every daily is checked to have exactly one
+// answer and graded so it needs the right amount of thinking. Score: 1000,
+// less 50 a slip, 100 a hint and 1 per 2 seconds after the first 30 (never
+// below 50). Random practice puzzles at any level.
+import { el, escapeHtml } from "./quizkit.js?v=20261215s";
+import { getState, save } from "./storage.js?v=20261215s";
+import * as sound from "./sound.js?v=20261215s";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215s";
+import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini } from "./dailies.js?v=20261215s";
+import { enabled as supaEnabled } from "./supa.js?v=20261215s";
 
 const GAME = "axiom-daily";
 const COLS = 7, ROWS = 9;
@@ -25,6 +26,25 @@ export const LEVELS = [
   { name: "Hard", eqs: 5, ops: "+−×÷", max: 80, blanks: 7, opBlanks: 1, decoys: 3 },
   { name: "Fiendish", eqs: 6, ops: "+−×÷", max: 100, blanks: 8, opBlanks: 2, decoys: 3 },
 ];
+// From 22 Dec 2026 (day 356) the grids get properly harder, and each one is
+// graded by a human-style solver before it's used: "direct" gaps can be worked
+// out from their own line straight away; "pair" steps need two gaps on a line
+// fitted from the tray together; a "crack" means nothing simple is left and
+// you have to reason across lines (or try something). maxDirect caps the easy
+// ways in; minPairs/minCracks/maxCracks set how much thinking is needed.
+// perEq: most number gaps on one line; opWith: an operator gap only goes on a
+// line with at most this many number gaps.
+export const AXD_V2_DAY = 356;
+export const LEVELS2 = [
+  { name: "Warm-up", eqs: 4, ops: "+−×", max: 30, blanks: 5, opBlanks: 0, decoys: 2, maxDirect: 2, minPairs: 0, minCracks: 0, maxCracks: 0, opWith: 1 },
+  { name: "Easy", eqs: 4, ops: "+−×", max: 40, blanks: 6, opBlanks: 1, decoys: 3, maxDirect: 2, minPairs: 1, minCracks: 0, maxCracks: 0, opWith: 1 },
+  { name: "Steady", eqs: 5, ops: "+−×÷", max: 50, blanks: 7, opBlanks: 1, decoys: 3, maxDirect: 2, minPairs: 1, minCracks: 0, maxCracks: 0, opWith: 1 },
+  { name: "Medium", eqs: 5, ops: "+−×÷", max: 60, blanks: 8, opBlanks: 2, decoys: 4, maxDirect: 1, minPairs: 2, minCracks: 0, maxCracks: 0, opWith: 1 },
+  { name: "Tricky", eqs: 6, ops: "+−×÷", max: 80, blanks: 9, opBlanks: 2, decoys: 4, maxDirect: 1, minPairs: 2, minCracks: 0, maxCracks: 1, opWith: 2 },
+  { name: "Hard", eqs: 6, ops: "+−×÷", max: 100, blanks: 10, opBlanks: 2, decoys: 5, maxDirect: 1, minPairs: 2, minCracks: 1, maxCracks: 2, opWith: 2 },
+  { name: "Fiendish", eqs: 7, ops: "+−×÷", max: 120, blanks: 11, opBlanks: 3, decoys: 5, maxDirect: 0, minPairs: 2, minCracks: 1, maxCracks: 3, opWith: 2 },
+];
+export const levelsFor = (p) => (p && p.v2 ? LEVELS2 : LEVELS);
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 export const levelForDay = (day) => (((day + 2) % 7) + 7) % 7;   // day 1 (1 Jan 2026) was a Thursday
 export const scoreOf = (slips, hints, secs) => Math.max(50, 1000 - 50 * slips - 100 * hints - Math.floor(Math.max(0, secs - 30) / 2));
@@ -140,8 +160,53 @@ function countSolutions(grid, eqs, blanks, tray) {
   return count;
 }
 
-export function buildPuzzle(seed, level) {
-  const L = LEVELS[level];
+// How a person would get through it: { direct, pairs, cracks } (see LEVELS2).
+function gradePuzzle(grid, eqs, blanks, tray) {
+  const isBlank = new Set(blanks), known = new Map();
+  const left = tray.map((t) => ({ kind: t.kind, val: t.val, used: false }));
+  const val = (k) => (isBlank.has(k) ? known.get(k) : grid.get(k).val);
+  const unk = (e) => e.cells.filter((k, i) => i !== 3 && isBlank.has(k) && !known.has(k));
+  const take = (kind, v) => { const t = left.find((x) => !x.used && x.kind === kind && x.val === v); if (t) t.used = true; };
+  const holds = (vals) => calc(vals[0], vals[1], vals[2]) === vals[4];
+  // values the tray could put in cell i of e (the rest of e as currently known)
+  const options = (e, i, vals) => {
+    const kind = i === 1 ? "op" : "num", out = new Set();
+    left.forEach((t) => { if (t.used || t.kind !== kind || out.has(t.val)) return; const v = vals.slice(); v[i] = t.val; if (holds(v)) out.add(t.val); });
+    return [...out];
+  };
+  const lineVals = (e) => e.cells.map((k, j) => (j === 3 ? "=" : val(k)));
+  // a line with one gap where only one tray tile fits: [cell, value] or null
+  const single = (e) => {
+    const u = unk(e); if (u.length !== 1) return null;
+    const i = e.cells.indexOf(u[0]), o = options(e, i, lineVals(e));
+    return o.length === 1 ? [u[0], o[0], i === 1 ? "op" : "num"] : null;
+  };
+  const direct = new Set(eqs.map(single).filter(Boolean).map((m) => m[0])).size;   // easy ways in at the start
+  let pairs = 0, cracks = 0;
+  while (known.size < blanks.length) {
+    let moved = false;
+    for (const e of eqs) { const m = single(e); if (m) { known.set(m[0], m[1]); take(m[2], m[1]); moved = true; break; } }
+    if (moved) continue;
+    for (const e of eqs) {   // a line with two gaps: every tray pair that fits agrees on one of them
+      const u = unk(e); if (u.length !== 2) continue;
+      const [i1, i2] = u.map((k) => e.cells.indexOf(k)), vals = lineVals(e);
+      const k1 = i1 === 1 ? "op" : "num", k2 = i2 === 1 ? "op" : "num";
+      const fits = [];
+      left.forEach((a, ia) => { if (a.used || a.kind !== k1) return; left.forEach((b, ib) => { if (ib === ia || b.used || b.kind !== k2) return; const v = vals.slice(); v[i1] = a.val; v[i2] = b.val; if (holds(v)) fits.push([a.val, b.val]); }); });
+      if (!fits.length) continue;
+      if (fits.every((f) => f[0] === fits[0][0])) { known.set(u[0], fits[0][0]); take(k1, fits[0][0]); moved = true; break; }
+      if (fits.every((f) => f[1] === fits[0][1])) { known.set(u[1], fits[0][1]); take(k2, fits[0][1]); moved = true; break; }
+    }
+    if (moved) { pairs++; continue; }
+    cracks++;                // stuck: fill one gap from the answer and carry on
+    const k = blanks.find((b) => !known.has(b));
+    known.set(k, grid.get(k).val); take(grid.get(k).kind, grid.get(k).val);
+  }
+  return { direct, pairs, cracks };
+}
+
+export function buildPuzzle(seed, level, v2 = false) {
+  const L = (v2 ? LEVELS2 : LEVELS)[level];
   const rng = mulberry32((seed >>> 0) ^ 0xa710d);
   const ri = (a, b) => a + Math.floor(rng() * (b - a + 1));
   const shuffle = (arr) => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
@@ -160,12 +225,12 @@ export function buildPuzzle(seed, level) {
       for (const k of order) {
         if (blanks.length >= want) break;
         const es = grid.get(k).eqs;
-        if (es.some((ei) => perEq[ei] >= 2)) continue;     // every equation keeps a given number
+        if (es.some((ei) => perEq[ei] >= (L.perEq || 2))) continue;     // every equation keeps a given number
         es.forEach((ei) => perEq[ei]++); blanks.push(k);
       }
       if (blanks.length < want) continue;
       // operator gaps, in equations with at most one number gap
-      const opEqs = shuffle(eqs.map((_, i) => i).filter((i) => perEq[i] <= 1)).slice(0, L.opBlanks);
+      const opEqs = shuffle(eqs.map((_, i) => i).filter((i) => perEq[i] <= (L.opWith || 1))).slice(0, L.opBlanks);
       opEqs.forEach((i) => { blanks.push(eqs[i].cells[1]); perEq[i]++; });
       if (perEq.some((n) => n === 0)) continue;           // every equation has something to fill
       const tray = blanks.map((k) => ({ kind: grid.get(k).kind, val: grid.get(k).val }));
@@ -183,24 +248,32 @@ export function buildPuzzle(seed, level) {
         have.add(v); decoys.push({ kind: "num", val: v }); d++;
       }
       const full = shuffle([...tray, ...decoys]).sort((a, b) => (a.kind === b.kind ? (a.kind === "num" ? a.val - b.val : "+−×÷".indexOf(a.val) - "+−×÷".indexOf(b.val)) : a.kind === "num" ? -1 : 1));
+      if (v2 && opEqs.length < L.opBlanks) continue;
       if (countSolutions(grid, eqs, blanks, full) !== 1) continue;
+      let grade = null;
+      if (v2) {
+        grade = gradePuzzle(grid, eqs, blanks, full);
+        if (grade.direct > L.maxDirect || grade.pairs < L.minPairs || grade.cracks < L.minCracks || grade.cracks > L.maxCracks) continue;
+      }
       const cells = {};
       grid.forEach((v, k) => { cells[k] = { kind: v.kind, val: v.val, eqs: v.eqs.slice(), blank: blanks.includes(k) }; });
-      return { seed, level, cells, eqs: eqs.map((e) => ({ dir: e.dir, cells: e.cells.slice() })), blanks, tiles: full.map((t, i) => ({ id: i, kind: t.kind, val: t.val })) };
+      const out = { seed, level, cells, eqs: eqs.map((e) => ({ dir: e.dir, cells: e.cells.slice() })), blanks, tiles: full.map((t, i) => ({ id: i, kind: t.kind, val: t.val })) };
+      if (v2) { out.v2 = true; out.grade = grade; }
+      return out;
     }
   }
   return null;
 }
 // Today's puzzle (and a safety net: an easier level if a seed won't build).
 export function puzzleForDay(day) {
-  const lv = levelForDay(day);
+  const lv = levelForDay(day), v2 = day >= AXD_V2_DAY;
   for (let s = 0; s < 20; s++) {
-    const p = buildPuzzle((Math.imul(day, 2654435761) >>> 0) + s * 7919, Math.max(0, lv - Math.floor(s / 5)));
+    const p = buildPuzzle((Math.imul(day, 2654435761) >>> 0) + s * 7919, Math.max(0, lv - Math.floor(s / (v2 ? 8 : 5))), v2);
     if (p) return p;
   }
-  return buildPuzzle(day, 0);
+  return buildPuzzle(day, 0, v2) || buildPuzzle(day, 0);
 }
-export const AXD_TEST = { buildPuzzle, puzzleForDay, levelForDay, scoreOf, countSolutions, calc };
+export const AXD_TEST = { buildPuzzle, puzzleForDay, levelForDay, scoreOf, countSolutions, calc, gradePuzzle, LEVELS2 };
 
 /* ---------------- the game ---------------- */
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -226,7 +299,7 @@ export function initAxiomDaily(root) {
     stopTick();
     panel.innerHTML = "";
     g = null;
-    const day = dayNumber(), lv = levelForDay(day);
+    const day = dayNumber(), lv = levelForDay(day), LV = day >= AXD_V2_DAY ? LEVELS2 : LEVELS;
     const card = el("div", "axd-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Maths daily quiz"));
     card.appendChild(el("h2", "dojo-title", `Axiom Daily <span class="dojo-title-sub">(maths daily quiz)</span>`));
@@ -234,7 +307,7 @@ export function initAxiomDaily(root) {
     card.appendChild(el("p", "dojo-lede", "A crossword made of sums. Each line across or down is an equation, and some tiles are missing. Finish the grid using <b>only the tiles in the tray</b> (watch out, a few are decoys) so every equation is true."));
     card.appendChild(sampleFig());
     const sd = savedDaily();
-    card.appendChild(el("p", "axd-level", `Today: <b>${LEVELS[lv].name}</b> <span class="muted">(${WEEKDAYS[lv]}'s level · gentle on Monday, fiendish by Sunday)</span>`));
+    card.appendChild(el("p", "axd-level", `Today: <b>${LV[lv].name}</b> <span class="muted">(${WEEKDAYS[lv]}'s level · ${LV === LEVELS2 ? "a warm-up on Monday, fiendish by Sunday" : "gentle on Monday, fiendish by Sunday"})</span>`));
     const btns = el("div", "mg-lobby-btns");
     const go = el("button", "btn primary dojo-begin", sd && sd.over ? "See today's result" : sd ? "Carry on with today's grid" : "▶ Play today's quiz");
     go.addEventListener("click", () => { fx(sound.beep); startDaily(); });
@@ -243,7 +316,7 @@ export function initAxiomDaily(root) {
     const prac = el("div", "axd-prac");
     prac.appendChild(el("span", "muted", "Practice:"));
     [0, 3, 6].forEach((l) => {
-      const b = el("button", "btn ghost axd-pracbtn", LEVELS[l].name);
+      const b = el("button", "btn ghost axd-pracbtn", LEVELS2[l].name);
       b.addEventListener("click", () => { fx(sound.beep); startPractice(l); });
       prac.appendChild(b);
     });
@@ -268,9 +341,17 @@ export function initAxiomDaily(root) {
   function newGame(mode, puzzle, day) {
     return { mode, day, p: puzzle, place: {}, locked: [], slips: 0, hints: 0, startedAt: Date.now(), secs: 0, over: false, solved: false, score: 0, selTile: null, selSlot: null, bad: new Set() };
   }
+  // Today's grid, built once and kept (the hardest days take a moment to build).
+  function todaysPuzzle(day) {
+    const KEY = "spindeck.axdToday";
+    try { const c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && c.day === day && c.v === 2 && c.p) return c.p; } catch {}
+    const p = puzzleForDay(day);
+    try { localStorage.setItem(KEY, JSON.stringify({ day, v: 2, p })); } catch {}
+    return p;
+  }
   function startDaily() {
     const day = dayNumber();
-    const p = puzzleForDay(day);
+    const p = todaysPuzzle(day);
     g = newGame("daily", p, day);
     const sd = savedDaily();
     if (sd) Object.assign(g, { place: { ...(sd.place || {}) }, locked: (sd.locked || []).slice(), slips: sd.slips || 0, hints: sd.hints || 0, startedAt: sd.startedAt || g.startedAt, secs: sd.secs || 0, over: !!sd.over, solved: !!sd.solved, score: sd.score || 0 });
@@ -279,7 +360,8 @@ export function initAxiomDaily(root) {
   }
   function startPractice(level) {
     let p = null;
-    for (let i = 0; i < 10 && !p; i++) p = buildPuzzle((Math.random() * 2 ** 31) >>> 0, level);
+    for (let i = 0; i < 10 && !p; i++) p = buildPuzzle((Math.random() * 2 ** 31) >>> 0, level, true);
+    for (let i = 0; i < 10 && !p; i++) p = buildPuzzle((Math.random() * 2 ** 31) >>> 0, Math.max(0, level - 1), true);
     g = newGame("practice", p, 0);
     buildShell();
   }
@@ -300,7 +382,7 @@ export function initAxiomDaily(root) {
   function buildShell() {
     stopTick();
     panel.innerHTML = "";
-    const L = LEVELS[g.p.level];
+    const L = levelsFor(g.p)[g.p.level];
     const wrap = el("div", "axd-game");
     wrap.innerHTML = `
       <div class="dojo-toprow">
@@ -472,7 +554,7 @@ export function initAxiomDaily(root) {
     }
     const title = g.mode === "daily" ? `Axiom Daily #${g.day}` : "Axiom Daily (practice)";
     const line = g.solved ? `${fmtTime(g.secs)} · ${g.slips} slip${g.slips === 1 ? "" : "s"}${g.hints ? ` · ${g.hints} hint${g.hints === 1 ? "" : "s"}` : ""} · ${g.score} pts` : "not solved";
-    return `${title} · ${LEVELS[g.p.level].name}\n${line}\n${rows.join("\n")}\nspindecks.app/maths-daily-quiz`;
+    return `${title} · ${levelsFor(g.p)[g.p.level].name}\n${line}\n${rows.join("\n")}\nspindecks.app/maths-daily-quiz`;
   }
 
   function renderResults() {
