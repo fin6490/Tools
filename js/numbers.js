@@ -1,5 +1,5 @@
 // numbers.js — a random number generator (range, count, no-repeats, presets).
-import { getState, save } from "./storage.js?v=20261215y";
+import { getState, save } from "./storage.js?v=20261215z";
 
 const PRESETS = {
   dice:    { min: 1, max: 6,  count: 1, unique: false },

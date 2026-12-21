@@ -73,7 +73,7 @@ export const ROUTES = {
   "deepdive": {
     "slug": "deep-dive",
     "title": "Deep Dive (maths Krillion) — Daily Math Krillion | SpinDecks",
-    "description": "A free Krillion-style maths game — Krillion for maths, and the math version too. Seven prompts, 25 seconds each — name a mathematician, a factor, a shape, a sequence and more — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline."
+    "description": "A free Krillion-style maths game — Krillion for maths, and the math version too. Seven prompts, 25 seconds each, all about numbers: a film with a number in its title, something there are seven of, a famous year, a shape, a factor and more. The rarer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up."
   },
   "shoal": {
     "slug": "maths-hivemind",

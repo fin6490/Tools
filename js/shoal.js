@@ -6,19 +6,19 @@
 // score. It deals from Deep Dive's tiered answer banks (deepdive.js) and flips
 // the points. The daily is the same for everyone, never repeats a prompt from
 // today's Deep Dive or the last two Shoals, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215y";
-import { getState, save } from "./storage.js?v=20261215y";
-import * as sound from "./sound.js?v=20261215y";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215y";
-import { puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215y";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215y";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215y";
-import { DIVE_CORE } from "./deepdive.js?v=20261215y";
-import { SEA, ico, badge, lockedBadge } from "./art.js?v=20261215y";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215z";
+import { getState, save } from "./storage.js?v=20261215z";
+import * as sound from "./sound.js?v=20261215z";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215z";
+import { puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215z";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215z";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215z";
+import { DIVE_CORE } from "./deepdive.js?v=20261215z";
+import { SEA, ico, badge, lockedBadge } from "./art.js?v=20261215z";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215y";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215z";
 
-const { ALL_FACTORIES, factoriesForDay, dealFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
+const { ALL_FACTORIES, factoriesForDay, diveDailyFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
 
 // Points by Deep Dive's rarity tier (0 = the answer most people give). Flipped:
@@ -33,7 +33,7 @@ const TIERS = [
   { name: "Lone fish", pts: 5, cls: "t0" },
 ];
 // Fish per point. From day 354 (20 Dec 2026) Shoal uses Deep Dive's ×10 scale
-// (a Hivemind answer is 1,000 fish, as One in a krillion is 1,000 m); earlier
+// (a Hivemind answer is 1,000 fish, as Sunken treasure is 1,000 m); earlier
 // days stay ×1 so each day's leaderboard compares like with like.
 const scaleFor = (day) => (day >= 354 ? 10 : 1);
 const fmt = (n) => Math.round(n).toLocaleString("en-GB");
@@ -67,13 +67,12 @@ const POOL = poolOf(ALL_FACTORIES);
 // A daily deals from the bank as it stood that day (new prompts join on day 354).
 const poolMemo = new Map();
 const poolForDay = (day) => { const fs = factoriesForDay(day); if (!poolMemo.has(fs)) poolMemo.set(fs, poolOf(fs)); return poolMemo.get(fs); };
-// Today's Deep Dive daily deals with the date as its seed; Shoal never repeats one
-// of those prompts, so the two dailies always feel different.
-const ymdOf = (day) => { const d = new Date(Date.UTC(2026, 0, 1) + (day - 1) * 86400000); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+// Shoal never repeats one of the prompts in today's Deep Dive daily, so the two
+// dailies always feel different.
 const EPOCH = 350; // the first day of this version; the no-repeat chain starts here
 function dealDay(day, recent) {
   const rng = mulberry32((0x5a0a1 + day * 7919) >>> 0);
-  const skip = new Set([...dealFactories(mulberry32(ymdOf(day)), factoriesForDay(day)), ...recent]);
+  const skip = new Set([...diveDailyFactories(day), ...recent]);
   const pool = shuffleR(rng, poolForDay(day).filter((f) => !skip.has(f)));
   return { rng, chosen: pool.slice(0, N_PROMPTS) };
 }
@@ -223,7 +222,7 @@ function growSchool(scene, pts) {
   [...tmp.children].slice(have).forEach((f, i) => { f.style.setProperty("--jd", (i * 0.06).toFixed(2) + "s"); box.appendChild(f); });
 }
 
-export const SHOAL_TEST = { TIERS, MAXFISH, scaleFor, POOL, dailyPrompts, randomPrompts, commonOf, chosenFor, ymdOf, sizeFor, answerKey, encodePick, decodePicks, keyLabels, crowdSplit, wordKey };
+export const SHOAL_TEST = { TIERS, MAXFISH, scaleFor, POOL, dailyPrompts, randomPrompts, commonOf, chosenFor, sizeFor, answerKey, encodePick, decodePicks, keyLabels, crowdSplit, wordKey };
 
 export function initShoal(root) {
   const panel = root.querySelector(".shoal-panel");
@@ -643,7 +642,7 @@ export function initShoal(root) {
       ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
     ].forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261215y" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261215z" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
