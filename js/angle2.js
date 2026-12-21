@@ -2,18 +2,29 @@
 //   1. Guess it   — name the angle in six tries (hot/cold + bigger/smaller hints).
 //   2. Draw it    — drag a ray to make three target angles; points for accuracy.
 //   3. Bigger?    — five pairs of angles, each pair closer than the last.
-//   4. Find x     — three angle-fact questions: a straight line, around a point,
-//                   and a triangle. Teaches the rules as you go.
+//   4. Spot it    — four close angles, tilted every which way: tap the one that's
+//                   the number shown. Three goes, each set closer than the last.
+//                   (From 22 Dec 2026, local day 356, and in practice. Before
+//                   that, and for any game already started, round 4 is "Find x":
+//                   three angle-fact questions, still in the code below.)
 // Max 400 + 300 + 150 + 150 = 1000 points. Everything comes from the day's seed,
 // so it's the same for everyone. State is saved after every action, so a
 // refresh resumes mid-round. Helpers from angle.js are passed in (no import
 // cycle): { anglePuzzle, angleSvg, bandFor, angleType }.
-import { el, escapeHtml } from "./quizkit.js?v=20261215o";
-import * as sound from "./sound.js?v=20261215o";
+import { el, escapeHtml } from "./quizkit.js?v=20261215p";
+import * as sound from "./sound.js?v=20261215p";
 
 export const ANGLE2_DAY = 354;
+export const ANGLE_SPOT_DAY = 356;
 const MAX_GUESSES = 6;
 const GAPS = [24, 15, 10, 6, 3];
+const SPOT_GAPS = [16, 10, 7];
+const SPOT_PTS = 50;
+// Local-calendar day number (1 = 1 Jan 2026) of a yyyymmdd daily seed; 0 otherwise.
+const seedDay = (seed) => {
+  const y = Math.floor(seed / 10000), m = Math.floor(seed / 100) % 100, d = seed % 100;
+  return y >= 2026 && y < 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31 ? Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 0, 1)) / 86400000) + 1 : 0;
+};
 
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -54,7 +65,33 @@ export function anglePlan(seed) {
     tri,
   ];
   facts.forEach((f) => { f.answer = f.angles[f.missing]; });
-  return { draws, pairs, facts };
+  return { draws, pairs, facts, spots: spotPlan(seed) };
+}
+
+// Round 4 "Spot it": three sets of four angles. One acute, one obtuse and one
+// reflex set (in a shuffled order), each set closer together than the last.
+// Every option stays the same type as the target, so you can't rule one out
+// just by spotting it's obtuse; none is a giveaway multiple of 45°. Its own
+// random stream, so the other rounds' angles don't change.
+function spotPlan(seed) {
+  const rng = mulberry32((seed >>> 0) ^ 0x5b075);
+  const ri = (a, b) => a + Math.floor(rng() * (b - a + 1));
+  const shuffle = (arr) => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+  const BANDS = [[8, 88], [92, 178], [182, 352]];   // acute, obtuse, reflex
+  const RANGES = [[24, 76], [104, 166], [200, 334]];
+  const order = shuffle([0, 1, 2]);
+  return SPOT_GAPS.map((gap, k) => {
+    const [lo, hi] = BANDS[order[k]];
+    let deg = ri(...RANGES[order[k]]);
+    for (let i = 0; i < 30 && deg % 45 === 0; i++) deg = ri(...RANGES[order[k]]);
+    const ok = (v) => v >= lo && v <= hi && v % 45 !== 0;
+    const near = shuffle([-1, 1].map((m) => deg + m * gap).filter(ok));
+    const mid = shuffle([-3, -2, 2, 3].map((m) => deg + m * gap).filter(ok));
+    const far = [-4, 4, -5, 5].map((m) => deg + m * gap).filter(ok);
+    const others = [near[0], ...shuffle([...near.slice(1), ...mid]), ...far].filter((v) => v != null).slice(0, 3);
+    const opts = shuffle([deg, ...others]);
+    return { deg, gap, opts, tilts: opts.map(() => ri(0, 359)) };
+  });
 }
 
 /* ---------- scoring ---------- */
@@ -62,7 +99,7 @@ export const r1Points = (won, guesses, answer) => won ? Math.max(150, 400 - (gue
 export const drawPoints = (err) => Math.max(0, 100 - 4 * err);
 const drawEmo = (err) => (err <= 2 ? "🎯" : err <= 5 ? "🟢" : err <= 10 ? "🟡" : err <= 20 ? "🟠" : "🔴");
 const angDiff = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
-export const ANGLE2_TEST = { anglePlan, r1Points, drawPoints };
+export const ANGLE2_TEST = { anglePlan, r1Points, drawPoints, seedDay };
 
 /* ---------- diagrams for round 4 ---------- */
 const P = (cx, cy, deg, r) => { const a = deg * Math.PI / 180; return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
@@ -134,8 +171,12 @@ export function renderAngle2(ctx) {
   const { anglePuzzle, angleSvg, bandFor, angleType } = helpers;
   const puzzle = anglePuzzle(state.seed);
   const plan = anglePlan(state.seed);
-  if (!state.r) state.r = { round: 1, draws: [], picks: [], facts: [], tries: [0, 0, 0] };
+  // r4: which round 4 this game plays. Games saved before "Spot it" have no r4
+  // and keep "Find x", so a refresh mid-game never changes the rules.
+  if (!state.r) state.r = { round: 1, draws: [], picks: [], facts: [], tries: [0, 0, 0], spots: [], r4: state.practice || seedDay(state.seed) >= ANGLE_SPOT_DAY ? "spot" : "x" };
   const R = state.r;
+  const SPOT = R.r4 === "spot";
+  if (SPOT && !R.spots) R.spots = [];
 
   panel.innerHTML = "";
   const wrap = el("div", "ang-game a2");
@@ -147,8 +188,9 @@ export function renderAngle2(ctx) {
   const body = el("div", "a2-body"); wrap.appendChild(body);
   panel.appendChild(wrap);
 
-  const ROUNDS = [["📐", "Guess"], ["✏️", "Draw"], ["⚖️", "Bigger?"], ["🧮", "Find x"]];
-  const pts = () => [state.p1 || 0, (R.draws || []).reduce((s, d) => s + drawPoints(d.err), 0), (R.picks || []).filter((p) => p.ok).length * 30, (R.facts || []).reduce((s, f) => s + (f.ok === 1 ? 50 : f.ok === 2 ? 25 : 0), 0)];
+  const ROUNDS = [["📐", "Guess"], ["✏️", "Draw"], ["⚖️", "Bigger?"], SPOT ? ["🔍", "Spot it"] : ["🧮", "Find x"]];
+  const r4pts = () => SPOT ? (R.spots || []).filter((x) => x.ok).length * SPOT_PTS : (R.facts || []).reduce((s, f) => s + (f.ok === 1 ? 50 : f.ok === 2 ? 25 : 0), 0);
+  const pts = () => [state.p1 || 0, (R.draws || []).reduce((s, d) => s + drawPoints(d.err), 0), (R.picks || []).filter((p) => p.ok).length * 30, r4pts()];
   function drawSteps() {
     const p = pts();
     steps.innerHTML = ROUNDS.map(([ico, name], i) => {
@@ -297,7 +339,7 @@ export function renderAngle2(ctx) {
   function round3() {
     toTop();
     const k = R.picks.length;
-    if (k >= plan.pairs.length) { roundDone(3, "Next: Find x →"); return; }
+    if (k >= plan.pairs.length) { roundDone(3, SPOT ? "Next: Spot it →" : "Next: Find x →"); return; }
     const pr = plan.pairs[k];
     body.innerHTML = "";
     body.appendChild(el("p", "a2-ttl", `Round 3 · Which is bigger? (${k + 1} of ${plan.pairs.length})`));
@@ -330,7 +372,47 @@ export function renderAngle2(ctx) {
     });
   }
 
-  /* ----- round 4: find x ----- */
+  /* ----- round 4: spot it ----- */
+  function round4spot() {
+    toTop();
+    const k = R.spots.length;
+    if (k >= plan.spots.length) { finishAll(); return; }
+    const q = plan.spots[k];
+    const LET = "ABCD";
+    body.innerHTML = "";
+    body.appendChild(el("p", "a2-ttl", `Round 4 · Spot it (${k + 1} of ${plan.spots.length})`));
+    body.appendChild(el("p", "a2-target", `Which one is <b>${q.deg}°</b>?`));
+    body.appendChild(el("p", "a2-sub muted", k === 0 ? "Four angles, all the same type and all close. Tap the one that's exactly right." : k === 1 ? "Closer this time. Turn your head if it helps!" : "The closest set yet. Last one!"));
+    const grid = el("div", "a2-quad"); body.appendChild(grid);
+    const after = el("div", "a2-after"); body.appendChild(after);
+    let picked = false;
+    q.opts.forEach((deg, i) => {
+      const card = el("button", "a2-card a2-qcard");
+      card.type = "button";
+      card.setAttribute("aria-label", `Angle ${LET[i]}`);
+      card.innerHTML = `<span class="a2-card-fig">${angleSvg({ deg, tilt: q.tilts[i] })}</span><span class="a2-card-lbl">${LET[i]}</span>`;
+      card.addEventListener("click", () => {
+        if (picked) return;
+        picked = true;
+        const ok = deg === q.deg;
+        R.spots.push({ pick: deg, ok }); save();
+        fx(ok ? sound.fanfare : sound.buzz);
+        grid.querySelectorAll(".a2-qcard").forEach((c, j) => {
+          const d = q.opts[j];
+          c.querySelector(".a2-card-lbl").innerHTML = `${LET[j]} · ${d}°`;
+          if (d === q.deg) c.classList.add("right", "big");
+          c.disabled = true;
+        });
+        if (!ok) card.classList.add("wrong");
+        const off = Math.abs(deg - q.deg);
+        after.appendChild(el("p", "a2-res " + (ok ? "good" : "bad"), ok ? `🎯 Spot on: ${LET[i]} is ${q.deg}°. +${SPOT_PTS}` : `❌ ${LET[i]} is ${deg}°, ${off}° ${deg > q.deg ? "too big" : "too small"}. ${q.deg}° was ${LET[q.opts.indexOf(q.deg)]}.`));
+        after.appendChild(nextBtn(k + 1 < plan.spots.length ? "Next set →" : "See my score →", round4spot));
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  /* ----- round 4 (games started before Spot it): find x ----- */
   function round4() {
     toTop();
     const k = R.facts.length;
@@ -400,8 +482,8 @@ export function renderAngle2(ctx) {
     const r1 = `📐 ${state.won ? state.guesses.length : "X"}/${MAX_GUESSES}`;
     const r2 = "✏️ " + R.draws.map((d) => drawEmo(d.err)).join("");
     const r3 = "⚖️ " + R.picks.map((x) => (x.ok ? "🟩" : "🟥")).join("");
-    const r4 = "🧮 " + R.facts.map((f) => (f.ok === 1 ? "✅" : f.ok === 2 ? "☑️" : "❌")).join("");
-    return { line1: `${r1} · ${r2}`, line2: `${r3} · ${r4}`, rounds: pts() };
+    const r4 = SPOT ? "🔍 " + R.spots.map((x) => (x.ok ? "🎯" : "❌")).join("") : "🧮 " + R.facts.map((f) => (f.ok === 1 ? "✅" : f.ok === 2 ? "☑️" : "❌")).join("");
+    return { line1: `${r1} · ${r2}`, line2: `${r3} · ${r4}`, rounds: pts(), names: ROUNDS.map(([ico, name]) => `${ico} ${name}`) };
   }
 
   function show() {
@@ -410,6 +492,7 @@ export function renderAngle2(ctx) {
     if (R.round === 1) round1();
     else if (R.round === 2) round2();
     else if (R.round === 3) round3();
+    else if (SPOT) round4spot();
     else round4();
   }
   show();

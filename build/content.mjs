@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261215o",
+  token: "20261215p",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -558,29 +558,29 @@ export const TOOLS = [
     slug: "daily-angle",
     view: "angle",
     nav: "Daily Angle",
-    title: "Daily Angle — Free Daily Angle Game: Guess, Draw, Compare & Find x | SpinDecks",
+    title: "Daily Angle — Free Daily Angle Game: Guess, Draw, Compare & Spot It | SpinDecks",
     description:
-      "A free daily angle game in four quick rounds: guess the angle in six tries, draw three angles by eye, spot the bigger angle as they get closer, then find the missing angle with the angle facts. Same for everyone, up to 1000 points, daily leaderboard. No sign-up.",
-    h1: "Daily Angle — guess, draw, compare and find x",
-    hubDesc: "Four quick angle rounds every day: guess it, draw it, spot the bigger one, then find x with the angle facts.",
+      "A free daily angle game in four quick rounds: guess the angle in six tries, draw three angles by eye, pick the bigger angle as they get closer, then spot which of four lookalike angles is the one named. Same for everyone, up to 1000 points, daily leaderboard. No sign-up.",
+    h1: "Daily Angle — guess, draw, compare and spot it",
+    hubDesc: "Four quick angle rounds every day: guess it, draw it, pick the bigger one, then spot the right angle from four lookalikes.",
     intro:
-      "Daily Angle is a free daily maths game in <b>four quick rounds</b>, the same for everyone. <b>Round 1 — Guess it:</b> you're shown an angle between two rays, tilted so you can't line it up with the screen, and you have six guesses to name it to the exact degree; each guess tells you how close you are (Cold to Scorching) and whether it's bigger or smaller. <b>Round 2 — Draw it:</b> make three target angles by dragging a ray, with no numbers on show — points for how close you get. <b>Round 3 — Which is bigger?:</b> five pairs of angles, each pair closer than the last, from 24° apart down to just 3°. <b>Round 4 — Find x:</b> three angle-fact questions — angles on a straight line, angles around a point, and a triangle (sometimes isosceles) — with the working shown after each one. Angles run from 1° to 359°, so acute, obtuse and reflex angles all turn up. Score up to 1000 points, see how everyone did today, share a spoiler-free result, and play unlimited practice rounds.",
+      "Daily Angle is a free daily maths game in <b>four quick rounds</b>, the same for everyone. <b>Round 1 — Guess it:</b> you're shown an angle between two rays, tilted so you can't line it up with the screen, and you have six guesses to name it to the exact degree; each guess tells you how close you are (Cold to Scorching) and whether it's bigger or smaller. <b>Round 2 — Draw it:</b> make three target angles by dragging a ray, with no numbers on show — points for how close you get. <b>Round 3 — Which is bigger?:</b> five pairs of angles, each pair closer than the last, from 24° apart down to just 3°. <b>Round 4 — Spot it:</b> you're given a number, say 73°, and shown four angles that all look alike, each turned a different way: tap the one that's 73°. There are three sets (one acute, one obtuse, one reflex), and each set is closer together than the last, from 16° apart down to 7°. Angles run from 1° to 359°, so acute, obtuse and reflex angles all turn up. Score up to 1000 points, see how everyone did today, share a spoiler-free result, and play unlimited practice rounds.",
     steps: [
       "Round 1: type your guess in degrees and use the clues to hit the exact angle within six tries.",
       "Round 2: drag the dot (or the slider) to draw each target angle by eye, then lock it in.",
       "Round 3: tap the bigger of two angles — five times, as the gap shrinks.",
-      "Round 4: use the angle facts to find x three times, then share your score out of 1000.",
+      "Round 4: spot which of four lookalike angles matches the number, three times, then share your score out of 1000.",
     ],
     whoFor: [
-      ["Students", "a quick daily workout for estimating, drawing and comparing angles, plus the angle facts that come up in every exam."],
-      ["Teachers", "a ready-made starter covering acute, obtuse and reflex angles, angles on a line, around a point and in a triangle."],
+      ["Students", "a quick daily workout for estimating, drawing and comparing angles: the angle sense that every exam question relies on."],
+      ["Teachers", "a ready-made starter for estimating, drawing and comparing acute, obtuse and reflex angles."],
       ["Anyone", "a satisfying daily puzzle with a streak to keep and a leaderboard to climb."],
     ],
     faq: [
-      ["How do I play?", "There are four short rounds: guess an angle in six tries, draw three angles by eye, pick the bigger angle five times, and find a missing angle x three times using the angle facts."],
+      ["How do I play?", "There are four short rounds: guess an angle in six tries, draw three angles by eye, pick the bigger angle five times, then spot the angle that matches a number from four lookalikes, three times."],
       ["What do the clues mean in round 1?", "Scorching means within 5°, Hot within 15°, Warm within 30°, Cool within 60° and Cold more than 60° away. The arrow tells you whether the angle is bigger or smaller than your guess."],
-      ["Which angle facts come up?", "Angles on a straight line add up to 180°, angles around a point add up to 360°, and angles in a triangle add up to 180° (in an isosceles triangle the two base angles are equal). The working is shown after every question."],
-      ["How is it scored?", "Up to 1000 points: round 1 is worth up to 400 (fewer guesses score more), round 2 up to 100 per angle drawn, round 3 is 30 for each right pick, and round 4 is 50 for a first-try answer or 25 on the second try."],
+      ["How does round 4 work?", "You're told an angle, such as 73°, and shown four angles of the same type, each tilted differently so you can't just line them up. Tap the one that matches. The other three are close (16° apart in the first set, 10° in the second and just 7° in the last), and after each pick all four sizes are revealed so you can see how close you were."],
+      ["How is it scored?", "Up to 1000 points: round 1 is worth up to 400 (fewer guesses score more), round 2 up to 100 per angle drawn, round 3 is 30 for each right pick, and round 4 is 50 for each angle you spot."],
       ["Is there a new puzzle every day?", "Yes — one set of rounds a day, the same for everyone, with a leaderboard and a chart of how everyone did. Practice mode deals unlimited random rounds."],
       ["Is it free?", "Completely free, with no ads and no sign-up. Your streak is stored in your browser."],
     ],

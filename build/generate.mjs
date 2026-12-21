@@ -19,6 +19,8 @@ const FAVICON =
   `<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='.6' y='.6' width='30.8' height='30.8' rx='7' fill='%231b0f12'/%3E%3Cg transform='rotate(-27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%233fd0c9' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Cg transform='rotate(27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ffcf4d' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ff5b52' stroke='%23150c0e' stroke-width='.9'/%3E%3Ccircle cx='16' cy='12.4' r='1.5' fill='%232b0b09'/%3E%3C/svg%3E" />`;
 
 // Runs before CSS paints so the saved theme applies with no flash. No app.js needed.
+// Grow (grow.me) by Mediavine: the site's "faves" initializer, on every generated page.
+const GROW = `<script data-grow-initializer="">!(function(){window.growMe||((window.growMe=function(e){window.growMe._.push(e);}),(window.growMe._=[]));var e=document.createElement("script");(e.type="text/javascript"),(e.src="https://faves.grow.me/main.js"),(e.defer=!0),e.setAttribute("data-grow-faves-site-id","U2l0ZToxNTUxYWFjNi1jZWUwLTQ0YjYtOTc3OC03YTMyYjhhMzk1MDE=");var t=document.getElementsByTagName("script")[0];t.parentNode.insertBefore(e,t);})();</script>`;
 const THEME_INIT =
   `<script>try{var s=JSON.parse(localStorage.getItem("spindeck.v1"));if(s&&s.theme)document.documentElement.dataset.theme=s.theme;}catch(e){}</script>`;
 
@@ -61,6 +63,7 @@ ${FAVICON}
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
 ${THEME_INIT}
+${GROW}
 ${ld}`;
 }
 
@@ -801,7 +804,7 @@ function toolCopy(t) {
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
       const name = rt.nav || rt.h1.replace(/ —.*/, "");
-      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215o)"></span>` : "";
+      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215p)"></span>` : "";
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .join("\n          ");
@@ -925,7 +928,7 @@ const HUB_CATS = [
 const HUB_HREF = { "lobster-pots": "/lobster-pots/play/" };
 // The daily line-up for the /daily/ page (keep in sync with DAILIES in js/dailies.js).
 const DAILY_PAGE = [
-  ["angle", "daily-angle", "/daily-angle/", "Daily Angle", "Four rounds: guess, draw, compare, find x."],
+  ["angle", "daily-angle", "/daily-angle/", "Daily Angle", "Four rounds: guess, draw, compare, spot it."],
   ["percentile", "maths-1-percent-quiz", "/maths-1-percent-quiz/", "Percentile (maths 1% Club)", "The daily maths ladder: 11 questions, one wrong and you're out."],
   ["maths-grid", "maths-grid", "/maths-grid/", "Maths Grid", "Fill the 3×3 grid: every number fits its row and its column."],
   ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal (maths Noillirk)", "Seven prompts where the most common answer wins."],
@@ -937,7 +940,7 @@ const DAILY_PAGE = [
 ];
 const HUB_BLURB = {
   "maths-1-percent-quiz": "A daily maths ladder: 11 questions from the 90% question to the 1% question. One wrong answer and you're out.",
-  "daily-angle": "Four quick angle rounds every day: guess it, draw it, spot the bigger one, then find x.",
+  "daily-angle": "Four quick angle rounds every day: guess it, draw it, pick the bigger one, then spot the right angle from four lookalikes.",
   "maths-hivemind": "Seven timed prompts where the most common answer wins. Deep Dive in reverse.",
   "maths-grid": "A daily 3×3 number grid: every square needs a number that fits its row rule and its column rule. Rare answers stand out.",
   "deep-dive": "Seven timed prompts where rarer maths answers dive deeper. Daily puzzle & leaderboard.",
@@ -984,7 +987,7 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215o)"></span>` : "";
+    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215p)"></span>` : "";
     const dailyId = (DAILY_PAGE.find((d) => d[1] === slug) || [])[0];
     const href = HUB_HREF[slug] || `/${t.slug}/`;
     return `        <a class="hub-card${shot ? " has-shot" : ""}" href="${href}"${dailyId ? ` data-daily-id="${dailyId}"` : ""}>
@@ -1087,10 +1090,11 @@ ${simpleHeader()}
   <h1>Daily puzzles</h1>
   <p class="lede">Nine quick puzzles, new every day and the same for everyone, plus a Lobster Pots bonus. Play them all to top the Daily Champion board, and come back each day to climb the weekly league. Every daily changes at midnight UK time.</p>
   <div id="dailySetCard" class="dl-setcard"></div>
+  <div id="dailyComboBoard" class="dl-board-mount"></div>
+  <h2 class="dl-grid-ttl">Today's puzzles</h2>
   <div class="hub-grid dl-grid">
 ${cards}
   </div>
-  <div id="dailyComboBoard" class="dl-board-mount"></div>
 </main>
 ${footer()}
 ${SITE_JS}

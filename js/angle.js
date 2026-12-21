@@ -6,13 +6,13 @@
 // diagram so you can see your estimates, with a short note on the angle type.
 // Practice mode deals endless random angles and has a protractor overlay for
 // learning. Seeded by date, resumes on refresh, one go a day, shared daily board.
-import { el, escapeHtml } from "./quizkit.js?v=20261215o";
-import { getState, save } from "./storage.js?v=20261215o";
-import * as sound from "./sound.js?v=20261215o";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215o";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261215o";
-import { enabled as supaEnabled, puzzleDayRows, myDeviceId } from "./supa.js?v=20261215o";
-import { renderAngle2, ANGLE2_DAY } from "./angle2.js?v=20261215o";
+import { el, escapeHtml } from "./quizkit.js?v=20261215p";
+import { getState, save } from "./storage.js?v=20261215p";
+import * as sound from "./sound.js?v=20261215p";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215p";
+import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261215p";
+import { enabled as supaEnabled, puzzleDayRows, myDeviceId } from "./supa.js?v=20261215p";
+import { renderAngle2, ANGLE2_DAY, ANGLE_SPOT_DAY } from "./angle2.js?v=20261215p";
 
 const MAX_GUESSES = 6;
 
@@ -173,7 +173,9 @@ export function initAngle(root) {
     card.appendChild(el("h2", "dojo-title", "Daily Angle"));
     const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "angle");
     card.appendChild(el("p", "dojo-lede", todayIsGen2()
-      ? "Four quick rounds, the same for everyone: <b>guess</b> the angle in six tries, <b>draw</b> three angles by eye, spot the <b>bigger</b> angle as they get closer, then <b>find x</b> with the angle facts. Up to 1000 points."
+      ? (localDayOf(dateSeed()) >= ANGLE_SPOT_DAY
+        ? "Four quick rounds, the same for everyone: <b>guess</b> the angle in six tries, <b>draw</b> three angles by eye, pick the <b>bigger</b> angle as they get closer, then <b>spot it</b>: four close angles, which one is the number? Up to 1000 points."
+        : "Four quick rounds, the same for everyone: <b>guess</b> the angle in six tries, <b>draw</b> three angles by eye, spot the <b>bigger</b> angle as they get closer, then <b>find x</b> with the angle facts. Up to 1000 points.<br><b>New from tomorrow:</b> round 4 becomes <b>Spot it</b>: four close angles, tap the one that matches the number. Try it now in practice.")
       : "Guess the angle in six tries. Each guess tells you how close you are and whether it's <b>bigger</b> or <b>smaller</b>.<br><b>New from tomorrow:</b> four rounds a day: <b>guess</b> it, <b>draw</b> angles by eye, spot the <b>bigger</b> one, then <b>find x</b>. Try them now in practice."));
     const peek = el("div", "ang-peek");
     peek.innerHTML = angleSvg(anglePuzzle(424242));
@@ -216,7 +218,7 @@ export function initAngle(root) {
         const res = el("div", "ang-results");
         res.appendChild(el("p", "conn-res-ttl", state.practice ? "Practice done!" : "Today's angles done!"));
         res.appendChild(el("p", "conn-res-score", `${state.score} / 1000 points`));
-        const names = ["📐 Guess", "✏️ Draw", "⚖️ Bigger?", "🧮 Find x"], maxes = [400, 300, 150, 150];
+        const names = share.names || ["📐 Guess", "✏️ Draw", "⚖️ Bigger?", "🧮 Find x"], maxes = [400, 300, 150, 150];
         const tbl = el("div", "a2-sum");
         tbl.innerHTML = share.rounds.map((p, i) => `<span class="a2-sum-k">${names[i]}</span><span class="a2-sum-bar"><span style="width:${Math.round(p / maxes[i] * 100)}%"></span></span><span class="a2-sum-v">${p}<small>/${maxes[i]}</small></span>`).join("");
         res.appendChild(tbl);

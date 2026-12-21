@@ -3325,6 +3325,10 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .dl-wkd.today { box-shadow: 0 0 0 1.5px var(--gold); }
 .dl-week-last { margin: 12px 0 0; font-size: 13px; text-align: center; color: var(--ink-dim); }
 .dl-week-last b { color: var(--gold); }
+.dl-week-lastfull { margin: 10px 0 0; }
+.dl-week-lastfull > summary { cursor: pointer; text-align: center; font-size: 13px; font-weight: 700; color: var(--accent-2); padding: 6px; border-radius: 8px; }
+.dl-week-lastfull > summary:hover { background: var(--panel-2); }
+.dl-week-lastfull .dl-combo-list { margin-top: 6px; max-height: 360px; overflow-y: auto; }
 @media (max-width: 380px) { .dl-wkd { width: 13px; height: 14px; font-size: 8px; } .dl-wk { gap: 1px; } }
 
 /* Daily Angle */
@@ -3408,6 +3412,13 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .a2-drawctl { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px auto; max-width: 440px; }
 .a2-slider { flex: 1 1 auto; min-width: 0; accent-color: var(--accent-2); }
 .a2-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 460px; margin: 6px auto; }
+.a2-quad { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 440px; margin: 6px auto; }
+.a2-qcard { padding: 6px 6px 8px; }
+.a2-qcard .a2-card-fig { max-width: 150px; }
+.a2-qcard .a2-card-lbl { font-size: 17px; }
+.a2-qcard.right { border-color: var(--good); animation: a2-pop .45s ease; }
+@keyframes a2-pop { 0% { transform: scale(1); } 45% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .a2-qcard.right { animation: none; } }
 .a2-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; border-radius: 16px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; transition: transform .12s ease, border-color .12s ease; }
 .a2-card:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--accent-2); }
 .a2-card-fig { width: 100%; max-width: 180px; }
@@ -3723,3 +3734,28 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .qf-board li.me .qf-bar { box-shadow: inset 0 0 0 2px var(--accent); }
 .qf-pc { font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
 .qf-next { width: 100%; margin-top: 8px; }
+
+/* ---------- leaderboards up front ---------- */
+.dl-strip-cup { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; text-decoration: none; font-size: 16px; background: color-mix(in srgb, var(--gold, #f0b429) 14%, transparent); }
+.dl-strip-cup:hover, .dl-strip-cup:focus-visible { background: color-mix(in srgb, var(--gold, #f0b429) 26%, transparent); }
+.dd-rankhero { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin: 14px auto 4px; }
+.dd-rankhero-n { font: 900 2.4rem/1 var(--mono); color: var(--gold, #f0b429); }
+.dd-rankhero-t { font-weight: 800; font-size: 1.05rem; }
+.dd-board-hero { margin-top: 6px; padding: 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--gold, #f0b429) 45%, var(--line)); background: color-mix(in srgb, var(--gold, #f0b429) 6%, var(--panel)); }
+.dd-board-hero .dd-boardlist { max-height: 268px; }
+.dd-results .dd-submit { margin-top: 6px; }
+.dl-champ-mount { max-width: 460px; margin: 14px auto 6px; }
+.dl-champ { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-2); text-align: left; }
+.dl-champ-ttl { margin: 0 0 4px; font: 800 .78rem/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--gold, #f0b429); }
+.dl-champ-me { margin: 0 0 8px; line-height: 1.45; }
+.dl-champ-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
+.dl-champ-row { display: grid; grid-template-columns: 2.2em 1fr auto; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; background: var(--panel); font-weight: 700; }
+.dl-champ-row.me { outline: 2px solid var(--accent); }
+.dl-champ-rank { text-align: center; font-family: var(--mono); }
+.dl-champ-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-champ-pts { font-variant-numeric: tabular-nums; }
+.dl-champ-foot { display: flex; gap: 8px; flex-wrap: wrap; }
+.dl-champ-foot .btn { flex: 1 1 140px; display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; font-size: .88rem; padding: 9px 12px; white-space: nowrap; }
+.daily-main .dl-board-mount { margin-top: 18px; scroll-margin-top: 90px; }
+.daily-main .dl-combo-list { max-height: 420px; overflow-y: auto; }
+.dl-grid-ttl { margin: 26px 0 10px; font-size: 1.15rem; }

@@ -9,11 +9,11 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261215o";
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261215o";
+import { el, escapeHtml } from "./quizkit.js?v=20261215p";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261215p";
 
 export const DAILIES = [
-  { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Four rounds: guess, draw, compare, find x." },
+  { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Four rounds: guess, draw, compare, spot it." },
   { id: "percentile", name: "Percentile (maths 1% Club)", short: "Percentile", href: "/maths-1-percent-quiz/", icon: "💯", blurb: "The daily maths ladder: one wrong and you're out." },
   { id: "maths-grid", name: "Maths Grid", short: "Grid", href: "/maths-grid/", icon: "🔢", blurb: "Fill the 3×3 grid: every number fits its row and its column." },
   { id: "shoal", name: "Shoal (maths Noillirk)", short: "Shoal", href: "/maths-hivemind/", icon: "🐟", blurb: "The most common answer wins." },
@@ -188,12 +188,12 @@ export async function renderDailyTeaser(mount, currentId) {
   const done = dailyDone();
   if (currentId !== "angle" && !done.angle) {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215o");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215p");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
       a.href = "/daily-angle/";
-      a.innerHTML = `<span class="dl-teaser-fig" aria-hidden="true">${ANGLE_TEST.angleSvg(pz)}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">📐 Today's Daily Angle</span><span class="dl-teaser-q">How big is this angle?</span><span class="dl-teaser-sub">Six guesses, hot-or-cold hints. Takes a minute.</span><span class="btn primary dl-teaser-go">Guess it →</span></span>`;
+      a.innerHTML = `<span class="dl-teaser-fig" aria-hidden="true">${ANGLE_TEST.angleSvg(pz)}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">📐 Today's Daily Angle</span><span class="dl-teaser-q">How big is this angle?</span><span class="dl-teaser-sub">Guess it in six tries, then draw angles by eye, pick the bigger one and spot the right angle from four lookalikes.</span><span class="btn primary dl-teaser-go">Play the angles →</span></span>`;
       mount.appendChild(a);
       return;
     } catch {}
@@ -213,6 +213,7 @@ export const dailyDone = () => readDone().done;
 // Render the strip into `mount`. currentId = the daily this page is showing.
 // Re-renders itself when another daily is marked done (e.g. on the results screen).
 const STRIP_OPEN_KEY = "spindeck.dlStripOpen";
+const BOARD_HREF = "/daily/#dailyComboBoard";
 
 export function renderDailyStrip(mount, currentId) {
   if (!mount) return;
@@ -242,10 +243,15 @@ export function renderDailyStrip(mount, currentId) {
       go.href = next.href;
     } else {
       go = el("a", "dl-strip-go board", "🏆 Board");
-      go.href = "/daily/";
+      go.href = BOARD_HREF;
       go.title = "Today's Champion board";
     }
     line.appendChild(go);
+    if (!go.classList.contains("board")) {
+      const cup = el("a", "dl-strip-cup", "🏆");
+      cup.href = BOARD_HREF; cup.title = "Today's Daily Champion board"; cup.setAttribute("aria-label", "Today's Daily Champion board");
+      line.appendChild(cup);
+    }
     strip.appendChild(line);
     const more = el("div", "dl-strip-more");
     more.hidden = !open;
@@ -271,7 +277,7 @@ export function renderDailyStrip(mount, currentId) {
     more.appendChild(setLine(n));
     if (go.classList.contains("board") === false) {
       const board = el("a", "dl-strip-board", "🏆 Champion board");
-      board.href = "/daily/";
+      board.href = BOARD_HREF;
       more.appendChild(board);
     }
     strip.appendChild(more);
@@ -311,7 +317,9 @@ export function computeCombo({ puzzles = [], dives = [], lobster = [] } = {}) {
     if (!per[game]) per[game] = new Map();
     const m = per[game];
     const cur = m.get(key);
-    const s = Math.max(0, +score || 0);
+    // The Lobster Pots bonus can score below zero (a season that loses money),
+    // so it keeps its sign; the dailies never go below 0.
+    const s = game === BONUS.id ? (+score || 0) : Math.max(0, +score || 0);
     if (!cur || s > cur.score) m.set(key, { score: s });
     const t = Date.parse(at || "") || 0;
     if (!names[key] || t >= names[key].at) names[key] = { name: String(name || "Anon"), at: t };
@@ -344,8 +352,12 @@ export function computeCombo({ puzzles = [], dives = [], lobster = [] } = {}) {
   Object.entries(per).forEach(([game, m]) => {
     let top = 0; m.forEach((v) => { if (v.score > top) top = v.score; });
     const bonus = game === BONUS.id;
+    // The bonus is scored from the day's lowest catch (or 0) up to the best, so
+    // the best catch gets the full bonus even on a day when everyone lost money.
+    let lo = 0;
+    if (bonus) { top = -Infinity; m.forEach((v) => { if (v.score > top) top = v.score; if (v.score < lo) lo = v.score; }); }
     m.forEach((v, key) => {
-      const k = top > 0 ? v.score / top : 0;
+      const k = bonus ? (top > lo ? (v.score - lo) / (top - lo) : 1) : top > 0 ? v.score / top : 0;
       // A daily: 10 for playing + up to 90. The bonus: 5 + up to 45 (max BONUS_MAX).
       const pts = bonus ? Math.round(5 + (BONUS_MAX - 5) * k) : Math.round(10 + 90 * k);
       if (!players.has(key)) players.set(key, { key, name: (names[key] && names[key].name) || "Anon", total: 0, games: {}, raw: {}, played: 0 });
@@ -440,7 +452,50 @@ async function renderTodayBoard(mount, { limit = 50, title = "🏆 Daily Champio
     row.innerHTML = `<span class="lb-rank">${i + 1}.</span><span class="lb-name">${escapeHtml(r.name)}</span><span class="dl-dots">${dots}</span><span class="lb-score">${r.total}</span>`;
     list.appendChild(row);
   });
+  const mine = list.querySelector(".me");
+  if (mine) requestAnimationFrame(() => { if (list.scrollHeight > list.clientHeight + 2) list.scrollTop += mine.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - mine.offsetHeight) / 2; });
   return { rows, me };
+}
+
+// A compact "Daily Champion" card for a daily's results screen: where you stand
+// on today's combined board, the top three, and links to the full board and the
+// next daily. Call it after the score has posted so it counts.
+export async function renderChampionMini(mount, { currentId } = {}) {
+  if (!mount) return;
+  if (!supaEnabled) { mount.hidden = true; return; }
+  mount.hidden = false;
+  mount.innerHTML = "";
+  const box = el("div", "dl-champ");
+  box.appendChild(el("p", "dl-champ-ttl", "🏆 Daily Champion · today"));
+  const meLine = el("p", "dl-champ-me", "Counting today's dailies…");
+  const list = el("ol", "dl-champ-list");
+  const foot = el("div", "dl-champ-foot");
+  box.append(meLine, list, foot);
+  mount.appendChild(box);
+  const done = dailyDone();
+  const next = DAILIES.find((d) => d.id !== currentId && !done[d.id]);
+  if (next) { const a = el("a", "btn primary dl-champ-next", `Next: ${next.icon} ${escapeHtml(next.short)} →`); a.href = next.href; foot.appendChild(a); }
+  const full = el("a", "btn ghost dl-champ-full", "Full board →"); full.href = BOARD_HREF; foot.appendChild(full);
+  let rows = [];
+  try { rows = computeCombo(await dailyComboRows(dayNumber())); } catch { meLine.textContent = "Couldn't load today's board. Check your connection."; return; }
+  const meKey = "d:" + myDeviceId();
+  const idx = rows.findIndex((r) => r.key === meKey);
+  const me = idx >= 0 ? rows[idx] : null;
+  if (me) {
+    const left = DAILIES.length - me.played;
+    meLine.innerHTML = `You're <b>#${idx + 1}</b> of ${rows.length} with <b>${fmtPts(me.total)}</b> pts from ${me.played} of ${DAILIES.length} dailies.`
+      + (left > 0 ? ` Each daily you add is worth up to 100 more.` : " Every daily done!");
+  } else {
+    meLine.textContent = rows.length ? `${rows.length} ${rows.length === 1 ? "player" : "players"} on today's board. Your score is on its way.` : "Be the first on today's board.";
+  }
+  const shown = rows.slice(0, 3);
+  if (me && idx >= 3) shown.push(me);
+  shown.forEach((r) => {
+    const i = rows.indexOf(r);
+    const li = el("li", "dl-champ-row" + (r === me ? " me" : ""));
+    li.innerHTML = `<span class="dl-champ-rank">${i < 3 ? ["🥇", "🥈", "🥉"][i] : "#" + (i + 1)}</span><span class="dl-champ-name">${escapeHtml(r.name)}</span><span class="dl-champ-pts">${fmtPts(r.total)}</span>`;
+    list.appendChild(li);
+  });
 }
 
 /* ---------- weekly league ---------- */
@@ -479,7 +534,8 @@ async function renderWeekBoard(mount, { limit = 50 } = {}) {
   const list = el("div", "lb-list dl-combo-list");
   list.appendChild(el("p", "muted lb-empty", "Loading…"));
   const podium = el("p", "dl-week-last"); podium.hidden = true;
-  box.append(summary, list, podium);
+  const lastFull = el("details", "dl-week-lastfull"); lastFull.hidden = true;
+  box.append(summary, list, podium, lastFull);
   mount.appendChild(box);
 
   const byDay = await dailyComboRowsRange(mon - 7, today);
@@ -497,8 +553,7 @@ async function renderWeekBoard(mount, { limit = 50 } = {}) {
     summary.textContent = "Play any of today's dailies to join this week's league.";
   }
   if (!rows.length) list.appendChild(el("p", "muted lb-empty", "No scores yet this week — play today's dailies to start the league!"));
-  const days = Array.from({ length: 7 }, (_, i) => mon + i);
-  rows.slice(0, limit).forEach((r, i) => {
+  const weekRow = (r, i, days) => {
     const row = el("div", "lb-row dl-combo-row" + (r.key === meKey ? " me" : ""));
     const cells = days.map((n, j) => {
       const pts = r.days[n];
@@ -508,12 +563,23 @@ async function renderWeekBoard(mount, { limit = 50 } = {}) {
       return `<span class="${cls}" title="${tip}">${WEEKDAYS[j][0]}</span>`;
     }).join("");
     row.innerHTML = `<span class="lb-rank">${i + 1}.</span><span class="lb-name">${escapeHtml(r.name)}</span><span class="dl-wk" aria-label="${r.nDays} of 7 days played">${cells}</span><span class="lb-score">${fmtPts(r.total)}</span>`;
-    list.appendChild(row);
-  });
+    return row;
+  };
+  const days = Array.from({ length: 7 }, (_, i) => mon + i);
+  rows.slice(0, limit).forEach((r, i) => list.appendChild(weekRow(r, i, days)));
   if (last.length) {
     podium.hidden = false;
     const medals = ["🥇", "🥈", "🥉"];
     podium.innerHTML = `<b>Last week's champions:</b> ` + last.slice(0, 3).map((r, i) => `${medals[i]} ${escapeHtml(r.name)} <span class="muted">${fmtPts(r.total)}</span>`).join(" · ");
+    // The whole of last week's final table, folded away (handy on a Monday,
+    // when this week's league has only just started).
+    lastFull.hidden = false;
+    const lastMe = last.findIndex((r) => r.key === meKey);
+    lastFull.appendChild(el("summary", "", `Last week's final table (${last.length} ${last.length === 1 ? "player" : "players"})${lastMe >= 0 ? ` · you were #${lastMe + 1}` : ""}`));
+    const lastList = el("div", "lb-list dl-combo-list");
+    const lastDays = Array.from({ length: 7 }, (_, i) => mon - 7 + i);
+    last.slice(0, limit).forEach((r, i) => lastList.appendChild(weekRow(r, i, lastDays)));
+    lastFull.appendChild(lastList);
   }
   return { rows, last };
 }
