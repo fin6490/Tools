@@ -253,7 +253,8 @@ function footer() {
     <p class="footer-legal muted">© ${new Date().getFullYear()} SpinDecks · no ads · no accounts · your data stays in your browser</p>
   </footer>
   <script type="module" src="/js/suggest.js?v=${T}"></script>
-  <script type="module" src="/js/topbar.js?v=${T}"></script>`;
+  <script type="module" src="/js/topbar.js?v=${T}"></script>
+  <script type="module" src="/js/pal.js?v=${T}"></script>`;
 }
 
 /* ---------- the app shell (all tool panels; app.js wires them) ---------- */
@@ -809,7 +810,7 @@ function toolCopy(t) {
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
       const name = rt.nav || rt.h1.replace(/ —.*/, "");
-      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215q)"></span>` : "";
+      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215r)"></span>` : "";
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .join("\n          ");
@@ -994,7 +995,7 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215q)"></span>` : "";
+    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215r)"></span>` : "";
     const dailyId = (DAILY_PAGE.find((d) => d[1] === slug) || [])[0];
     const href = HUB_HREF[slug] || `/${t.slug}/`;
     return `        <a class="hub-card${shot ? " has-shot" : ""}" href="${href}"${dailyId ? ` data-daily-id="${dailyId}"` : ""}>
@@ -1098,6 +1099,7 @@ ${simpleHeader()}
   <p class="lede">Ten quick puzzles, new every day and the same for everyone, plus a Lobster Pots bonus. Play them all to top the Daily Champion board, and come back each day to climb the weekly league. Every daily changes at midnight UK time.</p>
   <div id="dailySetCard" class="dl-setcard"></div>
   <div id="dailyComboBoard" class="dl-board-mount"></div>
+  <section id="dailyTrophies" class="dl-trophies-mount" aria-label="Trophies and pals"></section>
   <h2 class="dl-grid-ttl">Today's puzzles</h2>
   <div class="hub-grid dl-grid">
 ${cards}

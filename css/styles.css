@@ -3806,3 +3806,91 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .axd-res-sub { margin: 2px 0 10px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .axd-cell.shake { animation: none; } .axd-tile, .axd-cell.slot { transition: none; } }
 @media (max-width: 430px) { .dl-strip-go.board .dl-strip-golbl { display: none; } .dl-strip-go.board { flex: none; } }
+
+/* ---------- pals: your trophy companion ---------- */
+.pal-dock { position: fixed; left: max(10px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 45; display: flex; flex-direction: column; align-items: flex-start; pointer-events: none; }
+.pal-btn { pointer-events: auto; width: 60px; height: 60px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .35)); -webkit-tap-highlight-color: transparent; }
+.pal-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 50%; }
+.pal-bob { display: block; width: 100%; height: 100%; animation: pal-bob 2.8s ease-in-out infinite; }
+.pal-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pal-svg .pal-p1, .pal-svg .pal-p2, .pal-svg .pal-eyes, .pal-svg .pal-tent, .pal-svg .pal-spout, .pal-svg .pal-puff, .pal-svg .pal-egg { transform-box: fill-box; transform-origin: center; }
+.pal-svg .pal-p1 { animation: pal-wig 1.5s ease-in-out infinite; }
+.pal-svg .pal-p2 { animation: pal-wig 1.5s ease-in-out infinite reverse; }
+.pal-svg .pal-eyes { animation: pal-blink 5s infinite; }
+.pal-svg .pal-tent { transform-origin: top center; animation: pal-sway 2s ease-in-out infinite; }
+.pal-svg .pal-spout { transform-origin: bottom center; animation: pal-spout 2.4s ease-in-out infinite; }
+.pal-svg .pal-puff { animation: pal-puff 3.2s ease-in-out infinite; }
+.pal-svg .pal-egg { transform-origin: bottom center; animation: pal-wobble 2.6s ease-in-out infinite; }
+@keyframes pal-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes pal-wig { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+@keyframes pal-blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes pal-sway { 0%, 100% { transform: skewX(-6deg); } 50% { transform: skewX(6deg); } }
+@keyframes pal-spout { 0%, 100% { transform: scaleY(.3); opacity: .2; } 40%, 60% { transform: scaleY(1); opacity: 1; } }
+@keyframes pal-puff { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.12); } }
+@keyframes pal-wobble { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-8deg); } 80% { transform: rotate(7deg); } 90% { transform: rotate(-3deg); } }
+.pal-cheer .pal-btn { animation: pal-jump .55s ease 3; }
+@keyframes pal-jump { 0%, 100% { transform: translateY(0) scale(1); } 40% { transform: translateY(-18px) scale(1.08) rotate(-6deg); } 70% { transform: translateY(0) scale(.96, 1.04); } }
+.pal-bubble { pointer-events: auto; position: relative; width: min(290px, calc(100vw - 24px)); margin: 0 0 8px; padding: 12px 14px 10px; border-radius: 14px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(0, 0, 0, .35); font-size: 14px; line-height: 1.4; }
+.pal-bubble::after { content: ""; position: absolute; left: 24px; bottom: -7px; width: 12px; height: 12px; background: var(--panel); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); }
+.pal-bubble p { margin: 0 0 6px; }
+.pal-b-ttl { font-weight: 800; padding-right: 22px; }
+.pal-metal { display: inline-block; padding: 1px 7px; border-radius: 999px; font: 800 11px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: #1d1530; background: var(--metal); vertical-align: 1px; }
+.pal-b-next { color: var(--ink-dim); font-size: 13px; }
+.pal-b-next span { color: var(--muted); }
+.pal-b-links { display: flex; gap: 14px; font-weight: 700; }
+.pal-b-links a { color: var(--accent-2); text-decoration: none; }
+.pal-b-hide { margin: 2px 0 0 !important; }
+.pal-hide { background: none; border: 0; padding: 0; color: var(--muted); font-size: 12px; text-decoration: underline; cursor: pointer; }
+.pal-x { position: absolute; top: 6px; right: 8px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.pal-x:hover { background: var(--panel-2); }
+@media (max-width: 720px) { .pal-btn { width: 46px; height: 46px; } }
+.pal-dock { transition: transform .4s cubic-bezier(.3, 1.3, .5, 1); }
+.pal-dock.pal-tuck { transform: translateX(-72%) rotate(14deg); }
+.pal-b-new { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
+.pal-b-new p { margin: 0 0 3px; }
+.pal-b-fig { flex: 0 0 52px; width: 52px; height: 52px; }
+.pal-b-more { color: var(--muted); }
+@media print { .pal-dock { display: none; } }
+#app[data-present="true"] ~ .pal-dock, body:has(#app[data-present="true"]) .pal-dock { display: none; }
+
+/* ---------- trophy cabinet (/daily/) ---------- */
+.dl-trophies-mount { margin: 16px 0 0; scroll-margin-top: 90px; }
+.tr-cab { border-radius: 16px; border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--line)); background: color-mix(in srgb, var(--gold) 5%, var(--panel)); }
+.tr-sum { list-style: none; cursor: pointer; padding: 12px 14px; display: grid; gap: 6px; }
+.tr-sum::-webkit-details-marker { display: none; }
+.tr-sum-top { display: flex; align-items: center; gap: 10px; }
+.tr-ttl { font-weight: 800; font-size: 1.05rem; }
+.tr-count { font-family: var(--mono); color: var(--gold); }
+.tr-caret { margin-left: auto; color: var(--muted); transition: transform .15s ease; }
+.tr-cab[open] .tr-caret { transform: rotate(180deg); }
+.tr-minis { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; max-width: 420px; }
+.tr-mini { aspect-ratio: 1; display: block; padding: 3px; border-radius: 10px; background: var(--panel-2); }
+.tr-mini.mine { outline: 2px solid var(--gold); }
+.tr-mini .pal-svg *, .tr-card .pal-svg * { animation-play-state: paused; }
+.tr-mini.locked .pal-svg, .tr-card.locked .pal-svg { filter: grayscale(1) brightness(.3) contrast(.8); opacity: .75; }
+.tr-next { font-size: 13.5px; color: var(--ink-dim); }
+.tr-body { padding: 0 14px 14px; }
+.tr-intro { margin: 0 0 10px; font-size: 14px; color: var(--ink-dim); }
+.tr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.tr-card { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; padding: 12px 10px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+.tr-card.has { border-color: color-mix(in srgb, var(--metal) 60%, var(--line)); }
+.tr-card.mine { box-shadow: 0 0 0 2px var(--gold); }
+.tr-card.has .pal-svg * { animation-play-state: running; }
+.tr-fig { width: 72px; height: 72px; }
+.tr-metal { padding: 1px 8px; border-radius: 999px; font: 800 10.5px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: #1d1530; background: var(--metal); }
+.tr-card.locked .tr-metal { opacity: .55; }
+.tr-name { margin: 2px 0 0; font-weight: 800; font-size: 14.5px; }
+.tr-req { margin: 0; font-size: 12.5px; color: var(--ink-dim); line-height: 1.35; }
+.tr-prog { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.tr-prog.got { color: var(--good); font-weight: 700; }
+.tr-bar { width: 80%; height: 6px; border-radius: 999px; background: var(--panel-2); overflow: hidden; margin-top: 4px; }
+.tr-bar span { display: block; height: 100%; background: var(--metal); border-radius: 999px; }
+.tr-pick { margin-top: 6px; padding: 6px 12px; font-size: 13px; }
+.tr-pick.is-mine { border-color: var(--gold); color: var(--gold); cursor: default; }
+.tr-opts { display: grid; gap: 6px; margin: 12px 0 4px; }
+.tr-opt { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.tr-opt.off { opacity: .5; cursor: default; }
+.tr-opt input { width: 18px; height: 18px; accent-color: var(--gold); }
+.tr-facts { margin: 8px 0 0; font-size: 13px; }
+@media (max-width: 420px) { .tr-grid { grid-template-columns: 1fr 1fr; } .tr-fig { width: 60px; height: 60px; } }
+@media (prefers-reduced-motion: reduce) { .pal-bob, .pal-svg *, .pal-cheer .pal-btn { animation: none !important; } .pal-dock { transition: none; } }
