@@ -21,6 +21,8 @@ const FAVICON =
 // Runs before CSS paints so the saved theme applies with no flash. No app.js needed.
 // Grow (grow.me) by Mediavine: the site's "faves" initializer, on every generated page.
 const GROW = `<script data-grow-initializer="">!(function(){window.growMe||((window.growMe=function(e){window.growMe._.push(e);}),(window.growMe._=[]));var e=document.createElement("script");(e.type="text/javascript"),(e.src="https://faves.grow.me/main.js"),(e.defer=!0),e.setAttribute("data-grow-faves-site-id","U2l0ZToxNTUxYWFjNi1jZWUwLTQ0YjYtOTc3OC03YTMyYjhhMzk1MDE=");var t=document.getElementsByTagName("script")[0];t.parentNode.insertBefore(e,t);})();</script>`;
+// Google Analytics 4: js/consent.js asks once and loads it only after Allow.
+const CONSENT = `<script src="/js/consent.js?v=${SITE.token}" defer></script>`;
 const THEME_INIT =
   `<script>try{var s=JSON.parse(localStorage.getItem("spindeck.v1"));if(s&&s.theme)document.documentElement.dataset.theme=s.theme;}catch(e){}</script>`;
 
@@ -64,6 +66,7 @@ ${FAVICON}
 <link rel="manifest" href="/site.webmanifest" />
 ${THEME_INIT}
 ${GROW}
+${CONSENT}
 ${ld}`;
 }
 
@@ -223,7 +226,7 @@ function footer() {
     <div class="footer-cols">
       <div class="footer-col">
         <p class="footer-brand">SpinDecks</p>
-        <p class="muted">Free, ad-free tools that run in your browser. No accounts, no tracking, works offline.</p>
+        <p class="muted">Free, ad-free tools that run in your browser. No accounts, works offline.</p>
       </div>
       <nav class="footer-col" aria-label="Tools">
         <p class="footer-head">Tools</p>
@@ -810,7 +813,7 @@ function toolCopy(t) {
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
       const name = rt.nav || rt.h1.replace(/ —.*/, "");
-      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215u)"></span>` : "";
+      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215v)"></span>` : "";
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .join("\n          ");
@@ -995,7 +998,7 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215u)"></span>` : "";
+    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215v)"></span>` : "";
     const dailyId = (DAILY_PAGE.find((d) => d[1] === slug) || [])[0];
     const href = HUB_HREF[slug] || `/${t.slug}/`;
     return `        <a class="hub-card${shot ? " has-shot" : ""}" href="${href}"${dailyId ? ` data-daily-id="${dailyId}"` : ""}>
@@ -1215,7 +1218,12 @@ ${SW_REG}
 
 /* ---------- legal / info copy ---------- */
 
-const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you as possible. In normal use it collects <strong>nothing at all</strong>: there are no accounts, no cookies, no analytics and no tracking, and your wheels, lists, scores and settings are stored only in your own browser (in <code>localStorage</code>). They never leave your device and we cannot see them.</p>
+const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you as possible. You don't need an account, and your wheels, lists, scores and settings are stored only in your own browser (in <code>localStorage</code>). They never leave your device and we cannot see them. The only things that reach anyone else are described below.</p>
+  <h2>Counting visits (Google Analytics)</h2>
+  <p>On your first visit we ask whether we can count your visit. <strong>Only if you tap Allow</strong> do we load Google Analytics 4, which tells us how many people visit and which pages and games they use: the pages you view, roughly where you are (country and city), your device and browser type, and how you arrived (for example from a search). It sets two first-party cookies (<code>_ga</code> and <code>_ga_M654FHMPRG</code>) that last up to two years. Google Analytics 4 doesn't log or store IP addresses, and we've turned off Google signals and ad personalisation, so nothing is used for advertising. If you tap No thanks, Google Analytics isn't loaded at all. We may share overall visit figures (never anything that identifies you) with partners such as Mediavine. Google's own explanation is at <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">How Google uses information from sites that use its services</a>.</p>
+  <p><span id="consentStatus" class="muted"></span> <button type="button" class="btn" id="consentReset">Change my choice</button></p>
+  <h2>Save and share buttons (Grow)</h2>
+  <p>The heart and share buttons in the corner of the screen come from Grow, run by Mediavine. Grow loads on every page so the buttons work. It checks roughly where you are to apply the right privacy rules, and it records basic visit and button use. If you use it to save pages, you can create a Grow account; that account and the data Grow collects are covered by <a href="https://www.mediavine.com/legal-and-privacy-center/" target="_blank" rel="noopener">Mediavine's privacy policy</a>, not this one.</p>
   <h2>The one thing we do collect</h2>
   <p>If you choose to join the <strong>Pro waitlist</strong>, you give us your email address. That address is sent to a third-party form provider (Formspree) purely so we can email you when the Pro tier launches. We do not sell it, share it, or use it for anything else, and you can ask us to delete it at any time.</p>
   <h2>The Meridian (premium game)</h2>
@@ -1225,7 +1233,7 @@ const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you 
   <h2>Third-party links</h2>
   <p>If you tip via the “Leave a tip” button, you’re taken to Ko-fi, which has its own privacy policy. We don’t receive your payment details.</p>
   <h2>Your rights</h2>
-  <p>Under UK GDPR you can ask what data we hold about you (a waitlist email if you joined, and any Lobster Pots leaderboard entries you posted), ask us to correct or delete it, or withdraw consent. To do any of these, email <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>.</p>
+  <p>Under UK GDPR you can ask what data we hold about you (a waitlist email if you joined, and any Lobster Pots leaderboard entries you posted), ask us to correct or delete it, or withdraw consent. Google Analytics only gives us anonymous totals, so we can't pick out your visits, but you can stop them being counted at any time with the button above. To do any of these, email <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>.</p>
   <h2>Who runs SpinDecks</h2>
   <p>SpinDecks is run by an individual (sole trader) in the UK, contactable at <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>. This policy may be updated; the date below reflects the latest version.</p>
   <p class="muted">Last updated: ${new Date().toISOString().slice(0, 10)}.</p>`;
@@ -1244,7 +1252,7 @@ const TERMS_BODY = `  <p>SpinDecks is a free set of browser-based tools provided
 
 const ABOUT_BODY = `  <p class="lede">SpinDecks is a growing set of simple, fast, ad-free tools for teachers, streamers and board gamers — a wheel of names, a random team maker, a darts scoreboard, a number generator, a timer, tally counters and a slot-reel picker, all in one place.</p>
   <h2>The idea</h2>
-  <p>The tools people reach for every day — a name picker, a timer, a score counter — are usually buried in ads or locked behind sign-ups. SpinDecks is the opposite: no ads, no accounts, no tracking. Everything runs in your browser and keeps working offline, so it’s fast, private and dependable in a classroom or on stream.</p>
+  <p>The tools people reach for every day — a name picker, a timer, a score counter — are usually buried in ads or locked behind sign-ups. SpinDecks is the opposite: no ads and no accounts. Everything runs in your browser and keeps working offline, so it’s fast, private and dependable in a classroom or on stream.</p>
   <h2>How it stays free</h2>
   <p>Because it’s a static site with no servers, SpinDecks costs almost nothing to run — which is what makes an honest “no ads, ever” promise possible. If it ever earns money, it’ll be through an optional Pro tier (extras like cloud sync and stream overlays), never ads.</p>
   <h2>Your data is yours</h2>
