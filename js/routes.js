@@ -67,37 +67,37 @@ export const ROUTES = {
   },
   "reveal": {
     "slug": "reveal-cards",
-    "title": "Reveal Cards — Free Classroom Flashcards for the Whiteboard | SpinDecks",
+    "title": "Reveal Cards — Free Whiteboard Flashcards | SpinDecks",
     "description": "A teacher-paced flashcard runner for the interactive whiteboard. Show a question, reveal the answer when the class is ready, move on. Uses any question set. Free, no sign-up, works offline."
   },
   "deepdive": {
     "slug": "deep-dive",
-    "title": "Deep Dive (maths Krillion) — the Math Version of Krillion, Rarest Answer Wins | SpinDecks",
+    "title": "Deep Dive (maths Krillion) — Daily Math Krillion | SpinDecks",
     "description": "A free Krillion-style maths game — Krillion for maths, and the math version too. Seven prompts, 25 seconds each — name a mathematician, a factor, a shape, a sequence and more — where the rarer and cleverer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up, works offline."
   },
   "shoal": {
     "slug": "maths-hivemind",
-    "title": "Shoal (maths Noillirk) — the Maths Version of Noillirk: Most Common Answer Wins | SpinDecks",
+    "title": "Shoal (maths Noillirk) — Daily Maths Hivemind | SpinDecks",
     "description": "A free Noillirk-style maths game: Noillirk for maths, and a maths hivemind. Seven prompts, 25 seconds each (name a mathematician, a factor, a shape, a square number and more) where the most common answer wins. Think like the crowd, chain answers for a multiplier and grow your shoal. Daily leaderboard. Deep Dive in reverse. No sign-up."
   },
   "axiomdaily": {
     "slug": "maths-daily-quiz",
-    "title": "Maths Daily Quiz — Axiom Daily: a Free Daily Equation Puzzle | SpinDecks",
+    "title": "Maths Daily Quiz — Axiom Daily Equation Puzzle | SpinDecks",
     "description": "A free maths daily quiz: finish a crossword of crossing equations using only the number and operator tiles in your tray, with a few decoys to dodge. New every day and the same for everyone, a warm-up on Monday and fiendish by Sunday, with a daily leaderboard. No sign-up."
   },
   "mathsgrid": {
     "slug": "maths-grid",
-    "title": "Maths Grid — Free Daily 3×3 Number Puzzle: Fit the Row & Column Rules | SpinDecks",
+    "title": "Maths Grid — Free Daily 3×3 Number Puzzle | SpinDecks",
     "description": "A free daily maths grid puzzle. Fill a 3×3 grid with numbers from 1 to 100 so every square fits its row rule and its column rule — prime, square, multiple of 7, factor of 60, digits add to 10 and more. 12 guesses, each number once, then see how rare your answers were. Like an immaculate grid for maths. No sign-up."
   },
   "percentile": {
     "slug": "maths-1-percent-quiz",
-    "title": "Percentile (maths 1% Club) — a 1% Club-Style Maths Quiz Every Day | SpinDecks",
+    "title": "Percentile (maths 1% Club) — Daily Maths Quiz | SpinDecks",
     "description": "A free 1% Club-style maths quiz every day. Eleven questions get harder, from the 90% question to the 1% question, and one wrong answer knocks you out. See what percentage of today's players got each one right. Logic, patterns and number puzzles, the same for everyone. No sign-up."
   },
   "angle": {
     "slug": "daily-angle",
-    "title": "Daily Angle — Free Daily Angle Game: Guess, Draw, Compare & Spot It | SpinDecks",
+    "title": "Daily Angle — Free Angle Guessing Game | SpinDecks",
     "description": "A free daily angle game in four quick rounds: guess the angle in six tries, draw three angles by eye, pick the bigger angle as they get closer, then spot which of four lookalike angles is the one named. Same for everyone, up to 1000 points, daily leaderboard. No sign-up."
   },
   "connections": {
@@ -117,7 +117,7 @@ export const ROUTES = {
   },
   "chesspuzzle": {
     "slug": "chess-puzzle",
-    "title": "Daily Chess Puzzle — Free Daily Tactic, Easy Monday to Hard Saturday | SpinDecks",
+    "title": "Daily Chess Puzzle — Free Tactic Every Day | SpinDecks",
     "description": "A free daily chess puzzle from real games — the same for everyone, every day. Find the best move: checkmates, forks, pins and winning material. Easy on Monday, tough by Saturday, with a daily leaderboard and unlimited practice puzzles. No sign-up."
   },
   "codebreaker": {
@@ -172,17 +172,17 @@ export const ROUTES = {
   },
   "pirates": {
     "slug": "maths-pirates",
-    "title": "Maths Pirates — Free Coordinates Treasure Game for the Classroom | SpinDecks",
+    "title": "Maths Pirates — Coordinates Treasure Game | SpinDecks",
     "description": "A coordinate-reading treasure game for the whiteboard. Print a unique treasure map for every pirate, then call grid squares at random or by click. Gold and power-ups in a different arrangement on every map. Free, no sign-up, works offline."
   },
   "xmas": {
     "slug": "christmas-treasure",
-    "title": "Christmas Treasure — Free Festive Coordinates Game for the Classroom | SpinDecks",
+    "title": "Christmas Treasure — Festive Coordinates Game | SpinDecks",
     "description": "A festive coordinate-reading game for the whiteboard — the Christmas version of Maths Pirates. Print a unique Santa's map for every player, then call grid squares at random or by click. Presents and festive power-ups (snowballs, snow forts, the Grinch-grab) in a different arrangement on every map. Free, no sign-up, works offline."
   },
   "xquiz": {
     "slug": "christmas-quiz",
-    "title": "Christmas Quiz 2026 — Free Multi-Round Quiz for the Classroom & Family | SpinDecks",
+    "title": "Christmas Quiz 2026 — Free Classroom & Family Quiz | SpinDecks",
     "description": "A ready-to-run Christmas quiz in ten rounds — Christmas trivia, finish-the-lyric, guess the song, festive emoji films, puzzles, logic & riddles, guess the celebrity, pop culture, the year in news and general knowledge. Host it on the whiteboard with big question slides and one-click answers, swap-and-mark team scores at the end of each round, and print an answer key. Topical rounds refresh with AI so it's always up to date. Free, no sign-up."
   },
   "lobster": {
@@ -192,7 +192,7 @@ export const ROUTES = {
   },
   "elf": {
     "slug": "great-elf-game",
-    "title": "The Great Elf Game — Free Print-and-Play Christmas Maths Game | SpinDecks",
+    "title": "The Great Elf Game — Christmas Maths to Print | SpinDecks",
     "description": "A print-and-play Christmas business maths game. Each company runs a Christmas-tree business over the 24 days of advent with a team of elves: send them to the Nearby Woods, the Faraway Forest or the Forest Far Beyond, survive the weather and dodge the Tax Man. The teacher rolls the weather and fires the event cards. Free, no sign-up, works offline."
   },
   "dash": {

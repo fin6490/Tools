@@ -8,14 +8,15 @@
 // Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
 // worked out from the maths, so scoring is deterministic and fair. Daily &
 // all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215v";
-import { getState, save } from "./storage.js?v=20261215v";
-import * as sound from "./sound.js?v=20261215v";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215v";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215v";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini } from "./dailies.js?v=20261215v";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215v";
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215v";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215w";
+import { getState, save } from "./storage.js?v=20261215w";
+import * as sound from "./sound.js?v=20261215w";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215w";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215w";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261215w";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261215w";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215w";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215w";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1048,6 +1049,166 @@ function createDive(root, CFG) {
   }
   const pushStats = () => { if (CFG.cloudStats && isSignedIn()) try { putDiveStats(cfg()); } catch {} };
 
+  /* ---------- coming back tomorrow: countdown, challenge links, install ---------- */
+  const KS3 = CFG.board === "ks3";
+  const fmtM = (n) => (n | 0).toLocaleString("en-GB") + " m";
+  // The daily flips at midnight UTC (the same moment for everyone).
+  const msToReset = () => { const d = new Date(); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - d.getTime(); };
+  const clock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = t % 60; return `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}`; };
+  const resetLocal = () => { try { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
+  // A live "H:MM:SS" that stops itself once its element leaves the page.
+  const tickInto = (node, onZero) => {
+    let seen = false, waits = 0;
+    const step = () => {
+      // Built before it's on the page: wait for it to be attached, then tick
+      // until it's removed again.
+      if (!node.isConnected) { if (!seen && waits++ < 100) setTimeout(step, 50); return; }
+      seen = true;
+      const left = msToReset();
+      node.textContent = clock(left);
+      if (left <= 1000) { if (onZero) onZero(); return; }
+      setTimeout(step, 1000 - (Date.now() % 1000) + 5);
+    };
+    step();
+  };
+  // Is the daily streak still alive (dived today or yesterday)?
+  const liveStreak = () => { const c = cfg(); return c.lastDaily === dateSeed() || c.lastDaily === yesterdaySeed() ? c.streak || 0 : 0; };
+  const nextStreakBadge = (n) => [[3, "📆 Three-day streak", "streak3"], [7, "🗓️ Weekly diver", "streak7"], [14, "🗓 Fortnight diver", "fortnight"]].find(([k, , id]) => n < k && !cfg().achievements.includes(id));
+
+  // Challenge links: /deep-dive/?c=<depth>&n=<name>&d=<day>. Read once, kept for
+  // this tab (so the results screen can say who won), and tidied out of the URL.
+  const CH_KEY = "deepdive.challenge";
+  const readChallenge = () => {
+    if (!KS3) return null;
+    try {
+      const q = new URLSearchParams(location.search);
+      let tidy = q.has("src");
+      q.delete("src");
+      if (q.has("c")) {
+        const depth = Math.max(0, Math.min(99999, parseInt(q.get("c"), 10) || 0));
+        const name = (q.get("n") || "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 24) || "A friend";
+        const day = Math.max(0, parseInt(q.get("d"), 10) || 0);
+        sessionStorage.setItem(CH_KEY, JSON.stringify({ depth, name, day }));
+        ["c", "n", "d"].forEach((k) => q.delete(k));
+        tidy = true;
+      }
+      if (tidy) history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+      const ch = JSON.parse(sessionStorage.getItem(CH_KEY) || "null");
+      return ch && typeof ch.depth === "number" ? ch : null;
+    } catch { return null; }
+  };
+  let challenge = readChallenge();
+  const clearChallenge = () => { challenge = null; try { sessionStorage.removeItem(CH_KEY); } catch {} };
+  const challengeUrl = (m) => {
+    const nm = (cfg().name || "").trim();
+    return `https://${CFG.shareUrl}/?c=${m | 0}${nm ? "&n=" + encodeURIComponent(nm) : ""}&d=${puzzleDay()}`;
+  };
+  // Today's daily depth on this device, if it's been played.
+  const divedToday = () => cfg().dailyDone === dateSeed();
+  const todaysDepth = () => { const e = dailyDone()["deep-dive"]; return divedToday() && e ? e.score | 0 : null; };
+
+  // Start today's daily dive (the lobby button and the challenge card share this).
+  async function startDaily(btn) {
+    if (btn) { btn.disabled = true; btn.dataset.idle = btn.textContent; btn.textContent = "Summoning today's dive…"; }
+    cfg().daily = true; save();
+    fx(sound.beep);
+    try { game = await buildDailyDive(); } finally { if (btn) { btn.disabled = false; btn.textContent = btn.dataset.idle; } }
+    renderIntro(renderPrompt);
+  }
+
+  // The lobby's challenge card: "Sam dived to 4,210 m today. Can you go deeper?"
+  function challengeCard() {
+    if (!challenge) return null;
+    const ch = challenge, mine = todaysDepth(), today = ch.day === puzzleDay();
+    const box = el("div", "dd-challenge");
+    const who = `<b>${escapeHtml(ch.name)}</b>`;
+    let main, sub, cta = null;
+    if (divedToday() && mine == null) {
+      main = `${who} dived to <b>${fmtM(ch.depth)}</b>${today ? " today" : ""}.`;
+      sub = "You've already taken today's dive. New prompts tomorrow.";
+    } else if (mine != null) {
+      main = `${who} dived to <b>${fmtM(ch.depth)}</b>${today ? " today" : ""}. You reached <b>${fmtM(mine)}</b>.`;
+      sub = mine > ch.depth ? `You win by ${fmtM(mine - ch.depth)} 🎉` : mine === ch.depth ? "Dead level!" : `They're ahead by ${fmtM(ch.depth - mine)}. New dive tomorrow.`;
+    } else {
+      main = `${who} dived to <b>${fmtM(ch.depth)}</b> in ${today ? "today's" : "a"} daily dive.`;
+      sub = today ? "Same seven prompts, 25 seconds each. Can you go deeper?" : "Today's dive is a new one. Can you beat their depth?";
+      cta = el("button", "btn primary dd-challenge-go", "Take the challenge ▼");
+      cta.addEventListener("click", () => startDaily(cta));
+    }
+    box.innerHTML = `<p class="dd-challenge-kick">🏁 You've been challenged</p><p class="dd-challenge-main">${main}</p><p class="dd-challenge-sub">${sub}</p>`;
+    if (cta) box.appendChild(cta);
+    const x = el("button", "dd-challenge-x", "×"); x.type = "button"; x.setAttribute("aria-label", "Dismiss challenge");
+    x.addEventListener("click", () => { clearChallenge(); box.remove(); });
+    box.appendChild(x);
+    return box;
+  }
+
+  // "Add Deep Dive to your home screen": the browser's own prompt where there is
+  // one (Chrome/Android/Edge), else the Share → Add to Home Screen steps (iPhone).
+  const INSTALL_NO = "spindeck.installNo";
+  function installRow() {
+    const wrap = el("div", "dd-install");
+    const draw = () => {
+      wrap.innerHTML = "";
+      let snoozed = false;
+      try { snoozed = Date.now() - (+localStorage.getItem(INSTALL_NO) || 0) < 14 * 864e5; } catch {}
+      const kind = installOffer();
+      wrap.hidden = !kind || snoozed;
+      if (wrap.hidden) return;
+      const b = el("button", "btn ghost dd-install-btn", "📲 Add Deep Dive to your home screen");
+      b.type = "button";
+      const no = el("button", "dd-install-no", "Not now"); no.type = "button";
+      no.addEventListener("click", () => { try { localStorage.setItem(INSTALL_NO, String(Date.now())); } catch {} wrap.hidden = true; });
+      const how = el("p", "dd-install-how"); how.hidden = true;
+      how.innerHTML = `Tap <b>Share</b> <span class="dd-install-share" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> in Safari's toolbar, then <b>Add to Home Screen</b>. Tomorrow's dive is one tap away.`;
+      b.addEventListener("click", async () => {
+        if (kind === "ios") { how.hidden = !how.hidden; return; }
+        const r = await promptInstall();
+        if (r === "accepted") { wrap.innerHTML = `<p class="dd-install-ok">✓ Added. See you tomorrow!</p>`; wrap.hidden = false; }
+      });
+      wrap.append(b, no, how);
+    };
+    draw();
+    const off = onInstallChange(() => { if (!wrap.isConnected) { off(); return; } if (!wrap.querySelector(".dd-install-ok")) draw(); });
+    return wrap;
+  }
+
+  // The "come back tomorrow" card on the results screen: the countdown to the
+  // next daily, the streak at stake, and the home-screen install.
+  function tomorrowCard(g) {
+    const c = cfg();
+    const doneToday = c.dailyDone === dateSeed();
+    const box = el("section", "dd-tomorrow");
+    box.setAttribute("aria-label", "Tomorrow's dive");
+    if (!g.daily && !doneToday) {
+      // A random dive, with today's daily still untouched: send them to it.
+      const s = liveStreak();
+      box.classList.add("dd-tomorrow-today");
+      box.innerHTML = `<p class="dd-tm-kick">🤿 Today's daily dive is waiting</p>`
+        + `<p class="dd-tm-line">Seven prompts, the same for everyone today. It goes on the daily leaderboard${s ? ` and keeps your <b>🔥 ${s}-day streak</b> alive` : " and starts your streak"}.</p>`
+        + `<p class="dd-tm-small">Closes in <span class="dd-tm-clock"></span></p>`;
+      const b = el("button", "btn primary dd-tm-go", "Take today's dive ▼");
+      b.addEventListener("click", () => startDaily(b));
+      box.appendChild(b);
+    } else {
+      const s = g.daily ? c.streak || 0 : liveStreak();
+      const dots = Array.from({ length: Math.min(s, 6) }, () => `<span class="dd-tm-dot on">🔥</span>`).join("") + `<span class="dd-tm-dot next" title="Tomorrow">?</span>`;
+      const nb = nextStreakBadge(s);
+      const at = resetLocal();
+      box.innerHTML = `<p class="dd-tm-kick">Next daily dive in</p><p class="dd-tm-clock dd-tm-big"></p>`
+        + `<p class="dd-tm-small">New prompts at ${at ? at + " your time" : "midnight UTC"}, the same for everyone.</p>`
+        + `<div class="dd-tm-streak"><span class="dd-tm-dots" aria-hidden="true">${dots}</span><span class="dd-tm-st">${s ? `<b>${s}-day streak.</b> Dive tomorrow to make it ${s + 1}.` : "Dive tomorrow to start a streak."}${nb ? ` <span class="muted">${nb[0]} days unlocks ${nb[1]}.</span>` : ""}</span></div>`;
+    }
+    const clk = box.querySelector(".dd-tm-clock");
+    tickInto(clk, () => {
+      const p = el("button", "btn primary dd-tm-go", "A new dive is ready ▼");
+      p.addEventListener("click", () => location.reload());
+      box.appendChild(p);
+    });
+    box.appendChild(installRow());
+    return box;
+  }
+
   // Global leaderboard — daily (today's dives) or all-time. Fails quietly offline.
   async function fillBoard(container, scope, highlight) {
     const rows = await topDiveScores({ limit: 50, scope, board: CFG.board });
@@ -1141,6 +1302,7 @@ function createDive(root, CFG) {
       <p class="dojo-eyebrow">${escapeHtml(CFG.eyebrow)}</p>
       <h2 class="dojo-title dd-hero-ttl">${escapeHtml(CFG.title)}${CFG.titleSub ? ` <span class="dojo-title-sub">${escapeHtml(CFG.titleSub)}</span>` : ""}</h2>`;
     card.appendChild(hero);
+    { const chc = challengeCard(); if (chc) card.appendChild(chc); }
     card.appendChild(el("p", "dojo-lede", CFG.lede));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
     if (CFG.board === "ks3") { const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "deep-dive"); }
@@ -1480,8 +1642,16 @@ function createDive(root, CFG) {
     if (g.daily && c.streak >= 1) wrap.appendChild(el("p", "dd-streakline", `🔥 ${c.streak}-day daily streak`));
     // Celebrate any badges unlocked by this dive.
     { const nb = celebrate(newBadges); if (nb) wrap.appendChild(nb); }
-    // Daily dive done: tempt them straight into today's Angle (or the next daily).
-    if (CFG.board === "ks3" && g.daily && !g.ai) { const tz = el("div", "dl-teaser-mount"); wrap.appendChild(tz); renderDailyTeaser(tz, "deep-dive"); }
+    // Came from a challenge link? Say who won, right under the depth.
+    let chLine = null;
+    if (KS3 && g.daily && !g.ai && challenge) {
+      const ch = challenge, d = (dailyReplay ? (todaysDepth() ?? m) : m) - ch.depth;
+      chLine = el("p", "dd-chresult" + (d > 0 ? " won" : ""));
+      chLine.innerHTML = d > 0 ? `🏁 You beat <b>${escapeHtml(ch.name)}</b>'s ${fmtM(ch.depth)} by ${fmtM(d)}! Send it back to them.`
+        : d === 0 ? `🏁 Dead level with <b>${escapeHtml(ch.name)}</b> at ${fmtM(ch.depth)}!`
+        : `🏁 <b>${escapeHtml(ch.name)}</b>'s ${fmtM(ch.depth)} holds, by ${fmtM(-d)}. Send them yours anyway?`;
+      clearChallenge();
+    }
 
     // depth map — the lobster sinks to your depth
     const map = el("div", "dd-map");
@@ -1624,23 +1794,40 @@ function createDive(root, CFG) {
     // Today's dailies: the KS3 daily dive counts towards the combined daily board.
     if (CFG.board === "ks3" && g.daily && !g.ai) {
       if (!dailyReplay) markDailyDone("deep-dive", m, m.toLocaleString("en-GB") + " m");
-      const strip = el("div", "dl-strip-mount"); wrap.appendChild(strip); renderDailyStrip(strip, "deep-dive");
+    }
+    // Coming back: tomorrow's countdown + streak + install, then today's other
+    // dailies (the Angle teaser first), so nobody leaves without seeing them.
+    let tomorrow = null, others = null;
+    if (KS3 && !g.ai) {
+      tomorrow = tomorrowCard(g);
+      others = el("div", "dd-others");
+      const tz = el("div", "dl-teaser-mount"); others.appendChild(tz); renderDailyTeaser(tz, "deep-dive");
+      const gm = el("div", "dl-grid-mount"); others.appendChild(gm); renderDailyGrid(gm, "deep-dive");
     }
     const row = el("div", "dojo-editbtns");
-    const again = el("button", "btn primary", g.ai ? "Dive this theme again" : g.daily ? "Random dive" : "Dive again");
+    const again = el("button", "btn " + (KS3 && g.daily && !g.ai ? "ghost" : "primary"), g.ai ? "Dive this theme again" : g.daily ? "Random dive" : "Dive again");
     again.addEventListener("click", () => { game = g.ai && g.pack ? buildAiDive(g.pack, g.theme) : buildDive(false); fx(sound.beep); renderIntro(renderPrompt); });
     // Share a Wordle-style result: depth + a tier-coloured square per prompt.
-    const share = el("button", "btn ghost", "Share");
+    // On the daily, Share sends a challenge link: friends land on today's dive
+    // with "<you> dived to N m. Can you go deeper?"
+    const isChallenge = KS3 && g.daily && !g.ai;
+    const shareIdle = isChallenge ? "🏁 Challenge a friend" : "Share";
+    // A replay of the daily is practice (answers seen), so challenge with the real score.
+    const chDepth = dailyReplay ? (todaysDepth() ?? m) : m;
+    const share = el("button", "btn " + (isChallenge ? "primary" : "ghost"), shareIdle);
     const sq = (t) => (t < 0 ? "⬜" : ["🟩", "🟦", "🟦", "🟪", "🟪", "🟨"][t]);
     const shareLabel = g.ai ? `${CFG.shareName} · ${g.theme}` : g.daily ? (g.theme ? `${CFG.shareName} · ${g.theme}` : `${CFG.shareName} #` + g.seed) : CFG.shareName;
-    const shareText = `${shareLabel} — ${m} m\n${g.results.map((r) => sq(r.tier)).join("")}\nHow deep can you go? ${CFG.shareUrl}`;
+    const shareText = () => isChallenge
+      ? `${shareLabel} — ${fmtM(chDepth)}\n${dailyReplay ? "" : g.results.map((r) => sq(r.tier)).join("") + "\n"}I dived to ${fmtM(chDepth)}. Can you go deeper?\n${challengeUrl(chDepth)}`
+      : `${shareLabel} — ${m} m\n${g.results.map((r) => sq(r.tier)).join("")}\nHow deep can you go? ${CFG.shareUrl}`;
     share.addEventListener("click", async () => {
-      try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share"), 1600); } catch { share.textContent = "Copy failed"; }
+      const text = shareText();
+      try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
+      try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = shareIdle), 1600); } catch { share.textContent = "Copy failed"; }
     });
     const back = el("button", "btn ghost", "Back");
     back.addEventListener("click", () => renderLobby());
-    row.append(again, share, back);
+    if (isChallenge) row.append(share, again, back); else row.append(again, share, back);
     wrap.appendChild(row);
 
     // Discovery: a few more games to try after a dive.
@@ -1659,7 +1846,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215v)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261215w" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
@@ -1669,7 +1856,7 @@ function createDive(root, CFG) {
     // Daily Champion standing and the buttons; badges and the review follow.
     {
       const anchor = wrap.querySelector(".dd-streakline") || wrap.querySelector(".dd-zone");
-      const lift = [subEl, champ, row].filter(Boolean);
+      const lift = [chLine, subEl, champ, row, tomorrow, others].filter(Boolean);
       if (anchor && lift.length) anchor.after(...lift);
     }
     panel.appendChild(wrap);

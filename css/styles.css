@@ -1161,6 +1161,7 @@ a.tab { display: block; }
 .dojo-lbl { font-family: var(--mono); font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
 .dojo-select { background: var(--panel-2); color: var(--ink); border: 2px solid var(--line); border-radius: 9px; padding: 10px 12px; font-size: 15px; font-family: inherit; }
 .dojo-select-sm { width: auto; }
+.dojo-select { max-width: 100%; text-overflow: ellipsis; }
 .dojo-setbtns { display: flex; gap: 8px; margin-top: 6px; }
 .dojo-names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dojo-nameentry { display: flex; flex-direction: column; gap: 6px; }
@@ -2163,6 +2164,7 @@ a.tab { display: block; }
 .dash-form .dojo-input { flex: 1 1 260px; }
 .dash-note { margin: 0; }
 .dash-orrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dash-orrow .dojo-select { flex: 1 1 180px; min-width: 0; }
 .dash-game { display: flex; flex-direction: column; gap: 10px; }
 .dash-hud { display: inline-flex; align-items: center; gap: 12px; }
 .dash-hearts { display: inline-flex; gap: 2px; }
@@ -2234,7 +2236,7 @@ a.tab { display: block; }
 .dash-more-card { display: flex; align-items: center; gap: 10px; text-align: left; text-decoration: none; color: inherit; background: var(--panel-2); border: 1px solid var(--line); border-radius: 11px; padding: 9px 11px; transition: border-color .12s, transform .08s; }
 .dash-more-card:hover { border-color: var(--gold, #ffcf4d); transform: translateY(-1px); }
 .dash-more-ico { font-size: 1.4rem; line-height: 1; flex: 0 0 auto; }
-.dash-more-shot { flex: 0 0 auto; width: 64px; height: 44px; border-radius: 7px; background-size: cover; background-position: center top; background-color: var(--card, #1b1424); border: 1px solid var(--line); }
+.dash-more-shot { flex: 0 0 auto; width: 64px; height: 44px; border-radius: 7px; object-fit: cover; object-position: center top; background-color: var(--card, #1b1424); border: 1px solid var(--line); }
 .dash-more-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .dash-more-name { font-weight: 800; font-size: 14px; }
 .dash-more-desc { font-size: 11px; opacity: .7; line-height: 1.3; }
@@ -2865,7 +2867,7 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .dd-donenote { text-align: center; margin: 8px auto 0; max-width: 420px; font-size: .88rem; }
 .dd-pop-later:hover { opacity: 1; }
 .dd-more-ico { font-size: 1.5rem; line-height: 1; flex: 0 0 auto; }
-.dd-more-shot { flex: 0 0 auto; width: 64px; height: 44px; border-radius: 7px; background-size: cover; background-position: center top; background-color: var(--card, #1b1424); border: 1px solid var(--line, #3a2e49); }
+.dd-more-shot { flex: 0 0 auto; width: 64px; height: 44px; border-radius: 7px; object-fit: cover; object-position: center top; background-color: var(--card, #1b1424); border: 1px solid var(--line, #3a2e49); }
 /* Holiday promo: the free premium games, featured after a dive */
 .dd-promo { max-width: 560px; margin: 22px auto 0; padding: 16px; text-align: center; border: 2px solid var(--gold, #ffcf4d); border-radius: 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--gold, #ffcf4d) 12%, var(--card-2, #241a2e)), var(--card-2, #241a2e)); box-shadow: 0 3px 0 rgba(0,0,0,.3); }
 .dd-promo-kicker { margin: 0 0 4px; font-family: var(--mono); font-weight: 800; font-size: 11px; letter-spacing: .6px; color: var(--gold, #ffcf4d); text-transform: uppercase; }
@@ -3188,7 +3190,7 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .dash-fb-wants { margin: 0; font-size: .95rem; line-height: 1.45; white-space: pre-wrap; }
 
 /* ===== Game-card screenshots (hub + related) ===== */
-.card-shot { display: block; height: 150px; background-size: cover; background-position: center top; background-color: var(--panel-2, #241a2e); }
+.card-shot { display: block; width: 100%; height: 150px; object-fit: cover; object-position: center top; background-color: var(--panel-2, #241a2e); }
 .hub-card.has-shot { padding: 0; overflow: hidden; gap: 0; }
 .hub-card.has-shot .hub-card-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; }
 .related-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 10px; }
@@ -3909,3 +3911,63 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .tr-facts { margin: 8px 0 0; font-size: 13px; }
 @media (max-width: 420px) { .tr-grid { grid-template-columns: 1fr 1fr; } .tr-fig { width: 60px; height: 60px; } }
 @media (prefers-reduced-motion: reduce) { .pal-bob, .pal-svg *, .pal-cheer .pal-btn { animation: none !important; } .pal-dock { transition: none; } }
+
+/* ---------- Deep Dive: come back tomorrow, challenges, install ---------- */
+.dd-chresult { max-width: 520px; margin: 8px auto 0; padding: 8px 12px; border-radius: 10px; background: var(--panel-2); font-weight: 700; }
+.dd-chresult.won { background: color-mix(in srgb, var(--good) 18%, var(--panel)); }
+.dd-tomorrow { position: relative; max-width: 520px; margin: 16px auto 0; padding: 16px 16px 14px; border-radius: 16px; text-align: center; color: #eaf4ff;
+  background: linear-gradient(160deg, #1d3f93 0%, #10225f 55%, #070b24 100%); border: 1px solid #2c4fa8; box-shadow: 0 10px 28px rgba(5, 10, 40, .35); }
+.dd-tm-kick { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #8fdcff; }
+.dd-tm-big { margin: 2px 0 0; font: 800 40px/1.1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: .02em; color: #fff; }
+.dd-tm-small { margin: 4px 0 0; font-size: 13px; color: #b9cdf2; }
+.dd-tm-line { margin: 6px 0 0; font-size: 15px; }
+.dd-tomorrow-today .dd-tm-kick { font-size: 15px; letter-spacing: 0; text-transform: none; color: #fff; }
+.dd-tm-small .dd-tm-clock { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 700; color: #fff; }
+.dd-tm-go { margin-top: 12px; }
+.dd-tm-streak { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(143, 220, 255, .18); }
+.dd-tm-dots { display: flex; gap: 6px; justify-content: center; }
+.dd-tm-dot { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: 15px; background: rgba(255, 176, 57, .16); }
+.dd-tm-dot.next { border: 2px dashed #ffb039; background: transparent; color: #ffb039; font-weight: 800; font-size: 13px; }
+.dd-tm-st { font-size: 14px; }
+.dd-tm-st .muted { color: #b9cdf2; }
+.dd-install { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; margin-top: 12px; }
+.dd-install[hidden] { display: none; }
+.dd-install-btn { color: #fff; border-color: rgba(143, 220, 255, .5); }
+.dd-install-no { background: none; border: 0; padding: 6px; font: inherit; font-size: 13px; color: #b9cdf2; text-decoration: underline; cursor: pointer; }
+.dd-install-how { flex-basis: 100%; margin: 6px 0 0; font-size: 14px; line-height: 1.5; }
+.dd-install-share { display: inline-grid; place-items: center; vertical-align: -3px; color: #8fdcff; }
+.dd-install-ok { margin: 0; font-weight: 700; color: #b6f5d8; }
+.dd-others { max-width: 560px; margin: 10px auto 0; }
+.dd-others .dl-teaser { margin-top: 14px; }
+
+/* Lobby: the challenge someone sent you. */
+.dd-challenge { position: relative; max-width: 520px; margin: 4px auto 14px; padding: 14px 40px 14px 16px; text-align: left; border-radius: 14px;
+  border: 2px solid #ffb039; background: color-mix(in srgb, #ffb039 12%, var(--panel)); }
+.dd-challenge-kick { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #ffb039; }
+.dd-challenge-main { margin: 4px 0 0; font-size: 17px; line-height: 1.35; }
+.dd-challenge-sub { margin: 4px 0 0; color: var(--ink-dim); font-size: 14px; }
+.dd-challenge-go { margin-top: 10px; }
+.dd-challenge-x { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--ink-dim); font-size: 20px; line-height: 1; cursor: pointer; }
+.dd-challenge-x:hover { background: var(--panel-2); color: var(--ink); }
+
+/* "Today's other dailies" grid (dailies.js renderDailyGrid). */
+.dl-grid { margin: 16px auto 0; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); text-align: left; }
+.dl-grid-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.dl-grid-ttl { margin: 0; font-size: 18px; }
+.dl-grid-prog { flex: 0 0 auto; font-size: 13px; font-weight: 700; color: var(--ink-dim); }
+.dl-grid-sub { margin: 4px 0 10px; font-size: 13px; color: var(--ink-dim); }
+.dl-grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr)); gap: 8px; }
+.dl-gcard { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px 10px 9px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); color: var(--ink); text-decoration: none; transition: transform .12s ease, border-color .12s ease; }
+.dl-gcard:hover { transform: translateY(-2px); border-color: var(--accent); }
+.dl-gcard-ico { font-size: 22px; line-height: 1; }
+.dl-gcard-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dl-gcard-name { font-weight: 800; font-size: 15px; }
+.dl-gcard-blurb { font-size: 12.5px; line-height: 1.35; color: var(--ink-dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dl-gcard-go { margin-top: auto; padding-top: 4px; font-size: 13px; font-weight: 800; color: var(--accent); }
+.dl-gcard.done { opacity: .62; }
+.dl-gcard.done .dl-gcard-go { color: var(--good); }
+.dl-gcard.bonus { border-style: dashed; }
+.dl-grid .dl-set { margin-top: 12px; }
+.dl-grid-board { display: block; margin-top: 10px; font-weight: 700; color: var(--accent-2); text-decoration: none; }
+.dl-grid-board:hover { text-decoration: underline; }
+@media (max-width: 380px) { .dd-tm-big { font-size: 34px; } }

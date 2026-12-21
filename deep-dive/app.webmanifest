@@ -1,0 +1,19 @@
+{
+  "id": "/deep-dive/",
+  "name": "Deep Dive (maths Krillion)",
+  "short_name": "Deep Dive",
+  "description": "The daily maths rarity game: name one of each, and the rarer your answer, the deeper you dive. A new dive every day, the same for everyone.",
+  "start_url": "/deep-dive/?src=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "en",
+  "categories": ["games", "education"],
+  "background_color": "#10225f",
+  "theme_color": "#10225f",
+  "icons": [
+    { "src": "/assets/deep-dive-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/deep-dive-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/deep-dive-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
