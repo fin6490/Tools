@@ -8,14 +8,14 @@
 // Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
 // worked out from the maths, so scoring is deterministic and fair. Daily &
 // all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215q";
-import { getState, save } from "./storage.js?v=20261215q";
-import * as sound from "./sound.js?v=20261215q";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215q";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215q";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini } from "./dailies.js?v=20261215q";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215q";
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215q";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215r";
+import { getState, save } from "./storage.js?v=20261215r";
+import * as sound from "./sound.js?v=20261215r";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215r";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215r";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini } from "./dailies.js?v=20261215r";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215r";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215r";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1659,7 +1659,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215q)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215r)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);

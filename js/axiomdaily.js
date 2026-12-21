@@ -6,12 +6,12 @@
 // Monday and fiendish by Sunday; every daily is checked to have exactly one
 // answer. Score: 1000, less 50 a slip, 100 a hint and 1 per 2 seconds after the
 // first 30 (never below 50). Random practice puzzles at any level.
-import { el, escapeHtml } from "./quizkit.js?v=20261215q";
-import { getState, save } from "./storage.js?v=20261215q";
-import * as sound from "./sound.js?v=20261215q";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215q";
-import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini } from "./dailies.js?v=20261215q";
-import { enabled as supaEnabled } from "./supa.js?v=20261215q";
+import { el, escapeHtml } from "./quizkit.js?v=20261215r";
+import { getState, save } from "./storage.js?v=20261215r";
+import * as sound from "./sound.js?v=20261215r";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215r";
+import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini } from "./dailies.js?v=20261215r";
+import { enabled as supaEnabled } from "./supa.js?v=20261215r";
 
 const GAME = "axiom-daily";
 const COLS = 7, ROWS = 9;
