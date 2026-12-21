@@ -9,8 +9,8 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261215v";
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261215v";
+import { el, escapeHtml } from "./quizkit.js?v=20261215w";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261215w";
 
 export const DAILIES = [
   { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Four rounds: guess, draw, compare, spot it." },
@@ -190,7 +190,7 @@ export async function renderDailyTeaser(mount, currentId) {
   const done = dailyDone();
   if (currentId !== "angle" && !done.angle) {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215v");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215w");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
@@ -209,6 +209,51 @@ export async function renderDailyTeaser(mount, currentId) {
 }
 // { id: { score } } for the dailies finished today on this device.
 export const dailyDone = () => readDone().done;
+
+/* ---------- "today's other dailies" grid ---------- */
+// A full, tappable grid of the rest of today's dailies, unplayed first, for the
+// end of a game (Deep Dive's results especially: most players arrive there and
+// never see the others). Re-draws itself when another daily is marked done.
+export function renderDailyGrid(mount, currentId) {
+  if (!mount) return;
+  const draw = () => {
+    const done = dailyDone();
+    const n = DAILIES.filter((d) => done[d.id]).length;
+    const others = DAILIES.filter((d) => d.id !== currentId);
+    const order = [...others.filter((d) => !done[d.id]), ...others.filter((d) => done[d.id])];
+    mount.innerHTML = "";
+    const box = el("section", "dl-grid");
+    box.setAttribute("aria-label", "Today's other daily puzzles");
+    const left = others.filter((d) => !done[d.id]).length;
+    box.innerHTML = `<div class="dl-grid-head"><h3 class="dl-grid-ttl">${left ? `${left} more ${left === 1 ? "daily" : "dailies"} today` : "Every daily done today 🎉"}</h3>`
+      + `<span class="dl-grid-prog">${n}/${DAILIES.length} done</span></div>`
+      + `<p class="dl-grid-sub">New puzzles every day, the same for everyone. Each one adds to your Daily Champion score.</p>`;
+    const cards = el("div", "dl-grid-cards");
+    const card = (d, bonus) => {
+      const e = done[d.id];
+      const a = el("a", "dl-gcard" + (e ? " done" : "") + (bonus ? " bonus" : ""));
+      a.href = d.href;
+      a.innerHTML = `<span class="dl-gcard-ico" aria-hidden="true">${d.icon}</span>`
+        + `<span class="dl-gcard-body"><span class="dl-gcard-name">${bonus ? "Bonus: " : ""}${escapeHtml(d.short)}</span>`
+        + `<span class="dl-gcard-blurb">${escapeHtml(d.blurb)}</span></span>`
+        + `<span class="dl-gcard-go">${e ? "✓ " + escapeHtml(resultLabel(e, d)) : "Play →"}</span>`;
+      return a;
+    };
+    order.forEach((d) => cards.appendChild(card(d, false)));
+    cards.appendChild(card(BONUS, true));
+    box.appendChild(cards);
+    box.appendChild(setLine(n));
+    const board = el("a", "dl-grid-board", "🏆 Today's Daily Champion board →");
+    board.href = BOARD_HREF;
+    box.appendChild(board);
+    mount.appendChild(box);
+  };
+  draw();
+  if (!mount._dlGridListen) {
+    mount._dlGridListen = true;
+    document.addEventListener("spindeck:daily-done", () => { if (mount.isConnected) draw(); });
+  }
+}
 
 /* ---------- cross-link strip ---------- */
 

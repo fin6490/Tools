@@ -4,13 +4,13 @@
 // answer you see what share of today's players got it right (from the results
 // posted with each score), and the results show the whole ladder. Questions:
 // percentile-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261215v";
-import { getState, save } from "./storage.js?v=20261215v";
-import * as sound from "./sound.js?v=20261215v";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215v";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261215v";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215v";
-import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261215v";
+import { el, escapeHtml } from "./quizkit.js?v=20261215w";
+import { getState, save } from "./storage.js?v=20261215w";
+import * as sound from "./sound.js?v=20261215w";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215w";
+import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261215w";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215w";
+import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261215w";
 
 const GAME = "percentile";
 const N = RUNGS.length;

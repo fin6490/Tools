@@ -3,6 +3,8 @@
 // and the tip jar just links out to Ko-fi / Buy Me a Coffee / PayPal. Fill in the
 // three values below to switch each feature on — until then the UI stays tidy
 // (unconfigured actions simply show a friendly "coming soon" instead of breaking).
+import { canPrompt, isStandalone, onInstallChange, promptInstall } from "./install.js?v=20261215w";
+
 export const SUPPORT = {
   // Tip jar: paste a Ko-fi / Buy Me a Coffee / PayPal.me link to enable the button.
   // e.g. "https://ko-fi.com/spindeck"
@@ -36,32 +38,19 @@ export const SUPPORT = {
 
 export function initSupport(root, { toast } = {}) {
   /* ---------- Install (PWA) ---------- */
-  let deferredPrompt = null;
+  // The prompt itself is caught in install.js (shared with the games).
   const installBtn = root.querySelector("#installBtn");
-  const isStandalone = () =>
-    window.matchMedia?.("(display-mode: standalone)").matches ||
-    window.navigator.standalone === true;
-
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault(); // stop Chrome's mini-infobar; we drive the prompt ourselves
-    deferredPrompt = e;
-    if (installBtn && !isStandalone()) installBtn.hidden = false;
-  });
-  window.addEventListener("appinstalled", () => {
-    deferredPrompt = null;
-    if (installBtn) installBtn.hidden = true;
-    toast?.("Installed — find SpinDecks on your home screen");
-  });
+  const syncInstall = () => { if (installBtn) installBtn.hidden = !canPrompt() || isStandalone(); };
+  syncInstall();
+  onInstallChange(syncInstall);
+  window.addEventListener("appinstalled", () => toast?.("Installed — find SpinDecks on your home screen"));
 
   async function install() {
-    if (!deferredPrompt) {
+    if (!canPrompt()) {
       toast?.(isStandalone() ? "Already installed" : "Use your browser's Install / Add to Home Screen");
       return;
     }
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice.catch(() => {});
-    deferredPrompt = null;
-    if (installBtn) installBtn.hidden = true;
+    await promptInstall();
   }
 
   /* ---------- Support / Pro modal ---------- */

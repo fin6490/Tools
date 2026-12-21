@@ -8,6 +8,13 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SITE, TOOLS, HUB, PAGES } from "./content.mjs";
 
+// Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
+const shotImg = (slug, cls = "card-shot") =>
+  existsSync(`assets/shots/${slug}.webp`)
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261215w" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    : "";
+
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const T = SITE.token;
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -33,6 +40,17 @@ const SW_REG =
 // Lightweight bootstrap for the hub / legal pages (no full app.js): wires the
 // theme toggle and the optional Account button.
 const SITE_JS = `<script type="module" src="/js/site.js?v=${SITE.token}"></script>`;
+
+// Pages that install as their own home-screen app (own name, icon and start page).
+// Everything else installs as SpinDecks.
+const APPS = {
+  "/deep-dive/": { manifest: "/deep-dive/app.webmanifest", icon: "/assets/deep-dive-apple.png", title: "Deep Dive" },
+};
+function appHead(path) {
+  const a = APPS[path];
+  if (!a) return `<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />\n<link rel="manifest" href="/site.webmanifest" />`;
+  return `<link rel="apple-touch-icon" href="${a.icon}" />\n<meta name="apple-mobile-web-app-title" content="${a.title}" />\n<link rel="manifest" href="${a.manifest}" />`;
+}
 
 function head({ title, description, canonicalPath, jsonld = [], noindex = false }) {
   const url = SITE.origin + canonicalPath;
@@ -62,8 +80,7 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow" />\n' : ""}<meta na
 
 <link rel="stylesheet" href="/css/styles.css?v=${T}" />
 ${FAVICON}
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
-<link rel="manifest" href="/site.webmanifest" />
+${appHead(canonicalPath)}
 ${THEME_INIT}
 ${GROW}
 ${CONSENT}
@@ -813,7 +830,7 @@ function toolCopy(t) {
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
       const name = rt.nav || rt.h1.replace(/ —.*/, "");
-      const shot = existsSync(`assets/shots/${s}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${s}.jpg?v=20261215v)"></span>` : "";
+      const shot = shotImg(s);
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .join("\n          ");
@@ -998,7 +1015,7 @@ function hubPage() {
     if (!t || t.hidden) return "";
     const title = t.h1.replace(/ —.*/, "");
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=20261215v)"></span>` : "";
+    const shot = shotImg(slug);
     const dailyId = (DAILY_PAGE.find((d) => d[1] === slug) || [])[0];
     const href = HUB_HREF[slug] || `/${t.slug}/`;
     return `        <a class="hub-card${shot ? " has-shot" : ""}" href="${href}"${dailyId ? ` data-daily-id="${dailyId}"` : ""}>
@@ -1075,19 +1092,19 @@ ${SW_REG}
 // /daily/ — the Daily Puzzles home: today's line-up with done ticks, and the
 // combined "Daily Champion" leaderboard (js/dailyhub.js fills both in).
 function dailyPage() {
-  const title = "Daily Puzzles — Angle, Connections, Pips, Chess & More | SpinDecks";
+  const title = "Daily Puzzles — 10 Free Maths & Word Games | SpinDecks";
   const description = "Ten free daily puzzles, new every day and the same for everyone: Daily Angle, Percentile (maths 1% Club), Axiom Daily (a maths daily quiz), Maths Grid, Shoal (maths Noillirk), Maths Connections, Maths Pips, a chess puzzle, Lexicon and Deep Dive (maths Krillion), plus a Lobster Pots bonus. Play them all to top the combined Daily Champion leaderboard.";
   const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: "SpinDecks daily puzzles", url: SITE.origin + "/daily/", description };
   const h = head({ title, description, canonicalPath: "/daily/", jsonld: [ld] });
   const cards = DAILY_PAGE.map(([id, slug, href, name, blurb]) => {
-    const shot = existsSync(`assets/shots/${slug}.jpg`) ? `<span class="card-shot" style="background-image:url(/assets/shots/${slug}.jpg?v=${T})"></span>` : "";
+    const shot = shotImg(slug);
     return `      <a class="hub-card dl-card${shot ? " has-shot" : ""}" href="${href}" data-daily-id="${id}">
         ${shot}<span class="hub-card-body"><span class="hub-card-title">${esc(name)}</span>
         <span class="hub-card-desc">${esc(blurb)}</span></span>
       </a>`;
   }).join("\n") + `
-      <a class="hub-card dl-card dl-bonus-card${existsSync("assets/shots/lobster-pots.jpg") ? " has-shot" : ""}" href="/lobster-pots/play/" data-daily-id="lobster-pots">
-        ${existsSync("assets/shots/lobster-pots.jpg") ? `<span class="card-shot" style="background-image:url(/assets/shots/lobster-pots.jpg?v=${T})"></span>` : ""}<span class="dl-bonus-tag">Bonus</span><span class="hub-card-body"><span class="hub-card-title">🦞 Lobster Pots — Daily Catch</span>
+      <a class="hub-card dl-card dl-bonus-card${shotImg("lobster-pots") ? " has-shot" : ""}" href="/lobster-pots/play/" data-daily-id="lobster-pots">
+        ${shotImg("lobster-pots")}<span class="dl-bonus-tag">Bonus</span><span class="hub-card-body"><span class="hub-card-title">🦞 Lobster Pots — Daily Catch</span>
         <span class="hub-card-desc">A longer bonus round: one fishing trip a day, the same weather for everyone. Adds up to 50 to your Champion score.</span></span>
       </a>`;
   return `<!doctype html>
