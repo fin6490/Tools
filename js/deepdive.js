@@ -8,14 +8,14 @@
 // Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
 // worked out from the maths, so scoring is deterministic and fair. Daily &
 // all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215o";
-import { getState, save } from "./storage.js?v=20261215o";
-import * as sound from "./sound.js?v=20261215o";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215o";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215o";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser } from "./dailies.js?v=20261215o";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215o";
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215o";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215p";
+import { getState, save } from "./storage.js?v=20261215p";
+import * as sound from "./sound.js?v=20261215p";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215p";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215p";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini } from "./dailies.js?v=20261215p";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215p";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215p";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1055,13 +1055,19 @@ function createDive(root, CFG) {
     const old = container.querySelector(".dd-boardlist"); if (old) old.remove();
     const list = el("ol", "dd-boardlist");
     if (!rows.length) list.appendChild(el("li", "muted dd-boardempty", scope === "today" ? "No dives yet today — be the first!" : "No dives yet — be the first!"));
-    rows.forEach((r) => {
+    let youIdx = -1;
+    rows.forEach((r, i) => {
       const li = el("li", "dd-boardrow");
-      if (highlight && r.name === highlight.name && r.depth === highlight.depth) li.classList.add("you");
+      if (highlight && youIdx < 0 && r.name === highlight.name && r.depth === highlight.depth) { li.classList.add("you"); youIdx = i; }
       li.innerHTML = `<span class="dd-brank"></span><span class="dd-bname">${escapeHtml(r.name)}</span><span class="dd-bmode muted">${r.mode === "daily" ? "daily" : ""}</span><span class="dd-bdepth">${r.depth} m</span>`;
       list.appendChild(li);
     });
     container.appendChild(list);
+    if (youIdx >= 0) {
+      const you = list.children[youIdx];
+      requestAnimationFrame(() => { if (list.scrollHeight > list.clientHeight + 2) list.scrollTop += you.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - you.offsetHeight) / 2; });
+    }
+    return { total: rows.length, youIdx };
   }
   // A leaderboard with Today / This week / All-time tabs.
   function makeBoard() {
@@ -1076,7 +1082,7 @@ function createDive(root, CFG) {
     head.appendChild(tabs); board.appendChild(head);
     const body = el("div", "dd-boardbody"); body.innerHTML = `<p class="muted dd-boardload">Loading…</p>`; board.appendChild(body);
     let hl = null;
-    const load = () => { body.innerHTML = `<p class="muted dd-boardload">Loading…</p>`; fillBoard(body, scope, hl); };
+    const load = () => { body.innerHTML = `<p class="muted dd-boardload">Loading…</p>`; fillBoard(body, scope, hl).then((info) => { if (board.onLoaded) board.onLoaded(info, scope); }).catch(() => {}); };
     board.refresh = (highlight) => { hl = highlight || hl; load(); };
     board.setScope = (s) => { scope = s; syncTabs(); };
     load();
@@ -1181,6 +1187,7 @@ function createDive(root, CFG) {
     });
     card.appendChild(go);
     card.appendChild(brief);
+    if (SUPABASE_ENABLED) card.appendChild(makeBoard());
     // Lock the daily once it's been completed today: the Begin button can't start
     // another daily (Random stays open), so answers can't be farmed and replayed.
     const syncDone = () => {
@@ -1251,7 +1258,6 @@ function createDive(root, CFG) {
     TIERS.forEach((t) => { const r = el("div", "dd-leg " + t.cls); r.innerHTML = `<span class="dd-leg-name">${t.name}</span><span class="dd-leg-pts">${t.pts * 10} m</span>`; leg.appendChild(r); });
     card.appendChild(leg);
 
-    if (SUPABASE_ENABLED) card.appendChild(makeBoard());
     panel.appendChild(card);
   }
 
@@ -1535,8 +1541,12 @@ function createDive(root, CFG) {
     // everyone lands on the board. The DAILY counts once: only your first daily
     // dive each day posts, so you can't learn the answers and replay to top the
     // board. A replay still plays (and shows the board), just doesn't post.
+    // The Daily Champion card (KS3 daily only): filled once the dive has posted.
+    const champ = CFG.board === "ks3" && g.daily && !g.ai && SUPABASE_ENABLED ? el("div", "dl-champ-mount") : null;
+    const fillChamp = () => { if (champ) renderChampionMini(champ, { currentId: "deep-dive" }).catch(() => {}); };
+    let subEl = null;
     if (SUPABASE_ENABLED && !g.ai && (dailyReplay || m > 0)) {
-      const sub = el("div", "dd-submit");
+      const sub = el("div", "dd-submit"); subEl = sub;
       if (dailyReplay) {
         sub.appendChild(el("p", "dd-substatus ok", "✓ You've already taken today's daily — this run was just for practice, so it won't post. Come back tomorrow for a new daily dive."));
         const board = makeBoard();
@@ -1544,6 +1554,7 @@ function createDive(root, CFG) {
         wrap.appendChild(sub);
         board.setScope("today");
         board.refresh();
+        fillChamp();
       } else {
         const status = el("p", "dd-substatus muted", "Posting your dive to the leaderboard…");
         const r = el("div", "dd-submitrow");
@@ -1554,7 +1565,16 @@ function createDive(root, CFG) {
         const early = el("p", "dd-early"); early.hidden = true;
         const dist = el("div", "dd-dist"); dist.hidden = true;
         const board = makeBoard();
-        sub.append(status, rank, early, dist, r, board);
+        // Your place, big, above the board (follows whichever tab is showing).
+        const hero = el("p", "dd-rankhero"); hero.hidden = true;
+        board.onLoaded = (info, scope) => {
+          if (!info || info.youIdx < 0) { hero.hidden = true; return; }
+          const when = scope === "today" ? "divers today" : scope === "week" ? "divers this week" : "on the all-time board";
+          hero.hidden = false;
+          hero.innerHTML = `<span class="dd-rankhero-n">#${info.youIdx + 1}</span><span class="dd-rankhero-t">${scope === "all" ? when : `of ${info.total}${info.total >= 50 ? "+" : ""} ${when}`}</span>`;
+        };
+        board.classList.add("dd-board-hero");
+        sub.append(hero, board, status, r, rank, early, dist);
         wrap.appendChild(sub);
         const showRank = () => {
           diveRankPct({ depth: m, board: CFG.board, scope: "week" }).then((res) => {
@@ -1590,7 +1610,8 @@ function createDive(root, CFG) {
             board.setScope(g.daily ? "today" : "all");
             board.refresh({ name: nm, depth: m });
             showRank();
-          } catch (e) { status.textContent = "Couldn't post — tap to try again."; }
+            fillChamp();
+          } catch (e) { status.textContent = "Couldn't post — tap to try again."; fillChamp(); }
           send.disabled = false; nameIn.disabled = false;
         };
         const repost = () => { const nm = nameIn.value.trim(); if (!nm) { nameIn.focus(); return; } post(nm); };
@@ -1638,12 +1659,19 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215o)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215p)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
     wrap.appendChild(more);
 
+    // Put the leaderboard where it's seen: straight under the score, then the
+    // Daily Champion standing and the buttons; badges and the review follow.
+    {
+      const anchor = wrap.querySelector(".dd-streakline") || wrap.querySelector(".dd-zone");
+      const lift = [subEl, champ, row].filter(Boolean);
+      if (anchor && lift.length) anchor.after(...lift);
+    }
     panel.appendChild(wrap);
     fx(sound.fanfare);
   }

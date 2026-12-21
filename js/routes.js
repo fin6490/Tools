@@ -92,8 +92,8 @@ export const ROUTES = {
   },
   "angle": {
     "slug": "daily-angle",
-    "title": "Daily Angle — Free Daily Angle Game: Guess, Draw, Compare & Find x | SpinDecks",
-    "description": "A free daily angle game in four quick rounds: guess the angle in six tries, draw three angles by eye, spot the bigger angle as they get closer, then find the missing angle with the angle facts. Same for everyone, up to 1000 points, daily leaderboard. No sign-up."
+    "title": "Daily Angle — Free Daily Angle Game: Guess, Draw, Compare & Spot It | SpinDecks",
+    "description": "A free daily angle game in four quick rounds: guess the angle in six tries, draw three angles by eye, pick the bigger angle as they get closer, then spot which of four lookalike angles is the one named. Same for everyone, up to 1000 points, daily leaderboard. No sign-up."
   },
   "connections": {
     "slug": "maths-connections",

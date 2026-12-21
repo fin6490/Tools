@@ -1,7 +1,7 @@
 // access.js — VALE is hidden while it's being built: only the site owner gets
 // in; everyone else goes back to /vale/, which shows nothing. A recent good check is remembered
 // for a week, so the game still opens offline.
-import * as supa from "/js/supa.js?v=20261215o";
+import * as supa from "/js/supa.js?v=20261215p";
 
 const OK_KEY = "spindeck.vale.owner";
 const WEEK = 7 * 864e5;

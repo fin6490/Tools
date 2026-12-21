@@ -6,15 +6,15 @@
 // score. It deals from Deep Dive's tiered answer banks (deepdive.js) and flips
 // the points. The daily is the same for everyone, never repeats a prompt from
 // today's Deep Dive or the last two Shoals, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215o";
-import { getState, save } from "./storage.js?v=20261215o";
-import * as sound from "./sound.js?v=20261215o";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215o";
-import { puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215o";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215o";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215o";
-import { DIVE_CORE } from "./deepdive.js?v=20261215o";
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215o";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215p";
+import { getState, save } from "./storage.js?v=20261215p";
+import * as sound from "./sound.js?v=20261215p";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215p";
+import { puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215p";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215p";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215p";
+import { DIVE_CORE } from "./deepdive.js?v=20261215p";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215p";
 
 const { ALL_FACTORIES, factoriesForDay, dealFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -641,7 +641,7 @@ export function initShoal(root) {
       ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
     ].forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215o)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<span class="dd-more-shot" style="background-image:url(/assets/shots/${shot}.jpg?v=20261215p)" aria-hidden="true"></span><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
