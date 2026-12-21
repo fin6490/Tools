@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261215p",
+  token: "20261215q",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -490,6 +490,37 @@ export const TOOLS = [
       ["Can I play more than once a day?", "The daily counts once, so everyone's score is comparable. After that, Random shoal gives you seven fresh prompts as often as you like (practice games don't post to the board)."],
       ["Can I see how everyone else answered?", "Yes. After the daily, “How today's shoal answered” shows the real split of today's answers for each prompt, with your own answer outlined. Real answers also help us re-sort the answer lists over time, so the Hivemind answers keep matching what people actually say."],
       ["Is it free and private?", "Completely: no ads and no sign-up. Your nickname and score go on the leaderboard, and each daily answer is stored as a short code (which listed answer you gave), never as free text."],
+    ],
+  },
+  {
+    slug: "maths-daily-quiz",
+    view: "axiomdaily",
+    nav: "Axiom Daily (maths daily quiz)",
+    title: "Maths Daily Quiz — Axiom Daily: a Free Daily Equation Puzzle | SpinDecks",
+    description:
+      "A free maths daily quiz: finish a crossword of crossing equations using only the number and operator tiles in your tray, with a few decoys to dodge. New every day and the same for everyone, gentle on Monday and fiendish by Sunday, with a daily leaderboard. No sign-up.",
+    h1: "Maths Daily Quiz: Axiom Daily, the equation crossword",
+    hubDesc: "The maths daily quiz: a crossword of crossing equations. Finish it with the tiles in your tray so every sum is true.",
+    intro:
+      "Axiom Daily is a free <b>maths daily quiz</b> built like a crossword, except every word is a sum. Equations such as <b>6 × 4 = 24</b> run across and down the grid and cross each other, sharing a number where they meet. Some of the tiles are missing, and your tray holds exactly the tiles you need plus a few <b>decoys</b>. Tap a tile, then a gap, to place it. When a line is complete it turns green if it's true and red if it isn't (a red line is a slip). Fill every gap so that every equation works, and remember that a number on a crossing has to work both ways. Each daily is checked to have exactly one answer, so there's always a way to reason it out. Monday's grid is gentle (adding and taking away with small numbers); later in the week you get times and divide, bigger numbers and missing operators, and Sunday's is fiendish. It's the same grid for everyone, with a daily leaderboard, a spoiler-free result to share and unlimited practice grids at three levels. It takes a few minutes and makes a good number-fluency starter for a maths lesson.",
+    steps: [
+      "Press Play today's quiz. Look for the gap that's easiest to pin down: an equation with only one tile missing.",
+      "Tap a tile in your tray, then tap the gap it belongs in (or tap the gap first). Tap a placed tile to send it back.",
+      "A finished line turns green when it's true and red when it isn't. Watch the crossings, where one number sits in two equations.",
+      "Fill every gap so every equation is true. Score up to 1000: fewer slips, fewer hints and a quicker time score more. Share your result and check the leaderboard.",
+    ],
+    whoFor: [
+      ["Students", "a quick daily workout in the four operations, inverse operations and number bonds, with a puzzle to crack rather than a list of sums."],
+      ["Teachers", "a ready-made maths starter: put the daily grid on the board and solve it as a class, talking through which gap to fill first."],
+      ["Anyone", "a satisfying five-minute number puzzle, the same for everyone, with a leaderboard and a streak to keep."],
+    ],
+    faq: [
+      ["How do I play?", "Each line of tiles, across or down, is an equation, like 12 ÷ 3 = 4. Some tiles are missing. Tap a tile in your tray, then the gap you want it in (no dragging needed). Finish the grid so every equation is true. Number tiles only fit number gaps and operator tiles (+ − × ÷) only fit operator gaps."],
+      ["What are decoys?", "Your tray always has a few more tiles than gaps. The spare ones are decoys: close to the real answers (one or ten out, say) so you can't just guess. Each daily is checked so that only one arrangement makes every equation true."],
+      ["How is it scored?", "You start on 1000. Each slip (a finished line that isn't true) costs 50, each hint costs 100, and after the first 30 seconds you lose a point for every 2 seconds. The lowest score for a solved grid is 50. If you choose Show answer, the grid is revealed and scores 0."],
+      ["Does it get harder through the week?", "Yes. Monday is gentle: three equations using adding and taking away up to 20. The week adds times and divide, bigger numbers (up to 100), more equations and missing operators, and Sunday is the fiendish one."],
+      ["Is it like Nerdle?", "Both are daily maths puzzles, but they work differently. In Nerdle you guess a hidden equation. In Axiom Daily you can see the whole grid and complete it with the tiles you're given, like a crossword of sums. It's an independent SpinDecks game, based on our Axiom equation board game."],
+      ["Is it free?", "Completely free with no sign-up. Your streak stays in your browser; only your nickname, score and time go on the leaderboard."],
     ],
   },
   {

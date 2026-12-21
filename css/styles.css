@@ -3759,3 +3759,50 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .daily-main .dl-board-mount { margin-top: 18px; scroll-margin-top: 90px; }
 .daily-main .dl-combo-list { max-height: 420px; overflow-y: auto; }
 .dl-grid-ttl { margin: 26px 0 10px; font-size: 1.15rem; }
+
+/* ---------- Axiom Daily (the maths daily quiz) ---------- */
+.axd-lobby, .axd-game { max-width: 560px; margin: 0 auto; text-align: center; }
+.axd-sample { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin: 10px auto 14px; }
+.axd-srow { display: flex; gap: 5px; }
+.axd-s { display: inline-grid; place-items: center; min-width: 38px; height: 38px; padding: 0 4px; border-radius: 9px; font: 800 17px var(--mono); }
+.axd-s.n { background: var(--panel-2); border: 1px solid var(--line); }
+.axd-s.o { min-width: 22px; color: var(--ink-dim); }
+.axd-s.slot { border: 2px dashed var(--accent-2); color: var(--accent-2); }
+.axd-s.t { background: color-mix(in srgb, var(--accent-2) 18%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent-2) 50%, var(--line)); }
+.axd-s.t.on { outline: 3px solid var(--gold); }
+.axd-sarrow { font-size: 13px; color: var(--muted); }
+.axd-level { margin: 4px 0 12px; }
+.axd-prac { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 4px; }
+.axd-pracbtn { padding: 7px 12px; }
+.axd-clock { font: 800 15px var(--mono); color: var(--gold); margin-left: auto; margin-right: 10px; }
+.axd-help { font-size: 13.5px; margin: 6px 0 10px; }
+.axd-board { --axd-cols: 7; display: grid; grid-template-columns: repeat(var(--axd-cols), minmax(0, 1fr)); gap: 5px; width: min(100%, calc(var(--axd-cols) * 64px)); margin: 6px auto 4px; }
+.axd-cell { box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 1; min-width: 0; min-height: 0; margin: 0; display: grid; place-items: center; border-radius: 10px; font: 800 clamp(14px, 4.4vw, 21px)/1 var(--mono); padding: 0; color: var(--ink); overflow: hidden; }
+.axd-cell.void { visibility: hidden; }
+.axd-cell.given.num { background: var(--panel-2); border: 1px solid var(--line); }
+.axd-cell.given.op, .axd-cell.given.eq { color: var(--ink-dim); font-size: clamp(16px, 5vw, 24px); }
+.axd-cell.slot { border: 2px dashed color-mix(in srgb, var(--accent-2) 70%, var(--line)); background: transparent; cursor: pointer; transition: transform .1s ease, background .15s ease; }
+.axd-cell.slot.op { border-radius: 50%; }
+.axd-cell.slot:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-2) 10%, transparent); }
+.axd-cell.slot.sel { outline: 3px solid var(--gold); outline-offset: 1px; }
+.axd-cell.slot.filled { border-style: solid; border-color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 18%, var(--panel)); }
+.axd-cell.slot.locked { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 20%, var(--panel)); }
+.axd-cell.slot.reveal { border-style: solid; border-color: var(--warn); color: var(--warn); }
+.axd-cell.ok.given.num, .axd-cell.ok.slot { box-shadow: inset 0 0 0 2px var(--good); background: color-mix(in srgb, var(--good) 18%, var(--panel)); }
+.axd-cell.ok.given.op, .axd-cell.ok.given.eq { color: var(--good); }
+.axd-cell.bad.given.num, .axd-cell.bad.slot { box-shadow: inset 0 0 0 2px var(--warn); background: color-mix(in srgb, var(--warn) 18%, var(--panel)); }
+.axd-cell.bad.given.op, .axd-cell.bad.given.eq { color: var(--warn); }
+.axd-cell.shake { animation: axd-shake .35s ease; }
+@keyframes axd-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.axd-status { min-height: 1.4em; margin: 6px 0; font-weight: 800; }
+.axd-status.ok { color: var(--good); } .axd-status.bad, .axd-status.warn { color: var(--warn); }
+.axd-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin: 6px auto 10px; max-width: 460px; }
+.axd-tile { min-width: 48px; height: 48px; padding: 0 8px; border-radius: 11px; border: 1px solid color-mix(in srgb, var(--accent-2) 50%, var(--line)); background: color-mix(in srgb, var(--accent-2) 16%, var(--panel)); color: var(--ink); font: 800 19px var(--mono); cursor: pointer; transition: transform .1s ease, opacity .15s ease; }
+.axd-tile.op { border-radius: 50%; min-width: 48px; background: color-mix(in srgb, var(--gold) 14%, var(--panel)); border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); }
+.axd-tile:hover:not(:disabled) { transform: translateY(-2px); }
+.axd-tile.sel { outline: 3px solid var(--gold); outline-offset: 2px; transform: translateY(-3px); }
+.axd-tile.used { opacity: .25; cursor: default; }
+.axd-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; }
+.axd-res-sub { margin: 2px 0 10px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .axd-cell.shake { animation: none; } .axd-tile, .axd-cell.slot { transition: none; } }
+@media (max-width: 430px) { .dl-strip-go.board .dl-strip-golbl { display: none; } .dl-strip-go.board { flex: none; } }

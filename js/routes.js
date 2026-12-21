@@ -80,6 +80,11 @@ export const ROUTES = {
     "title": "Shoal (maths Noillirk) — the Maths Version of Noillirk: Most Common Answer Wins | SpinDecks",
     "description": "A free Noillirk-style maths game: Noillirk for maths, and a maths hivemind. Seven prompts, 25 seconds each (name a mathematician, a factor, a shape, a square number and more) where the most common answer wins. Think like the crowd, chain answers for a multiplier and grow your shoal. Daily leaderboard. Deep Dive in reverse. No sign-up."
   },
+  "axiomdaily": {
+    "slug": "maths-daily-quiz",
+    "title": "Maths Daily Quiz — Axiom Daily: a Free Daily Equation Puzzle | SpinDecks",
+    "description": "A free maths daily quiz: finish a crossword of crossing equations using only the number and operator tiles in your tray, with a few decoys to dodge. New every day and the same for everyone, gentle on Monday and fiendish by Sunday, with a daily leaderboard. No sign-up."
+  },
   "mathsgrid": {
     "slug": "maths-grid",
     "title": "Maths Grid — Free Daily 3×3 Number Puzzle: Fit the Row & Column Rules | SpinDecks",

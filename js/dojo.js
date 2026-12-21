@@ -4,13 +4,13 @@
 // a bigger power-up set, an on-screen "spin the wheel" picker for the class,
 // and per-class + overall leaderboards. Works for any subject. Zero deps —
 // no KaTeX, a tiny maths renderer instead.
-import { getState, save } from "./storage.js?v=20261215p";
-import { STARTER_PACKS } from "./dojo-packs.js?v=20261215p";
-import { parseEntries } from "./wheel.js?v=20261215p";
-import { SUPPORT } from "./support.js?v=20261215p";
-import { generateSet, fitText, mathHtml } from "./quizkit.js?v=20261215p";
-import * as sound from "./sound.js?v=20261215p";
-import { isPremium, upsell } from "./account.js?v=20261215p";
+import { getState, save } from "./storage.js?v=20261215q";
+import { STARTER_PACKS } from "./dojo-packs.js?v=20261215q";
+import { parseEntries } from "./wheel.js?v=20261215q";
+import { SUPPORT } from "./support.js?v=20261215q";
+import { generateSet, fitText, mathHtml } from "./quizkit.js?v=20261215q";
+import * as sound from "./sound.js?v=20261215q";
+import { isPremium, upsell } from "./account.js?v=20261215q";
 
 /* ---------- crypto randomness ---------- */
 function rint(n) { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; }
