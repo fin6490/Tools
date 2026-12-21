@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261215r",
+  token: "20261215s",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -498,7 +498,7 @@ export const TOOLS = [
     nav: "Axiom Daily (maths daily quiz)",
     title: "Maths Daily Quiz — Axiom Daily: a Free Daily Equation Puzzle | SpinDecks",
     description:
-      "A free maths daily quiz: finish a crossword of crossing equations using only the number and operator tiles in your tray, with a few decoys to dodge. New every day and the same for everyone, gentle on Monday and fiendish by Sunday, with a daily leaderboard. No sign-up.",
+      "A free maths daily quiz: finish a crossword of crossing equations using only the number and operator tiles in your tray, with a few decoys to dodge. New every day and the same for everyone, a warm-up on Monday and fiendish by Sunday, with a daily leaderboard. No sign-up.",
     h1: "Maths Daily Quiz: Axiom Daily, the equation crossword",
     hubDesc: "The maths daily quiz: a crossword of crossing equations. Finish it with the tiles in your tray so every sum is true.",
     intro:
@@ -518,7 +518,7 @@ export const TOOLS = [
       ["How do I play?", "Each line of tiles, across or down, is an equation, like 12 ÷ 3 = 4. Some tiles are missing. Tap a tile in your tray, then the gap you want it in (no dragging needed). Finish the grid so every equation is true. Number tiles only fit number gaps and operator tiles (+ − × ÷) only fit operator gaps."],
       ["What are decoys?", "Your tray always has a few more tiles than gaps. The spare ones are decoys: close to the real answers (one or ten out, say) so you can't just guess. Each daily is checked so that only one arrangement makes every equation true."],
       ["How is it scored?", "You start on 1000. Each slip (a finished line that isn't true) costs 50, each hint costs 100, and after the first 30 seconds you lose a point for every 2 seconds. The lowest score for a solved grid is 50. If you choose Show answer, the grid is revealed and scores 0."],
-      ["Does it get harder through the week?", "Yes. Monday is gentle: three equations using adding and taking away up to 20. The week adds times and divide, bigger numbers (up to 100), more equations and missing operators, and Sunday is the fiendish one."],
+      ["Does it get harder through the week?", "Yes. Monday is the warm-up: four equations using adding, taking away and times up to 30, where every line has two gaps, so you have to pair tiles from the tray. The week adds divide, bigger numbers (up to 120), more equations, missing operators and more decoys. From Friday you'll need to reason across lines that cross, and Sunday has no easy way in. Every grid is checked by a solver to make sure it has exactly one answer and needs the right amount of thinking for its day."],
       ["Is it like Nerdle?", "Both are daily maths puzzles, but they work differently. In Nerdle you guess a hidden equation. In Axiom Daily you can see the whole grid and complete it with the tiles you're given, like a crossword of sums. It's an independent SpinDecks game, based on our Axiom equation board game."],
       ["Is it free?", "Completely free with no sign-up. Your streak stays in your browser; only your nickname, score and time go on the leaderboard."],
     ],
@@ -549,7 +549,7 @@ export const TOOLS = [
       ["What numbers can I use?", "Whole numbers from 1 to 100, each one once per grid. Every square has at least two numbers that fit, so there's always a way through."],
       ["How does scoring work?", "Each filled square is worth 100 points, and a perfect grid (all nine with no wrong guesses) earns a 100-point bonus, so the best possible score is 1000. Your Originality score is separate: for every square it measures how few other players picked the same number as you."],
       ["How is rarity worked out?", "When you finish today's grid, your nine numbers are posted with your score (no account, just a nickname). The grid then shows what share of today's other players chose the same number in each square. Unique answers show as “only you”, and tapping a square shows the crowd's favourite."],
-      ["Is it the same grid for everyone?", "Yes. The daily grid is built from the date, so everyone gets the same rules each day and a new grid comes at midnight UK time. Grids are gentler early in the week and tougher by Saturday. Practice grids are random and don't count."],
+      ["Is it the same grid for everyone?", "Yes. The daily grid is built from the date, so everyone gets the same rules each day and a new grid comes at midnight UK time. Grids are gentler early in the week and toughest on Sunday. Practice grids are random and don't count."],
       ["Is this like the immaculate grid, for maths?", "It's the same kind of 3×3 puzzle, where every square must satisfy its row and its column, built around number properties instead of sports or films. Maths Grid is an independent SpinDecks game."],
       ["Is it free and private?", "Completely — no ads and no sign-up. Your streak stays in your browser; only your nickname, score and the nine numbers you chose are shared, for the leaderboard and the rarity stats."],
     ],
