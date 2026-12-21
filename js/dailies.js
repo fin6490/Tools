@@ -9,8 +9,12 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261215x";
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261215x";
+import { el, escapeHtml } from "./quizkit.js?v=20261215y";
+import { ico, medal, gameIcon } from "./art.js?v=20261215y";
+const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
+// A result label for the page (the share card keeps its emoji).
+const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261215y";
 
 export const DAILIES = [
   { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Four rounds: guess, draw, compare, spot it." },
@@ -127,8 +131,8 @@ function setLine(n) {
   const box = el("div", "dl-set");
   const pips = Array.from({ length: DAILY_SET }, (_, i) => `<span class="dl-set-pip${i < n ? " on" : ""}"></span>`).join("");
   const txt = doneToday
-    ? `<b>Daily set done</b> · 🔥 ${streak}-day streak`
-    : `Finish <b>${DAILY_SET - Math.min(n, DAILY_SET)} more</b> for today's daily set${streak ? ` — keep your 🔥 ${streak}-day streak` : ""}`;
+    ? `<b>Daily set done</b> · ${FLAME} ${streak}-day streak`
+    : `Finish <b>${DAILY_SET - Math.min(n, DAILY_SET)} more</b> for today's daily set${streak ? ` — keep your ${FLAME} ${streak}-day streak` : ""}`;
   box.innerHTML = `<span class="dl-set-pips" aria-hidden="true">${pips}</span><span class="dl-set-txt">${txt}</span>`;
   if (n >= 2) {
     const idle = "Share today's set";
@@ -152,7 +156,7 @@ export function renderSetCard(mount) {
     card.setAttribute("aria-label", "Today's results");
     const all = n === DAILIES.length;
     const left = DAILY_SET - Math.min(n, DAILY_SET);
-    const streakTxt = doneToday ? `🔥 ${streak}-day streak` : left > 0 ? `${left} more for today's set${streak ? ` · 🔥 ${streak}` : ""}` : "";
+    const streakTxt = doneToday ? `${FLAME} ${streak}-day streak` : left > 0 ? `${left} more for today's set${streak ? ` · ${FLAME} ${streak}` : ""}` : "";
     card.innerHTML = `<div class="dl-today-head"><span class="dl-today-ttl">Today <span class="muted">#${dayNumber()}</span></span>`
       + `<span class="dl-today-prog${all ? " all" : ""}">${n}/${DAILIES.length}${all ? " ✓" : ""}</span></div>`
       + (streakTxt ? `<p class="dl-today-streak">${streakTxt}</p>` : "");
@@ -161,9 +165,9 @@ export function renderSetCard(mount) {
       const e = done[d.id];
       const a = el("a", "dl-res" + (e ? " done" : "") + (bonus ? " bonus" : ""));
       a.href = d.href;
-      a.innerHTML = `<span class="dl-res-ico" aria-hidden="true">${d.icon}</span>`
+      a.innerHTML = `<span class="dl-res-ico" aria-hidden="true">${gameIcon(d.id)}</span>`
         + `<span class="dl-res-name">${bonus ? "Bonus · " : ""}${escapeHtml(d.short)}</span>`
-        + `<span class="dl-res-val">${e ? escapeHtml(resultLabel(e, d)) : bonus ? `+${BONUS_MAX} →` : "Play →"}</span>`;
+        + `<span class="dl-res-val">${e ? escapeHtml(uiLabel(e, d)) : bonus ? `+${BONUS_MAX} →` : "Play →"}</span>`;
       return a;
     };
     DAILIES.forEach((d) => grid.appendChild(cell(d, false)));
@@ -190,12 +194,12 @@ export async function renderDailyTeaser(mount, currentId) {
   const done = dailyDone();
   if (currentId !== "angle" && !done.angle) {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215x");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261215y");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
       a.href = "/daily-angle/";
-      a.innerHTML = `<span class="dl-teaser-fig" aria-hidden="true">${ANGLE_TEST.angleSvg(pz)}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">📐 Today's Daily Angle</span><span class="dl-teaser-q">How big is this angle?</span><span class="dl-teaser-sub">Guess it in six tries, then draw angles by eye, pick the bigger one and spot the right angle from four lookalikes.</span><span class="btn primary dl-teaser-go">Play the angles →</span></span>`;
+      a.innerHTML = `<span class="dl-teaser-fig" aria-hidden="true">${ANGLE_TEST.angleSvg(pz)}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">${gameIcon("angle")} Today's Daily Angle</span><span class="dl-teaser-q">How big is this angle?</span><span class="dl-teaser-sub">Guess it in six tries, then draw angles by eye, pick the bigger one and spot the right angle from four lookalikes.</span><span class="btn primary dl-teaser-go">Play the angles →</span></span>`;
       mount.appendChild(a);
       return;
     } catch {}
@@ -204,7 +208,7 @@ export async function renderDailyTeaser(mount, currentId) {
   if (!next) return;
   const a = el("a", "dl-teaser dl-teaser-plain");
   a.href = next.href;
-  a.innerHTML = `<span class="dl-teaser-ico" aria-hidden="true">${next.icon}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">Next daily</span><span class="dl-teaser-q">${escapeHtml(next.name)}</span><span class="dl-teaser-sub">${escapeHtml(next.blurb)}</span><span class="btn primary dl-teaser-go">Play →</span></span>`;
+  a.innerHTML = `<span class="dl-teaser-ico" aria-hidden="true">${gameIcon(next.id)}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">Next daily</span><span class="dl-teaser-q">${escapeHtml(next.name)}</span><span class="dl-teaser-sub">${escapeHtml(next.blurb)}</span><span class="btn primary dl-teaser-go">Play →</span></span>`;
   mount.appendChild(a);
 }
 // { id: { score } } for the dailies finished today on this device.
@@ -225,7 +229,7 @@ export function renderDailyGrid(mount, currentId) {
     const box = el("section", "dl-grid");
     box.setAttribute("aria-label", "Today's other daily puzzles");
     const left = others.filter((d) => !done[d.id]).length;
-    box.innerHTML = `<div class="dl-grid-head"><h3 class="dl-grid-ttl">${left ? `${left} more ${left === 1 ? "daily" : "dailies"} today` : "Every daily done today 🎉"}</h3>`
+    box.innerHTML = `<div class="dl-grid-head"><h3 class="dl-grid-ttl">${left ? `${left} more ${left === 1 ? "daily" : "dailies"} today` : `Every daily done today ${ico("sparkle", "ico-sparkle")}`}</h3>`
       + `<span class="dl-grid-prog">${n}/${DAILIES.length} done</span></div>`
       + `<p class="dl-grid-sub">New puzzles every day, the same for everyone. Each one adds to your Daily Champion score.</p>`;
     const cards = el("div", "dl-grid-cards");
@@ -233,17 +237,17 @@ export function renderDailyGrid(mount, currentId) {
       const e = done[d.id];
       const a = el("a", "dl-gcard" + (e ? " done" : "") + (bonus ? " bonus" : ""));
       a.href = d.href;
-      a.innerHTML = `<span class="dl-gcard-ico" aria-hidden="true">${d.icon}</span>`
+      a.innerHTML = `<span class="dl-gcard-ico" aria-hidden="true">${gameIcon(d.id)}</span>`
         + `<span class="dl-gcard-body"><span class="dl-gcard-name">${bonus ? "Bonus: " : ""}${escapeHtml(d.short)}</span>`
         + `<span class="dl-gcard-blurb">${escapeHtml(d.blurb)}</span></span>`
-        + `<span class="dl-gcard-go">${e ? "✓ " + escapeHtml(resultLabel(e, d)) : "Play →"}</span>`;
+        + `<span class="dl-gcard-go">${e ? "✓ " + escapeHtml(uiLabel(e, d)) : "Play →"}</span>`;
       return a;
     };
     order.forEach((d) => cards.appendChild(card(d, false)));
     cards.appendChild(card(BONUS, true));
     box.appendChild(cards);
     box.appendChild(setLine(n));
-    const board = el("a", "dl-grid-board", "🏆 Today's Daily Champion board →");
+    const board = el("a", "dl-grid-board", `${TROPHY} Today's Daily Champion board →`);
     board.href = BOARD_HREF;
     box.appendChild(board);
     mount.appendChild(box);
@@ -281,21 +285,21 @@ export function renderDailyStrip(mount, currentId) {
     tog.type = "button";
     tog.setAttribute("aria-expanded", open ? "true" : "false");
     const dots = DAILIES.map((d) => `<span class="dl-mini${done[d.id] ? " on" : ""}${d.id === currentId ? " cur" : ""}"></span>`).join("");
-    tog.innerHTML = `<span class="dl-strip-ttl">Dailies <b>${n}/${DAILIES.length}</b></span><span class="dl-minis" aria-hidden="true">${dots}${done[BONUS.id] ? '<span class="dl-mini-bonus">' + BONUS.icon + "</span>" : ""}</span><span class="dl-strip-caret" aria-hidden="true">▾</span>`;
+    tog.innerHTML = `<span class="dl-strip-ttl">Dailies <b>${n}/${DAILIES.length}</b></span><span class="dl-minis" aria-hidden="true">${dots}${done[BONUS.id] ? '<span class="dl-mini-bonus">' + gameIcon(BONUS.id) + "</span>" : ""}</span><span class="dl-strip-caret" aria-hidden="true">▾</span>`;
     tog.title = open ? "Hide today's dailies" : "Show all of today's dailies";
     line.appendChild(tog);
     let go;
     if (next && !bigNext) {
-      go = el("a", "dl-strip-go", `<span class="dl-go-lbl">Next:</span> ${next.icon} ${escapeHtml(next.short)} →`);
+      go = el("a", "dl-strip-go", `<span class="dl-go-lbl">Next:</span> ${gameIcon(next.id)} ${escapeHtml(next.short)} →`);
       go.href = next.href;
     } else {
-      go = el("a", "dl-strip-go board", `🏆<span class="dl-strip-golbl"> Board</span>`);
+      go = el("a", "dl-strip-go board", `${TROPHY}<span class="dl-strip-golbl"> Board</span>`);
       go.href = BOARD_HREF;
       go.title = "Today's Champion board"; go.setAttribute("aria-label", "Today's Champion board");
     }
     line.appendChild(go);
     if (!go.classList.contains("board")) {
-      const cup = el("a", "dl-strip-cup", "🏆");
+      const cup = el("a", "dl-strip-cup", TROPHY);
       cup.href = BOARD_HREF; cup.title = "Today's Daily Champion board"; cup.setAttribute("aria-label", "Today's Daily Champion board");
       line.appendChild(cup);
     }
@@ -308,7 +312,7 @@ export function renderDailyStrip(mount, currentId) {
       const a = el("a", "dl-chip" + (isDone ? " done" : "") + (d.id === currentId ? " current" : ""));
       a.href = d.href;
       a.title = d.name + (isDone ? " — done today" : "");
-      a.innerHTML = `<span class="dl-chip-ico" aria-hidden="true">${d.icon}</span><span class="dl-chip-name">${escapeHtml(d.short)}</span>${isDone ? '<span class="dl-chip-tick" aria-label="done">✓</span>' : ""}`;
+      a.innerHTML = `<span class="dl-chip-ico" aria-hidden="true">${gameIcon(d.id)}</span><span class="dl-chip-name">${escapeHtml(d.short)}</span>${isDone ? '<span class="dl-chip-tick" aria-label="done">✓</span>' : ""}`;
       if (d.id === currentId) a.setAttribute("aria-current", "page");
       chips.appendChild(a);
     });
@@ -317,13 +321,13 @@ export function renderDailyStrip(mount, currentId) {
       const a = el("a", "dl-chip dl-chip-bonus" + (isDone ? " done" : "") + (BONUS.id === currentId ? " current" : ""));
       a.href = BONUS.href;
       a.title = `Bonus: ${BONUS.name}${isDone ? " — done today" : ` (up to +${BONUS_MAX} on the Champion board)`}`;
-      a.innerHTML = `<span class="dl-chip-ico" aria-hidden="true">${BONUS.icon}</span><span class="dl-chip-name">Bonus</span>${isDone ? '<span class="dl-chip-tick" aria-label="done">✓</span>' : ""}`;
+      a.innerHTML = `<span class="dl-chip-ico" aria-hidden="true">${gameIcon(BONUS.id)}</span><span class="dl-chip-name">Bonus</span>${isDone ? '<span class="dl-chip-tick" aria-label="done">✓</span>' : ""}`;
       chips.appendChild(a);
     }
     more.appendChild(chips);
     more.appendChild(setLine(n));
     if (go.classList.contains("board") === false) {
-      const board = el("a", "dl-strip-board", "🏆 Champion board");
+      const board = el("a", "dl-strip-board", `${TROPHY} Champion board`);
       board.href = BOARD_HREF;
       more.appendChild(board);
     }
@@ -337,11 +341,11 @@ export function renderDailyStrip(mount, currentId) {
       try { localStorage.setItem(STRIP_OPEN_KEY, isOpen ? "1" : "0"); } catch { /* private mode */ }
     });
     if (bigNext) {
-      const nx = el("a", "btn primary dl-next", `Next daily: ${next.icon} ${escapeHtml(next.short)} →`);
+      const nx = el("a", "btn primary dl-next", `Next daily: ${gameIcon(next.id)} ${escapeHtml(next.short)} →`);
       nx.href = next.href;
       strip.appendChild(nx);
     } else if (done[currentId] && !next) {
-      strip.appendChild(el("p", "dl-alldone", "🎉 All of today's dailies done — see where you rank on the champion board."));
+      strip.appendChild(el("p", "dl-alldone", ico("sparkle", "ico-sparkle") + " All of today's dailies done — see where you rank on the champion board."));
     }
     mount.appendChild(strip);
   };
@@ -429,7 +433,7 @@ export async function renderComboBoard(mount, { limit = 50 } = {}) {
   tabs.setAttribute("role", "tablist");
   tabs.setAttribute("aria-label", "Champion boards");
   const panels = {}, buttons = {};
-  [["today", "🏆 Today"], ["week", "📅 This week"]].forEach(([id, label]) => {
+  [["today", `${TROPHY} Today`], ["week", `${ico("calendar")} This week`]].forEach(([id, label]) => {
     const b = el("button", "dl-btab", label);
     b.type = "button";
     b.id = `dlTab-${id}`;
@@ -466,11 +470,11 @@ export async function renderComboBoard(mount, { limit = 50 } = {}) {
   return renderTodayBoard(panels.today, { limit });
 }
 
-async function renderTodayBoard(mount, { limit = 50, title = "🏆 Daily Champion — today" } = {}) {
+async function renderTodayBoard(mount, { limit = 50, title = `${TROPHY} Daily Champion — today` } = {}) {
   mount.innerHTML = "";
   const box = el("div", "lb dl-combo");
   box.appendChild(el("p", "lb-ttl", title));
-  box.appendChild(el("p", "muted dl-combo-sub", `Every daily is worth up to 100 points: 10 for playing, plus up to 90 for how close you got to the day's best. Play all ${DAILIES.length} to win, and the ${BONUS.icon} Lobster Pots Daily Catch adds a bonus of up to ${BONUS_MAX}.`));
+  box.appendChild(el("p", "muted dl-combo-sub", `Every daily is worth up to 100 points: 10 for playing, plus up to 90 for how close you got to the day's best. Play all ${DAILIES.length} to win, and the ${gameIcon(BONUS.id)} Lobster Pots Daily Catch adds a bonus of up to ${BONUS_MAX}.`));
   const summary = el("p", "dl-combo-me"); summary.hidden = true;
   const list = el("div", "lb-list dl-combo-list");
   list.appendChild(el("p", "muted lb-empty", "Loading…"));
@@ -513,7 +517,7 @@ export async function renderChampionMini(mount, { currentId } = {}) {
   mount.hidden = false;
   mount.innerHTML = "";
   const box = el("div", "dl-champ");
-  box.appendChild(el("p", "dl-champ-ttl", "🏆 Daily Champion · today"));
+  box.appendChild(el("p", "dl-champ-ttl", `${TROPHY} Daily Champion · today`));
   const meLine = el("p", "dl-champ-me", "Counting today's dailies…");
   const list = el("ol", "dl-champ-list");
   const foot = el("div", "dl-champ-foot");
@@ -521,7 +525,7 @@ export async function renderChampionMini(mount, { currentId } = {}) {
   mount.appendChild(box);
   const done = dailyDone();
   const next = DAILIES.find((d) => d.id !== currentId && !done[d.id]);
-  if (next) { const a = el("a", "btn primary dl-champ-next", `Next: ${next.icon} ${escapeHtml(next.short)} →`); a.href = next.href; foot.appendChild(a); }
+  if (next) { const a = el("a", "btn primary dl-champ-next", `Next: ${gameIcon(next.id)} ${escapeHtml(next.short)} →`); a.href = next.href; foot.appendChild(a); }
   const full = el("a", "btn ghost dl-champ-full", "Full board →"); full.href = BOARD_HREF; foot.appendChild(full);
   let rows = [];
   try { rows = computeCombo(await dailyComboRows(dayNumber())); } catch { meLine.textContent = "Couldn't load today's board. Check your connection."; return; }
@@ -540,7 +544,7 @@ export async function renderChampionMini(mount, { currentId } = {}) {
   shown.forEach((r) => {
     const i = rows.indexOf(r);
     const li = el("li", "dl-champ-row" + (r === me ? " me" : ""));
-    li.innerHTML = `<span class="dl-champ-rank">${i < 3 ? ["🥇", "🥈", "🥉"][i] : "#" + (i + 1)}</span><span class="dl-champ-name">${escapeHtml(r.name)}</span><span class="dl-champ-pts">${fmtPts(r.total)}</span>`;
+    li.innerHTML = `<span class="dl-champ-rank">${i < 3 ? medal(i + 1) : "#" + (i + 1)}</span><span class="dl-champ-name">${escapeHtml(r.name)}</span><span class="dl-champ-pts">${fmtPts(r.total)}</span>`;
     list.appendChild(li);
   });
 }
@@ -575,7 +579,7 @@ async function renderWeekBoard(mount, { limit = 50 } = {}) {
   const left = mon + 6 - today;
   mount.innerHTML = "";
   const box = el("div", "lb dl-combo dl-week");
-  box.appendChild(el("p", "lb-ttl", `📅 Weekly Champion — week of ${fmtDay(mon)}`));
+  box.appendChild(el("p", "lb-ttl", `${ico("calendar")} Weekly Champion — week of ${fmtDay(mon)}`));
   box.appendChild(el("p", "muted dl-combo-sub", `Every day's Champion points add up, so play every day to climb. The league starts again on Monday at midnight UK time${left > 0 ? `: ${left} more ${left === 1 ? "day" : "days"} to go this week` : ": today is the last day"}.`));
   const summary = el("p", "dl-combo-me"); summary.hidden = true;
   const list = el("div", "lb-list dl-combo-list");
@@ -616,7 +620,7 @@ async function renderWeekBoard(mount, { limit = 50 } = {}) {
   rows.slice(0, limit).forEach((r, i) => list.appendChild(weekRow(r, i, days)));
   if (last.length) {
     podium.hidden = false;
-    const medals = ["🥇", "🥈", "🥉"];
+    const medals = [1, 2, 3].map(medal);
     podium.innerHTML = `<b>Last week's champions:</b> ` + last.slice(0, 3).map((r, i) => `${medals[i]} ${escapeHtml(r.name)} <span class="muted">${fmtPts(r.total)}</span>`).join(" · ");
     // The whole of last week's final table, folded away (handy on a Monday,
     // when this week's league has only just started).

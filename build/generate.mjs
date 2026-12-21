@@ -11,7 +11,7 @@ import { SITE, TOOLS, HUB, PAGES } from "./content.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261215x" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261215y" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
