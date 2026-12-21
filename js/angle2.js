@@ -11,8 +11,8 @@
 // so it's the same for everyone. State is saved after every action, so a
 // refresh resumes mid-round. Helpers from angle.js are passed in (no import
 // cycle): { anglePuzzle, angleSvg, bandFor, angleType }.
-import { el, escapeHtml } from "./quizkit.js?v=20261215s";
-import * as sound from "./sound.js?v=20261215s";
+import { el, escapeHtml } from "./quizkit.js?v=20261215t";
+import * as sound from "./sound.js?v=20261215t";
 
 export const ANGLE2_DAY = 354;
 export const ANGLE_SPOT_DAY = 356;
@@ -286,12 +286,14 @@ export function renderAngle2(ctx) {
     body.innerHTML = "";
     body.appendChild(el("p", "a2-ttl", `Round 2 · Draw it (${k + 1} of ${plan.draws.length})`));
     body.appendChild(el("p", "a2-target", `Make <b>${t.deg}°</b>`));
-    body.appendChild(el("p", "a2-sub muted", "Drag the dot (or use the slider) to turn the ray anticlockwise from the fixed line. No numbers — judge it by eye!"));
+    body.appendChild(el("p", "a2-sub muted", "Drag the dot to turn the ray anticlockwise from the fixed line. No numbers and no counting: judge it by eye!"));
+    // Dragging only: step buttons or a slider would let you count your way to
+    // the answer. The arrow keys turn it a little (by an uneven amount, so
+    // counting presses doesn't work either).
     const fig = el("div", "ang-fig a2-drawfig"); body.appendChild(fig);
-    const ctl = el("div", "a2-drawctl");
-    ctl.innerHTML = `<button type="button" class="btn ghost ang-nudge" data-d="-5" aria-label="Turn back 5">−5</button><button type="button" class="btn ghost ang-nudge" data-d="-1" aria-label="Turn back 1">−1</button><input class="a2-slider" type="range" min="1" max="359" step="1" aria-label="Size of the angle"/><button type="button" class="btn ghost ang-nudge" data-d="1" aria-label="Turn on 1">+1</button><button type="button" class="btn ghost ang-nudge" data-d="5" aria-label="Turn on 5">+5</button>`;
-    body.appendChild(ctl);
-    const slider = ctl.querySelector(".a2-slider");
+    fig.tabIndex = 0;
+    fig.setAttribute("role", "img");
+    fig.setAttribute("aria-label", "Drag the dot to turn the ray. The arrow keys turn it a little.");
     const lock = el("button", "btn primary a2-next", "Lock it in");
     body.appendChild(lock);
     const after = el("div", "a2-after"); body.appendChild(after);
@@ -300,7 +302,6 @@ export function renderAngle2(ctx) {
       const [hx, hy] = [150 + 122 * Math.cos((t.tilt + theta) * Math.PI / 180), 150 - 122 * Math.sin((t.tilt + theta) * Math.PI / 180)];
       if (!locked) svg = svg.replace("</svg>", `<circle class="a2-handle" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="13"/></svg>`);
       fig.innerHTML = svg;
-      slider.value = String(theta);
     }
     const set = (v) => { theta = Math.min(359, Math.max(1, Math.round(v))); drawFig(); };
     const fromPointer = (e) => {
@@ -316,8 +317,13 @@ export function renderAngle2(ctx) {
     fig.addEventListener("pointermove", (e) => { if (dragging && !locked) fromPointer(e); });
     const stop = () => { dragging = false; };
     fig.addEventListener("pointerup", stop); fig.addEventListener("pointercancel", stop);
-    slider.addEventListener("input", () => { if (!locked) set(+slider.value); });
-    ctl.querySelectorAll(".ang-nudge").forEach((b) => b.addEventListener("click", () => { if (!locked) { set(theta + (+b.dataset.d)); fx(sound.tick); } }));
+    fig.addEventListener("keydown", (e) => {
+      if (locked) return;
+      const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+      if (!dir) return;
+      e.preventDefault();
+      set(theta + dir * (1 + Math.floor(Math.random() * 3)) * (e.shiftKey ? 3 : 1));
+    });
     lock.addEventListener("click", () => {
       if (locked) return;
       locked = true;
@@ -325,7 +331,7 @@ export function renderAngle2(ctx) {
       R.draws.push({ deg: t.deg, drawn: theta, err });
       save();
       fx(err <= 5 ? sound.fanfare : err <= 15 ? sound.beep : sound.buzz);
-      ctl.querySelectorAll("input,button").forEach((x) => { x.disabled = true; });
+      fig.removeAttribute("tabindex");
       lock.remove();
       drawFig(t.deg);
       after.appendChild(el("p", "a2-res " + (err <= 5 ? "good" : err <= 15 ? "ok" : "bad"), `${drawEmo(err)} You made ${theta}° — target ${t.deg}°, ${err === 0 ? "spot on!" : `off by ${err}°`}`));

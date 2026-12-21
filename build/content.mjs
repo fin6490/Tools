@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261215s",
+  token: "20261215t",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -598,7 +598,7 @@ export const TOOLS = [
       "Daily Angle is a free daily maths game in <b>four quick rounds</b>, the same for everyone. <b>Round 1 — Guess it:</b> you're shown an angle between two rays, tilted so you can't line it up with the screen, and you have six guesses to name it to the exact degree; each guess tells you how close you are (Cold to Scorching) and whether it's bigger or smaller. <b>Round 2 — Draw it:</b> make three target angles by dragging a ray, with no numbers on show — points for how close you get. <b>Round 3 — Which is bigger?:</b> five pairs of angles, each pair closer than the last, from 24° apart down to just 3°. <b>Round 4 — Spot it:</b> you're given a number, say 73°, and shown four angles that all look alike, each turned a different way: tap the one that's 73°. There are three sets (one acute, one obtuse, one reflex), and each set is closer together than the last, from 16° apart down to 7°. Angles run from 1° to 359°, so acute, obtuse and reflex angles all turn up. Score up to 1000 points, see how everyone did today, share a spoiler-free result, and play unlimited practice rounds.",
     steps: [
       "Round 1: type your guess in degrees and use the clues to hit the exact angle within six tries.",
-      "Round 2: drag the dot (or the slider) to draw each target angle by eye, then lock it in.",
+      "Round 2: drag the dot to draw each target angle by eye (no numbers to count with), then lock it in.",
       "Round 3: tap the bigger of two angles — five times, as the gap shrinks.",
       "Round 4: spot which of four lookalike angles matches the number, three times, then share your score out of 1000.",
     ],
