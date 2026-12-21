@@ -3992,3 +3992,26 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .dl-grid-board { display: block; margin-top: 10px; font-weight: 700; color: var(--accent-2); text-decoration: none; }
 .dl-grid-board:hover { text-decoration: underline; }
 @media (max-width: 380px) { .dd-tm-big { font-size: 34px; } }
+
+/* Drawn icons and art (js/art.js) in place of emoji */
+.ico { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.18em; flex: none; }
+.ico-flame { color: #ff7a2f; }
+.ico-bulb { color: #f2b01e; }
+.ico-trophy { color: #e3a11a; }
+.ico-sparkle { color: #9b6bf0; }
+.ico-wave, .ico-mask { color: #3d7fe0; }
+.ico-fish { color: #2aa7d8; }
+.ico-medal { width: 1.3em; height: 1.3em; vertical-align: -.3em; }
+.sea-decor .art { display: block; }
+.sea-flip .art { scale: -1 1; }
+@media (max-width: 520px) { .sea-decor .art { transform: scale(.86); } }
+.sea-cloud .art { display: block; }
+.dd-badge-ico { font-size: 0; line-height: 0; }
+.dd-badge-ico .badge-svg { display: block; width: 36px; height: auto; }
+.dd-badge.locked .dd-badge-ico .badge-svg { opacity: .8; }
+.dd-tm-dot .ico { width: 16px; height: 16px; vertical-align: 0; }
+.dl-champ-rank .ico-medal { width: 1.4em; height: 1.4em; }
+/* Ten dailies' worth of dots no longer fits beside "Next:" on a phone; the
+   0/10 count already says it. */
+.dl-strip-toggle { overflow: hidden; }
+@media (max-width: 440px) { .dl-minis { display: none; } }

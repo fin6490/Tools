@@ -6,15 +6,17 @@
 // score. It deals from Deep Dive's tiered answer banks (deepdive.js) and flips
 // the points. The daily is the same for everyone, never repeats a prompt from
 // today's Deep Dive or the last two Shoals, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215x";
-import { getState, save } from "./storage.js?v=20261215x";
-import * as sound from "./sound.js?v=20261215x";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215x";
-import { puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215x";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215x";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215x";
-import { DIVE_CORE } from "./deepdive.js?v=20261215x";
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215x";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215y";
+import { getState, save } from "./storage.js?v=20261215y";
+import * as sound from "./sound.js?v=20261215y";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215y";
+import { puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215y";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215y";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215y";
+import { DIVE_CORE } from "./deepdive.js?v=20261215y";
+import { SEA, ico, badge, lockedBadge } from "./art.js?v=20261215y";
+const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215y";
 
 const { ALL_FACTORIES, factoriesForDay, dealFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -197,17 +199,17 @@ function crowdSplit(prompts, rows) {
 // surface (a hivemind), gathering fish on the way. Values are in points.
 function shoalScene(scale) {
   const decor = [
-    { at: "sky", top: 18, x: 14, html: "☀️", cls: "sea-sun" }, { at: "sky", top: 60, x: 74, html: "⛵", cls: "sea-boat" }, { at: "sky", top: 32, x: 46, html: "🐦", cls: "sea-gull" },
+    { at: "sky", top: 18, x: 14, html: SEA.sun, cls: "sea-sun" }, { at: "sky", top: 60, x: 74, html: SEA.boat, cls: "sea-boat" }, { at: "sky", top: 32, x: 46, html: SEA.gull, cls: "sea-gull" },
     { at: MAXFISH, x: 50, off: 130, html: "", cls: "sea-rays" },
-    { at: 0, x: 6, off: 6, html: "🌿", cls: "sea-kelp" }, { at: 0, x: 18, off: 12, html: "🪸", cls: "sea-still" }, { at: 0, x: 84, off: 4, html: "🌿", cls: "sea-kelp" },
-    { at: 0, x: 94, off: 8, html: "🌿", cls: "sea-kelp" }, { at: 0, x: 12, off: 50, html: "🦀" }, { at: 0, x: 74, off: 58, html: "🐚", cls: "sea-still" },
-    { at: 140, x: 20, html: "🐡" }, { at: 260, x: 78, html: "🪼", cls: "sea-glowy" }, { at: 390, x: 16, html: "🐢" }, { at: 530, x: 80, html: "🐠" },
-    { at: 660, x: 22, html: "🐬" }, { at: 790, x: 78, html: "🐟" }, { at: 890, x: 18, html: "🐠" },
+    { at: 0, x: 6, off: 6, html: SEA.kelp, cls: "sea-kelp" }, { at: 0, x: 18, off: 12, html: SEA.coral, cls: "sea-still" }, { at: 0, x: 84, off: 4, html: SEA.kelp, cls: "sea-kelp" },
+    { at: 0, x: 94, off: 8, html: SEA.kelp, cls: "sea-kelp" }, { at: 0, x: 12, off: 50, html: SEA.crab }, { at: 0, x: 74, off: 58, html: SEA.shell, cls: "sea-still" },
+    { at: 140, x: 20, html: SEA.puffer }, { at: 260, x: 78, html: SEA.jelly, cls: "sea-glowy" }, { at: 390, x: 16, html: SEA.turtle }, { at: 530, x: 80, html: SEA.clown, cls: "sea-flip" },
+    { at: 660, x: 22, html: SEA.dolphin }, { at: 790, x: 78, html: SEA.blue, cls: "sea-flip" }, { at: 890, x: 18, html: SEA.yellow },
   ];
   return createSeaScene({
     dir: "up", max: MAXFISH, pxPer: 3.2,
     stops: [[0, "#0c3140"], [200, "#13566a"], [450, "#1f8299"], [700, "#3fb5c9"], [880, "#8fe0d4"], [MAXFISH, "#d2f5fb"]],
-    marks: SIZES.map((z) => ({ at: z.n, label: z.name, sub: z.n ? fmt(z.n * scale) + " 🐟" : "" })),
+    marks: SIZES.map((z) => ({ at: z.n, label: z.name, sub: z.n ? fmt(z.n * scale) + " fish" : "" })),
     decor, actorHtml: `<div class="sea-school">${schoolHtml(1)}</div>`, cls: "sh-sea-scene",
   });
 }
@@ -246,20 +248,20 @@ export function initShoal(root) {
   const S = scaleFor(dayNumber());
   const reach = (n) => `Reach ${fmt(n * S)} fish`;
   const ACH = [
-    { id: "first", icon: "🐟", label: "First swim", desc: "Finish your first game", test: (c) => c.games >= 1 },
-    { id: "school", icon: "🐠", label: "School", desc: reach(280), test: (c) => c.fish >= 280 },
-    { id: "shoal", icon: "🐡", label: "Shoal", desc: reach(440), test: (c) => c.fish >= 440 },
-    { id: "bigshoal", icon: "🌊", label: "Big shoal", desc: reach(600), test: (c) => c.fish >= 600 },
-    { id: "baitball", icon: "🌀", label: "Bait ball", desc: reach(760), test: (c) => c.fish >= 760 },
-    { id: "hivemind", icon: "🧠", label: "Hivemind", desc: reach(880), test: (c) => c.fish >= 880 },
-    { id: "mindreader", icon: "🔮", label: "Mind reader", desc: "Three Hivemind answers in one game", test: (c) => c.tiers.filter((t) => t === 0).length >= 3 },
-    { id: "onemind", icon: "💎", label: "One mind", desc: "A Hivemind answer on all seven prompts", test: (c) => c.tiers.length === N_PROMPTS && c.tiers.every((t) => t === 0) },
-    { id: "sync", icon: "🔥", label: "In sync", desc: "Chain 5 answers in a row", test: (c) => c.chain >= 5 },
-    { id: "unbroken", icon: "🧬", label: "Unbroken", desc: "Chain all seven answers", test: (c) => c.chain >= 7 },
-    { id: "streak3", icon: "📆", label: "Three-day streak", desc: "Play the daily Shoal 3 days running", test: (c) => c.streak >= 3 },
-    { id: "streak7", icon: "🗓️", label: "Weekly regular", desc: "Keep a 7-day daily streak", test: (c) => c.streak >= 7 },
-    { id: "regular", icon: "🦞", label: "Regular", desc: "Finish 10 games", test: (c) => c.games >= 10 },
-    { id: "oldsalt", icon: "🏅", label: "Old salt", desc: "Finish 25 games", test: (c) => c.games >= 25 },
+    { id: "first", icon: badge("fish", "dives"), label: "First swim", desc: "Finish your first game", test: (c) => c.games >= 1 },
+    { id: "school", icon: badge("fish2", "depth"), label: "School", desc: reach(280), test: (c) => c.fish >= 280 },
+    { id: "shoal", icon: badge("puffer", "depth"), label: "Shoal", desc: reach(440), test: (c) => c.fish >= 440 },
+    { id: "bigshoal", icon: badge("wave", "depth"), label: "Big shoal", desc: reach(600), test: (c) => c.fish >= 600 },
+    { id: "baitball", icon: badge("swirl", "depth"), label: "Bait ball", desc: reach(760), test: (c) => c.fish >= 760 },
+    { id: "hivemind", icon: badge("crowd", "rare"), label: "Hivemind", desc: reach(880), test: (c) => c.fish >= 880 },
+    { id: "mindreader", icon: badge("eye", "rare"), label: "Mind reader", desc: "Three Hivemind answers in one game", test: (c) => c.tiers.filter((t) => t === 0).length >= 3 },
+    { id: "onemind", icon: badge("gem", "rare"), label: "One mind", desc: "A Hivemind answer on all seven prompts", test: (c) => c.tiers.length === N_PROMPTS && c.tiers.every((t) => t === 0) },
+    { id: "sync", icon: badge("flame", "chain"), label: "In sync", desc: "Chain 5 answers in a row", test: (c) => c.chain >= 5 },
+    { id: "unbroken", icon: badge("chain", "chain"), label: "Unbroken", desc: "Chain all seven answers", test: (c) => c.chain >= 7 },
+    { id: "streak3", icon: badge("calendar", "streak", 3), label: "Three-day streak", desc: "Play the daily Shoal 3 days running", test: (c) => c.streak >= 3 },
+    { id: "streak7", icon: badge("calendar", "streak", 7), label: "Weekly regular", desc: "Keep a 7-day daily streak", test: (c) => c.streak >= 7 },
+    { id: "regular", icon: badge("lobster", "dives"), label: "Regular", desc: "Finish 10 games", test: (c) => c.games >= 10 },
+    { id: "oldsalt", icon: badge("medal", "dives"), label: "Old salt", desc: "Finish 25 games", test: (c) => c.games >= 25 },
   ];
 
   let game = null, timer = null;
@@ -298,7 +300,7 @@ export function initShoal(root) {
 
     const doneNote = el("p", "dd-donenote muted"); doneNote.hidden = true;
     card.appendChild(doneNote);
-    const go = el("button", "btn primary dojo-begin sh-go", "🐟 Join the shoal");
+    const go = el("button", "btn primary dojo-begin sh-go", `${FISHI} Join the shoal`);
     go.addEventListener("click", () => {
       if (go.disabled) return;
       fx(sound.beep);
@@ -314,13 +316,13 @@ export function initShoal(root) {
         doneNote.textContent = `✓ You've played today's Shoal${lr ? ` — ${fmt(lr.fish)} fish (${sizeFor(lr.fish, lr.scale || 1).name})` : ""}. Play Random to keep practising, or come back tomorrow for a new one.`;
       }
       go.disabled = done;
-      go.textContent = done ? "✓ Today's Shoal is done" : "🐟 Join the shoal";
+      go.innerHTML = done ? "✓ Today's Shoal is done" : `${FISHI} Join the shoal`;
     };
     syncDone();
 
     const statRow = el("div", "dd-stats");
     const tile = (val, lbl) => `<div class="dd-stat"><span class="dd-stat-val sh-stat-val">${val}</span><span class="dd-stat-lbl">${lbl}</span></div>`;
-    statRow.innerHTML = tile(fmt(s.best) + " 🐟", "Best shoal") + tile((s.streak || 0) + (s.streak ? " 🔥" : ""), "Day streak") + tile(s.games, "Games");
+    statRow.innerHTML = tile(fmt(s.best) + " " + FISHI, "Best shoal") + tile((s.streak || 0) + (s.streak ? " " + FLAMEI : ""), "Day streak") + tile(s.games, "Games");
     card.appendChild(statRow);
 
     const ach = el("div", "dd-ach");
@@ -329,7 +331,7 @@ export function initShoal(root) {
     ACH.forEach((a) => {
       const on = s.achievements.includes(a.id);
       const b = el("div", "dd-badge" + (on ? "" : " locked")); b.title = `${a.label} — ${a.desc}`;
-      b.innerHTML = `<span class="dd-badge-ico">${on ? a.icon : "🔒"}</span><span class="dd-badge-name">${escapeHtml(a.label)}</span>`;
+      b.innerHTML = `<span class="dd-badge-ico">${on ? a.icon : lockedBadge()}</span><span class="dd-badge-name">${escapeHtml(a.label)}</span>`;
       achRow.appendChild(b);
     });
     ach.appendChild(achRow);
@@ -346,7 +348,7 @@ export function initShoal(root) {
 
     const flip = el("a", "sh-flip");
     flip.href = "/deep-dive/";
-    flip.innerHTML = `<span>🦞 Prefer the rare answers? <b>Deep Dive (maths Krillion)</b> is the opposite game</span><span aria-hidden="true">→</span>`;
+    flip.innerHTML = `<span>${ico("mask", "ico-mask")} Prefer the rare answers? <b>Deep Dive (maths Krillion)</b> is the opposite game</span><span aria-hidden="true">→</span>`;
     card.appendChild(flip);
     panel.appendChild(card);
   }
@@ -386,8 +388,8 @@ export function initShoal(root) {
     wrap.appendChild(el("div", "dojo-toprow", `
       <span class="dojo-set">${g.daily ? "Daily Shoal #" + g.day : "Shoal"}</span>
       <span class="dojo-topbtns">
-        ${g.chain >= 2 ? `<span class="dd-chain">🔥 ×${chainMult(g.chain).toFixed(1)}</span>` : ""}
-        <span class="dd-depth sh-count" id="shFish">${fmt(g.fish)} 🐟</span>
+        ${g.chain >= 2 ? `<span class="dd-chain">${FLAMEI} ×${chainMult(g.chain).toFixed(1)}</span>` : ""}
+        <span class="dd-depth sh-count" id="shFish">${fmt(g.fish)} ${FISHI}</span>
         <button class="btn ghost" id="shQuit">End</button>
       </span>`));
     wrap.appendChild(el("p", "dd-count", `Prompt ${g.i + 1} of ${N_PROMPTS} · ${sizeFor(g.fish, g.scale).name}`));
@@ -416,11 +418,11 @@ export function initShoal(root) {
       g.results.push(res); if (res.tier >= 0) g.fish += res.gain || 0;
       fb.className = "dd-feedback"; fb.textContent = "";
       input.disabled = swim.disabled = pass.disabled = true;
-      const c = panel.querySelector("#shFish"); if (c) c.textContent = fmt(g.fish) + " 🐟";
+      const c = panel.querySelector("#shFish"); if (c) c.innerHTML = fmt(g.fish) + " " + FISHI;
       if (res.tier === 0) { wrap.classList.remove("dd-pulse"); void wrap.offsetWidth; wrap.classList.add("dd-pulse"); }
       // The sea: the school gathers fish and rises, or shivers on a miss.
-      if (res.tier >= 0) { g.scene.set(g.fish / g.scale, { pop: `+${fmt(res.gain)} 🐟`, kind: TIERS[res.tier].cls, big: res.tier === 0 }); growSchool(g.scene, g.fish / g.scale); }
-      else g.scene.miss("0 🐟");
+      if (res.tier >= 0) { g.scene.set(g.fish / g.scale, { pop: `+${fmt(res.gain)} fish`, kind: TIERS[res.tier].cls, big: res.tier === 0 }); growSchool(g.scene, g.fish / g.scale); }
+      else g.scene.miss("0 fish");
       form.hidden = true; if (pad) pad.hidden = true;
       const card = revealCard(res);
       wrap.appendChild(card);
@@ -451,13 +453,13 @@ export function initShoal(root) {
       }
       const card = el("div", "qf-card sh-qf");
       const why = t ? `<b class="dd-${t.cls}">${escapeHtml(t.name)}</b>${rankTxt ? ` <span class="qf-rankt">${rankTxt}</span>` : ""}` : `<b class="qf-miss">${res.why === "pass" ? "Passed" : res.why === "time" ? "Out of time" : "Not this time"}</b>`;
-      const gain = t ? `+${fmt(res.gain)} 🐟${res.mult > 1 ? ` <span class="dd-multtag">🔥×${res.mult.toFixed(1)}</span>` : ""}` : "0 🐟";
+      const gain = t ? `+${fmt(res.gain)} ${FISHI}${res.mult > 1 ? ` <span class="dd-multtag">${FLAMEI}×${res.mult.toFixed(1)}</span>` : ""}` : `0 ${FISHI}`;
       card.innerHTML = `<div class="qf-head"><span class="qf-kicker">${why}</span><span class="qf-gain">${gain}</span></div>`
         + (res.answer ? `<p class="qf-ans">“${escapeHtml(res.answer)}”</p>` : "")
         + ladderHtml(TIERS, res.tier, [5, 4, 3, 2, 1, 0]) + boardHtml;
       if (!boardHtml) {
         const common = commonOf(p, 2);
-        const hint = res.tier === 0 ? "🐟 Spot on: that's what most people say." : common.length ? `🐟 Most people say ${common.map((x) => `<b>${escapeHtml(x)}</b>`).join(" or ")}` : "";
+        const hint = res.tier === 0 ? `${FISHI} Spot on: that's what most people say.` : common.length ? `${FISHI} Most people say ${common.map((x) => `<b>${escapeHtml(x)}</b>`).join(" or ")}` : "";
         if (hint) card.appendChild(el("p", "qf-hint", hint));
       }
       const last = g.i + 1 >= N_PROMPTS;
@@ -482,8 +484,8 @@ export function initShoal(root) {
       g.chain += 1; if (g.chain > g.bestChain) g.bestChain = g.chain;
       const mult = chainMult(g.chain), t = TIERS[tier];
       const gain = Math.round(t.pts * g.scale * mult);
-      const multTxt = mult > 1 ? ` <span class="dd-multtag">🔥×${mult.toFixed(1)}</span>` : "";
-      finish({ answer: raw, tier, gain, mult }, `<b class="dd-${t.cls}">${t.name}</b> · +${fmt(gain)} 🐟${multTxt}${tier > 0 ? mostSaid() : ""}`);
+      const multTxt = mult > 1 ? ` <span class="dd-multtag">${FLAMEI}×${mult.toFixed(1)}</span>` : "";
+      finish({ answer: raw, tier, gain, mult }, `<b class="dd-${t.cls}">${t.name}</b> · +${fmt(gain)} ${FISHI}${multTxt}${tier > 0 ? mostSaid() : ""}`);
       fx(tier === 0 ? sound.fanfare : sound.beep);
     };
     swim.addEventListener("click", submit);
@@ -525,9 +527,9 @@ export function initShoal(root) {
     panel.innerHTML = "";
     const wrap = el("div", "dd-results sh-results");
     wrap.appendChild(el("p", "dd-count", g.daily ? "Daily Shoal #" + g.day : "Random shoal"));
-    const finalEl = el("p", "dd-final sh-final", "0 🐟"); wrap.appendChild(finalEl);
+    const finalEl = el("p", "dd-final sh-final", `0 ${FISHI}`); wrap.appendChild(finalEl);
     wrap.appendChild(el("p", "dd-zone", `${size.name}${isBest ? " · new personal best!" : ""}${g.bestChain >= 3 ? ` · best chain ×${chainMult(g.bestChain).toFixed(1)}` : ""}`));
-    if (g.daily && c.streak >= 1) wrap.appendChild(el("p", "dd-streakline", `🔥 ${c.streak}-day daily streak`));
+    if (g.daily && c.streak >= 1) wrap.appendChild(el("p", "dd-streakline", `${FLAMEI} ${c.streak}-day daily streak`));
     if (newBadges.length) {
       const nb = el("div", "dd-unlocked");
       nb.appendChild(el("p", "dd-unlocked-ttl", newBadges.length === 1 ? "Badge unlocked!" : `${newBadges.length} badges unlocked!`));
@@ -541,7 +543,7 @@ export function initShoal(root) {
     const tank = el("div", "sh-sea sh-tank");
     tank.innerHTML = `<div class="sh-rays"></div><div class="sh-school sh-gather">${schoolHtml(Math.max(1, Math.min(24, Math.round(n / (MAXFISH * g.scale) * 24))))}</div>`;
     wrap.appendChild(tank);
-    { const dur = 900, t0 = performance.now(); const tick = (now) => { const k = Math.min(1, (now - t0) / dur); finalEl.textContent = fmt(n * (1 - (1 - k) * (1 - k))) + " 🐟"; if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+    { const dur = 900, t0 = performance.now(); const tick = (now) => { const k = Math.min(1, (now - t0) / dur); finalEl.innerHTML = fmt(n * (1 - (1 - k) * (1 - k))) + " " + FISHI; if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
 
     const list = el("div", "dd-breakdown");
     g.results.forEach((r, i) => {
@@ -550,7 +552,7 @@ export function initShoal(root) {
       row.innerHTML = `<span class="dd-bnum">${i + 1}</span><span class="dd-bq">${mathHtml(p.text)}</span>`
         + `<span class="dd-ba">${r.answer ? escapeHtml(r.answer) : "<i>—</i>"}</span>`
         + `<span class="dd-bt ${t ? "dd-" + t.cls : "dim"}">${t ? t.name + " · +" + fmt(r.gain) + (r.mult > 1 ? ` ×${r.mult.toFixed(1)}` : "") : "0"}</span>`;
-      if (r.tier !== 0) { const common = commonOf(p, 2); if (common.length) { const h = el("p", "dd-bmiss"); h.innerHTML = `🐟 Most people say <b>${escapeHtml(common.join(" or "))}</b>`; row.appendChild(h); } }
+      if (r.tier !== 0) { const common = commonOf(p, 2); if (common.length) { const h = el("p", "dd-bmiss"); h.innerHTML = `${FISHI} Most people say <b>${escapeHtml(common.join(" or "))}</b>`; row.appendChild(h); } }
       list.appendChild(row);
     });
     wrap.appendChild(list);
@@ -560,7 +562,7 @@ export function initShoal(root) {
     if (g.daily) {
       const crowd = el("details", "dd-topans sh-crowd");
       crowd.open = true;
-      crowd.innerHTML = `<summary>📊 How today's shoal answered</summary>`;
+      crowd.innerHTML = `<summary>${ico("chart")} How today's shoal answered</summary>`;
       const cb = el("div", "dd-topans-body");
       cb.appendChild(el("p", "muted sh-crowd-note", "Counting today's answers…"));
       crowd.appendChild(cb);
@@ -594,7 +596,7 @@ export function initShoal(root) {
 
     {
       const box = el("details", "dd-topans");
-      box.innerHTML = `<summary>🐟 What the shoal says</summary>`;
+      box.innerHTML = `<summary>${FISHI} What the shoal says</summary>`;
       const body = el("div", "dd-topans-body");
       g.prompts.forEach((p) => {
         const common = commonOf(p, 3); if (!common.length) return;
@@ -641,7 +643,7 @@ export function initShoal(root) {
       ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
     ].forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261215x" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261215y" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);

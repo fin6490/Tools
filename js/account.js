@@ -3,10 +3,10 @@
 // (local-only, offline, no tracking). Signed in, you can unlock premium with a
 // code and back your whole SpinDecks library up to your account and restore it
 // on any device.
-import { el } from "./quizkit.js?v=20261215x";
-import { exportAll, importAll } from "./storage.js?v=20261215x";
-import * as supa from "./supa.js?v=20261215x";
-import { PAYMENTS_ENABLED, PRICE_LABELS, GOOGLE_ENABLED, promoActive } from "./supa-config.js?v=20261215x";
+import { el } from "./quizkit.js?v=20261215y";
+import { exportAll, importAll } from "./storage.js?v=20261215y";
+import * as supa from "./supa.js?v=20261215y";
+import { PAYMENTS_ENABLED, PRICE_LABELS, GOOGLE_ENABLED, promoActive } from "./supa-config.js?v=20261215y";
 
 const AUTOSYNC_KEY = "spindeck.supa.autosync";
 const BRAND_KEY = "spindeck.brand";

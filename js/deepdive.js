@@ -9,15 +9,17 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215x";
-import { getState, save } from "./storage.js?v=20261215x";
-import * as sound from "./sound.js?v=20261215x";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215x";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215x";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261215x";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261215x";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215x";
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215x";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215y";
+import { getState, save } from "./storage.js?v=20261215y";
+import * as sound from "./sound.js?v=20261215y";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215y";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215y";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261215y";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261215y";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215y";
+import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261215y";
+const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215y";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -264,14 +266,14 @@ function deepFromGroups(groups) {
   const byTier = new Map();
   groups.forEach(([t, words]) => { const first = String(words).split(",")[0].trim(); if (first && !byTier.has(t)) byTier.set(t, first); });
   if (!byTier.size) return "";
-  for (const t of [4, 3, 5, 2, 1, 0]) if (byTier.has(t)) return `💡 You could've said <b>${escapeHtml(prettyAns(byTier.get(t)))}</b> — ${TIERS[t] ? TIERS[t].name : "deeper"}`;
+  for (const t of [4, 3, 5, 2, 1, 0]) if (byTier.has(t)) return `${BULB} You could've said <b>${escapeHtml(prettyAns(byTier.get(t)))}</b> — ${TIERS[t] ? TIERS[t].name : "deeper"}`;
   return "";
 }
 // Same idea for the numeric factories that score from a value→tier Map.
 function deepFromMap(m) {
   const byTier = new Map();
   for (const [val, t] of m) if (!byTier.has(t)) byTier.set(t, val);
-  for (const t of [4, 3, 5, 2, 1, 0]) if (byTier.has(t)) return `💡 You could've said <b>${escapeHtml(String(byTier.get(t)))}</b> — ${TIERS[t] ? TIERS[t].name : "deeper"}`;
+  for (const t of [4, 3, 5, 2, 1, 0]) if (byTier.has(t)) return `${BULB} You could've said <b>${escapeHtml(String(byTier.get(t)))}</b> — ${TIERS[t] ? TIERS[t].name : "deeper"}`;
   return "";
 }
 // The rarest few accepted answers, for the "deepest answers" review on the
@@ -573,7 +575,7 @@ const FACTORIES = [
   F("num", (rng) => { const N = pick(rng, [16, 18, 20, 24, 28, 30, 36, 40, 42, 48, 60]); const facs = factorsOf(N);
     const dfac = facs.filter((f) => ![1, 2, 3, 5, 10, N, N / 2].includes(f)).sort((a, b) => Math.abs(a - Math.sqrt(N)) - Math.abs(b - Math.sqrt(N)))[0];
     return { text: `Name a factor of ${N}`, example: `divides exactly into ${N} — the factors people forget run deepest`,
-      deep: dfac ? `💡 You could've said <b>${dfac}</b> — a factor people forget` : "",
+      deep: dfac ? `${BULB} You could've said <b>${dfac}</b> — a factor people forget` : "",
       score(raw) { const n = numOf(raw); if (!Number.isInteger(n) || n < 1 || N % n !== 0) return -1;
         if (n === 1 || n === 2) return 0;
         if (n === N || n === N / 2) return 1;
@@ -584,10 +586,10 @@ const FACTORIES = [
       } }; }),
   F("num", (rng) => { const N = pick(rng, [12, 16, 20, 24, 36, 40, 48, 100]);
     return { text: `Make ${N} — type a calculation that equals ${N}`, example: "cleverer sums sink deeper: 2 × 3 × 4 beats 50 − 2",
-      deep: `💡 A longer product (e.g. with × and several steps) sinks deeper than a plain sum`, noCrowd: true,
+      deep: `${BULB} A longer product (e.g. with × and several steps) sinks deeper than a plain sum`, noCrowd: true,
       score(raw) { const v = evalExpr(raw); if (v === null || Math.abs(v - N) > 1e-9) return -1; const c = opCount(raw); let t = c <= 1 ? 0 : c === 2 ? 2 : c === 3 ? 3 : c === 4 ? 4 : 5; if (/[*/×÷]/.test(String(raw))) t = Math.min(5, t + 1); return t; } }; }),
   F("num", () => ({ text: "Name a Pythagorean triple — whole numbers where a² + b² = c²", example: "3, 4, 5 is the famous one; the rarer triples go deeper",
-    deep: "💡 You could've said a primitive like <b>5, 12, 13</b> — Deep cut",
+    deep: `${BULB} You could've said a primitive like <b>5, 12, 13</b> — Deep cut`,
     score(raw) { const parts = String(raw).split(/[\s,]+/).map(Number).filter((x) => Number.isInteger(x) && x > 0); if (parts.length !== 3) return -1; const s = parts.slice().sort((x, y) => x - y); const [a, b, c] = s; if (a * a + b * b !== c * c) return -1; const g = gcdN(a, gcdN(b, c)); if (a / g === 3 && b / g === 4 && c / g === 5) return g === 1 ? 0 : 1; return Math.min(5, 2 + Math.round(Math.min(1, (c / g - 13) / 30) * 3)); } })),
   F("num", () => { const m = new Map([[4, 0], [16, 1], [36, 2], [64, 4]]);
     return { text: "Name a number that is both square and even (under 100)", example: "e.g. 4, 16…", deep: deepFromMap(m),
@@ -988,7 +990,7 @@ const FACTORIES_V2 = [
     return { text: "Name a two-digit number whose digits add up to 10", example: "e.g. 19, because 1 + 9 = 10", deep: deepFromMap(m), score: mapScore(m, (n) => n >= 10 && n <= 99 && Math.floor(n / 10) + (n % 10) === 10) }; }),
   F("num", () => { const pal = (n) => String(n) === String(n).split("").reverse().join("");
     const tierOf = (n) => { const a = Math.floor(n / 100), b = Math.floor(n / 10) % 10; if (n === 101 || n === 111) return 0; if (n === 121 || n === 555 || n === 999) return 1; if (a === b || a === 1) return 2; if (b === 0) return 3; return a + b < 10 ? 4 : 5; };
-    return { text: "Name a three-digit palindromic number", example: "it reads the same both ways, like 101", deep: "💡 You could've said <b>868</b> — One in a krillion",
+    return { text: "Name a three-digit palindromic number", example: "it reads the same both ways, like 101", deep: `${BULB} You could've said <b>868</b> — One in a krillion`,
       score(raw) { const n = numOf(raw); if (!Number.isInteger(n) || n < 100 || n > 999 || !pal(n)) return -1; return tierOf(n); } }; }),
   F("num", () => { const m = new Map([[2, 0], [5, 0], [10, 1], [17, 2], [26, 2], [37, 3], [50, 3], [65, 4], [82, 5], [1, 5]]);
     return { text: "Name a number that is one more than a square number (under 100)", example: "e.g. 5, because 4 + 1 = 5", deep: deepFromMap(m), score: mapScore(m, (n) => n >= 1 && n < 100 && Number.isInteger(Math.sqrt(n - 1))) }; }),
@@ -1020,14 +1022,14 @@ const WRECK = `<svg viewBox="0 0 130 64" width="130" height="64" aria-hidden="tr
 const ROCKS = `<svg viewBox="0 0 120 40" width="120" height="40" aria-hidden="true"><path d="M0 40 C8 18 22 12 34 22 C42 6 60 4 70 20 C80 10 96 12 104 26 C110 20 118 24 120 40Z" fill="#0d1022"/></svg>`;
 function diveScene() {
   const decor = [
-    { at: "sky", top: 60, x: 74, html: "⛵", cls: "sea-boat" }, { at: "sky", top: 14, x: 16, html: "🐦", cls: "sea-gull" },
-    { at: 45, x: 16, html: "🐠" }, { at: 130, x: 80, html: "🐟" }, { at: 215, x: 28, html: "🐡" },
-    { at: 390, x: 76, html: "🐢" }, { at: 560, x: 14, html: "🐬" }, { at: 830, x: 72, html: "🦈" }, { at: 1080, x: 22, html: "🪼", cls: "sea-glowy" },
-    { at: 1500, x: 78, html: "🦑" }, { at: 1950, x: 16, html: "🪼", cls: "sea-glowy" }, { at: 2500, x: 70, html: "🐙" },
-    { at: 3300, x: 16, html: "⚓" }, { at: 3720, x: 66, html: WRECK, cls: "sea-wreck" }, { at: 4350, x: 22, html: "🪙", cls: "sea-glowy" },
-    { at: 5400, x: 76, html: "🐟", cls: "sea-pale" }, { at: 6300, x: 18, html: "🪼", cls: "sea-glowy" },
-    { at: 7300, x: 74, html: "🦀", cls: "sea-pale" }, { at: 8050, x: 22, html: ROCKS, cls: "sea-rocks" },
-    { at: 8900, x: 74, html: "👀", cls: "sea-eyes" }, { at: 9450, x: 20, html: '<span class="sea-lure"></span>' },
+    { at: "sky", top: 60, x: 74, html: SEA.boat, cls: "sea-boat" }, { at: "sky", top: 14, x: 16, html: SEA.gull, cls: "sea-gull" },
+    { at: 45, x: 16, html: SEA.clown }, { at: 130, x: 80, html: SEA.blue, cls: "sea-flip" }, { at: 215, x: 28, html: SEA.puffer },
+    { at: 390, x: 76, html: SEA.turtle, cls: "sea-flip" }, { at: 560, x: 14, html: SEA.dolphin }, { at: 830, x: 72, html: SEA.shark, cls: "sea-flip" }, { at: 1080, x: 22, html: SEA.jelly, cls: "sea-glowy" },
+    { at: 1500, x: 78, html: SEA.squid }, { at: 1950, x: 16, html: SEA.jelly, cls: "sea-glowy" }, { at: 2500, x: 70, html: SEA.octopus },
+    { at: 3300, x: 16, html: SEA.anchor, cls: "sea-still" }, { at: 3720, x: 66, html: WRECK, cls: "sea-wreck" }, { at: 4350, x: 22, html: SEA.chest, cls: "sea-glowy sea-still" },
+    { at: 5400, x: 76, html: SEA.pale, cls: "sea-pale sea-flip" }, { at: 6300, x: 18, html: SEA.jelly, cls: "sea-glowy" },
+    { at: 7300, x: 74, html: SEA.crab, cls: "sea-pale" }, { at: 8050, x: 22, html: ROCKS, cls: "sea-rocks" },
+    { at: 8900, x: 74, html: SEA.eyes, cls: "sea-eyes" }, { at: 9450, x: 20, html: '<span class="sea-lure"></span>' },
   ];
   for (let i = 0; i < 22; i++) decor.push({ at: 1300 + i * 400 + ((i * 137) % 220), x: 8 + ((i * 47) % 84), html: '<span class="sea-dot"></span>', cls: "sea-dotwrap" });
   return createSeaScene({
@@ -1067,28 +1069,28 @@ function createDive(root, CFG) {
   // Unlockable badges. test(ctx) runs on the results screen; ctx = this dive's
   // depth/tiers/chain plus the running totals (dives, streak, best).
   const ACH = [
-    { id: "first", icon: "🤿", label: "Maiden dive", desc: "Complete your first dive", test: (c) => c.dives >= 1 },
-    { id: "twilight", icon: "🌊", label: "Twilight", desc: "Reach 250 m", test: (c) => c.depth >= 250 },
-    { id: "midnight", icon: "🌑", label: "Midnight zone", desc: "Reach 1,200 m", test: (c) => c.depth >= 1200 },
-    { id: "wreck", icon: "🚢", label: "The wreck", desc: "Reach 3,000 m", test: (c) => c.depth >= 3000 },
-    { id: "hadal", icon: "🦑", label: "Hadal zone", desc: "Reach 5,000 m", test: (c) => c.depth >= 5000 },
-    { id: "trench", icon: "⚓", label: "Trench floor", desc: "Reach 7,000 m", test: (c) => c.depth >= 7000 },
-    { id: "abyss", icon: "🐙", label: "Into the Abyss", desc: "Reach 8,500 m", test: (c) => c.depth >= 8500 },
-    { id: "challenger", icon: "🕳️", label: "Challenger Deep", desc: "Reach 9,500 m", test: (c) => c.depth >= 9500 },
-    { id: "krillion", icon: "✨", label: "One in a krillion", desc: "Land a top-tier answer", test: (c) => c.tiers.includes(5) },
-    { id: "rarefind", icon: "🫧", label: "Rare find", desc: "Land a rare answer (tier 4+)", test: (c) => c.tiers.some((t) => t >= 4) },
-    { id: "doublekrill", icon: "💎", label: "Double krillion", desc: "Land two top-tier answers in one dive", test: (c) => c.tiers.filter((t) => t === 5).length >= 2 },
-    { id: "chain", icon: "🔥", label: "Chain reaction", desc: "Chain 5 answers in a row", test: (c) => c.diveChain >= 5 },
-    { id: "unbroken", icon: "🧬", label: "Unbroken", desc: "Chain all seven answers", test: (c) => c.diveChain >= 7 },
-    { id: "sweep", icon: "🧹", label: "Clean sweep", desc: "Score on all seven prompts", test: (c) => c.allScored },
-    { id: "streak3", icon: "📆", label: "Three-day streak", desc: "Play the daily dive 3 days running", test: (c) => c.streak >= 3 },
-    { id: "streak7", icon: "🗓️", label: "Weekly diver", desc: "Keep a 7-day daily streak", test: (c) => c.streak >= 7 },
-    { id: "fortnight", icon: "🗓", label: "Fortnight diver", desc: "Keep a 14-day daily streak", test: (c) => c.streak >= 14 },
-    { id: "regular", icon: "🦞", label: "Regular", desc: "Complete 10 dives", test: (c) => c.dives >= 10 },
-    { id: "seasoned", icon: "🎖️", label: "Seasoned", desc: "Complete 25 dives", test: (c) => c.dives >= 25 },
-    { id: "veteran", icon: "🏅", label: "Veteran diver", desc: "Complete 50 dives", test: (c) => c.dives >= 50 },
-    { id: "earlybird", icon: "🌅", label: "Early bird", desc: "Among the first three to take today's daily dive", test: (c) => c.place >= 1 && c.place <= 3 },
-    { id: "firstlight", icon: "🐦", label: "First light", desc: "First to take today's daily dive", test: (c) => c.place === 1 },
+    { id: "first", icon: badge("mask", "depth"), label: "Maiden dive", desc: "Complete your first dive", test: (c) => c.dives >= 1 },
+    { id: "twilight", icon: badge("wave", "depth"), label: "Twilight", desc: "Reach 250 m", test: (c) => c.depth >= 250 },
+    { id: "midnight", icon: badge("moon", "depth"), label: "Midnight zone", desc: "Reach 1,200 m", test: (c) => c.depth >= 1200 },
+    { id: "wreck", icon: badge("ship", "depth"), label: "The wreck", desc: "Reach 3,000 m", test: (c) => c.depth >= 3000 },
+    { id: "hadal", icon: badge("squid", "depth"), label: "Hadal zone", desc: "Reach 5,000 m", test: (c) => c.depth >= 5000 },
+    { id: "trench", icon: badge("anchor", "depth"), label: "Trench floor", desc: "Reach 7,000 m", test: (c) => c.depth >= 7000 },
+    { id: "abyss", icon: badge("octopus", "depth"), label: "Into the Abyss", desc: "Reach 8,500 m", test: (c) => c.depth >= 8500 },
+    { id: "challenger", icon: badge("down", "depth"), label: "Challenger Deep", desc: "Reach 9,500 m", test: (c) => c.depth >= 9500 },
+    { id: "krillion", icon: badge("sparkle", "rare"), label: "One in a krillion", desc: "Land a top-tier answer", test: (c) => c.tiers.includes(5) },
+    { id: "rarefind", icon: badge("pearl", "rare"), label: "Rare find", desc: "Land a rare answer (tier 4+)", test: (c) => c.tiers.some((t) => t >= 4) },
+    { id: "doublekrill", icon: badge("gem", "rare"), label: "Double krillion", desc: "Land two top-tier answers in one dive", test: (c) => c.tiers.filter((t) => t === 5).length >= 2 },
+    { id: "chain", icon: badge("flame", "chain"), label: "Chain reaction", desc: "Chain 5 answers in a row", test: (c) => c.diveChain >= 5 },
+    { id: "unbroken", icon: badge("chain", "chain"), label: "Unbroken", desc: "Chain all seven answers", test: (c) => c.diveChain >= 7 },
+    { id: "sweep", icon: badge("check", "chain"), label: "Clean sweep", desc: "Score on all seven prompts", test: (c) => c.allScored },
+    { id: "streak3", icon: badge("calendar", "streak", 3), label: "Three-day streak", desc: "Play the daily dive 3 days running", test: (c) => c.streak >= 3 },
+    { id: "streak7", icon: badge("calendar", "streak", 7), label: "Weekly diver", desc: "Keep a 7-day daily streak", test: (c) => c.streak >= 7 },
+    { id: "fortnight", icon: badge("calendar", "streak", 14), label: "Fortnight diver", desc: "Keep a 14-day daily streak", test: (c) => c.streak >= 14 },
+    { id: "regular", icon: badge("lobster", "dives"), label: "Regular", desc: "Complete 10 dives", test: (c) => c.dives >= 10 },
+    { id: "seasoned", icon: badge("star", "dives"), label: "Seasoned", desc: "Complete 25 dives", test: (c) => c.dives >= 25 },
+    { id: "veteran", icon: badge("medal", "dives"), label: "Veteran diver", desc: "Complete 50 dives", test: (c) => c.dives >= 50 },
+    { id: "earlybird", icon: badge("sunrise", "early"), label: "Early bird", desc: "Among the first three to take today's daily dive", test: (c) => c.place >= 1 && c.place <= 3 },
+    { id: "firstlight", icon: badge("bird", "early"), label: "First light", desc: "First to take today's daily dive", test: (c) => c.place === 1 },
   ];
   const achById = (id) => ACH.find((a) => a.id === id);
 
@@ -1139,7 +1141,7 @@ function createDive(root, CFG) {
   };
   // Is the daily streak still alive (dived today or yesterday)?
   const liveStreak = () => { const c = cfg(); return c.lastDaily === dateSeed() || c.lastDaily === yesterdaySeed() ? c.streak || 0 : 0; };
-  const nextStreakBadge = (n) => [[3, "📆 Three-day streak", "streak3"], [7, "🗓️ Weekly diver", "streak7"], [14, "🗓 Fortnight diver", "fortnight"]].find(([k, , id]) => n < k && !cfg().achievements.includes(id));
+  const nextStreakBadge = (n) => [[3, "the Three-day streak badge", "streak3"], [7, "the Weekly diver badge", "streak7"], [14, "the Fortnight diver badge", "fortnight"]].find(([k, , id]) => n < k && !cfg().achievements.includes(id));
 
   // Challenge links: /deep-dive/?c=<depth>&n=<name>&d=<day>. Read once, kept for
   // this tab (so the results screen can say who won), and tidied out of the URL.
@@ -1194,14 +1196,14 @@ function createDive(root, CFG) {
       sub = "You've already taken today's dive. New prompts tomorrow.";
     } else if (mine != null) {
       main = `${who} dived to <b>${fmtM(ch.depth)}</b>${today ? " today" : ""}. You reached <b>${fmtM(mine)}</b>.`;
-      sub = mine > ch.depth ? `You win by ${fmtM(mine - ch.depth)} 🎉` : mine === ch.depth ? "Dead level!" : `They're ahead by ${fmtM(ch.depth - mine)}. New dive tomorrow.`;
+      sub = mine > ch.depth ? `You win by ${fmtM(mine - ch.depth)}!` : mine === ch.depth ? "Dead level!" : `They're ahead by ${fmtM(ch.depth - mine)}. New dive tomorrow.`;
     } else {
       main = `${who} dived to <b>${fmtM(ch.depth)}</b> in ${today ? "today's" : "a"} daily dive.`;
       sub = today ? "Same seven prompts, 25 seconds each. Can you go deeper?" : "Today's dive is a new one. Can you beat their depth?";
       cta = el("button", "btn primary dd-challenge-go", "Take the challenge ▼");
       cta.addEventListener("click", () => startDaily(cta));
     }
-    box.innerHTML = `<p class="dd-challenge-kick">🏁 You've been challenged</p><p class="dd-challenge-main">${main}</p><p class="dd-challenge-sub">${sub}</p>`;
+    box.innerHTML = `<p class="dd-challenge-kick">${ico("flag")} You've been challenged</p><p class="dd-challenge-main">${main}</p><p class="dd-challenge-sub">${sub}</p>`;
     if (cta) box.appendChild(cta);
     const x = el("button", "dd-challenge-x", "×"); x.type = "button"; x.setAttribute("aria-label", "Dismiss challenge");
     x.addEventListener("click", () => { clearChallenge(); box.remove(); });
@@ -1221,7 +1223,7 @@ function createDive(root, CFG) {
       const kind = installOffer();
       wrap.hidden = !kind || snoozed;
       if (wrap.hidden) return;
-      const b = el("button", "btn ghost dd-install-btn", "📲 Add Deep Dive to your home screen");
+      const b = el("button", "btn ghost dd-install-btn", `${ico("phone")} Add Deep Dive to your home screen`);
       b.type = "button";
       const no = el("button", "dd-install-no", "Not now"); no.type = "button";
       no.addEventListener("click", () => { try { localStorage.setItem(INSTALL_NO, String(Date.now())); } catch {} wrap.hidden = true; });
@@ -1250,15 +1252,15 @@ function createDive(root, CFG) {
       // A random dive, with today's daily still untouched: send them to it.
       const s = liveStreak();
       box.classList.add("dd-tomorrow-today");
-      box.innerHTML = `<p class="dd-tm-kick">🤿 Today's daily dive is waiting</p>`
-        + `<p class="dd-tm-line">Seven prompts, the same for everyone today. It goes on the daily leaderboard${s ? ` and keeps your <b>🔥 ${s}-day streak</b> alive` : " and starts your streak"}.</p>`
+      box.innerHTML = `<p class="dd-tm-kick">${ico("mask")} Today's daily dive is waiting</p>`
+        + `<p class="dd-tm-line">Seven prompts, the same for everyone today. It goes on the daily leaderboard${s ? ` and keeps your <b>${FLAME} ${s}-day streak</b> alive` : " and starts your streak"}.</p>`
         + `<p class="dd-tm-small">Closes in <span class="dd-tm-clock"></span></p>`;
       const b = el("button", "btn primary dd-tm-go", "Take today's dive ▼");
       b.addEventListener("click", () => startDaily(b));
       box.appendChild(b);
     } else {
       const s = g.daily ? c.streak || 0 : liveStreak();
-      const dots = Array.from({ length: Math.min(s, 6) }, () => `<span class="dd-tm-dot on">🔥</span>`).join("") + `<span class="dd-tm-dot next" title="Tomorrow">?</span>`;
+      const dots = Array.from({ length: Math.min(s, 6) }, () => `<span class="dd-tm-dot on">${FLAME}</span>`).join("") + `<span class="dd-tm-dot next" title="Tomorrow">?</span>`;
       const nb = nextStreakBadge(s);
       const at = resetLocal();
       box.innerHTML = `<p class="dd-tm-kick">Next daily dive in</p><p class="dd-tm-clock dd-tm-big"></p>`
@@ -1301,7 +1303,7 @@ function createDive(root, CFG) {
     const board = el("div", "dd-board");
     let scope = "today";
     const head = el("div", "dd-boardhead");
-    head.innerHTML = `<p class="dd-board-ttl">🏆 ${escapeHtml(CFG.boardTitle || "Deepest dives")}</p>`;
+    head.innerHTML = `<p class="dd-board-ttl">${ico("trophy", "ico-trophy")} ${escapeHtml(CFG.boardTitle || "Deepest dives")}</p>`;
     const tabs = el("div", "dd-boardtabs");
     const syncTabs = () => [...tabs.children].forEach((c) => c.classList.toggle("is-active", c.dataset.scope === scope));
     const mk = (s, label) => { const b = el("button", "dd-boardtab" + (s === scope ? " is-active" : ""), label); b.dataset.scope = s; b.addEventListener("click", () => { if (scope === s) return; scope = s; syncTabs(); load(); }); return b; };
@@ -1376,7 +1378,7 @@ function createDive(root, CFG) {
     // Today's theme — the daily dive is a fresh AI "theme of the day" (same for
     // everyone, changes every day). Shown only in Daily mode when AI is on.
     const brief = el("div", "dd-briefing"); brief.hidden = true;
-    brief.innerHTML = `<p class="dd-brief-ttl">✨ Today's twist</p><p class="dd-brief-body">Fresh <b>${escapeHtml(CFG.themeForDay())}</b> prompts in today's dive.</p>`;
+    brief.innerHTML = `<p class="dd-brief-ttl">${ico("sparkle", "ico-sparkle")} Today's twist</p><p class="dd-brief-body">Fresh <b>${escapeHtml(CFG.themeForDay())}</b> prompts in today's dive.</p>`;
     const syncBrief = () => { brief.hidden = !(cfg().daily && SUPABASE_ENABLED); };
 
     const modeRow = el("div", "dojo-field dojo-field-inline");
@@ -1399,7 +1401,7 @@ function createDive(root, CFG) {
       nameRow.appendChild(el("label", "dojo-lbl", "Diving as"));
       const nin = el("input", "dojo-input dd-lobbyname"); nin.maxLength = 24; nin.value = cfg().name; nin.placeholder = "Your name";
       nin.addEventListener("input", () => { cfg().name = nin.value; save(); });
-      const reroll = el("button", "btn ghost dd-namereroll", "🎲"); reroll.title = "New random name";
+      const reroll = el("button", "btn ghost dd-namereroll", ico("dice")); reroll.title = "New random name";
       reroll.addEventListener("click", () => { nin.value = randomDiverName(); cfg().name = nin.value; save(); });
       nameRow.append(nin, reroll);
       card.appendChild(nameRow);
@@ -1432,7 +1434,7 @@ function createDive(root, CFG) {
     // shared board). Hidden entirely when the AI backend isn't available.
     if (SUPABASE_ENABLED) {
       const ai = el("div", "dd-aidive");
-      ai.appendChild(el("p", "dd-aidive-ttl", "✨ AI theme dive"));
+      ai.appendChild(el("p", "dd-aidive-ttl", `${ico("sparkle", "ico-sparkle")} AI theme dive`));
       ai.appendChild(el("p", "dd-aidive-sub muted", "Any theme — a one-off practice dive."));
       const row = el("div", "dd-aidive-row");
       const inp = el("input", "dojo-input"); inp.maxLength = 60; inp.placeholder = "e.g. space · prime numbers · Greek myths · the periodic table"; inp.value = cfg().theme || "";
@@ -1460,7 +1462,7 @@ function createDive(root, CFG) {
     const stats = cfg();
     const statRow = el("div", "dd-stats");
     const tile = (val, lbl) => `<div class="dd-stat"><span class="dd-stat-val">${val}</span><span class="dd-stat-lbl">${lbl}</span></div>`;
-    statRow.innerHTML = tile(stats.best + " m", "Best depth") + tile((stats.streak || 0) + (stats.streak ? " 🔥" : ""), "Day streak") + tile(stats.dives, "Dives");
+    statRow.innerHTML = tile(stats.best + " m", "Best depth") + tile((stats.streak || 0) + (stats.streak ? " " + FLAME : ""), "Day streak") + tile(stats.dives, "Dives");
     card.appendChild(statRow);
 
     // Achievements: a strip of badges, unlocked in colour, locked greyed out.
@@ -1468,7 +1470,7 @@ function createDive(root, CFG) {
     const ach = el("div", "dd-ach");
     ach.appendChild(el("p", "dd-ach-ttl", `Badges · ${unlocked.length}/${ACH.length}`));
     const achRow = el("div", "dd-ach-row");
-    ACH.forEach((a) => { const on = unlocked.includes(a.id); const b = el("div", "dd-badge" + (on ? "" : " locked")); b.title = `${a.label} — ${a.desc}`; b.innerHTML = `<span class="dd-badge-ico">${on ? a.icon : "🔒"}</span><span class="dd-badge-name">${escapeHtml(on ? a.label : "Locked")}</span>`; achRow.appendChild(b); });
+    ACH.forEach((a) => { const on = unlocked.includes(a.id); const b = el("div", "dd-badge" + (on ? "" : " locked")); b.title = `${a.label} — ${a.desc}`; b.innerHTML = `<span class="dd-badge-ico">${on ? a.icon : lockedBadge()}</span><span class="dd-badge-name">${escapeHtml(on ? a.label : "Locked")}</span>`; achRow.appendChild(b); });
     ach.appendChild(achRow);
     card.appendChild(ach);
 
@@ -1476,7 +1478,7 @@ function createDive(root, CFG) {
     // safe across devices — the on-ramp to premium.
     if (!isSignedIn()) {
       const gw = el("button", "dd-gateway");
-      gw.innerHTML = `<span>🔓 Sign in free to save your streak &amp; badges across devices</span><span class="dd-gateway-arrow">→</span>`;
+      gw.innerHTML = `<span>${ico("unlock")} Sign in free to save your streak &amp; badges across devices</span><span class="dd-gateway-arrow">→</span>`;
       gw.addEventListener("click", () => document.querySelector("#accountBtn")?.click());
       card.appendChild(gw);
     }
@@ -1537,7 +1539,7 @@ function createDive(root, CFG) {
     wrap.appendChild(el("div", "dojo-toprow", `
       <span class="dojo-set">${g.daily ? "Daily dive #" + g.seed : CFG.shareName}</span>
       <span class="dojo-topbtns">
-        ${g.chain >= 2 ? `<span class="dd-chain">🔥 ×${chainMult(g.chain).toFixed(1)}</span>` : ""}
+        ${g.chain >= 2 ? `<span class="dd-chain">${FLAME} ×${chainMult(g.chain).toFixed(1)}</span>` : ""}
         <span class="dd-depth" id="ddDepth">${g.depth.toLocaleString("en-GB")} m</span>
         <button class="btn ghost" id="ddQuit">End</button>
       </span>`));
@@ -1593,7 +1595,7 @@ function createDive(root, CFG) {
       const t = res.tier >= 0 ? TIERS[res.tier] : null;
       const card = el("div", "qf-card");
       const why = t ? `<b class="dd-${t.cls}">${escapeHtml(t.name)}</b>` : `<b class="qf-miss">${res.why === "pass" ? "Passed" : res.why === "time" ? "Out of time" : "Not this time"}</b>`;
-      const gain = t ? `+${res.gain.toLocaleString("en-GB")} m${res.mult > 1 ? ` <span class="dd-multtag">🔥×${res.mult.toFixed(1)}</span>` : ""}` : "0 m";
+      const gain = t ? `+${res.gain.toLocaleString("en-GB")} m${res.mult > 1 ? ` <span class="dd-multtag">${FLAME}×${res.mult.toFixed(1)}</span>` : ""}` : "0 m";
       card.innerHTML = `<div class="qf-head"><span class="qf-kicker">${why}</span><span class="qf-gain">${gain}</span></div>`
         + (res.answer ? `<p class="qf-ans">“${escapeHtml(res.answer)}”${res.note ? ` <span class="muted qf-note">${escapeHtml(res.note)}</span>` : ""}</p>` : "")
         + (p.oneShot ? "" : ladderHtml(TIERS, res.tier, [0, 1, 2, 3, 4, 5]));
@@ -1603,12 +1605,12 @@ function createDive(root, CFG) {
         if (res.crowd) card.appendChild(el("p", "dd-crowd-note muted", `Rarity set by ${res.crowd.toLocaleString("en-GB")} divers' answers.`));
       }
       let hint = "";
-      if (p.oneShot && p.reveal) hint = `💡 ${mathHtml(p.reveal)}`;
-      else if (res.tier === 5) hint = "🏆 One of the deepest answers there is.";
+      if (p.oneShot && p.reveal) hint = `${BULB} ${mathHtml(p.reveal)}`;
+      else if (res.tier === 5) hint = `${ico("trophy", "ico-trophy")} One of the deepest answers there is.`;
       else if (p.top && p.top.length) {
         const mine = normA(res.answer || "");
         const deeper = p.top.filter((x) => !mine || normA(x.replace(/\s*\([^)]*\)\s*$/, "")) !== mine).slice(0, 2);
-        if (deeper.length) hint = `💡 ${res.tier >= 0 ? "Deeper" : "You could've said"}: ${deeper.map((x) => `<b>${escapeHtml(x)}</b>`).join(" · ")}`;
+        if (deeper.length) hint = `${BULB} ${res.tier >= 0 ? "Deeper" : "You could've said"}: ${deeper.map((x) => `<b>${escapeHtml(x)}</b>`).join(" · ")}`;
       } else if (p.deep) hint = p.deep;
       if (hint) card.appendChild(el("p", "qf-hint", hint));
       const last = g.i + 1 >= N_PROMPTS;
@@ -1731,10 +1733,10 @@ function createDive(root, CFG) {
     pushStats();
     panel.innerHTML = "";
     const wrap = el("div", "dd-results");
-    wrap.appendChild(el("p", "dd-count", g.ai ? "✨ AI theme dive · " + (g.theme || "custom") : g.daily ? (g.theme ? "Daily dive · " + g.theme : "Daily dive #" + g.seed) : CFG.shareName));
+    wrap.appendChild(el("p", "dd-count", g.ai ? ico("sparkle", "ico-sparkle") + " AI theme dive · " + escapeHtml(g.theme || "custom") : g.daily ? (g.theme ? "Daily dive · " + g.theme : "Daily dive #" + g.seed) : CFG.shareName));
     const finalEl = el("p", "dd-final", "0 m"); wrap.appendChild(finalEl);
     wrap.appendChild(el("p", "dd-zone", `${zone.name}${isBest ? " · new personal best!" : ""}${g.bestChain >= 3 ? ` · best chain ×${chainMult(g.bestChain).toFixed(1)}` : ""}`));
-    if (g.daily && c.streak >= 1) wrap.appendChild(el("p", "dd-streakline", `🔥 ${c.streak}-day daily streak`));
+    if (g.daily && c.streak >= 1) wrap.appendChild(el("p", "dd-streakline", `${FLAME} ${c.streak}-day daily streak`));
     // Celebrate any badges unlocked by this dive.
     { const nb = celebrate(newBadges); if (nb) wrap.appendChild(nb); }
     // Came from a challenge link? Say who won, right under the depth.
@@ -1742,9 +1744,10 @@ function createDive(root, CFG) {
     if (KS3 && g.daily && !g.ai && challenge) {
       const ch = challenge, d = (dailyReplay ? (todaysDepth() ?? m) : m) - ch.depth;
       chLine = el("p", "dd-chresult" + (d > 0 ? " won" : ""));
-      chLine.innerHTML = d > 0 ? `🏁 You beat <b>${escapeHtml(ch.name)}</b>'s ${fmtM(ch.depth)} by ${fmtM(d)}! Send it back to them.`
-        : d === 0 ? `🏁 Dead level with <b>${escapeHtml(ch.name)}</b> at ${fmtM(ch.depth)}!`
-        : `🏁 <b>${escapeHtml(ch.name)}</b>'s ${fmtM(ch.depth)} holds, by ${fmtM(-d)}. Send them yours anyway?`;
+      const FLAG = ico("flag");
+      chLine.innerHTML = d > 0 ? `${FLAG} You beat <b>${escapeHtml(ch.name)}</b>'s ${fmtM(ch.depth)} by ${fmtM(d)}! Send it back to them.`
+        : d === 0 ? `${FLAG} Dead level with <b>${escapeHtml(ch.name)}</b> at ${fmtM(ch.depth)}!`
+        : `${FLAG} <b>${escapeHtml(ch.name)}</b>'s ${fmtM(ch.depth)} holds, by ${fmtM(-d)}. Send them yours anyway?`;
       clearChallenge();
     }
 
@@ -1772,7 +1775,7 @@ function createDive(root, CFG) {
       // (the exact answer on one-shot prompts) — turns a miss into a learning moment.
       if (r.tier < 0) {
         const p = g.prompts[i];
-        const hint = p.reveal ? `💡 ${mathHtml(p.reveal)}` : (p.deep || "");
+        const hint = p.reveal ? `${BULB} ${mathHtml(p.reveal)}` : (p.deep || "");
         if (hint) { const h = el("p", "dd-bmiss"); h.innerHTML = hint; row.appendChild(h); }
       }
       list.appendChild(row);
@@ -1783,13 +1786,13 @@ function createDive(root, CFG) {
     // could have given on each prompt (not just the ones you missed).
     {
       const topBox = el("details", "dd-topans");
-      topBox.innerHTML = `<summary>🔑 Deepest answers you could've given</summary>`;
+      topBox.innerHTML = `<summary>${ico("key")} Deepest answers you could've given</summary>`;
       const tl = el("div", "dd-topans-body");
       g.prompts.forEach((p, i) => {
         let ans = "";
         if (p.top && p.top.length) ans = p.top.join(" · ");
         else if (p.reveal) ans = String(p.reveal).replace(/<[^>]+>/g, "");
-        else if (p.deep) ans = String(p.deep).replace(/^💡\s*You could've said\s*/, "").replace(/<\/?b>/g, "");
+        else if (p.deep) ans = String(p.deep).replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/^\s*You could've said\s*/, "").replace(/<[^>]+>/g, "").trim();
         if (!ans) return;
         const trow = el("div", "dd-tarow");
         trow.innerHTML = `<span class="dd-taq">${mathHtml(p.text)}</span><span class="dd-taa">${escapeHtml(ans)}</span>`;
@@ -1846,8 +1849,8 @@ function createDive(root, CFG) {
             if (!res) return;
             rank.hidden = false;
             rank.innerHTML = res.pct >= 50
-              ? `🌊 You dived deeper than <b>${res.pct}%</b> of this week's ${res.total} divers.`
-              : `🫧 Deeper dives await — you're ahead of <b>${res.pct}%</b> of this week's ${res.total} divers.`;
+              ? `${ico("wave", "ico-wave")} You dived deeper than <b>${res.pct}%</b> of this week's ${res.total} divers.`
+              : `${ico("bubble", "ico-wave")} Deeper dives await — you're ahead of <b>${res.pct}%</b> of this week's ${res.total} divers.`;
             if (res.depths && res.depths.length >= 5) { dist.hidden = false; dist.innerHTML = depthHistogram(res.depths, m); }
           }).catch(() => {});
           // How early you were to today's daily — and the early-bird badges.
@@ -1856,9 +1859,7 @@ function createDive(root, CFG) {
               if (!pl || !pl.place) return;
               if (pl.place <= 3) {
                 early.hidden = false;
-                early.textContent = pl.place === 1 ? "🥇 You were the 1st to dive today!"
-                  : pl.place === 2 ? "🥈 You were the 2nd to dive today!"
-                  : "🥉 You were the 3rd to dive today!";
+                early.innerHTML = `${medal(pl.place)} You were the ${pl.place === 1 ? "1st" : pl.place === 2 ? "2nd" : "3rd"} to dive today!`;
               }
               const extra = evalNew({ ...actx, place: pl.place });
               if (extra.length) { save(); pushStats(); const nb = celebrate(extra); if (nb) sub.appendChild(nb); }
@@ -1906,7 +1907,7 @@ function createDive(root, CFG) {
     // On the daily, Share sends a challenge link: friends land on today's dive
     // with "<you> dived to N m. Can you go deeper?"
     const isChallenge = KS3 && g.daily && !g.ai;
-    const shareIdle = isChallenge ? "🏁 Challenge a friend" : "Share";
+    const shareIdle = isChallenge ? `${ico("flag")} Challenge a friend` : "Share";
     // A replay of the daily is practice (answers seen), so challenge with the real score.
     const chDepth = dailyReplay ? (todaysDepth() ?? m) : m;
     const share = el("button", "btn " + (isChallenge ? "primary" : "ghost"), shareIdle);
@@ -1918,7 +1919,7 @@ function createDive(root, CFG) {
     share.addEventListener("click", async () => {
       const text = shareText();
       try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = shareIdle), 1600); } catch { share.textContent = "Copy failed"; }
+      try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => (share.innerHTML = shareIdle), 1600); } catch { share.textContent = "Copy failed"; }
     });
     const back = el("button", "btn ghost", "Back");
     back.addEventListener("click", () => renderLobby());
@@ -1941,7 +1942,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261215x" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261215y" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
