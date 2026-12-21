@@ -78,7 +78,7 @@ export const ROUTES = {
   "shoal": {
     "slug": "maths-hivemind",
     "title": "Shoal (maths Noillirk) — Daily Maths Hivemind | SpinDecks",
-    "description": "A free Noillirk-style maths game: Noillirk for maths, and a maths hivemind. Seven prompts, 25 seconds each (name a mathematician, a factor, a shape, a square number and more) where the most common answer wins. Think like the crowd, chain answers for a multiplier and grow your shoal. Daily leaderboard. Deep Dive in reverse. No sign-up."
+    "description": "A free Noillirk-style maths game: Noillirk for maths, and a maths hivemind. Seven prompts about numbers, 25 seconds each (something there are twelve of, a song with a number in its title, a shape, a prime number and more) where the most common answer wins. Think like the crowd, chain answers for a multiplier and grow your shoal. Daily leaderboard. Deep Dive in reverse. No sign-up."
   },
   "axiomdaily": {
     "slug": "maths-daily-quiz",

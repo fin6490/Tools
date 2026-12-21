@@ -9,18 +9,18 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215z";
-import { getState, save } from "./storage.js?v=20261215z";
-import * as sound from "./sound.js?v=20261215z";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215z";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215z";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261215z";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261215z";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215z";
-import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261215z";
-import { GK_BANK } from "./divebank.js?v=20261215z";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216a";
+import { getState, save } from "./storage.js?v=20261216a";
+import * as sound from "./sound.js?v=20261216a";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216a";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216a";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216a";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216a";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216a";
+import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261216a";
+import { GK_BANK } from "./divebank.js?v=20261216a";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215z";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216a";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1085,31 +1085,33 @@ function getMathsPools() {
 // its pool has had a turn, and two of one family (two "shaped like…", two
 // "there are N of…") never share a day. Practice dives just pick at random.
 const SLOTS = [["gk", 1], ["gk", 1], ["m", "easy"], ["gk", 2], ["m", "med"], ["gk", 2], ["gk", 3]];
-function pickSlots(rng, day, last) {
+function pickSlots(rng, day, last, exclude) {
   const mp = getMathsPools(), fams = new Set(), used = new Set(), out = [];
   for (const [kind, lv] of SLOTS) {
     let pool = kind === "gk" ? GK.filter((f) => f.lvl === lv && (day == null || f.from <= day)) : mp[lv];
-    pool = pool.filter((f) => !used.has(f));
+    pool = pool.filter((f) => !used.has(f) && !(exclude && exclude.has(f)));
     const keyed = pool.map((f) => ({ f, r: rng(), u: last ? (last.has(f) ? last.get(f) : -1e9) : 0 }));
     keyed.sort((a, b) => a.u - b.u || a.r - b.r);
     const win = keyed.slice(0, last ? Math.min(keyed.length, 3) : keyed.length);
     const ok = win.filter((x) => !(x.f.fam && fams.has(x.f.fam)));
-    const choice = (ok.length ? ok : win.length ? win : keyed)[0];
+    // Two of a family on one day only if nothing else is left in the pool.
+    const okAll = ok.length ? ok : keyed.filter((x) => !(x.f.fam && fams.has(x.f.fam)));
+    const choice = (okAll.length ? okAll : win.length ? win : keyed)[0];
     if (!choice) continue;
     used.add(choice.f); if (choice.f.fam) fams.add(choice.f.fam); out.push(choice.f);
   }
   return out;
 }
-const planCache = new Map();
+// Each day's plan depends on every day before it, so build them in order once.
+const planCache = new Map(), planLast = new Map();
+let planUpTo = GK_DAY - 1;
 function gkPlanForDay(day) {
-  if (planCache.has(day)) return planCache.get(day);
-  const last = new Map(); let plan = [];
-  for (let d = GK_DAY; d <= day; d++) {
-    plan = pickSlots(mulberry32((d * 2654435761) >>> 0), d, last);
-    plan.forEach((f) => last.set(f, d));
+  while (planUpTo < day) {
+    const d = ++planUpTo, plan = pickSlots(mulberry32((d * 2654435761) >>> 0), d, planLast);
+    plan.forEach((f) => planLast.set(f, d));
+    planCache.set(d, plan);
   }
-  planCache.set(day, plan);
-  return plan;
+  return planCache.get(day) || [];
 }
 // Deep Dive's dealer: the GK line-up for a daily from GK_DAY, or a random one for
 // practice; null means "use the old maths-only deal" (earlier dailies).
@@ -1140,7 +1142,9 @@ function buildPrompts(rng, factories) { return dealFactories(rng, factories).map
 // then just the two maths slots (the general-knowledge bank is Deep Dive's own).
 const ymdOfDay = (day) => { const d = new Date(Date.UTC(2026, 0, 1) + (day - 1) * 86400000); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
 const diveDailyFactories = (day) => (day >= GK_DAY ? gkPlanForDay(day).filter((f) => f.cat !== "gk") : dealFactories(mulberry32(ymdOfDay(day)), factoriesForDay(day)));
-export const DIVE_CORE = { FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, diveDailyFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS };
+// Shoal deals the same general-knowledge line-up (most common answer wins),
+// skipping whatever Deep Dive has that day.
+export const DIVE_CORE = { FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS };
 
 // The sea a dive sinks through: zones, creatures, a wreck and the abyss.
 const WRECK = `<svg viewBox="0 0 130 64" width="130" height="64" aria-hidden="true"><path d="M4 36 L126 27 L110 55 L20 60 Z" fill="#3a2a22"/><path d="M20 60 L110 55 L106 60 L24 63Z" fill="#241913"/><path d="M44 33 L47 3 L51 3 L54 32Z" fill="#2c201a"/><path d="M51 7 L77 17 L52 23Z" fill="#6a5340" opacity=".75"/><path d="M80 30 L82 14 L85 14 L86 29Z" fill="#2c201a"/><circle cx="32" cy="45" r="3.4" fill="#120c09"/><circle cx="56" cy="43.5" r="3.4" fill="#120c09"/><circle cx="80" cy="42" r="3.4" fill="#120c09"/></svg>`;
@@ -2070,7 +2074,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261215z" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216a" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
