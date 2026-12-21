@@ -7,12 +7,12 @@
 // answer and graded so it needs the right amount of thinking. Score: 1000,
 // less 50 a slip, 100 a hint and 1 per 2 seconds after the first 30 (never
 // below 50). Random practice puzzles at any level.
-import { el, escapeHtml } from "./quizkit.js?v=20261215u";
-import { getState, save } from "./storage.js?v=20261215u";
-import * as sound from "./sound.js?v=20261215u";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215u";
-import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini } from "./dailies.js?v=20261215u";
-import { enabled as supaEnabled } from "./supa.js?v=20261215u";
+import { el, escapeHtml } from "./quizkit.js?v=20261215v";
+import { getState, save } from "./storage.js?v=20261215v";
+import * as sound from "./sound.js?v=20261215v";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215v";
+import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini } from "./dailies.js?v=20261215v";
+import { enabled as supaEnabled } from "./supa.js?v=20261215v";
 
 const GAME = "axiom-daily";
 const COLS = 7, ROWS = 9;

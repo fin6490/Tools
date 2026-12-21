@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261215u",
+  token: "20261215v",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -39,7 +39,7 @@ export const TOOLS = [
       ["Is the wheel of names free?", "Yes — completely free and ad-free, with no sign-up. There’s an optional Pro tier planned for extras like cloud sync, but the wheel itself will always be free."],
       ["Can I weight some names more than others?", "Yes. Add <code>*3</code> after a name (e.g. <code>Alice*3</code>) to make it three times as likely. You can also set a custom colour with a hex code, like <code>Bob #ff5a5f</code>."],
       ["Can I stop the same name being picked twice?", "Yes. Turn on “Remove winner after each spin” and each pick is taken off the wheel, so nobody repeats until you reset."],
-      ["Does my list get uploaded anywhere?", "No. Your wheels are stored only in your own browser (localStorage). There are no servers, accounts or tracking, and it works offline after the first visit."],
+      ["Does my list get uploaded anywhere?", "No. Your wheels are stored only in your own browser (localStorage). Your list never leaves your device, there's no account, and it works offline after the first visit."],
       ["Can I add pictures to the wheel?", "Yes — the Images button lets you attach a picture to any name, which is drawn on that slice. Images are shrunk and stored locally."],
     ],
   },
@@ -1291,7 +1291,7 @@ export const HUB = {
     "Games, daily puzzles and classroom tools that just work: chess, maths games, quizzes, wheel of names, timers, scoreboards and more. No ads, no login, works offline.",
   h1: "Gaming and teacher tools that just work",
   intro:
-    "SpinDecks is a growing collection of games, daily puzzles and classroom tools — all free, in your browser, with no ads, no sign-up and no tracking. Pick something below to get started.",
+    "SpinDecks is a growing collection of games, daily puzzles and classroom tools — all free, in your browser, with no ads and no sign-up. Pick something below to get started.",
 };
 
 // Legal / info pages. Sole trader; contact via hello@spindecks.app.
@@ -1299,7 +1299,7 @@ export const PAGES = {
   privacy: {
     slug: "privacy",
     title: "Privacy Policy | SpinDecks",
-    description: "How SpinDecks handles your data: it doesn’t. No accounts, no tracking, no analytics. Everything stays in your browser.",
+    description: "How SpinDecks handles your data: your wheels, lists and scores stay in your browser, and Google Analytics counts visits only if you allow it.",
     h1: "Privacy policy",
   },
   terms: {
@@ -1311,7 +1311,7 @@ export const PAGES = {
   about: {
     slug: "about",
     title: "About SpinDecks | Free Ad-Free Creator & Classroom Tools",
-    description: "What SpinDecks is, who it’s for, and the principles behind it: no ads, no accounts, no tracking, works offline.",
+    description: "What SpinDecks is, who it’s for, and the principles behind it: no ads, no accounts, works offline.",
     h1: "About SpinDecks",
   },
 };
