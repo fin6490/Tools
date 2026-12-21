@@ -23,13 +23,13 @@
 <meta name="twitter:description" content="How SpinDecks handles your data: your wheels, lists and scores stay in your browser, and Google Analytics counts visits only if you allow it." />
 <meta name="twitter:image" content="https://spindecks.app/assets/og-image.png?v=5" />
 
-<link rel="stylesheet" href="/css/styles.css?v=20261216a" />
+<link rel="stylesheet" href="/css/styles.css?v=20261216b" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='.6' y='.6' width='30.8' height='30.8' rx='7' fill='%231b0f12'/%3E%3Cg transform='rotate(-27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%233fd0c9' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Cg transform='rotate(27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ffcf4d' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ff5b52' stroke='%23150c0e' stroke-width='.9'/%3E%3Ccircle cx='16' cy='12.4' r='1.5' fill='%232b0b09'/%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
 <script>try{var s=JSON.parse(localStorage.getItem("spindeck.v1"));if(s&&s.theme)document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
 <script data-grow-initializer="">!(function(){window.growMe||((window.growMe=function(e){window.growMe._.push(e);}),(window.growMe._=[]));var e=document.createElement("script");(e.type="text/javascript"),(e.src="https://faves.grow.me/main.js"),(e.defer=!0),e.setAttribute("data-grow-faves-site-id","U2l0ZToxNTUxYWFjNi1jZWUwLTQ0YjYtOTc3OC03YTMyYjhhMzk1MDE=");var t=document.getElementsByTagName("script")[0];t.parentNode.insertBefore(e,t);})();</script>
-<script src="/js/consent.js?v=20261216a" defer></script>
+<script src="/js/consent.js?v=20261216b" defer></script>
 
 </head>
 <body class="page-static">
@@ -138,11 +138,11 @@
   <h2>Lobster Pots (free game)</h2>
   <p>Lobster Pots saves your progress, streaks and achievements in your own browser. If you play the <strong>Daily Catch</strong>, your result is posted to a worldwide leaderboard so you can compare it with other players: the nickname you choose, your score, your finishing place, whether you were locked up, the date, and a random ID created by the game in your browser. The random ID only stops the same browser posting twice in a day; it isn't linked to your name, email or device, and a scrambled version of it adds up your monthly league points. The leaderboard is stored with Supabase (in London, UK) and anyone can see the nicknames and scores on it. Don't use your real name as a nickname if you'd rather not. To have an entry removed, email us with the nickname and date.</p>
   <h2>Daily puzzles and Deep Dive</h2>
-  <p>The daily puzzles post your result to a public leaderboard: the nickname shown (one is made up for you, and you can change it), your score, the date and a random ID created in your browser so the same browser can't post twice in a day. In <strong>Deep Dive</strong>, each answer the game accepts is also saved without your nickname: the prompt, your answer, its score, the date and that random ID. We use these only to show everyone “what divers said” and to work out how rare each answer is, and only totals are ever shown. When you type an answer the game's own lists don't recognise, just the prompt and your answer are sent through our server to Anthropic, whose Claude model checks whether it's correct; the verdict is kept so the same answer isn't checked twice. All of this is stored with Supabase (in London, UK).</p>
+  <p>The daily puzzles post your result to a public leaderboard: the nickname shown (one is made up for you, and you can change it), your score, the date and a random ID created in your browser so the same browser can't post twice in a day. In <strong>Deep Dive</strong> and <strong>Shoal</strong>, each answer the game accepts is also saved without your nickname: the prompt, your answer, its score, the date and that random ID. We use these only to show everyone what other players said and to work out how rare or common each answer is, and only totals are ever shown. When you type an answer the game's own lists don't recognise, just the prompt and your answer are sent through our server to Anthropic, whose Claude model checks whether it's correct; the verdict is kept so the same answer isn't checked twice. All of this is stored with Supabase (in London, UK).</p>
   <h2>Third-party links</h2>
   <p>If you tip via the “Leave a tip” button, you’re taken to Ko-fi, which has its own privacy policy. We don’t receive your payment details.</p>
   <h2>Your rights</h2>
-  <p>Under UK GDPR you can ask what data we hold about you (a waitlist email if you joined, and any leaderboard entries or Deep Dive answers posted from your browser), ask us to correct or delete it, or withdraw consent. Google Analytics only gives us anonymous totals, so we can't pick out your visits, but you can stop them being counted at any time with the button above. To do any of these, email <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>.</p>
+  <p>Under UK GDPR you can ask what data we hold about you (a waitlist email if you joined, and any leaderboard entries or Deep Dive and Shoal answers posted from your browser), ask us to correct or delete it, or withdraw consent. Google Analytics only gives us anonymous totals, so we can't pick out your visits, but you can stop them being counted at any time with the button above. To do any of these, email <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>.</p>
   <h2>Who runs SpinDecks</h2>
   <p>SpinDecks is run by an individual (sole trader) in the UK, contactable at <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>. This policy may be updated; the date below reflects the latest version.</p>
   <p class="muted">Last updated: 2026-12-21.</p>
@@ -220,10 +220,10 @@
     </div>
     <p class="footer-legal muted">© 2026 SpinDecks · free · no accounts · your data stays in your browser</p>
   </footer>
-  <script type="module" src="/js/suggest.js?v=20261216a"></script>
-  <script type="module" src="/js/topbar.js?v=20261216a"></script>
-  <script type="module" src="/js/pal.js?v=20261216a"></script>
-<script type="module" src="/js/site.js?v=20261216a"></script>
+  <script type="module" src="/js/suggest.js?v=20261216b"></script>
+  <script type="module" src="/js/topbar.js?v=20261216b"></script>
+  <script type="module" src="/js/pal.js?v=20261216b"></script>
+<script type="module" src="/js/site.js?v=20261216b"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
 </body>
 </html>

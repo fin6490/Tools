@@ -9,18 +9,18 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216a";
-import { getState, save } from "./storage.js?v=20261216a";
-import * as sound from "./sound.js?v=20261216a";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216a";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216a";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216a";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216a";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216a";
-import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261216a";
-import { GK_BANK } from "./divebank.js?v=20261216a";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216b";
+import { getState, save } from "./storage.js?v=20261216b";
+import * as sound from "./sound.js?v=20261216b";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216b";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216b";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216b";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216b";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216b";
+import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261216b";
+import { GK_BANK } from "./divebank.js?v=20261216b";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216a";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216b";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1144,7 +1144,7 @@ const ymdOfDay = (day) => { const d = new Date(Date.UTC(2026, 0, 1) + (day - 1) 
 const diveDailyFactories = (day) => (day >= GK_DAY ? gkPlanForDay(day).filter((f) => f.cat !== "gk") : dealFactories(mulberry32(ymdOfDay(day)), factoriesForDay(day)));
 // Shoal deals the same general-knowledge line-up (most common answer wins),
 // skipping whatever Deep Dive has that day.
-export const DIVE_CORE = { FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS };
+export const DIVE_CORE = { FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS };
 
 // The sea a dive sinks through: zones, creatures, a wreck and the abyss.
 const WRECK = `<svg viewBox="0 0 130 64" width="130" height="64" aria-hidden="true"><path d="M4 36 L126 27 L110 55 L20 60 Z" fill="#3a2a22"/><path d="M20 60 L110 55 L106 60 L24 63Z" fill="#241913"/><path d="M44 33 L47 3 L51 3 L54 32Z" fill="#2c201a"/><path d="M51 7 L77 17 L52 23Z" fill="#6a5340" opacity=".75"/><path d="M80 30 L82 14 L85 14 L86 29Z" fill="#2c201a"/><circle cx="32" cy="45" r="3.4" fill="#120c09"/><circle cx="56" cy="43.5" r="3.4" fill="#120c09"/><circle cx="80" cy="42" r="3.4" fill="#120c09"/></svg>`;
@@ -2074,7 +2074,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216a" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216b" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
