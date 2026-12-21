@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261215w";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261215x";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -449,25 +449,66 @@ export async function divePack(theme) {
   } catch { return null; }
 }
 
-// Grade a free-typed answer on an AI theme dive that the local matcher didn't
-// recognise: is it a genuinely correct answer, and how rare? Returns a tier
-// 0..5, or -1 (wrong / off-topic / AI off / offline). Used only on practice
-// dives, so a play-time model call never touches the deterministic Daily/Random
-// scoring or the shared leaderboard.
-export async function gradeDiveAnswer({ theme, prompt, tiers, answer }) {
+// Check a free-typed Deep Dive answer that the local matcher didn't recognise:
+// is it a genuinely correct answer, and how rare? It can only accept an answer
+// the lists missed, never change one they already score.
+// Returns the tier 0..5, -1 if the answer isn't valid, or -3 if the Dive-Master
+// couldn't be reached. `pk`/`ans` (prompt key + normalised answer) let the server
+// reuse an earlier verdict on the same answer instead of asking again.
+export async function gradeDiveAnswer({ theme, prompt, tiers, answer, pk, ans }) {
   const a = String(answer || "").trim();
   if (!a || !prompt) return -1;
   try {
     const res = await fetch(`${SUPABASE_URL}/functions/v1/dive-grade`, {
       method: "POST",
       headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ theme: String(theme || "").slice(0, 80), prompt: String(prompt).slice(0, 160), tiers: Array.isArray(tiers) ? tiers.slice(0, 6) : [], answer: a.slice(0, 60) }),
+      body: JSON.stringify({ theme: String(theme || "").slice(0, 80), prompt: String(prompt).slice(0, 160), tiers: Array.isArray(tiers) ? tiers.slice(0, 6) : [], answer: a.slice(0, 60), pk: String(pk || "").slice(0, 16), ans: String(ans || "").slice(0, 60) }),
+      // The player's clock is paused while this runs, so don't wait forever.
+      signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined,
     });
-    if (!res.ok) return -1;
+    if (!res.ok) return -3;
     const d = await res.json();
     const t = Number(d && d.tier);
+    if (d && d.error) return -3;
     return Number.isFinite(t) && t >= 0 && t <= 5 ? Math.round(t) : -1;
-  } catch { return -1; }
+  } catch { return -3; }
+}
+
+/* ---------- Deep Dive: what everyone said ----------
+   Each accepted answer is saved anonymously (device id, no name), one per
+   device per prompt per day, so rarity can come from real answers. Reading is
+   aggregate-only, through the dive_prompt_stats() function. */
+export async function logDiveAnswer({ day, mode, pk, ans, disp, tier }) {
+  if (!SUPABASE_ENABLED) return false;
+  const row = {
+    day: day | 0, mode: mode === "daily" ? "daily" : "random",
+    pk: String(pk || "").slice(0, 16), ans: String(ans || "").trim().slice(0, 60),
+    disp: String(disp || ans || "").trim().slice(0, 60), tier: Math.max(0, Math.min(5, tier | 0)),
+    device_id: deviceId(),
+  };
+  if (!row.pk || !row.ans || !row.disp || row.device_id.length < 8) return false;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/dive_answers`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify(row), keepalive: true,
+    });
+    return res.ok;
+  } catch { return false; }
+}
+// { [pk]: { total, top: [[ans, disp, n], …] } } for up to 10 prompts; {} offline.
+export async function diveStats(pks) {
+  if (!SUPABASE_ENABLED || !Array.isArray(pks) || !pks.length) return {};
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/dive_prompt_stats`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ pks: pks.slice(0, 10).map((k) => String(k).slice(0, 16)) }),
+    });
+    if (!res.ok) return {};
+    const d = await res.json();
+    return d && typeof d === "object" ? d : {};
+  } catch { return {}; }
 }
 
 // Fresh quiz round for the Christmas Quiz: give a topic + year, get back short

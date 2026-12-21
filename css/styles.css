@@ -3720,6 +3720,27 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .qf-gain { font-weight: 900; font-size: 1.35rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .qf-ans { font-size: 1.25rem; font-weight: 900; margin: 6px 0 8px; overflow-wrap: anywhere; }
 .qf-note { font-size: .8rem; font-weight: 600; }
+/* Deep Dive: what divers said */
+.dd-crowd { margin: 4px 0 10px; }
+.dd-crowd-ttl { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 0 6px; font-size: .78rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.dd-crowd-ttl span { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.dd-cbars { display: grid; gap: 4px; }
+.dd-cbar { display: grid; grid-template-columns: minmax(0, 9.5em) 1fr 3.2em; align-items: center; gap: 8px; font-size: .88rem; }
+.dd-cbar-lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.dd-cbar-lbl i { font-style: normal; font-size: .72rem; font-weight: 800; padding: 0 5px; border-radius: 999px; background: var(--accent, #4f96e6); color: #fff; vertical-align: 1px; }
+.dd-cbar-track { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--line) 70%, transparent); overflow: hidden; }
+.dd-cbar-fill { display: block; height: 100%; border-radius: 999px; background: color-mix(in srgb, var(--accent, #4f96e6) 55%, var(--muted)); transform-origin: left; animation: dd-cbar-grow .5s ease both; }
+.dd-cbar.me .dd-cbar-fill { background: var(--accent, #4f96e6); }
+.dd-cbar-pct { text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; font-size: .82rem; }
+.dd-crowd-you, .dd-crowd-first { margin: 6px 0 0; font-size: .86rem; font-weight: 600; }
+.dd-crowd-first { color: var(--muted); }
+.dd-crowd-note { margin: -4px 0 8px; font-size: .76rem; }
+@keyframes dd-cbar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .dd-cbar-fill { animation: none; } }
+.dd-feedback.dd-checking { color: var(--muted); font-weight: 700; font-size: 1rem; }
+.dd-ba:has(.dd-bpct) { display: flex; align-items: baseline; gap: 6px; }
+.dd-batxt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-bpct { flex: none; font-weight: 600; font-size: .78rem; color: var(--muted); }
 .qf-ladder { display: flex; gap: 5px; margin: 4px 0 10px; }
 .qf-pip { flex: 1; height: 8px; border-radius: 5px; }
 .qf-pip:not(.lit) { background: var(--line) !important; opacity: .6; }
