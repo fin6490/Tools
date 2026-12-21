@@ -4,19 +4,20 @@
 // it is, the deeper you sink — six tiers from Plankton (10) to One in a krillion
 // (100). Chain scoring answers together for a multiplier that can take you past
 // the trench floor into the Abyss. Prompts span curated knowledge and insight
-// numbers; when an answer isn't in the local list the player can insist, and the
-// Dive-Master (AI) checks it's genuine and rates its rarity. Rarity is otherwise
-// worked out from the maths, so scoring is deterministic and fair. Daily &
-// all-time global leaderboards. Zero deps, local only.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215w";
-import { getState, save } from "./storage.js?v=20261215w";
-import * as sound from "./sound.js?v=20261215w";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215w";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215w";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261215w";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261215w";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215w";
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215w";
+// numbers; when an answer isn't in the local list it is checked automatically
+// (the clock pauses) and, if genuine, rated for rarity. Accepted answers are
+// saved anonymously, and once a prompt has enough of them its rarity comes from
+// the share of players who gave each answer ("what divers said"). Daily &
+// all-time global leaderboards. Zero deps.
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215x";
+import { getState, save } from "./storage.js?v=20261215x";
+import * as sound from "./sound.js?v=20261215x";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261215x";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261215x";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261215x";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261215x";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215x";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215x";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -288,13 +289,78 @@ function topFromGroups(groups) {
 const tiersOf = (groups) => { const a = ["", "", "", "", "", ""]; groups.forEach(([t, w]) => { if (t >= 0 && t < 6) a[t] = String(w); }); return a; };
 const L = (text, example, groups, extra = {}) => () => { const match = bankMatcher(groups); return { text, example, score: (raw) => match(raw).tier, match, deep: deepFromGroups(groups), top: topFromGroups(groups), tiers: tiersOf(groups), ...extra }; };
 
+/* ---------- crowd rarity: what everyone said ----------
+   Every accepted answer is saved anonymously, so once a prompt has enough
+   answers its rarity comes from real players: the fewer people who gave your
+   answer, the deeper it sinks. Until then the hand-made tiers stand in. */
+const CROWD_MIN = 30;  // answers on a prompt before the crowd sets the rarity
+const CROWD_SHOW = 5;  // answers before the "what divers said" chart appears
+// A short key for a prompt: FNV-1a of its normalised text.
+const pkOf = (text) => { let h = 0x811c9dc5; for (const ch of normA(String(text).replace(/<[^>]+>/g, ""))) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0"); };
+// One spelling per answer, so "pythagorus", "Pythagoras" and "pythagoras " count
+// together: the bank entry it matched, the number, the sorted numbers of a
+// triple, or else the tidied text.
+function canonAnswer(p, raw) {
+  const t = String(raw || "").trim().slice(0, 60); if (!t) return null;
+  if (p.match) { const m = p.match(t); if (m && m.word) return { ans: m.word.slice(0, 60), disp: prettyAns(m.word).slice(0, 60) }; }
+  const n = numOf(t); if (Number.isFinite(n)) return { ans: String(n), disp: n.toLocaleString("en-GB") };
+  if (/^[\d\s,;.+×x*-]+$/.test(t)) { const ns = (t.match(/\d+(?:\.\d+)?/g) || []).map(Number).sort((a, b) => a - b); if (ns.length > 1) return { ans: ns.join(","), disp: ns.join(", ") }; }
+  const s = normA(t); if (!s) return null;
+  return { ans: s.slice(0, 60), disp: prettyAns(t) };
+}
+// Rarity tier from the share of players who gave this answer; null = not enough answers yet.
+function crowdTier(st, ans) {
+  if (!st || !(st.total >= CROWD_MIN) || !ans) return null;
+  const row = (st.top || []).find((r) => r[0] === ans);
+  const n = row ? +row[2] || 0 : 0;
+  if (!n) return st.total >= 100 ? 5 : 4;
+  const share = n / st.total;
+  return share >= 0.2 ? 0 : share >= 0.1 ? 1 : share >= 0.05 ? 2 : share >= 0.02 ? 3 : 4;
+}
+// Answers are checked before they're saved, but keep the chart clean regardless.
+const RUDE = /\b(?:fuck|shit|cunt|bitch|wank|twat|bollock|bastard|nigg|fag|slut|whore|rape|porn|nazi|hitler)\w*|\b(?:sex|sexy|cock|piss|tits?|arse|ass|poo|poop|willy)\b/i;
+// The counts with your own answer added (the snapshot was taken before you answered).
+function crowdRows(st, mine) {
+  const rows = ((st && st.top) || []).map(([a, d, n]) => ({ a: String(a), d: String(d || a), n: +n || 0 }));
+  let total = (st && st.total) || 0;
+  if (mine) { const r = rows.find((x) => x.a === mine.ans); if (r) r.n++; else rows.push({ a: mine.ans, d: mine.disp, n: 1 }); total++; }
+  rows.sort((x, y) => y.n - x.n);
+  return { rows, total };
+}
+const pctTxt = (n, total) => { const v = n / Math.max(1, total) * 100; return v >= 1 ? Math.round(v) + "%" : "<1%"; };
+function crowdHtml(st, mine) {
+  const base = (st && st.total) || 0;
+  if (base < CROWD_SHOW) return mine ? `<p class="dd-crowd-first">You're one of the first divers to answer this one.</p>` : "";
+  const { rows, total } = crowdRows(st, mine);
+  const shown = rows.filter((r) => (mine && r.a === mine.ans) || !RUDE.test(r.d)).slice(0, 5);
+  const peak = Math.max(1, ...shown.map((r) => r.n));
+  const bars = shown.map((r) => {
+    const me = mine && r.a === mine.ans;
+    return `<div class="dd-cbar${me ? " me" : ""}"><span class="dd-cbar-lbl">${escapeHtml(r.d)}${me ? ' <i>you</i>' : ""}</span><span class="dd-cbar-track"><span class="dd-cbar-fill" style="width:${Math.max(3, Math.round(r.n / peak * 100))}%"></span></span><span class="dd-cbar-pct">${pctTxt(r.n, total)}</span></div>`;
+  }).join("");
+  let foot = "";
+  if (mine && !shown.some((r) => r.a === mine.ans)) {
+    const meRow = rows.find((r) => r.a === mine.ans);
+    foot = `<p class="dd-crowd-you">${meRow && meRow.n > 1 ? `<b>${escapeHtml(mine.disp)}</b>: ${pctTxt(meRow.n, total)} of divers said it.` : `Nobody else has said <b>${escapeHtml(mine.disp)}</b> yet.`}</p>`;
+  }
+  return `<p class="dd-crowd-ttl">What divers said <span>${total.toLocaleString("en-GB")} answers</span></p><div class="dd-cbars">${bars}</div>${foot}`;
+}
+// "12%" for the results list (your answer counted in).
+function saidPct(st, mine) {
+  if (!mine || !st || (st.total || 0) < CROWD_SHOW) return "";
+  const { rows, total } = crowdRows(st, mine);
+  const r = rows.find((x) => x.a === mine.ans);
+  return r && r.n > 1 ? pctTxt(r.n, total) : "only you";
+}
+
 // Turn an AI theme-pack prompt ({ text, example, tiers:[csv×6], reveal? }) into the
 // same prompt shape the dive engine plays, scored locally by the shared tier scorer.
 function aiPrompt(p) {
   const groups = (p.tiers || []).slice(0, 6).map((csv, i) => [i, csv]);
   // Keep the raw tier banks on the prompt so a practice dive can ask the AI to
   // grade a plausible answer the local matcher didn't recognise.
-  return { text: String(p.text || "Name one"), example: p.example || "name one — rarer answers score more", score: tierScorer(groups), deep: deepFromGroups(groups), top: topFromGroups(groups), reveal: p.reveal || "", tiers: (p.tiers || []).slice(0, 6), aiGraded: true };
+  const match = bankMatcher(groups);
+  return { text: String(p.text || "Name one"), example: p.example || "name one — rarer answers score more", score: (raw) => match(raw).tier, match, deep: deepFromGroups(groups), top: topFromGroups(groups), reveal: p.reveal || "", tiers: (p.tiers || []).slice(0, 6), aiGraded: true };
 }
 
 /* ---------- SVG diagram helpers (theme-aware via currentColor) ---------- */
@@ -518,7 +584,7 @@ const FACTORIES = [
       } }; }),
   F("num", (rng) => { const N = pick(rng, [12, 16, 20, 24, 36, 40, 48, 100]);
     return { text: `Make ${N} — type a calculation that equals ${N}`, example: "cleverer sums sink deeper: 2 × 3 × 4 beats 50 − 2",
-      deep: `💡 A longer product (e.g. with × and several steps) sinks deeper than a plain sum`,
+      deep: `💡 A longer product (e.g. with × and several steps) sinks deeper than a plain sum`, noCrowd: true,
       score(raw) { const v = evalExpr(raw); if (v === null || Math.abs(v - N) > 1e-9) return -1; const c = opCount(raw); let t = c <= 1 ? 0 : c === 2 ? 2 : c === 3 ? 3 : c === 4 ? 4 : 5; if (/[*/×÷]/.test(String(raw))) t = Math.min(5, t + 1); return t; } }; }),
   F("num", () => ({ text: "Name a Pythagorean triple — whole numbers where a² + b² = c²", example: "3, 4, 5 is the famous one; the rarer triples go deeper",
     deep: "💡 You could've said a primitive like <b>5, 12, 13</b> — Deep cut",
@@ -1423,9 +1489,22 @@ function createDive(root, CFG) {
     panel.appendChild(card);
   }
 
+  // Give each prompt its key and fetch what earlier divers said (non-blocking;
+  // until it arrives the hand-made tiers score).
+  function prepDive(g) {
+    if (!g || g.prepped) return; g.prepped = true;
+    g.replay = !!(g.daily && cfg().dailyDone === dateSeed());
+    g.stats = {};
+    g.prompts.forEach((p) => { p.pk = pkOf(p.text); });
+    if (g.ai || !SUPABASE_ENABLED) return;
+    const pks = [...new Set(g.prompts.filter((p) => !p.oneShot && !p.noCrowd).map((p) => p.pk))];
+    diveStats(pks).then((st) => { if (game === g && st) g.stats = st; }).catch(() => {});
+  }
+
   /* ---------- the dive animation (lobster descending + a maths fact) ---------- */
   function renderIntro(then) {
     stopTimer();
+    prepDive(game);
     panel.innerHTML = "";
     const sc = el("div", "dd-intro");
     sc.innerHTML = `
@@ -1448,6 +1527,7 @@ function createDive(root, CFG) {
   function renderPrompt() {
     stopTimer();
     const g = game, p = g.prompts[g.i];
+    prepDive(g);
     // One sea per dive: the stage stays put between prompts so the lobster's
     // position (and its idle animation) carries on; only the card is rebuilt.
     if (!g.scene) { g.scene = diveScene(); const s = seaStage(g.scene, "dd-stage"); g.stage = s.stage; g.slot = s.content; }
@@ -1481,11 +1561,20 @@ function createDive(root, CFG) {
     setTimeout(() => input.focus(), 30);
 
     let done = false; // locked once this prompt is scored/passed
-    let grading = false; // awaiting an AI grade
-    let asked = false; // the Dive-Master has already been asked to adjudicate this prompt
+    let grading = false; // waiting for the answer checker
+    let checks = 0; const tried = new Set(); // unlisted answers sent to the checker on this prompt
+    let pausedMs = 0, pauseAt = 0; // the clock stops while an answer is being checked
+    const pauseClock = () => { if (!pauseAt) pauseAt = Date.now(); };
+    const resumeClock = () => { if (pauseAt) { pausedMs += Date.now() - pauseAt; pauseAt = 0; } };
+    const crowdOn = !p.oneShot && !p.noCrowd && !g.ai;
     const finish = (res) => {
       if (done) return; done = true; stopTimer();
       g.results.push(res); if (res.tier >= 0) g.depth += res.gain || 0;
+      // Save the answer (anonymously) so rarity can come from what people really say.
+      if (crowdOn && res.tier >= 0 && res.answer) {
+        res.canon = canonAnswer(p, res.answer);
+        if (res.canon && !g.replay && SUPABASE_ENABLED) logDiveAnswer({ day: puzzleDay(), mode: g.daily ? "daily" : "random", pk: p.pk, ans: res.canon.ans, disp: res.canon.disp, tier: res.tier }).catch(() => {});
+      }
       fb.className = "dd-feedback"; fb.textContent = "";
       input.disabled = dive.disabled = pass.disabled = true;
       const d = panel.querySelector("#ddDepth"); if (d) d.textContent = g.depth.toLocaleString("en-GB") + " m";
@@ -1508,6 +1597,11 @@ function createDive(root, CFG) {
       card.innerHTML = `<div class="qf-head"><span class="qf-kicker">${why}</span><span class="qf-gain">${gain}</span></div>`
         + (res.answer ? `<p class="qf-ans">“${escapeHtml(res.answer)}”${res.note ? ` <span class="muted qf-note">${escapeHtml(res.note)}</span>` : ""}</p>` : "")
         + (p.oneShot ? "" : ladderHtml(TIERS, res.tier, [0, 1, 2, 3, 4, 5]));
+      if (crowdOn) {
+        const html = crowdHtml(g.stats && g.stats[p.pk], res.tier >= 0 ? res.canon : null);
+        if (html) card.appendChild(el("div", "dd-crowd", html));
+        if (res.crowd) card.appendChild(el("p", "dd-crowd-note muted", `Rarity set by ${res.crowd.toLocaleString("en-GB")} divers' answers.`));
+      }
       let hint = "";
       if (p.oneShot && p.reveal) hint = `💡 ${mathHtml(p.reveal)}`;
       else if (res.tier === 5) hint = "🏆 One of the deepest answers there is.";
@@ -1531,13 +1625,22 @@ function createDive(root, CFG) {
       return { gain: Math.round(TIERS[tier].pts * 10 * mult), mult };
     };
     const breakChain = () => { g.chain = 0; };
-    // Score a recognised answer (shared by the local matcher and the AI grader).
-    const scoreWith = (tier, extraNote) => {
-      const t = TIERS[tier], { gain, mult } = applyScore(tier);
-      const multTxt = mult > 1 ? ` <span class="dd-multtag">🔥×${mult.toFixed(1)}</span>` : "";
-      const revealTxt = p.oneShot && p.reveal ? ` · <span class="muted">${mathHtml(p.reveal)}</span>` : "";
-      finish({ answer: input.value.trim(), tier, gain, mult, prompt: p.text, reveal: p.reveal, note: extraNote ? "Dive-Master approved" : "" }, `<b class="dd-${t.cls}">${t.name}</b> · +${gain} m${extraNote || ""}${multTxt}${revealTxt}`, t.cls, p.oneShot && p.reveal ? 2200 : undefined);
+    // Score a recognised answer (shared by the local matcher and the answer
+    // checker). Once enough people have answered this prompt, the crowd decides
+    // how rare it is; until then the hand-made tier stands.
+    const scoreWith = (raw, tier0, judged) => {
+      let tier = tier0, crowd = 0;
+      if (crowdOn) {
+        const st = g.stats && g.stats[p.pk], cn = canonAnswer(p, raw), ct = cn ? crowdTier(st, cn.ans) : null;
+        if (ct !== null) { tier = ct; crowd = st.total; }
+      }
+      const { gain, mult } = applyScore(tier);
+      finish({ answer: raw, tier, gain, mult, prompt: p.text, reveal: p.reveal, note: judged ? "checked and accepted" : "", crowd });
       fx(tier >= 3 ? sound.fanfare : sound.beep);
+    };
+    const nope = (msg) => {
+      fb.className = "dd-feedback bad"; fb.textContent = msg;
+      input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz);
     };
     const submit = () => {
       if (done || grading) return;
@@ -1548,53 +1651,45 @@ function createDive(root, CFG) {
         input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz); return;
       }
       if (tier < 0) {
-        if (p.oneShot) { breakChain(); finish({ answer: raw, tier: -1, gain: 0, prompt: p.text, reveal: p.reveal, why: "wrong" }, p.reveal ? `<b>Not this time.</b> ${mathHtml(p.reveal)}` : "Not quite · 0 m", "dim", 2200); fx(sound.buzz); return; }
-        // Open prompt, answer not in the local banks. On the DAILY dive (and in the
-        // AI-theme practice mode), if this prompt carries example rarity banks the
-        // player can INSIST: the Dive-Master checks their answer is a genuine,
-        // on-topic one the list simply missed, and rates how rare it is. Plain Random
-        // dives stay purely local/deterministic, and numeric prompts have no banks
-        // (their matcher is already complete), so both fall through to a retry.
-        if ((g.daily || g.ai) && p.tiers && p.tiers.length && !asked) {
-          fb.className = "dd-feedback bad";
-          fb.innerHTML = `Not in our list — the clock's still running. `;
-          const askBtn = el("button", "btn ghost dd-ask", "🔎 Insist it counts"); askBtn.type = "button";
-          fb.appendChild(askBtn);
-          input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz);
-          askBtn.addEventListener("click", () => {
-            if (done || grading || asked) return;
-            const cand = input.value.trim(); if (!cand) { input.focus(); return; }
-            asked = true; grading = true;
-            fb.className = "dd-feedback"; fb.textContent = "Asking the Dive-Master to check…"; dive.disabled = pass.disabled = true;
-            gradeDiveAnswer({ theme: g.theme || "general maths", prompt: p.text, tiers: p.tiers, answer: cand }).then((gt) => {
-              grading = false; dive.disabled = pass.disabled = false;
-              if (done) return;
-              if (gt >= 0) scoreWith(gt, ` <span class="muted">(Dive-Master approved)</span>`);
-              else { fb.className = "dd-feedback bad"; fb.textContent = "The Dive-Master says that's not a valid answer. The clock's still running — try another."; input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz); }
-            }).catch(() => { grading = false; dive.disabled = pass.disabled = false; if (done) return; fb.className = "dd-feedback bad"; fb.textContent = "Couldn't reach the Dive-Master — try another answer."; });
+        if (p.oneShot) { breakChain(); finish({ answer: raw, tier: -1, gain: 0, prompt: p.text, reveal: p.reveal, why: "wrong" }); fx(sound.buzz); return; }
+        // An open prompt and an answer our lists don't have. No list can hold
+        // every right answer, so check it: the clock stops while we do. A few
+        // checks per prompt, never the same answer twice.
+        if (p.tiers && p.tiers.length) {
+          const cn = canonAnswer(p, raw), key = cn ? cn.ans : normA(raw);
+          if (tried.has(key)) { nope("Already checked: that one doesn't count. Try another."); return; }
+          if (checks >= 3) { nope("Not one we accept. The clock's running, try another."); return; }
+          tried.add(key); checks++; grading = true; pauseClock();
+          fb.className = "dd-feedback dd-checking"; fb.textContent = "Not in our list. Checking it, clock paused…";
+          input.disabled = dive.disabled = pass.disabled = true;
+          gradeDiveAnswer({ theme: g.theme || "", prompt: p.text, tiers: p.tiers, answer: raw, pk: p.pk, ans: key }).then((gt) => {
+            grading = false; resumeClock();
+            if (done || game !== g) return;
+            input.disabled = dive.disabled = pass.disabled = false;
+            if (gt >= 0) scoreWith(raw, gt, true);
+            else if (gt === -3) { nope("Couldn't check that one just now. Try another answer."); }
+            else nope("Checked: that one doesn't count. The clock's running again, try another.");
+            if (!done) input.focus();
           });
           return;
         }
-        fb.className = "dd-feedback bad"; fb.textContent = asked ? "Still not recognised — the clock's still running, try another." : "Not a valid answer — the clock's still running, try another.";
-        input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz); return;
+        nope("Not a valid answer. The clock's still running, try another.");
+        return;
       }
-      const t = TIERS[tier], { gain, mult } = applyScore(tier);
-      const multTxt = mult > 1 ? ` <span class="dd-multtag">🔥×${mult.toFixed(1)}</span>` : "";
-      const revealTxt = p.oneShot && p.reveal ? ` · <span class="muted">${mathHtml(p.reveal)}</span>` : "";
-      finish({ answer: raw, tier, gain, mult, prompt: p.text, reveal: p.reveal }, `<b class="dd-${t.cls}">${t.name}</b> · +${gain} m${multTxt}${revealTxt}`, t.cls, p.oneShot && p.reveal ? 2200 : undefined);
-      fx(tier >= 3 ? sound.fanfare : sound.beep);
+      scoreWith(raw, tier, false);
     };
     dive.addEventListener("click", submit);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
-    pass.addEventListener("click", () => { breakChain(); finish({ answer: null, tier: -1, gain: 0, prompt: p.text, why: "pass" }, "Passed · 0 m", "dim"); });
+    pass.addEventListener("click", () => { breakChain(); finish({ answer: null, tier: -1, gain: 0, prompt: p.text, why: "pass" }); });
 
     // 25-second clock
     const start = Date.now();
     timer = setInterval(() => {
-      const left = Math.max(0, SECS * 1000 - (Date.now() - start));
+      if (pauseAt) return;
+      const left = Math.max(0, SECS * 1000 - (Date.now() - start - pausedMs));
       fill.style.width = (left / (SECS * 1000) * 100) + "%";
       fill.classList.toggle("low", left < 6000);
-      if (left <= 0) { fx(sound.buzz); breakChain(); finish({ answer: input.value.trim() || null, tier: -1, gain: 0, prompt: p.text, why: "time" }, "Out of time · 0 m", "dim"); }
+      if (left <= 0) { fx(sound.buzz); breakChain(); finish({ answer: input.value.trim() || null, tier: -1, gain: 0, prompt: p.text, why: "time" }); }
     }, 100);
   }
 
@@ -1671,7 +1766,7 @@ function createDive(root, CFG) {
       const gain = r.gain || 0;
       const row = el("div", "dd-brow");
       row.innerHTML = `<span class="dd-bnum">${i + 1}</span><span class="dd-bq">${mathHtml(g.prompts[i].text)}</span>`
-        + `<span class="dd-ba">${r.answer ? escapeHtml(r.answer) : "<i>—</i>"}</span>`
+        + `<span class="dd-ba"><span class="dd-batxt">${r.answer ? escapeHtml(r.answer) : "<i>—</i>"}</span>${(() => { const sp = r.tier >= 0 ? saidPct(g.stats && g.stats[g.prompts[i].pk], r.canon) : ""; return sp ? ` <span class="dd-bpct" title="Share of divers who gave this answer">${sp === "only you" ? "only you" : sp + " said it"}</span>` : ""; })()}</span>`
         + `<span class="dd-bt ${t ? "dd-" + t.cls : "dim"}">${t ? t.name + " · +" + gain + " m" + (r.mult > 1 ? ` ×${r.mult.toFixed(1)}` : "") : "0 m"}</span>`;
       // On a missed/passed prompt, reveal a deeper answer they could have given
       // (the exact answer on one-shot prompts) — turns a miss into a learning moment.
@@ -1846,7 +1941,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261215w" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261215x" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);

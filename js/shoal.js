@@ -6,15 +6,15 @@
 // score. It deals from Deep Dive's tiered answer banks (deepdive.js) and flips
 // the points. The daily is the same for everyone, never repeats a prompt from
 // today's Deep Dive or the last two Shoals, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215w";
-import { getState, save } from "./storage.js?v=20261215w";
-import * as sound from "./sound.js?v=20261215w";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215w";
-import { puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215w";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215w";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261215w";
-import { DIVE_CORE } from "./deepdive.js?v=20261215w";
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215w";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261215x";
+import { getState, save } from "./storage.js?v=20261215x";
+import * as sound from "./sound.js?v=20261215x";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261215x";
+import { puzzleDayPicks, myDeviceId } from "./supa.js?v=20261215x";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261215x";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261215x";
+import { DIVE_CORE } from "./deepdive.js?v=20261215x";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261215x";
 
 const { ALL_FACTORIES, factoriesForDay, dealFactories, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -641,7 +641,7 @@ export function initShoal(root) {
       ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
     ].forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261215w" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261215x" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
