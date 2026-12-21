@@ -3408,9 +3408,8 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .a2-res { font-weight: 800; margin: 8px 0 2px; }
 .a2-res.good { color: var(--good); } .a2-res.ok { color: #e0a92b; } .a2-res.bad { color: var(--warn); }
 .a2-drawfig { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.a2-drawfig:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 4px; border-radius: 12px; }
 .a2-handle { fill: var(--accent-2); stroke: #fff; stroke-width: 3; }
-.a2-drawctl { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px auto; max-width: 440px; }
-.a2-slider { flex: 1 1 auto; min-width: 0; accent-color: var(--accent-2); }
 .a2-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 460px; margin: 6px auto; }
 .a2-quad { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 440px; margin: 6px auto; }
 .a2-qcard { padding: 6px 6px 8px; }
