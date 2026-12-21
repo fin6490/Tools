@@ -8,19 +8,19 @@
 // (deepdive.js, divebank.js) and flips the points. The daily is the same for
 // everyone, ramps from easy to hard, never shares a prompt with today's Deep
 // Dive, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216a";
-import { getState, save } from "./storage.js?v=20261216a";
-import * as sound from "./sound.js?v=20261216a";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216a";
-import { puzzleDayPicks, myDeviceId } from "./supa.js?v=20261216a";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261216a";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216a";
-import { DIVE_CORE } from "./deepdive.js?v=20261216a";
-import { SEA, ico, badge, lockedBadge } from "./art.js?v=20261216a";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216b";
+import { getState, save } from "./storage.js?v=20261216b";
+import * as sound from "./sound.js?v=20261216b";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216b";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261216b";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261216b";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216b";
+import { DIVE_CORE } from "./deepdive.js?v=20261216b";
+import { SEA, ico, badge, lockedBadge } from "./art.js?v=20261216b";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216a";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216b";
 
-const { ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
+const { ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
 
 // Points by Deep Dive's rarity tier (0 = the answer most people give). Flipped:
@@ -137,11 +137,43 @@ function commonOf(p, max = 3) {
       for (let n = 0; n <= 1100 && out.length < 4; n++) { try { if (p.score(String(n)) === t) out.push(String(n)); } catch {} }
       ["3, 4, 5", "6, 8, 10", "5, 12, 13"].forEach((c) => { try { if (out.length < 4 && p.score(c) === t) out.push(c); } catch {} });
     }
-    if (out.length) { res = out; break; }
+    if (out.length) { res = out; p._commonT = t; break; }
   }
   p._common = res;
   return res.slice(0, max);
 }
+
+/* ---------- the crowd decides ----------
+   Every accepted answer is saved anonymously, as in Deep Dive, but under
+   Shoal's own prompt keys: Deep Dive players chase rare answers, so their split
+   isn't what most people say. Once a prompt has CROWD_MIN answers, your score
+   comes from how many players gave the same answer, measured against the
+   favourite: the favourite is a Hivemind answer, half as popular is a Big
+   shoal, and so on down to a Lone fish for an answer nobody else gave. Until
+   then the hand-made tiers stand in. */
+const CROWD_MIN = 30;
+const shoalKey = (p) => "s" + pkOf(p.text);
+function crowdTier(st, ans) {
+  if (!st || !(st.total >= CROWD_MIN) || !ans) return null;
+  const top = st.top || [], peak = top.length ? +top[0][2] || 0 : 0;
+  const row = top.find((r) => r[0] === ans), n = row ? +row[2] || 0 : 0;
+  if (!n || !peak) return 5;
+  if (n >= peak) return 0;
+  const r = n / peak;
+  return r >= 0.5 ? 1 : r >= 0.25 ? 2 : r >= 0.1 ? 3 : 4;
+}
+// The crowd's favourites, once there are enough answers; null until then.
+function crowdTop(st, max) {
+  if (!st || !(st.total >= CROWD_MIN)) return null;
+  const top = (st.top || []).slice(0, max).map((r) => String(r[1] || r[0]));
+  return top.length ? top : null;
+}
+// An answer that isn't on the list but the checker accepts was clearly not the
+// obvious one, so until the crowd says otherwise it scores no better than School.
+const JUDGED_BEST = 3;
+// Some number prompts have nothing in the top tier, so the best answer on the
+// list would cap at Big shoal: shift them up so the commonest answers are a Hivemind.
+const listTier = (p, t) => { commonOf(p); return Math.max(0, t - (p._commonT || 0)); };
 
 /* ---------- real answers ---------- */
 // Each daily answer is posted as a number so the results can show how today's
@@ -245,7 +277,7 @@ function growSchool(scene, pts) {
   [...tmp.children].slice(have).forEach((f, i) => { f.style.setProperty("--jd", (i * 0.06).toFixed(2) + "s"); box.appendChild(f); });
 }
 
-export const SHOAL_TEST = { TIERS, MAXFISH, SIZES, SHOAL_GK_DAY, gkChosenFor, scaleFor, POOL, dailyPrompts, randomPrompts, commonOf, chosenFor, sizeFor, answerKey, encodePick, decodePicks, keyLabels, crowdSplit, wordKey };
+export const SHOAL_TEST = { listTier, TIERS, MAXFISH, SIZES, SHOAL_GK_DAY, gkChosenFor, crowdTier, crowdTop, CROWD_MIN, JUDGED_BEST, shoalKey, scaleFor, POOL, dailyPrompts, randomPrompts, commonOf, chosenFor, sizeFor, answerKey, encodePick, decodePicks, keyLabels, crowdSplit, wordKey };
 
 export function initShoal(root) {
   const panel = root.querySelector(".shoal-panel");
@@ -290,8 +322,16 @@ export function initShoal(root) {
   const stopTimer = () => { if (timer) { clearInterval(timer); timer = null; } };
   const newGame = (daily) => {
     const day = dayNumber();
-    return { daily, day, scale: scaleFor(day), prompts: daily ? dailyPrompts(day) : randomPrompts(), i: 0, results: [], fish: 0, chain: 0, bestChain: 0, started: 0 };
+    const g = { daily, day, scale: scaleFor(day), prompts: daily ? dailyPrompts(day) : randomPrompts(), i: 0, results: [], fish: 0, chain: 0, bestChain: 0, started: 0, stats: {} };
+    // Everyone's answers so far, fetched once at the start (this game's own
+    // answers are added when they're saved, not to this snapshot).
+    g.prompts.forEach((p) => { p.pk = pkOf(p.text); p.spk = shoalKey(p); });
+    diveStats([...new Set(g.prompts.map((p) => p.spk))]).then((st) => { if (st) g.stats = st; }).catch(() => {});
+    return g;
   };
+  // What most people say: the crowd's favourites once there are enough answers,
+  // the top of the hand-made list until then.
+  const mostSaidOf = (g, p, max) => crowdTop(g.stats && g.stats[p.spk], max) || commonOf(p, max);
 
   /* ---------- lobby ---------- */
   function renderLobby() {
@@ -478,9 +518,10 @@ export function initShoal(root) {
       const gain = t ? `+${fmt(res.gain)} ${FISHI}${res.mult > 1 ? ` <span class="dd-multtag">${FLAMEI}×${res.mult.toFixed(1)}</span>` : ""}` : `0 ${FISHI}`;
       card.innerHTML = `<div class="qf-head"><span class="qf-kicker">${why}</span><span class="qf-gain">${gain}</span></div>`
         + (res.answer ? `<p class="qf-ans">“${escapeHtml(res.answer)}”</p>` : "")
-        + ladderHtml(TIERS, res.tier, [5, 4, 3, 2, 1, 0]) + boardHtml;
+        + ladderHtml(TIERS, res.tier, [5, 4, 3, 2, 1, 0]) + boardHtml
+        + (res.crowd ? `<p class="qf-note muted">Scored by ${fmt(res.crowd)} real answers to this prompt</p>` : res.judged ? `<p class="qf-note muted">Not on our list, so we checked it: it counts.</p>` : "");
       if (!boardHtml) {
-        const common = commonOf(p, 2);
+        const common = mostSaidOf(g, p, 2);
         const hint = res.tier === 0 ? `${FISHI} Spot on: that's what most people say.` : common.length ? `${FISHI} Most people say ${common.map((x) => `<b>${escapeHtml(x)}</b>`).join(" or ")}` : "";
         if (hint) card.appendChild(el("p", "qf-hint", hint));
       }
@@ -491,24 +532,53 @@ export function initShoal(root) {
       setTimeout(() => { try { next.focus({ preventScroll: true }); } catch {} }, 60);
       return card;
     };
-    const mostSaid = () => { const c = commonOf(p, 2); return c.length ? ` <span class="sh-most">· most said <b>${escapeHtml(c.join(" or "))}</b></span>` : ""; };
     const shake = () => { input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz); };
+    // Score an accepted answer: the crowd's verdict once a prompt has enough
+    // answers, else the list's tier (or the checker's, capped). Saved for the crowd.
+    const scoreWith = (raw, tier0, judged) => {
+      let tier = judged ? tier0 : listTier(p, tier0), crowd = 0;
+      const cn = canonAnswer(p, raw), stp = g.stats && g.stats[p.spk];
+      const ct = cn ? crowdTier(stp, cn.ans) : null;
+      if (ct !== null) { tier = ct; crowd = stp.total; }
+      g.chain += 1; if (g.chain > g.bestChain) g.bestChain = g.chain;
+      const mult = chainMult(g.chain);
+      const gain = Math.round(TIERS[tier].pts * g.scale * mult);
+      if (cn) logDiveAnswer({ day: g.day, mode: g.daily ? "daily" : "random", pk: p.spk, ans: cn.ans, disp: cn.disp, tier }).catch(() => {});
+      finish({ answer: raw, tier, gain, mult, crowd, judged });
+      fx(tier === 0 ? sound.fanfare : sound.beep);
+    };
+    const nope = (msg) => { fb.className = "dd-feedback bad"; fb.textContent = msg; shake(); };
+    const tried = new Set(); let checks = 0, grading = false, pauseAt = 0, pausedMs = 0;
     const submit = () => {
-      if (done) return;
+      if (done || grading) return;
       const raw = input.value.trim(); if (!raw) { input.focus(); return; }
       const tier = p.score(raw);
-      if (tier === -2) { fb.className = "dd-feedback bad"; fb.textContent = "Not a valid answer — try another."; shake(); return; }
+      if (tier === -2) { nope("Not a valid answer — try another."); return; }
       if (tier < 0) {
-        fb.className = "dd-feedback bad";
-        fb.textContent = "Hardly anyone says that (or it isn't right). The clock's still running, so try a more common answer.";
-        shake(); return;
+        // Not on our list. No list holds every right answer, so check it (the
+        // clock stops while we do): a few checks per prompt, never the same twice.
+        if (p.tiers && p.tiers.length) {
+          const cn = canonAnswer(p, raw), key = cn ? cn.ans : normA(raw);
+          if (tried.has(key)) { nope("Already checked: that one doesn't count. Try a more common answer."); return; }
+          if (checks >= 3) { nope("Hardly anyone says that (or it isn't right). Try a more common answer."); return; }
+          tried.add(key); checks++; grading = true; pauseAt = Date.now();
+          fb.className = "dd-feedback dd-checking"; fb.textContent = "Not on our list. Checking it, clock paused…";
+          input.disabled = swim.disabled = pass.disabled = true;
+          gradeDiveAnswer({ theme: "", prompt: p.text, tiers: p.tiers, answer: raw, pk: p.pk, ans: key }).then((gt) => {
+            grading = false; pausedMs += Date.now() - pauseAt; pauseAt = 0;
+            if (done || game !== g) return;
+            input.disabled = swim.disabled = pass.disabled = false;
+            if (gt >= 0) scoreWith(raw, Math.max(gt, JUDGED_BEST), true);
+            else if (gt === -3) nope("Couldn't check that one just now. Try another answer.");
+            else nope("Checked: that one doesn't count. The clock's running again, so try a more common answer.");
+            if (!done) input.focus();
+          });
+          return;
+        }
+        nope("Hardly anyone says that (or it isn't right). The clock's still running, so try a more common answer.");
+        return;
       }
-      g.chain += 1; if (g.chain > g.bestChain) g.bestChain = g.chain;
-      const mult = chainMult(g.chain), t = TIERS[tier];
-      const gain = Math.round(t.pts * g.scale * mult);
-      const multTxt = mult > 1 ? ` <span class="dd-multtag">${FLAMEI}×${mult.toFixed(1)}</span>` : "";
-      finish({ answer: raw, tier, gain, mult }, `<b class="dd-${t.cls}">${t.name}</b> · +${fmt(gain)} ${FISHI}${multTxt}${tier > 0 ? mostSaid() : ""}`);
-      fx(tier === 0 ? sound.fanfare : sound.beep);
+      scoreWith(raw, tier, false);
     };
     swim.addEventListener("click", submit);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
@@ -516,7 +586,8 @@ export function initShoal(root) {
 
     const start = Date.now();
     timer = setInterval(() => {
-      const left = Math.max(0, SECS * 1000 - (Date.now() - start));
+      if (pauseAt) return;
+      const left = Math.max(0, SECS * 1000 - (Date.now() - start - pausedMs));
       fill.style.width = (left / (SECS * 1000) * 100) + "%";
       fill.classList.toggle("low", left < 6000);
       if (left <= 0) { fx(sound.buzz); g.chain = 0; finish({ answer: input.value.trim() || null, tier: -1, gain: 0, why: "time" }); }
@@ -574,7 +645,7 @@ export function initShoal(root) {
       row.innerHTML = `<span class="dd-bnum">${i + 1}</span><span class="dd-bq">${mathHtml(p.text)}</span>`
         + `<span class="dd-ba">${r.answer ? escapeHtml(r.answer) : "<i>—</i>"}</span>`
         + `<span class="dd-bt ${t ? "dd-" + t.cls : "dim"}">${t ? t.name + " · +" + fmt(r.gain) + (r.mult > 1 ? ` ×${r.mult.toFixed(1)}` : "") : "0"}</span>`;
-      if (r.tier !== 0) { const common = commonOf(p, 2); if (common.length) { const h = el("p", "dd-bmiss"); h.innerHTML = `${FISHI} Most people say <b>${escapeHtml(common.join(" or "))}</b>`; row.appendChild(h); } }
+      if (r.tier !== 0) { const common = mostSaidOf(g, p, 2); if (common.length) { const h = el("p", "dd-bmiss"); h.innerHTML = `${FISHI} Most people say <b>${escapeHtml(common.join(" or "))}</b>`; row.appendChild(h); } }
       list.appendChild(row);
     });
     wrap.appendChild(list);
@@ -621,7 +692,7 @@ export function initShoal(root) {
       box.innerHTML = `<summary>${FISHI} What the shoal says</summary>`;
       const body = el("div", "dd-topans-body");
       g.prompts.forEach((p) => {
-        const common = commonOf(p, 3); if (!common.length) return;
+        const common = mostSaidOf(g, p, 3); if (!common.length) return;
         const row = el("div", "dd-tarow");
         row.innerHTML = `<span class="dd-taq">${mathHtml(p.text)}</span><span class="dd-taa">${escapeHtml(common.join(" · "))}</span>`;
         body.appendChild(row);
@@ -665,7 +736,7 @@ export function initShoal(root) {
       ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
     ].forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216a" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216b" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);

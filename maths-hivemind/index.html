@@ -23,13 +23,13 @@
 <meta name="twitter:description" content="A free Noillirk-style maths game: Noillirk for maths, and a maths hivemind. Seven prompts about numbers, 25 seconds each (something there are twelve of, a song with a number in its title, a shape, a prime number and more) where the most common answer wins. Think like the crowd, chain answers for a multiplier and grow your shoal. Daily leaderboard. Deep Dive in reverse. No sign-up." />
 <meta name="twitter:image" content="https://spindecks.app/assets/og-image.png?v=5" />
 
-<link rel="stylesheet" href="/css/styles.css?v=20261216a" />
+<link rel="stylesheet" href="/css/styles.css?v=20261216b" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='.6' y='.6' width='30.8' height='30.8' rx='7' fill='%231b0f12'/%3E%3Cg transform='rotate(-27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%233fd0c9' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Cg transform='rotate(27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ffcf4d' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ff5b52' stroke='%23150c0e' stroke-width='.9'/%3E%3Ccircle cx='16' cy='12.4' r='1.5' fill='%232b0b09'/%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
 <script>try{var s=JSON.parse(localStorage.getItem("spindeck.v1"));if(s&&s.theme)document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
 <script data-grow-initializer="">!(function(){window.growMe||((window.growMe=function(e){window.growMe._.push(e);}),(window.growMe._=[]));var e=document.createElement("script");(e.type="text/javascript"),(e.src="https://faves.grow.me/main.js"),(e.defer=!0),e.setAttribute("data-grow-faves-site-id","U2l0ZToxNTUxYWFjNi1jZWUwLTQ0YjYtOTc3OC03YTMyYjhhMzk1MDE=");var t=document.getElementsByTagName("script")[0];t.parentNode.insertBefore(e,t);})();</script>
-<script src="/js/consent.js?v=20261216a" defer></script>
+<script src="/js/consent.js?v=20261216b" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -72,7 +72,7 @@
       "name": "How is the score worked out?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Every prompt has its answers sorted from the ones nearly everyone says to the ones hardly anyone does. A Hivemind answer (the go-to answer) scores 1,000 fish, then Big shoal 800, Shoal 600, School 400, Stray 200 and Lone fish 50, the same scale as Deep Dive's metres. Each scoring answer in a row adds 12% to a chain multiplier, up to ×2.2; a pass or running out of time breaks the chain. Seven Hivemind answers in a row make a shoal of 9,520 fish. A typical daily lands around 6,000 to 7,000 fish, a Shoal; a Hivemind shoal needs almost every answer spot on."
+        "text": "By how many players gave the same answer as you. Once a prompt has 30 or more answers, the favourite answer is a Hivemind; one half as popular is a Big shoal, and so on down to a Lone fish for an answer nobody else gave. Until then, our own list (sorted from the answers nearly everyone says to the ones hardly anyone does) stands in. A Hivemind answer (the go-to answer) scores 1,000 fish, then Big shoal 800, Shoal 600, School 400, Stray 200 and Lone fish 50, the same scale as Deep Dive's metres. Each scoring answer in a row adds 12% to a chain multiplier, up to ×2.2; a pass or running out of time breaks the chain. Seven Hivemind answers in a row make a shoal of 9,520 fish. A typical daily lands around 6,000 to 7,000 fish, a Shoal; a Hivemind shoal needs almost every answer spot on."
       }
     },
     {
@@ -88,7 +88,7 @@
       "name": "What if my answer isn't recognised?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The clock keeps running, so you can try again. In Shoal, an answer that isn't on our list is one hardly anyone gives, so it's usually a sign to go more obvious. Spelling slips are forgiven, and number prompts take any number that fits."
+        "text": "If it isn't on our list, we pause the clock and check it. A right answer still scores, though an unlisted answer is rarely the one most people give, so it scores School at best until enough players agree with you. If it doesn't count, the clock runs on and you can try a more common answer. Spelling slips are forgiven, and number prompts take any number that fits."
       }
     },
     {
@@ -112,7 +112,7 @@
       "name": "Can I see how everyone else answered?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. After the daily, “How today's shoal answered” shows the real split of today's answers for each prompt, with your own answer outlined. Real answers also help us re-sort the answer lists over time, so the Hivemind answers keep matching what people actually say."
+        "text": "Yes. After the daily, “How today's shoal answered” shows the real split of today's answers for each prompt, with your own answer outlined. Every game's answers also feed the scoring, so the Hivemind answers keep matching what people actually say."
       }
     },
     {
@@ -120,7 +120,7 @@
       "name": "Is it free and private?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Completely free, with no sign-up. Your nickname and score go on the leaderboard, and each daily answer is stored as a short code (which listed answer you gave), never as free text."
+        "text": "Completely free, with no sign-up. Your nickname and score go on the leaderboard. Each answer the game accepts is saved without your nickname, so the crowd can set the scores; only totals are ever shown."
       }
     }
   ]
@@ -788,14 +788,14 @@
 </div>
 <section class="tool-copy">
       <h1>Shoal (maths Noillirk) — the most common answer wins</h1>
-      <p class="tool-intro">Shoal is the maths version of <b>Noillirk</b>: a free <b>maths hivemind</b> game, and our <a href="/deep-dive/">Deep Dive</a> turned upside down. You get seven “name one of these” prompts about numbers (something there are twelve of, a song with a number in its title, a 3D shape, a prime number…) with 25 seconds each, from easy to hard. Any correct answer scores, but <b>the more common your answer, the more fish you catch</b>: the answer most people would give is a Hivemind answer worth 1,000 fish, while an obscure one is a Lone fish worth just 50. Chain scoring answers for a multiplier of up to ×2.2 and grow a shoal of up to 9,520 fish. If an answer isn't recognised, the clock keeps running and you can try again (it usually means hardly anyone says it, so go more obvious). Everyone gets the same seven prompts each day, so compare on the daily leaderboard, then play as many random games as you like. Deep Dive rewards the rarest answer, which makes it our maths Krillion; Shoal rewards the commonest, so if you came looking for a maths Noillirk, this is it. It's a great whole-class starter too: everyone writes the answer they think most people will give, then reveal.</p>
+      <p class="tool-intro">Shoal is the maths version of <b>Noillirk</b>: a free <b>maths hivemind</b> game, and our <a href="/deep-dive/">Deep Dive</a> turned upside down. You get seven “name one of these” prompts about numbers (something there are twelve of, a song with a number in its title, a 3D shape, a prime number…) with 25 seconds each, from easy to hard. Any correct answer scores, but <b>the more common your answer, the more fish you catch</b>: the answer most people would give is a Hivemind answer worth 1,000 fish, while an obscure one is a Lone fish worth just 50. Chain scoring answers for a multiplier of up to ×2.2 and grow a shoal of up to 9,520 fish. Once enough people have played a prompt, the score comes from real answers: the favourite answer is the Hivemind one. If an answer isn't on our list, we check it with the clock paused; a right-but-unlisted answer still scores, just not as a Hivemind. Everyone gets the same seven prompts each day, so compare on the daily leaderboard, then play as many random games as you like. Deep Dive rewards the rarest answer, which makes it our maths Krillion; Shoal rewards the commonest, so if you came looking for a maths Noillirk, this is it. It's a great whole-class starter too: everyone writes the answer they think most people will give, then reveal.</p>
       <details class="tool-more">
         <summary>How to use it, who it's for &amp; FAQ</summary>
         <div class="tool-more-body">
           <h2>How to use it</h2>
           <ol class="tool-steps">
             <li>Press “Join the shoal”. The daily is seven prompts about numbers, easy to hard, the same for everyone today; Random gives you fresh ones any time.</li>
-        <li>You have 25 seconds per prompt. Type an answer and press Swim. If it isn't recognised the clock keeps running, so try a more common one, or Pass.</li>
+        <li>You have 25 seconds per prompt. Type an answer and press Swim. If it isn't on our list we check it (the clock pauses); if it doesn't count, try a more common one, or Pass.</li>
         <li>Score by how common your answer is: Hivemind 1,000, Big shoal 800, Shoal 600, School 400, Stray 200, Lone fish 50. Scoring answers in a row build a chain multiplier.</li>
         <li>See what most people say for every prompt, share your fish (🐟🐠🦐) and check today's leaderboard.</li>
           </ol>
@@ -813,7 +813,7 @@
         </details>
         <details>
           <summary>How is the score worked out?</summary>
-          <p>Every prompt has its answers sorted from the ones nearly everyone says to the ones hardly anyone does. A Hivemind answer (the go-to answer) scores 1,000 fish, then Big shoal 800, Shoal 600, School 400, Stray 200 and Lone fish 50, the same scale as Deep Dive's metres. Each scoring answer in a row adds 12% to a chain multiplier, up to ×2.2; a pass or running out of time breaks the chain. Seven Hivemind answers in a row make a shoal of 9,520 fish. A typical daily lands around 6,000 to 7,000 fish, a Shoal; a Hivemind shoal needs almost every answer spot on.</p>
+          <p>By how many players gave the same answer as you. Once a prompt has 30 or more answers, the favourite answer is a Hivemind; one half as popular is a Big shoal, and so on down to a Lone fish for an answer nobody else gave. Until then, our own list (sorted from the answers nearly everyone says to the ones hardly anyone does) stands in. A Hivemind answer (the go-to answer) scores 1,000 fish, then Big shoal 800, Shoal 600, School 400, Stray 200 and Lone fish 50, the same scale as Deep Dive's metres. Each scoring answer in a row adds 12% to a chain multiplier, up to ×2.2; a pass or running out of time breaks the chain. Seven Hivemind answers in a row make a shoal of 9,520 fish. A typical daily lands around 6,000 to 7,000 fish, a Shoal; a Hivemind shoal needs almost every answer spot on.</p>
         </details>
         <details>
           <summary>What kind of prompts are there?</summary>
@@ -821,7 +821,7 @@
         </details>
         <details>
           <summary>What if my answer isn't recognised?</summary>
-          <p>The clock keeps running, so you can try again. In Shoal, an answer that isn't on our list is one hardly anyone gives, so it's usually a sign to go more obvious. Spelling slips are forgiven, and number prompts take any number that fits.</p>
+          <p>If it isn't on our list, we pause the clock and check it. A right answer still scores, though an unlisted answer is rarely the one most people give, so it scores School at best until enough players agree with you. If it doesn't count, the clock runs on and you can try a more common answer. Spelling slips are forgiven, and number prompts take any number that fits.</p>
         </details>
         <details>
           <summary>How is it different from Deep Dive?</summary>
@@ -833,11 +833,11 @@
         </details>
         <details>
           <summary>Can I see how everyone else answered?</summary>
-          <p>Yes. After the daily, “How today's shoal answered” shows the real split of today's answers for each prompt, with your own answer outlined. Real answers also help us re-sort the answer lists over time, so the Hivemind answers keep matching what people actually say.</p>
+          <p>Yes. After the daily, “How today's shoal answered” shows the real split of today's answers for each prompt, with your own answer outlined. Every game's answers also feed the scoring, so the Hivemind answers keep matching what people actually say.</p>
         </details>
         <details>
           <summary>Is it free and private?</summary>
-          <p>Completely free, with no sign-up. Your nickname and score go on the leaderboard, and each daily answer is stored as a short code (which listed answer you gave), never as free text.</p>
+          <p>Completely free, with no sign-up. Your nickname and score go on the leaderboard. Each answer the game accepts is saved without your nickname, so the crowd can set the scores; only totals are ever shown.</p>
         </details>
           </div>
         </div>
@@ -845,12 +845,12 @@
       <nav class="tool-related" aria-label="More games and tools">
         <h2>More tools to try</h2>
         <div class="related-grid">
-          <a class="related-card has-shot" href="/daily-angle/"><img class="card-shot" src="/assets/shots/daily-angle.webp?v=20261216a" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Daily Angle</span></a>
-          <a class="related-card has-shot" href="/maths-1-percent-quiz/"><img class="card-shot" src="/assets/shots/maths-1-percent-quiz.webp?v=20261216a" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Percentile (maths 1% Club)</span></a>
-          <a class="related-card has-shot" href="/maths-daily-quiz/"><img class="card-shot" src="/assets/shots/maths-daily-quiz.webp?v=20261216a" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Axiom Daily (maths daily quiz)</span></a>
-          <a class="related-card has-shot" href="/maths-grid/"><img class="card-shot" src="/assets/shots/maths-grid.webp?v=20261216a" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Maths Grid</span></a>
-          <a class="related-card has-shot" href="/maths-connections/"><img class="card-shot" src="/assets/shots/maths-connections.webp?v=20261216a" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Maths Connections</span></a>
-          <a class="related-card has-shot" href="/maths-pips/"><img class="card-shot" src="/assets/shots/maths-pips.webp?v=20261216a" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Maths Pips</span></a>
+          <a class="related-card has-shot" href="/daily-angle/"><img class="card-shot" src="/assets/shots/daily-angle.webp?v=20261216b" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Daily Angle</span></a>
+          <a class="related-card has-shot" href="/maths-1-percent-quiz/"><img class="card-shot" src="/assets/shots/maths-1-percent-quiz.webp?v=20261216b" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Percentile (maths 1% Club)</span></a>
+          <a class="related-card has-shot" href="/maths-daily-quiz/"><img class="card-shot" src="/assets/shots/maths-daily-quiz.webp?v=20261216b" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Axiom Daily (maths daily quiz)</span></a>
+          <a class="related-card has-shot" href="/maths-grid/"><img class="card-shot" src="/assets/shots/maths-grid.webp?v=20261216b" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Maths Grid</span></a>
+          <a class="related-card has-shot" href="/maths-connections/"><img class="card-shot" src="/assets/shots/maths-connections.webp?v=20261216b" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Maths Connections</span></a>
+          <a class="related-card has-shot" href="/maths-pips/"><img class="card-shot" src="/assets/shots/maths-pips.webp?v=20261216b" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Maths Pips</span></a>
         </div>
       </nav>
     </section>
@@ -927,10 +927,10 @@
     </div>
     <p class="footer-legal muted">© 2026 SpinDecks · free · no accounts · your data stays in your browser</p>
   </footer>
-  <script type="module" src="/js/suggest.js?v=20261216a"></script>
-  <script type="module" src="/js/topbar.js?v=20261216a"></script>
-  <script type="module" src="/js/pal.js?v=20261216a"></script>
-<script type="module" src="/js/app.js?v=20261216a"></script>
+  <script type="module" src="/js/suggest.js?v=20261216b"></script>
+  <script type="module" src="/js/topbar.js?v=20261216b"></script>
+  <script type="module" src="/js/pal.js?v=20261216b"></script>
+<script type="module" src="/js/app.js?v=20261216b"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
 </body>
 </html>
