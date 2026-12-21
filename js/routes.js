@@ -3,62 +3,62 @@ export const ROUTES = {
   "wheel": {
     "slug": "wheel-of-names",
     "title": "Wheel of Names — Free Random Name Picker | SpinDecks",
-    "description": "Spin a free wheel of names with no ads and no sign-up. Multiple wheels, images, weighted entries, elimination mode and fair no-repeat picking. Works offline."
+    "description": "Spin a free wheel of names with no sign-up. Multiple wheels, images, weighted entries, elimination mode and fair no-repeat picking. Works offline."
   },
   "groups": {
     "slug": "random-team-generator",
     "title": "Random Team Generator — Free Group Maker | SpinDecks",
-    "description": "Split a list into random teams or groups instantly. Set team size or team count, reuse your saved lists, and re-roll for a fresh shuffle. Free, ad-free, no login."
+    "description": "Split a list into random teams or groups instantly. Set team size or team count, reuse your saved lists, and re-roll for a fresh shuffle. Free, no login."
   },
   "scores": {
     "slug": "darts-scoreboard",
     "title": "Darts Scoreboard — Free Online 501 & Cricket Scorer | SpinDecks",
-    "description": "Free online darts scoreboard for 501 and cricket. Track multiple players, bust handling and running totals on any device. No ads, no sign-up, works offline."
+    "description": "Free online darts scoreboard for 501 and cricket. Track multiple players, bust handling and running totals on any device. No sign-up, works offline."
   },
   "numbers": {
     "slug": "random-number-generator",
     "title": "Random Number Generator — Pick a Number in a Range | SpinDecks",
-    "description": "Generate random numbers in any range, with or without repeats. Draw one or many at once, flip a coin or roll dice. Free, ad-free, no sign-up, works offline."
+    "description": "Generate random numbers in any range, with or without repeats. Draw one or many at once, flip a coin or roll dice. Free, no sign-up, works offline."
   },
   "timer": {
     "slug": "countdown-timer",
     "title": "Countdown Timer — Free Classroom & Stream Timer | SpinDecks",
-    "description": "A big, clear countdown timer for lessons, tasks and streams. Quick presets, custom times, stopwatch mode and an optional end beep. Free, ad-free, no login."
+    "description": "A big, clear countdown timer for lessons, tasks and streams. Quick presets, custom times, stopwatch mode and an optional end beep. Free, no login."
   },
   "counter": {
     "slug": "tally-counter",
     "title": "Tally Counter — Free Online Click Counter | SpinDecks",
-    "description": "Free online tally counter. Run several counters at once, set custom steps, and reset with one tap. Ad-free, no sign-up, works offline on phone or desktop."
+    "description": "Free online tally counter. Run several counters at once, set custom steps, and reset with one tap. No sign-up, works offline on phone or desktop."
   },
   "slots": {
     "slug": "slot-machine",
     "title": "Slot Reels — Random Picker with Spinning Reels | SpinDecks",
-    "description": "A slot-reel style random picker. Feed it your own list and let the reels decide. Free, ad-free and offline — a fun alternative to a spinning wheel."
+    "description": "A slot-reel style random picker. Feed it your own list and let the reels decide. Free and offline — a fun alternative to a spinning wheel."
   },
   "dice": {
     "slug": "dice-roller",
     "title": "Dice Roller — Roll 3d6, d20 & Any Dice Notation | SpinDecks",
-    "description": "Free online dice roller with standard notation: 3d6+2, 4d6kh3, 2d20kh1. Roll any dice for RPGs and board games. Fair, fast, ad-free, works offline."
+    "description": "Free online dice roller with standard notation: 3d6+2, 4d6kh3, 2d20kh1. Roll any dice for RPGs and board games. Fair, fast, free, works offline."
   },
   "firstplayer": {
     "slug": "first-player-picker",
     "title": "Who Goes First? Free First Player Picker | SpinDecks",
-    "description": "Decide who goes first in seconds. Tap for a random player, or generate a full random turn order. Multi-touch “finger” picker for phones at the table. Free, ad-free."
+    "description": "Decide who goes first in seconds. Tap for a random player, or generate a full random turn order. Multi-touch “finger” picker for phones at the table. Free, no sign-up."
   },
   "scorepad": {
     "slug": "scorepad",
     "title": "Score Pad — Free Board Game Score Keeper | SpinDecks",
-    "description": "A free score pad for any board or card game. Add players, score by round, see running totals. Big keypad for phones, undo, and screen-awake. No ads, no login."
+    "description": "A free score pad for any board or card game. Add players, score by round, see running totals. Big keypad for phones, undo, and screen-awake. No login."
   },
   "chessclock": {
     "slug": "chess-clock",
     "title": "Online Chess Clock — Free 2-Player & Multiplayer Timer | SpinDecks",
-    "description": "A free online chess clock and game timer for two players or up to six. Each player gets a time bank; tap your area to end your turn, with optional Fischer increment. No ads, no sign-up, works offline."
+    "description": "A free online chess clock and game timer for two players or up to six. Each player gets a time bank; tap your area to end your turn, with optional Fischer increment. No sign-up, works offline."
   },
   "bracket": {
     "slug": "tournament-bracket",
     "title": "Tournament Bracket Generator — Knockout, League & Groups | SpinDecks",
-    "description": "Free tournament bracket generator: single-elimination knockout, round-robin league tables, or group stages into a knockout. Random or ordered seeding. No ads, no sign-up."
+    "description": "Free tournament bracket generator: single-elimination knockout, round-robin league tables, or group stages into a knockout. Random or ordered seeding. No sign-up."
   },
   "dojo": {
     "slug": "bt-dojo",
@@ -203,7 +203,7 @@ export const ROUTES = {
   "clash": {
     "slug": "class-clash",
     "title": "Reef Rivals — Free Classroom Reward & Gamification Game | SpinDecks",
-    "description": "Gamify your lessons for free with an ocean twist. Award points for great work and behaviour, let each student level up a sea creature and buy gear, then end the lesson with a contest — a Current Race, a Reef Rumble or a Shipwreck Dive — where the stats and items they chose decide who wins. Stir up mischief between rivals and climb the Reef Legends hall of fame. Links to your class name lists. No ads, no sign-up, works offline."
+    "description": "Gamify your lessons for free with an ocean twist. Award points for great work and behaviour, let each student level up a sea creature and buy gear, then end the lesson with a contest — a Current Race, a Reef Rumble or a Shipwreck Dive — where the stats and items they chose decide who wins. Stir up mischief between rivals and climb the Reef Legends hall of fame. Links to your class name lists. No sign-up, works offline."
   },
   "axiom": {
     "slug": "axiom",

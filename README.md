@@ -2,8 +2,8 @@
 
 ### Live: **https://spindecks.app/**
 
-**A faster, ad-free wheel of names — plus the creator toolkit around it.**
-Multiple wheels, a timer, and counters, all in one page. No ads, no login, no tracking.
+**A faster, free wheel of names — plus the creator toolkit around it.**
+Multiple wheels, a timer, and counters, all in one page. Free, no login.
 Everything you create lives in *your* browser.
 
 ![SpinDecks](assets/og-image.png)
@@ -22,9 +22,8 @@ Their verdict shaped everything below.
 
 The guiding principles they agreed on:
 
-- **No ads, ever.** The site is a zero-backend static app, so it costs almost nothing to run.
- That's what makes an honest "no ads" promise possible. Monetization, *if* it ever comes,
- is an optional Pro tier (cloud sync, branding, teams) — never ads.
+- **Free to use.** The site is a static app, so it costs very little to run. Every tool is
+ free; an optional Pro tier adds extras (cloud sync, branding, teams).
 - **More than a wheel.** Creators juggle a wheel *and* a timer *and* a tally counter.
  SpinDecks puts all three in one tab.
 - **Your data is yours.** No accounts, no servers, no analytics. Everything is in

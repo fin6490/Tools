@@ -20,10 +20,10 @@ export const TOOLS = [
     nav: "Wheel",
     title: "Wheel of Names — Free Random Name Picker | SpinDecks",
     description:
-      "Spin a free wheel of names with no ads and no sign-up. Multiple wheels, images, weighted entries, elimination mode and fair no-repeat picking. Works offline.",
+      "Spin a free wheel of names with no sign-up. Multiple wheels, images, weighted entries, elimination mode and fair no-repeat picking. Works offline.",
     h1: "Wheel of Names — free random name picker",
     intro:
-      "A fast, ad-free wheel of names for picking a winner, a volunteer or whose turn it is. Paste your list, hit spin, and let the wheel decide — everything runs in your browser, with nothing to install and no account to create.",
+      "A fast, free wheel of names for picking a winner, a volunteer or whose turn it is. Paste your list, hit spin, and let the wheel decide — everything runs in your browser, with nothing to install and no account to create.",
     steps: [
       "Paste or type one name per line into the editor on the left.",
       "Press <kbd>Space</kbd> or the SPIN button — the wheel spins and lands on a winner.",
@@ -36,7 +36,7 @@ export const TOOLS = [
       ["Anyone", "settle “who goes first”, pick a restaurant, or draw a raffle winner in seconds."],
     ],
     faq: [
-      ["Is the wheel of names free?", "Yes — completely free and ad-free, with no sign-up. There’s an optional Pro tier planned for extras like cloud sync, but the wheel itself will always be free."],
+      ["Is the wheel of names free?", "Yes — completely free, with no sign-up. There’s an optional Pro tier planned for extras like cloud sync, but the wheel itself will always be free."],
       ["Can I weight some names more than others?", "Yes. Add <code>*3</code> after a name (e.g. <code>Alice*3</code>) to make it three times as likely. You can also set a custom colour with a hex code, like <code>Bob #ff5a5f</code>."],
       ["Can I stop the same name being picked twice?", "Yes. Turn on “Remove winner after each spin” and each pick is taken off the wheel, so nobody repeats until you reset."],
       ["Does my list get uploaded anywhere?", "No. Your wheels are stored only in your own browser (localStorage). Your list never leaves your device, there's no account, and it works offline after the first visit."],
@@ -49,7 +49,7 @@ export const TOOLS = [
     nav: "Teams",
     title: "Random Team Generator — Free Group Maker | SpinDecks",
     description:
-      "Split a list into random teams or groups instantly. Set team size or team count, reuse your saved lists, and re-roll for a fresh shuffle. Free, ad-free, no login.",
+      "Split a list into random teams or groups instantly. Set team size or team count, reuse your saved lists, and re-roll for a fresh shuffle. Free, no login.",
     h1: "Random team generator",
     intro:
       "Turn any list of names into random, balanced teams in one tap. Choose how many teams you want or how big each team should be, and SpinDecks deals everyone out evenly — team sizes never differ by more than one.",
@@ -78,7 +78,7 @@ export const TOOLS = [
     nav: "Darts",
     title: "Darts Scoreboard — Free Online 501 & Cricket Scorer | SpinDecks",
     description:
-      "Free online darts scoreboard for 501 and cricket. Track multiple players, bust handling and running totals on any device. No ads, no sign-up, works offline.",
+      "Free online darts scoreboard for 501 and cricket. Track multiple players, bust handling and running totals on any device. No sign-up, works offline.",
     h1: "Online darts scoreboard",
     intro:
       "A free darts scoreboard for 501, 301, 701 and cricket, built for phones at the oche. Add your players, tap in each turn, and SpinDecks counts you down, handles busts and double-out, tracks your three-dart average and crowns the leg winner.",
@@ -97,7 +97,7 @@ export const TOOLS = [
       ["What darts games does it support?", "X01 (501, 301, 701 or a custom start) with optional double-out, and Cricket (20–15 plus the bull). For any other game, use the <a href=\"/scorepad/\">score pad</a> — a general players-and-rounds scorer."],
       ["Does it handle busts and double-out?", "Yes. Going below zero — or leaving 1, or finishing on a non-double when double-out is on — reverts the turn automatically."],
       ["Does it show my average?", "Yes — it tracks your three-dart average and darts thrown as you play, and ranks players by remaining score."],
-      ["Is it free and ad-free?", "Completely. No sign-up, no ads, and it works offline once loaded."],
+      ["Is it free?", "Completely. No sign-up, and it works offline once loaded."],
       ["Can I use it on my phone?", "Yes — it’s designed to work one-handed on a phone, and the display is big enough to read across a room."],
     ],
   },
@@ -107,7 +107,7 @@ export const TOOLS = [
     nav: "Numbers",
     title: "Random Number Generator — Pick a Number in a Range | SpinDecks",
     description:
-      "Generate random numbers in any range, with or without repeats. Draw one or many at once, flip a coin or roll dice. Free, ad-free, no sign-up, works offline.",
+      "Generate random numbers in any range, with or without repeats. Draw one or many at once, flip a coin or roll dice. Free, no sign-up, works offline.",
     h1: "Random number generator",
     intro:
       "Pick a random number in any range, or draw several at once. Set a minimum and maximum, choose how many numbers to draw, and turn on “no repeats” for lottery-style draws. One-tap presets cover dice, a coin flip and a 6-of-49 lottery.",
@@ -136,7 +136,7 @@ export const TOOLS = [
     nav: "Timer",
     title: "Countdown Timer — Free Classroom & Stream Timer | SpinDecks",
     description:
-      "A big, clear countdown timer for lessons, tasks and streams. Quick presets, custom times, stopwatch mode and an optional end beep. Free, ad-free, no login.",
+      "A big, clear countdown timer for lessons, tasks and streams. Quick presets, custom times, stopwatch mode and an optional end beep. Free, no login.",
     h1: "Countdown timer",
     intro:
       "A big, clear countdown timer for lessons, tasks, games and streams. Pick a preset or set a custom time, and watch a giant, readable clock count down — with an optional beep when it hits zero. There’s a stopwatch mode too.",
@@ -156,7 +156,7 @@ export const TOOLS = [
       ["Can the class see it from a distance?", "Yes. The clock is deliberately huge, and fullscreen mode makes it fill the screen for projectors."],
       ["Does it beep when it finishes?", "It can — there’s an optional end beep you can switch on or off."],
       ["Is there a stopwatch too?", "Yes — switch to Stopwatch mode to count up from zero."],
-      ["Do I need to install anything?", "No. It runs in your browser, free and ad-free, and works offline after the first visit."],
+      ["Do I need to install anything?", "No. It runs in your browser, free, and works offline after the first visit."],
     ],
   },
   {
@@ -165,7 +165,7 @@ export const TOOLS = [
     nav: "Counters",
     title: "Tally Counter — Free Online Click Counter | SpinDecks",
     description:
-      "Free online tally counter. Run several counters at once, set custom steps, and reset with one tap. Ad-free, no sign-up, works offline on phone or desktop.",
+      "Free online tally counter. Run several counters at once, set custom steps, and reset with one tap. No sign-up, works offline on phone or desktop.",
     h1: "Tally counter",
     intro:
       "A free online tally counter for keeping count of, well, anything — reps, laps, stock, attendance, spins or deaths. Run several named counters side by side, set a custom step for each, and reset with one tap. Everything saves automatically.",
@@ -184,7 +184,7 @@ export const TOOLS = [
       ["Can I run more than one counter?", "Yes — add as many named counters as you like and they all keep their own totals."],
       ["Can I count in steps other than one?", "Yes. Each counter has a custom step, so you can count up (or down) in fives, tens or any value."],
       ["Do my counts save if I close the tab?", "Yes — everything is stored in your browser and reloads exactly as you left it, and it works offline."],
-      ["Is it free?", "Completely free and ad-free, with no account required."],
+      ["Is it free?", "Completely free, with no account required."],
       ["Does the spin counter update automatically?", "A counter named “Spins” auto-increments each time you spin the wheel, so you don’t have to tap it yourself."],
     ],
   },
@@ -194,7 +194,7 @@ export const TOOLS = [
     nav: "Slots",
     title: "Slot Reels — Random Picker with Spinning Reels | SpinDecks",
     description:
-      "A slot-reel style random picker. Feed it your own list and let the reels decide. Free, ad-free and offline — a fun alternative to a spinning wheel.",
+      "A slot-reel style random picker. Feed it your own list and let the reels decide. Free and offline — a fun alternative to a spinning wheel.",
     h1: "Slot reels picker",
     intro:
       "A slot-reel style random picker: a row of reels that spin and stop on a pick from your own lists. It’s a fun, playful alternative to the wheel — feed each reel a list of names, prompts or challenges and let the reels decide the combo.",
@@ -214,7 +214,7 @@ export const TOOLS = [
       ["Can each reel use a different list?", "Yes. Point each reel at any of your saved wheels to build a combo — for example a name, a challenge and a number."],
       ["Can I spin one reel at a time?", "Yes — spin them all together, or click a single reel (or its Spin button) to spin just that one."],
       ["Does it keep a history?", "Yes — every spin is recorded in a results log with a timestamp, which you can clear any time."],
-      ["Is it free?", "Yes — free, ad-free and offline-capable, like the rest of SpinDecks."],
+      ["Is it free?", "Yes — free and offline-capable, like the rest of SpinDecks."],
     ],
   },
   {
@@ -223,7 +223,7 @@ export const TOOLS = [
     nav: "Dice",
     title: "Dice Roller — Roll 3d6, d20 & Any Dice Notation | SpinDecks",
     description:
-      "Free online dice roller with standard notation: 3d6+2, 4d6kh3, 2d20kh1. Roll any dice for RPGs and board games. Fair, fast, ad-free, works offline.",
+      "Free online dice roller with standard notation: 3d6+2, 4d6kh3, 2d20kh1. Roll any dice for RPGs and board games. Fair, fast, free, works offline.",
     h1: "Dice roller",
     intro:
       "A free online dice roller that understands standard dice notation — type something like <code>3d6+2</code>, <code>4d6kh3</code> or <code>2d20kh1</code> and it rolls fairly using your browser’s cryptographic random source. Or just tap a die. Great for D&D, RPGs and board games.",
@@ -252,7 +252,7 @@ export const TOOLS = [
     nav: "First player",
     title: "Who Goes First? Free First Player Picker | SpinDecks",
     description:
-      "Decide who goes first in seconds. Tap for a random player, or generate a full random turn order. Multi-touch “finger” picker for phones at the table. Free, ad-free.",
+      "Decide who goes first in seconds. Tap for a random player, or generate a full random turn order. Multi-touch “finger” picker for phones at the table. Free, no sign-up.",
     h1: "Who goes first?",
     intro:
       "Settle who goes first in seconds. Pick a random player by number or by name, generate a full random turn order, or use the multi-touch picker — everyone holds a finger on the screen and one is chosen at random. Built for phones at the table.",
@@ -281,7 +281,7 @@ export const TOOLS = [
     nav: "Score pad",
     title: "Score Pad — Free Board Game Score Keeper | SpinDecks",
     description:
-      "A free score pad for any board or card game. Add players, score by round, see running totals. Big keypad for phones, undo, and screen-awake. No ads, no login.",
+      "A free score pad for any board or card game. Add players, score by round, see running totals. Big keypad for phones, undo, and screen-awake. No login.",
     h1: "Board game score pad",
     intro:
       "A free, general-purpose score pad for any board or card game — players across the top, rounds down the side, running totals that keep themselves. Tap a cell to enter a score on a big keypad, undo mistakes, and keep the screen awake at the table. Save as many games as you like.",
@@ -310,7 +310,7 @@ export const TOOLS = [
     nav: "Chess clock",
     title: "Online Chess Clock — Free 2-Player & Multiplayer Timer | SpinDecks",
     description:
-      "A free online chess clock and game timer for two players or up to six. Each player gets a time bank; tap your area to end your turn, with optional Fischer increment. No ads, no sign-up, works offline.",
+      "A free online chess clock and game timer for two players or up to six. Each player gets a time bank; tap your area to end your turn, with optional Fischer increment. No sign-up, works offline.",
     h1: "Online chess clock & multiplayer timer",
     intro:
       "A free online chess timer for two players — or a shared game clock for up to six. Give everyone a time bank, put the phone or laptop in the middle, and each player taps their own area to end their turn. Optional Fischer increment adds time after each move. It runs entirely in your browser with nothing to download, and works offline once loaded.",
@@ -326,7 +326,7 @@ export const TOOLS = [
       ["Anyone", "a shared, fair turn timer or stopwatch for any game where people take turns."],
     ],
     faq: [
-      ["Is it a free online chess timer?", "Yes — it's completely free, with no ads and no sign-up. It runs in your browser, and once loaded it keeps working offline."],
+      ["Is it a free online chess timer?", "Yes — it's completely free, with no sign-up. It runs in your browser, and once loaded it keeps working offline."],
       ["Can I use it as a simple 2-player chess clock?", "Yes. Set it to 2 players for a classic two-player chess clock — each side taps their own area to pass the turn, exactly like a physical clock."],
       ["How many players does it support?", "From 2 up to 6, each with their own time bank. The phone sits in the middle and everyone taps their area to pass the turn."],
       ["Does it support increment (Fischer timing)?", "Yes — set an increment in seconds and that time is added to a player's bank after each move they make."],
@@ -341,7 +341,7 @@ export const TOOLS = [
     nav: "Bracket",
     title: "Tournament Bracket Generator — Knockout, League & Groups | SpinDecks",
     description:
-      "Free tournament bracket generator: single-elimination knockout, round-robin league tables, or group stages into a knockout. Random or ordered seeding. No ads, no sign-up.",
+      "Free tournament bracket generator: single-elimination knockout, round-robin league tables, or group stages into a knockout. Random or ordered seeding. No sign-up.",
     h1: "Tournament bracket generator",
     intro:
       "Make a tournament in seconds. Paste your players or teams and pick a format — a single-elimination <strong>knockout</strong> bracket, a round-robin <strong>league</strong> with a live standings table, or <strong>group stages</strong> that feed into a knockout. Seed by order or at random, then tap winners and results as you play.",
@@ -392,7 +392,7 @@ export const TOOLS = [
       ["What are the powerups?", "Each round both players are dealt three power-ups at random from a set of eleven: 50:50, Heal, Shield, Steal, Freeze, Poison, Jumble, Time bomb, Mirror, Focus and Trap. By default you may use one of your three each round, so there's a choice to make — but you can raise that to two or three with the “Power-ups a turn” option in the lobby for a more chaotic game."],
       ["Can players use more than one power-up a turn?", "Yes — set “Power-ups a turn” in the lobby to 1, 2 or 3. It's 1 by default (a single tactical choice from your three); bump it up for faster, more combo-heavy duels where a player might, say, Freeze and then Time-bomb their opponent in the same round."],
       ["How does ranking work?", "The champion builds a streak by staying on, and every student's wins and best streak are tracked in a leaderboard you can display at the end of the session."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and your question sets and leaderboard stay in your browser. It works offline once loaded."],
+      ["Is it free and private?", "Completely free, with no sign-up, and your question sets and leaderboard stay in your browser. It works offline once loaded."],
     ],
   },
   {
@@ -422,7 +422,7 @@ export const TOOLS = [
       ["Can I aim at a GCSE grade?", "Yes — pick one of the “GCSE aiming for Grade 3/5/7/9” packs: a spread of topics pitched at that target grade, so you can set a starter at the right level. They also work in The BT Dojo, Class quiz, Quiz Dash and SpinDecks Live."],
       ["Can it show maths properly?", "Yes — fractions, powers, roots and symbols render with a light markup, no plugins needed."],
       ["Can I use the keyboard?", "Yes — Space (or Enter) reveals the answer, → moves to the next card, and ← goes back. Ideal for a clicker or whiteboard pen."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and your sets stay in your browser. It works offline once loaded."],
+      ["Is it free and private?", "Completely free, with no sign-up, and your sets stay in your browser. It works offline once loaded."],
     ],
   },
   {
@@ -457,7 +457,7 @@ export const TOOLS = [
       ["Are there streaks and achievements?", "Yes. Play the daily dive on consecutive days to build a streak, and collect badges for milestones — reaching each ocean zone, landing a top-tier answer, a five-long chain, a clean sweep of all seven prompts, and more. Your best depth, streak and badges are saved on your device, and you can share a dive as a Wordle-style result (your depth plus a coloured square for each prompt). Make a free account to keep your streak and badges safe across devices."],
       ["Is this the maths (or math) version of Krillion?", "Yes. Deep Dive is an independent, free take on the quiz game Krillion, rebuilt around maths — or math, if you spell it the American way. So whether you searched for a maths Krillion, the math version of Krillion, or just “Krillion for maths”, this is it: the same idea that a rarer, cleverer answer sinks you deeper, pitched at the classroom from KS2 to GCSE."],
       ["Is there a version where the most common answer wins?", "Yes: <a href=\"/maths-hivemind/\">Shoal</a>, the maths version of Noillirk. It's Deep Dive in reverse, with the same kind of prompts and timer, but the answer most people would give scores most. The two dailies never share a prompt, so you can play both."],
-      ["Is it free and private?", "Completely — no ads, and you can play with no sign-up; your progress stays in your browser. A free account is optional, just to sync your streak and badges across devices. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
+      ["Is it free and private?", "Completely free, and you can play with no sign-up; your progress stays in your browser. A free account is optional, just to sync your streak and badges across devices. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
     ],
   },
   {
@@ -490,7 +490,7 @@ export const TOOLS = [
       ["How is it different from Deep Dive?", "They're mirror images: the same kind of prompts and the same timer, with opposite scoring. Deep Dive (our maths Krillion) rewards the rarest correct answer; Shoal (the maths Noillirk) rewards the most common. The two dailies never share a prompt on the same day, so play both."],
       ["Can I play more than once a day?", "The daily counts once, so everyone's score is comparable. After that, Random shoal gives you seven fresh prompts as often as you like (practice games don't post to the board)."],
       ["Can I see how everyone else answered?", "Yes. After the daily, “How today's shoal answered” shows the real split of today's answers for each prompt, with your own answer outlined. Real answers also help us re-sort the answer lists over time, so the Hivemind answers keep matching what people actually say."],
-      ["Is it free and private?", "Completely: no ads and no sign-up. Your nickname and score go on the leaderboard, and each daily answer is stored as a short code (which listed answer you gave), never as free text."],
+      ["Is it free and private?", "Completely free, with no sign-up. Your nickname and score go on the leaderboard, and each daily answer is stored as a short code (which listed answer you gave), never as free text."],
     ],
   },
   {
@@ -552,7 +552,7 @@ export const TOOLS = [
       ["How is rarity worked out?", "When you finish today's grid, your nine numbers are posted with your score (no account, just a nickname). The grid then shows what share of today's other players chose the same number in each square. Unique answers show as “only you”, and tapping a square shows the crowd's favourite."],
       ["Is it the same grid for everyone?", "Yes. The daily grid is built from the date, so everyone gets the same rules each day and a new grid comes at midnight UK time. Grids are gentler early in the week and toughest on Sunday. Practice grids are random and don't count."],
       ["Is this like the immaculate grid, for maths?", "It's the same kind of 3×3 puzzle, where every square must satisfy its row and its column, built around number properties instead of sports or films. Maths Grid is an independent SpinDecks game."],
-      ["Is it free and private?", "Completely — no ads and no sign-up. Your streak stays in your browser; only your nickname, score and the nine numbers you chose are shared, for the leaderboard and the rarity stats."],
+      ["Is it free and private?", "Completely free, with no sign-up. Your streak stays in your browser; only your nickname, score and the nine numbers you chose are shared, for the leaderboard and the rarity stats."],
     ],
   },
   {
@@ -583,7 +583,7 @@ export const TOOLS = [
       ["What kind of questions are they?", "Mental arithmetic and percentages near the bottom; sequences, clock angles, order of operations and classic trick questions (the bat and the ball, the lily pads, the machines and widgets) in the middle; and counting puzzles at the top, such as how many squares are on a chessboard or how many zeros end 25 factorial. None needs a calculator."],
       ["How does scoring work?", "Every question you clear is worth 100 points, plus a speed bonus of up to 99 for the time you have left, so clearing one more question always beats answering faster. The best possible score is 1,199. Your club is the last rung you cleared: clear the 10% question and you're in the 10% club."],
       ["Is it the same for everyone?", "Yes. The daily ladder is built from the date, so everyone gets the same eleven questions and a new ladder comes at midnight UK time. You get one go at the daily; after that, play as many random practice ladders as you like."],
-      ["Is it free and private?", "Completely: no ads and no sign-up. Your nickname, your score and which questions you got right are shared, for the leaderboard and the “what percentage got it right” figures."],
+      ["Is it free and private?", "Completely free, with no sign-up. Your nickname, your score and which questions you got right are shared, for the leaderboard and the “what percentage got it right” figures."],
     ],
   },
   {
@@ -614,7 +614,7 @@ export const TOOLS = [
       ["How does round 4 work?", "You're told an angle, such as 73°, and shown four angles of the same type, each tilted differently so you can't just line them up. Tap the one that matches. The other three are close (16° apart in the first set, 10° in the second and just 7° in the last), and after each pick all four sizes are revealed so you can see how close you were."],
       ["How is it scored?", "Up to 1000 points: round 1 is worth up to 400 (fewer guesses score more), round 2 up to 100 per angle drawn, round 3 is 30 for each right pick, and round 4 is 50 for each angle you spot."],
       ["Is there a new puzzle every day?", "Yes — one set of rounds a day, the same for everyone, with a leaderboard and a chart of how everyone did. Practice mode deals unlimited random rounds."],
-      ["Is it free?", "Completely free, with no ads and no sign-up. Your streak is stored in your browser."],
+      ["Is it free?", "Completely free, with no sign-up. Your streak is stored in your browser."],
     ],
   },
   {
@@ -645,7 +645,7 @@ export const TOOLS = [
       ["Why do some tiles seem to fit two groups?", "That's the challenge. Many numbers have several properties — 64 is a square, a cube and a power of two — so tiles are chosen to look tempting in more than one group. But only one grouping is correct, and the puzzle never puts a genuinely ambiguous tile in play."],
       ["Is there a new puzzle every day?", "Yes — a fresh puzzle each day, the same for everyone, so you can compare with friends or the class. Each weekday has a theme: Number day (Monday and Saturday), Equal values (Tuesday), Word day (Wednesday and Sunday), Algebra (Thursday) and Mixed (Friday), and no group repeats within a week. There are also unlimited random practice puzzles whenever you want more."],
       ["Can I share my result?", "Yes — like the original, you get a spoiler-free grid of coloured squares showing the order you found (or missed) the groups, with no numbers or category names given away. Your streak and stats are saved on your device."],
-      ["Is it free?", "Completely — no ads, no sign-up, and it works offline once loaded. (Inspired by NYT Connections; this is an independent maths version.)"],
+      ["Is it free?", "Completely free, with no sign-up, and it works offline once loaded. (Inspired by NYT Connections; this is an independent maths version.)"],
     ],
   },
   {
@@ -678,7 +678,7 @@ export const TOOLS = [
       ["Is every puzzle solvable?", "Yes. Each puzzle is built from a real hidden solution — a valid domino layout — and the rules are read straight off it, so the dominoes you're given always have at least one correct placement. There are no impossible puzzles."],
       ["Is there a new puzzle every day?", "Yes — a fresh puzzle each day, the same for everyone, plus unlimited random practice puzzles whenever you want more. Your progress on the daily is saved, so you can come back to it."],
       ["Can I share my result?", "Yes — you get a short spoiler-free summary (how many regions and moves) to share, with no answers given away. Your streak and stats are stored on your device."],
-      ["Is it free?", "Completely — no ads, no sign-up, and it works offline once loaded. (Inspired by NYT Pips; this is an independent maths version.)"],
+      ["Is it free?", "Completely free, with no sign-up, and it works offline once loaded. (Inspired by NYT Pips; this is an independent maths version.)"],
     ],
   },
   {
@@ -691,7 +691,7 @@ export const TOOLS = [
     h1: "Chess",
     hubDesc: "Play chess against the computer or a friend — all the real rules, every legal move highlighted. Add a clock for speed chess. No sign-up, works offline.",
     intro:
-      "A clean, fast game of chess you can play right in your browser — against a built-in computer opponent or with a friend on one screen. Choose your strength (easy, medium or hard) and which colour you play, or pass the device back and forth for two players. It plays by all the real rules: castling, en passant and pawn promotion all work, and the game knows check, checkmate and stalemate. Tap one of your pieces and every legal move lights up, so beginners can learn as they play and no illegal move ever slips through. Add a <b>clock</b> for speed chess — 1-minute bullet, 3｜2, 5-minute blitz or 10｜5 — with a Fischer increment and flag detection. You can undo a move, flip the board, or switch on “flip each turn” for pass-and-play. A running move list keeps track of the game, and it all saves in your browser so you can pick a game back up later. No ads, no account, and it works offline once loaded. There's also <b>Points Chess</b> — a maths mode where every capture banks its piece value (pawn 1, knight and bishop 3, rook 5, queen 9) and the first to a target total wins, so every trade is a sum.",
+      "A clean, fast game of chess you can play right in your browser — against a built-in computer opponent or with a friend on one screen. Choose your strength (easy, medium or hard) and which colour you play, or pass the device back and forth for two players. It plays by all the real rules: castling, en passant and pawn promotion all work, and the game knows check, checkmate and stalemate. Tap one of your pieces and every legal move lights up, so beginners can learn as they play and no illegal move ever slips through. Add a <b>clock</b> for speed chess — 1-minute bullet, 3｜2, 5-minute blitz or 10｜5 — with a Fischer increment and flag detection. You can undo a move, flip the board, or switch on “flip each turn” for pass-and-play. A running move list keeps track of the game, and it all saves in your browser so you can pick a game back up later. Free, with no account, and it works offline once loaded. There's also <b>Points Chess</b> — a maths mode where every capture banks its piece value (pawn 1, knight and bishop 3, rook 5, queen 9) and the first to a target total wins, so every trade is a sum.",
     steps: [
       "Press Start game. Pick your opponent (computer or 2 players), game type and an optional clock.",
       "Tap one of your pieces — its legal moves light up — then tap a highlighted square to move.",
@@ -712,7 +712,7 @@ export const TOOLS = [
       ["Can I play speed chess with a clock?", "Yes — pick a clock in the lobby: 1-minute bullet, 3｜2, 5-minute blitz or 10｜5. Each side has its own timer with a Fischer increment added after every move, and if your flag falls you lose on time."],
       ["Can I undo or flip the board?", "Yes — Undo takes back moves one at a time (both your move and the computer's), Flip turns the board around, and “flip each turn” auto-rotates so the player to move always sees their side."],
       ["Is my game saved?", "Yes — the current game is saved in your browser, so you can close the tab and come back to it. There's no account and nothing leaves your device."],
-      ["Is it free?", "Completely — no ads, no sign-up, and it works offline once loaded."],
+      ["Is it free?", "Completely free, with no sign-up, and it works offline once loaded."],
     ],
   },
   {
@@ -774,7 +774,7 @@ export const TOOLS = [
       ["Can the questions be about any topic?", "Yes — switch to “AI topic” and type anything (the solar system, Roman numerals, a sports quiz). The AI writes short questions with whole-number answers, which is what the code needs. Built-in maths topics work offline with guaranteed-correct answers."],
       ["What's the difference between worksheet and play online?", "The worksheet is a printable A4 sheet with blank boxes and a teacher answer key. Play online is a quiz: pupils type answers, each correct one drops its letter into place, and the message assembles itself — without ever being shown first. You can share a play link so pupils get it with the answer hidden."],
       ["Is there an answer key?", "Yes — on the worksheet, “Show answers” reveals the full message and every question's answer for the teacher, and it's included if you print with it showing."],
-      ["Is it free?", "Completely — free, ad-free, no sign-up, and the maths topics work in your browser offline (AI topics need a connection)."],
+      ["Is it free?", "Completely free, with no sign-up, and the maths topics work in your browser offline (AI topics need a connection)."],
     ],
   },
   {
@@ -802,7 +802,7 @@ export const TOOLS = [
       ["Where do the questions come from?", "The same sets as The BT Dojo — built-in packs plus anything you make in the editor or generate with AI."],
       ["How are the cards matched?", "Each question card pairs with its answer card. Only questions with distinct answers are used, so there are no ambiguous duplicates on the board."],
       ["Can two teams play?", "Yes — switch to two-team mode. A match scores a point and keeps your turn; a miss passes to the other team."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and your sets stay in your browser. It works offline once loaded."],
+      ["Is it free and private?", "Completely free, with no sign-up, and your sets stay in your browser. It works offline once loaded."],
     ],
   },
   {
@@ -830,7 +830,7 @@ export const TOOLS = [
       ["Where do the questions come from?", "The same sets as The BT Dojo — built-in packs plus anything you make in the editor or generate with AI."],
       ["How do students get cards?", "Print a batch of randomly generated cards from the “Print cards” button, or show the answer pool on the board and have students copy any answers they like into a blank grid."],
       ["How does the caller work?", "It shows one question at a time. You reveal the answer when the class is ready, and each revealed answer is added to a “called” list so you can check a winning card."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and your sets stay in your browser. It works offline once loaded."],
+      ["Is it free and private?", "Completely free, with no sign-up, and your sets stay in your browser. It works offline once loaded."],
     ],
   },
   {
@@ -859,7 +859,7 @@ export const TOOLS = [
       ["Can I run a short starter?", "Yes — set “How many questions” to 4–10 for a quick starter quiz instead of the whole set (the rounds setting then splits those questions up as usual). SpinDecks Live has the same option for the devices game."],
       ["How are teams made?", "Choose a saved wheel and the class is split into balanced teams automatically (sizes differ by at most one), or just play with numbered teams. Re-shuffle before you start if you like."],
       ["How is scoring handled?", "After you reveal each answer, tap the team that got it right to add a point. The scoreboard is always on screen, and the final standings show at the end."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and your sets stay in your browser. It works offline once loaded."],
+      ["Is it free and private?", "Completely free, with no sign-up, and your sets stay in your browser. It works offline once loaded."],
     ],
   },
   {
@@ -887,7 +887,7 @@ export const TOOLS = [
       ["Where do the questions come from?", "The same sets as The BT Dojo — built-in packs plus anything you make in the editor or generate with AI."],
       ["How do you win?", "Team 1 wins by connecting the left and right sides with their tiles; Team 2 by connecting top and bottom. If the whole grid is claimed with no path, whoever has the most tiles wins."],
       ["What happens on a wrong answer?", "The tile stays open and it becomes the other team's turn, so a miss can hand your rivals the tile you wanted."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and your sets stay in your browser. It works offline once loaded."],
+      ["Is it free and private?", "Completely free, with no sign-up, and your sets stay in your browser. It works offline once loaded."],
     ],
   },
   {
@@ -915,7 +915,7 @@ export const TOOLS = [
       ["Does it need a question set?", "No — Countdown is self-contained. It deals random letters, numbers and conundrums, so you can start straight away."],
       ["How are the letters and numbers chosen?", "Letters are drawn from weighted vowel and consonant pools like the show; numbers come from the four large tiles (25, 50, 75, 100) and two sets of 1–10, with a random three-digit target."],
       ["Does it check my word or solution?", "No — the class or teacher judges the best word or the closest number, just like the show. The clock and the puzzle are what it provides."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and it works offline once loaded."],
+      ["Is it free and private?", "Completely free, with no sign-up, and it works offline once loaded."],
     ],
   },
   {
@@ -943,7 +943,7 @@ export const TOOLS = [
       ["Can I use my own words?", "Yes — choose “Type my own word” and enter a secret word or short phrase. It's masked while you type so the class can't peek, perfect for spellings or topic vocabulary."],
       ["What categories are included?", "Animals, countries, food, science, sport and space, each with a set of words picked at random."],
       ["How many wrong guesses are allowed?", "Six — the classic hangman figure is drawn one piece at a time, and the word is revealed if you run out."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and it works offline once loaded."],
+      ["Is it free and private?", "Completely free, with no sign-up, and it works offline once loaded."],
     ],
   },
   {
@@ -971,7 +971,7 @@ export const TOOLS = [
       ["Can I play against the computer?", "Yes — switch to “vs Computer” and you play as crosses. The computer plays perfectly, so you can draw but never beat it — good for showing why the game is a draw with best play."],
       ["Does it keep score?", "Yes — wins for each side and draws are tallied and saved in your browser. Reset them any time."],
       ["Who goes first?", "Crosses always start a game; after each round the other side starts the next one."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and it works offline once loaded."],
+      ["Is it free and private?", "Completely free, with no sign-up, and it works offline once loaded."],
     ],
   },
   {
@@ -999,7 +999,7 @@ export const TOOLS = [
       ["Is it the same word for everyone each day?", "Yes — “today's word” is seeded from the date, so everyone gets the same puzzle each day. Solve it to keep your streak. Practice mode deals a fresh random word that doesn't affect your streak."],
       ["Can I set my own word for the class?", "Yes — choose “Set a word” and type a five-letter word (it's masked as you type). Great for topic vocabulary or a class challenge."],
       ["What do the colours mean?", "Green means the letter is correct and in the right place; amber means it's in the word but somewhere else; grey means it isn't in the word at all."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and your streak stays in your browser. It works offline once loaded."],
+      ["Is it free and private?", "Completely free, with no sign-up, and your streak stays in your browser. It works offline once loaded."],
     ],
   },
   {
@@ -1027,7 +1027,7 @@ export const TOOLS = [
       ["How is Numberwang decided?", "It isn't — that's the joke. The host's verdict is completely random, just like the sketch. There's no maths skill involved; it's pure nonsense and good fun."],
       ["Is this the official Numberwang?", "No — it's an original, unofficial homage made for a laugh. It doesn't use any material from the show; it just borrows the daft spirit of the sketch."],
       ["How many can play?", "Two contestants (or two teams calling out), racing to reach the target number of Numberwangs first."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and it works offline once loaded."],
+      ["Is it free and private?", "Completely free, with no sign-up, and it works offline once loaded."],
     ],
   },
   {
@@ -1055,7 +1055,7 @@ export const TOOLS = [
       ["How do you play the board game?", "Teams take turns choosing a square on the shared grid. Gold goes into your “unbanked” pot, which rivals can steal or sink — until you land a Bank square and make it safe. Highest total when the board is cleared wins."],
       ["What are the power-ups?", "Gold (200–5000), Double, Bank, Steal, Sink, Bomb (unblockable), Swap, Gift 1000, Shield (blocks an attack), Mirror (reflects it back), Mystic Ball, and answer-a-question-to-steal. A legend explains each one."],
       ["Can I still print maps?", "Yes — “Print maps” makes a unique treasure map for every pirate, and the “Coordinate caller” calls squares at random or by click for everyone to check on their own map."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and it works offline once loaded."],
+      ["Is it free and private?", "Completely free, with no sign-up, and it works offline once loaded."],
     ],
   },
   {
@@ -1084,7 +1084,7 @@ export const TOOLS = [
       ["How do you play the board game?", "Teams take turns choosing a square on the shared grid. Presents go into your “undelivered” pile, which rivals can grab or freeze — until you land a Sleigh square and make them safe. Most presents when the board is cleared wins."],
       ["What are the power-ups?", "Presents (200–5000), Double, Sleigh (bank), Grab (steal), Freeze, Snowball (unblockable, random), Swap, Give 1000, Snow fort (blocks a raid), Icicle (reflects it back), Snow globe, and answer-a-question-to-grab. A legend explains each one."],
       ["Can I print maps?", "Yes — “Print maps” makes a unique Santa's map for every player, and the “Caller” calls squares at random or by click for everyone to check on their own map."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and it works offline once loaded."],
+      ["Is it free and private?", "Completely free, with no sign-up, and it works offline once loaded."],
     ],
   },
   {
@@ -1115,7 +1115,7 @@ export const TOOLS = [
       ["How does it “update each year”?", "The hand-written rounds stay reliable, and the two topical rounds — Pop Culture and The Year in News — have a “Freshen” button that writes brand-new questions for the current year with AI (and caches them). So the 2026 edition can become the 2027 edition with a click."],
       ["How do I host it?", "Put it on the whiteboard or a shared screen. Each question shows large; press “Reveal answer” (or Space) for the answer, and the arrow keys move between slides. There's a printable answer key for the quizmaster."],
       ["Are the AI questions always right?", "The AI rounds are auto-generated and usually spot-on, but give them a quick read before the quiz — the built-in questions are hand-checked."],
-      ["Is it free and private?", "Completely — no ads, no sign-up. The core quiz works offline; the “Freshen” buttons need an internet connection."],
+      ["Is it free and private?", "Completely free, with no sign-up. The core quiz works offline; the “Freshen” buttons need an internet connection."],
     ],
   },
   {
@@ -1147,7 +1147,7 @@ export const TOOLS = [
       ["How does the weather work?", "Each day the teacher rolls for the class: around 75% of days are lovely (inshore £1, offshore £6 a pot) and 25% are storms (inshore £3, but every offshore pot is destroyed). It's the core risk of the game."],
       ["What are the event cards?", "Random events the teacher draws for everyone: Biscoes Bank loans, Dodgy Dave's cheap pots, Black Market Burt's triple prices, the Inspector's fines, Skilled Sally's skill bonus, Stock Clearance and Fish Toss."],
       ["Do I need to print anything?", "Yes — print a log sheet for each fisher. The teacher screen has the weather roller, event cards, lottery draw and dice; there's nothing to print for that."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and it works offline once loaded."],
+      ["Is it free and private?", "Completely free, with no sign-up, and it works offline once loaded."],
     ],
   },
   {
@@ -1180,7 +1180,7 @@ export const TOOLS = [
       ["What are the event and surprise cards?", "Scheduled events fire on a timetable: a Mutiny in the ranks, the Tax Man (pay 10% now or gamble on 20% later), the Grand Christmas Lottery, the Mountain Pass opening, and the truck and drone elf sales. On top of those, random surprise cards — a reindeer delivery boost, elf flu, a golden tree, frostbite and more — pop up on their own now and then as you roll the daily weather (and the teacher can draw one any time), to keep every game different."],
       ["Do I need to print anything?", "Yes — print an accounts sheet for each company. The teacher board has the weather roller, the event and surprise cards with their dice and calculators, and the bank ledger, so there's nothing to print for that."],
       ["Is it good for the end of the Christmas term?", "Yes — The Great Elf Game is built for exactly that: a festive, low-prep maths activity for the last weeks of the Christmas term. Print an accounts sheet per company, put the teacher board on the whiteboard, and a class can play it in a single lesson or as a run of December advent starters."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and it works offline once loaded."],
+      ["Is it free and private?", "Completely free, with no sign-up, and it works offline once loaded."],
     ],
   },
   {
@@ -1212,7 +1212,7 @@ export const TOOLS = [
       ["What are the levels and difficulty?", "Pick Chill, Normal or Hard to set the starting pace. From there the challenge keeps climbing rather than levelling off: every level accelerates you (by a growing amount), the hazard gaps keep tightening, and the clusters grow — double, then triple, then quadruple spikes — alongside crates, platforms and overhead bars. On maths topics the questions scale up too: the numbers get bigger and, deeper in, turn into two-step sums. The deep end is genuinely hard, so there's always a further best to chase."],
       ["Is there a leaderboard?", "Yes — a separate global high-score board for each difficulty (Chill, Normal and Hard), shown as tabs, so you only compete with runs on the same setting. Post with a name of your choice, no account needed. The boards also show on the start screen, and your own personal best at each level you've reached is tracked on your device per difficulty."],
       ["What happens if I get one wrong?", "A wrong answer resets your streak and costs a heart — unless you're holding a shield, which takes the hit instead. Spikes work the same way. Lose all your hearts and the run ends."],
-      ["Is it free?", "Yes — free and ad-free, no sign-up. It runs in your browser."],
+      ["Is it free?", "Yes — free, with no sign-up. It runs in your browser."],
     ],
   },
   {
@@ -1225,7 +1225,7 @@ export const TOOLS = [
     hidden: true,
     title: "Reef Rivals — Free Classroom Reward & Gamification Game | SpinDecks",
     description:
-      "Gamify your lessons for free with an ocean twist. Award points for great work and behaviour, let each student level up a sea creature and buy gear, then end the lesson with a contest — a Current Race, a Reef Rumble or a Shipwreck Dive — where the stats and items they chose decide who wins. Stir up mischief between rivals and climb the Reef Legends hall of fame. Links to your class name lists. No ads, no sign-up, works offline.",
+      "Gamify your lessons for free with an ocean twist. Award points for great work and behaviour, let each student level up a sea creature and buy gear, then end the lesson with a contest — a Current Race, a Reef Rumble or a Shipwreck Dive — where the stats and items they chose decide who wins. Stir up mischief between rivals and climb the Reef Legends hall of fame. Links to your class name lists. No sign-up, works offline.",
     h1: "Reef Rivals — gamify your classroom (ocean edition)",
     intro:
       "A fun, flexible way to reward good work and behaviour. Each student has a sea creature with five stats — Bite, Speed, Guile, Luck and Armour — and a kind (Shark, Dolphin, Octopus, Crab or Pufferfish). Award points at the board for great work, effort, behaviour, helping out and teamwork; students spend those points to level up their creature's stats and buy gear from the reef market (jagged jaws, swift fins, lucky pearls and more) — or spend them on mischief against a rival, like a crab snatch, an ink cloud or a jellyfish sting. Then, at the end of a lesson, run a contest — a Current Race, a Reef Rumble or a Shipwreck Dive — and the stats and items each creature invested in change their chances, with random events to keep every outcome a surprise. Winners earn bonus points and climb the Reef Legends hall of fame, which tracks wins and streaks all term. Pick a class from your saved Wheel of Names lists to play with your real students; progress is kept between lessons.",
@@ -1247,7 +1247,7 @@ export const TOOLS = [
       ["What is the Reef Legends hall of fame?", "A season-long scoreboard: every contest win is tracked, along with each creature's best win streak and the points they've earned all term, with a champion crowned and a title (from Minnow up to Leviathan). Start a new season any time to reset the standings while keeping everyone's points, stats and gear."],
       ["Why are the contests different each time?", "Each contest rewards different stats, and there are random events (and the occasional whole-class twist like High Tide or Small Fry's Day), so a creature built for racing won't automatically win a rumble — it pays to invest across the board, and every contest plays out differently."],
       ["Can I use my own class?", "Yes — make a wheel of your students' names in the Wheel of Names tool, then choose it as the roster here. Each class's creatures keep their points, stats, gear and hall-of-fame record between lessons, stored in your browser."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and it works offline once loaded. All progress is saved only in your own browser."],
+      ["Is it free and private?", "Completely free, with no sign-up, and it works offline once loaded. All progress is saved only in your own browser."],
     ],
   },
   {
@@ -1280,7 +1280,7 @@ export const TOOLS = [
       ["Where do the cards come from?", "You draw back up to five number cards and five operation cards each turn. The operations deck mixes the four operations, the relation tiles (< ≤ > ≥ ≠) and the power-up/action cards — so a ×2, Gift, Swap, Skip or Block is only yours to use once you've drawn it."],
       ["What do the power-ups and actions do?", "×2 doubles your best scoring line this turn; Gift sends a line's score to another player (great for dumping a negative on a rival); Draw +1 draws a card; Extra tile lets you place one more tile; Swap exchanges an un-locked board tile with one from your hand; Delete removes an un-locked board tile outright (handy for wrecking a rival's half-built line); Skip skips a rival's next turn; Block cancels a Skip or Gift aimed at you. All are free to play."],
       ["How does it end?", "When a player reaches the target score (20, 30 or 50, chosen at the start), the board fills, or everyone passes a round — then the highest score wins."],
-      ["Is it free and private?", "Completely — no ads, no sign-up, and it works offline once loaded. It's played pass-and-play on one shared screen."],
+      ["Is it free and private?", "Completely free, with no sign-up, and it works offline once loaded. It's played pass-and-play on one shared screen."],
     ],
   },
 ];
@@ -1289,10 +1289,10 @@ export const TOOLS = [
 export const HUB = {
   title: "SpinDecks — Gaming & Teacher Tools That Just Work",
   description:
-    "Games, daily puzzles and classroom tools that just work: chess, maths games, quizzes, wheel of names, timers, scoreboards and more. No ads, no login, works offline.",
+    "Games, daily puzzles and classroom tools that just work: chess, maths games, quizzes, wheel of names, timers, scoreboards and more. No login, works offline.",
   h1: "Gaming and teacher tools that just work",
   intro:
-    "SpinDecks is a growing collection of games, daily puzzles and classroom tools — all free, in your browser, with no ads and no sign-up. Pick something below to get started.",
+    "SpinDecks is a growing collection of games, daily puzzles and classroom tools — all free, in your browser, with no sign-up. Pick something below to get started.",
 };
 
 // Legal / info pages. Sole trader; contact via hello@spindecks.app.
@@ -1306,13 +1306,13 @@ export const PAGES = {
   terms: {
     slug: "terms",
     title: "Terms of Use | SpinDecks",
-    description: "The simple terms for using SpinDecks — a free, ad-free set of browser tools provided as-is.",
+    description: "The simple terms for using SpinDecks — a free set of browser tools provided as-is.",
     h1: "Terms of use",
   },
   about: {
     slug: "about",
-    title: "About SpinDecks | Free Ad-Free Creator & Classroom Tools",
-    description: "What SpinDecks is, who it’s for, and the principles behind it: no ads, no accounts, works offline.",
+    title: "About SpinDecks | Free Creator & Classroom Tools",
+    description: "What SpinDecks is, who it’s for, and the principles behind it: free, no accounts, works offline.",
     h1: "About SpinDecks",
   },
 };
