@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261216r",
+  token: "20261216s",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -485,10 +485,42 @@ export const TOOLS = [
     faq: [
       ["How is this different from Deep Dive?", "Same game and scoring, different prompts and leaderboard. <a href=\"/deep-dive/\">Deep Dive</a> is a daily mix of numbers in films, songs, places and history plus two maths prompts. The GCSE dive is all GCSE maths, with a new set every time you play."],
       ["Which GCSE topics does it cover?", "Number (primes, factors, multiples, squares, cubes, powers, fractions), algebra (sequences, algebra vocabulary, graphs), geometry and measures (shapes, angles, circles, transformations, Pythagoras, units) and statistics and probability (averages, charts, probability words). It suits Foundation and Higher."],
+      ["Is there an A-level version?", "Yes: <a href=\"/a-level-maths-krillion/\">A-level Deep Dive</a> plays the same way with prompts on pure maths, calculus, statistics and mechanics."],
       ["Is it a daily game?", "No. Every GCSE dive is a fresh set, so you can play as often as you like. For a daily game that's the same for everyone, play <a href=\"/deep-dive/\">Deep Dive</a> and the other <a href=\"/daily/\">daily puzzles</a>."],
       ["How is rarity decided?", "By the other players. Answers are saved anonymously, and once enough people have answered a prompt, your tier comes from how many gave the same answer. Until then, a built-in list ranks answers from obvious to obscure."],
       ["Can I use it in class?", "Yes. Open <b>For teachers</b> in the game and start in class mode: no timer and bigger text, so the class can debate each prompt and agree the rarest right answer. There's more on the <a href=\"/teachers/\">teachers' page</a>."],
       ["Is it free?", "Yes, free with nothing to sign up for. It works on phones, tablets, laptops and school Chromebooks. (Inspired by the game Krillion; this is an independent GCSE maths version.)"],
+    ],
+  },
+  {
+    slug: "a-level-maths-krillion",
+    view: "aleveldive",
+    nav: "A-level Deep Dive (A-level maths Krillion)",
+    title: "A-level Maths Krillion — Free A-level Revision Game | SpinDecks",
+    description:
+      "A free Krillion-style A-level maths game: seven prompts across pure, calculus, statistics and mechanics, 25 seconds each. Name a method of integration, a distribution, a force. Any right answer scores, and the rarer it is, the deeper you dive.",
+    h1: "A-level Deep Dive (A-level maths Krillion)",
+    hubDesc: "An A-level maths Krillion: seven prompts across pure, calculus, statistics and mechanics, where the rarer your right answer, the deeper you dive.",
+    intro:
+      "A fast A-level maths revision game in the style of Krillion. You get seven prompts from across the A-level course, 25 seconds each: “Name a method of integration”, “Name a statistical distribution”, “Name a trigonometric identity”, “Name a term used in mechanics”. Any correct answer scores, and the rarer it is, the deeper you dive. Every dive deals a new set, so it works as a starter, a plenary or a quick check of how much of the course you can recall.",
+    steps: [
+      "Press Begin descent. Every A-level dive is a fresh set of seven prompts: two from pure maths, one on calculus, one on statistics, one on mechanics, one number prompt and one wildcard (constants, complex numbers, matrices or mathematicians).",
+      "Type one answer for each prompt within 25 seconds. A wrong answer isn't punished: the clock just keeps running, so try another. A real answer our list doesn't have is checked automatically.",
+      "The rarer your correct answer, the deeper you sink. A reduction formula beats integration by parts; a Poisson distribution beats a normal one. Rare answers in a row build a chain multiplier.",
+      "After seven prompts, see what everyone else said, then post your depth to the A-level leaderboard (today, this week or all-time) and try to beat it.",
+    ],
+    whoFor: [
+      ["A-level students", "revision that rewards breadth: more methods, more identities, more distributions than the first one that comes to mind."],
+      ["Teachers", "a ready-made starter or plenary for Year 12 and 13. Class mode removes the timer and makes the text bigger for the board."],
+      ["Further maths and beyond", "the deepest answers reach into further maths and university topics, so there's always further to dive."],
+    ],
+    faq: [
+      ["How is this different from Deep Dive?", "Same game and scoring, different prompts and leaderboard. <a href=\"/deep-dive/\">Deep Dive</a> is a daily mix of numbers in films, songs, places and history plus two maths prompts. The A-level dive is all A-level maths, with a new set every time you play."],
+      ["Which A-level topics does it cover?", "Pure maths (proof, functions, graphs, trigonometry, sequences and series, logs and exponentials, vectors, the binomial expansion, calculus and numerical methods), statistics (distributions, sampling, hypothesis testing, correlation) and mechanics (kinematics, forces, moments, units). Wildcard prompts dip into complex numbers and matrices from further maths."],
+      ["Is it a daily game?", "No. Every A-level dive is a fresh set, so you can play as often as you like. For a daily game that's the same for everyone, play <a href=\"/deep-dive/\">Deep Dive</a> and the other <a href=\"/daily/\">daily puzzles</a>."],
+      ["How is rarity decided?", "By the other players. Answers are saved anonymously, and once enough people have answered a prompt, your tier comes from how many gave the same answer. Until then, a built-in list ranks answers from obvious to obscure."],
+      ["Is there a GCSE version?", "Yes: <a href=\"/gcse-maths-krillion/\">GCSE Deep Dive</a> plays the same way with GCSE prompts on number, algebra, geometry and statistics."],
+      ["Is it free?", "Yes, free with nothing to sign up for. It works on phones, tablets, laptops and school Chromebooks. (Inspired by the game Krillion; this is an independent A-level maths version.)"],
     ],
   },
   {

@@ -17,6 +17,7 @@ export const VIEW_FILES = {
   reveal: "reveal.js",
   deepdive: "deepdive.js",
   gcsedive: "deepdive.js",
+  aleveldive: "deepdive.js",
   shoal: "shoal.js",
   axiomdaily: "axiomdaily.js",
   mathsgrid: "mathsgrid.js",

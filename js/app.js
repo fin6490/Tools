@@ -1,15 +1,15 @@
 // app.js — wires the UI to storage, wheel, timer and counters.
-import * as store from "./storage.js?v=20261216r";
-import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261216r";
-import * as sound from "./sound.js?v=20261216r";
-import { burst } from "./confetti.js?v=20261216r";
-import { initCounters } from "./counter.js?v=20261216r";
-import { initImages } from "./images.js?v=20261216r";
-import { initSupport } from "./support.js?v=20261216r";
-import { initAccount, isPremium, upsell } from "./account.js?v=20261216r";
-import { ROUTES } from "./routes.js?v=20261216r";
-import { VIEW_FILES } from "./views.js?v=20261216r";
-import { track } from "./track.js?v=20261216r";
+import * as store from "./storage.js?v=20261216s";
+import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261216s";
+import * as sound from "./sound.js?v=20261216s";
+import { burst } from "./confetti.js?v=20261216s";
+import { initCounters } from "./counter.js?v=20261216s";
+import { initImages } from "./images.js?v=20261216s";
+import { initSupport } from "./support.js?v=20261216s";
+import { initAccount, isPremium, upsell } from "./account.js?v=20261216s";
+import { ROUTES } from "./routes.js?v=20261216s";
+import { VIEW_FILES } from "./views.js?v=20261216s";
+import { track } from "./track.js?v=20261216s";
 
 const $ = (sel) => document.querySelector(sel);
 const app = $("#app");
@@ -48,7 +48,7 @@ function applyHead(view) {
    A tool's code is fetched the first time its view is shown, so a page only
    downloads the game being played (plus any tool you soft-navigate to). The
    generator preloads the page's own module so there's no extra round trip. */
-const MOD_TOKEN = "?v=20261216r";
+const MOD_TOKEN = "?v=20261216s";
 const groupsOpts = () => ({
   getWheelText: () => store.activeWheel().text,
   onSendTeams: (teams) => {
@@ -79,6 +79,7 @@ const INITS = {
   reveal: (m) => m.initReveal(document),
   deepdive: (m) => m.initDeepDive(document),
   gcsedive: (m) => m.initGcseDive(document),
+  aleveldive: (m) => m.initALevelDive(document),
   shoal: (m) => m.initShoal(document),
   axiomdaily: (m) => m.initAxiomDaily(document),
   mathsgrid: (m) => m.initMathsGrid(document),
