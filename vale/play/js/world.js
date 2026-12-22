@@ -25,14 +25,22 @@ const ROOMS = {
   lobby: [-6, -65, 6, -53],
 };
 // doorways off the corridor: [side, z0, z1, name]
-const DOORS = [
+const DOORS1 = [
   [-1, -6, -4, "FITTING BAY"], [1, -13, -11, "RECEPTION"],
   [-1, -23, -21, "DECONTAMINATION"], [1, -23, -21, "INCUBATION"],
   [-1, -35, -33, "CONTAINMENT"], [1, -35, -33, "GENETICS"],
   [-1, -47, -45, "RECORDS"], [1, -47, -45, "SURGERY"],
 ];
+// floor 2 has the same bones, different rooms
+const DOORS2 = [
+  [-1, -6, -4, "OBSERVATION"], [1, -13, -11, "COLD STORE"],
+  [-1, -23, -21, "HATCHERY"], [1, -23, -21, "SEQUENCING"],
+  [-1, -35, -33, "QUARANTINE"], [1, -35, -33, "SPLICING"],
+  [-1, -47, -45, "ARCHIVE"], [1, -47, -45, "DORMITORY"],
+];
+let DOORS = DOORS1;
 // at: where it is; r: how near you need to be; id: what main.js hears.
-export const POIS = [
+const POIS1 = [
   { id: "set17", at: [0, 1.3], r: 1.7 },
   { id: "door16", at: [-1.4, 0.2], r: 1.2 }, { id: "door15", at: [-1.4, -2.2], r: 1.2 },
   { id: "door18", at: [1.4, 0.2], r: 1.2 }, { id: "door19", at: [1.4, -2.2], r: 1.2 },
@@ -46,7 +54,29 @@ export const POIS = [
   { id: "graft", at: [6, -44.2], r: 2.0 }, { id: "med", at: [9.0, -48.8], r: 1.7 }, { id: "bodyRoom", at: [3.2, -49], r: 1.4 },
   { id: "curator", at: [0, -59], r: 3.0, unit: 1 }, { id: "lift", at: [0, -64.3], r: 2.2 },
 ];
-const UNIT_FACE = { orderly: -Math.PI / 2, scrubber: Math.PI / 2, sentry: Math.PI / 2, custodian: Math.PI / 2, curator: 0 };
+const POIS2 = [
+  { id: "liftDown", at: [0, 1.3], r: 1.7 },
+  { id: "window", at: [-7.0, -5], r: 2.0 }, { id: "tank2A", at: [-4.4, -7.3], r: 1.5, tank: 1 },
+  { id: "warden", at: [6.6, -12], r: 2.6, unit: 1 }, { id: "tank2B", at: [8.3, -8.9], r: 1.6, tank: 1 },
+  { id: "pruner", at: [-6.6, -22], r: 2.6, unit: 1 }, { id: "hatch", at: [-9.0, -19.4], r: 1.8 },
+  { id: "sequencer", at: [6, -19.4], r: 2.0 }, { id: "vat2", at: [8.8, -24.2], r: 1.9 },
+  { id: "handler", at: [-6.6, -34], r: 2.6, unit: 1 }, { id: "tank2C", at: [-9.2, -31], r: 1.6, tank: 1 },
+  { id: "splicer2", at: [6, -31], r: 2.0 }, { id: "board", at: [9.3, -35.5], r: 1.7 },
+  { id: "assayer", at: [-6.6, -46], r: 2.6, unit: 1 }, { id: "terminal2", at: [-9.3, -43], r: 1.6 },
+  { id: "graft2", at: [6, -44.2], r: 2.0 }, { id: "med2", at: [9.0, -48.8], r: 1.7 }, { id: "beds", at: [4.0, -48.2], r: 1.8 },
+  { id: "gardener", at: [0, -59], r: 3.0, unit: 1 }, { id: "lift", at: [0, -64.3], r: 2.2 },
+];
+export const POIS = [...POIS1];
+const FACE1 = { orderly: -Math.PI / 2, scrubber: Math.PI / 2, sentry: Math.PI / 2, custodian: Math.PI / 2, curator: 0 };
+const FACE2 = { warden: -Math.PI / 2, pruner: Math.PI / 2, handler: Math.PI / 2, assayer: Math.PI / 2, gardener: 0 };
+let UNIT_FACE = FACE1;
+const BOSSES = new Set(["curator", "gardener"]);
+function setLayout(floor) {
+  W.floor = floor;
+  DOORS = floor === 2 ? DOORS2 : DOORS1;
+  POIS.length = 0; POIS.push(...(floor === 2 ? POIS2 : POIS1));
+  UNIT_FACE = floor === 2 ? FACE2 : FACE1;
+}
 
 // ---- textures, drawn on canvases ----
 function cnv(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); draw(g, w, h); return c; }
@@ -60,6 +90,12 @@ const tileCanvas = cnv(256, 256, (g, w, h) => {
   g.fillStyle = "#b5122c"; g.fillRect(0, h * 0.56, w, 18); g.fillStyle = "#7a0c1e"; g.fillRect(0, h * 0.56 + 18, w, 3);
   const gr = g.createLinearGradient(0, h * 0.75, 0, h); gr.addColorStop(0, "rgba(60,50,40,0)"); gr.addColorStop(1, "rgba(60,50,40,.45)"); g.fillStyle = gr; g.fillRect(0, h * 0.75, w, h * 0.25);
   for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(80,60,40,${rnd() * 0.15})`; g.fillRect(rnd() * w, h * 0.6 + rnd() * h * 0.4, 1 + rnd() * 3, 4 + rnd() * 20); }
+});
+const tile2Canvas = cnv(256, 256, (g, w, h) => {
+  g.fillStyle = "#e4ecee"; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 64) { const v = 222 + rnd() * 20; g.fillStyle = `rgb(${v - 4},${v + 2},${v + 4})`; g.fillRect(x + 1, y + 1, 62, 30); }
+  g.fillStyle = "#13a89a"; g.fillRect(0, h * 0.56, w, 12); g.fillStyle = "#b5122c"; g.fillRect(0, h * 0.56 + 14, w, 3);
+  const gr = g.createLinearGradient(0, h * 0.8, 0, h); gr.addColorStop(0, "rgba(30,60,60,0)"); gr.addColorStop(1, "rgba(30,60,60,.3)"); g.fillStyle = gr; g.fillRect(0, h * 0.8, w, h * 0.2);
 });
 const floorCanvas = cnv(256, 256, (g, w, h) => {
   g.fillStyle = "#5c6064"; g.fillRect(0, 0, w, h);
@@ -124,7 +160,7 @@ function light(col, x, y, z, i = 1, d = 10) { const l = new THREE.PointLight(col
 const wallMats = new Map();
 function wallMat(len) {
   const k = Math.max(1, Math.round(len));
-  if (!wallMats.has(k)) { const t = tex(tileCanvas, [k / 2, 1]); wallMats.set(k, L({ map: t })); }
+  if (!wallMats.has(k)) { const t = tex(W.floor === 2 ? tile2Canvas : tileCanvas, [k / 2, 1]); wallMats.set(k, L({ map: t })); }
   return wallMats.get(k);
 }
 // a wall along x (at z) or along z (at x), skipping the gaps
@@ -139,10 +175,15 @@ function segs(a, b, gaps) {
 function sign(text, sub, x, y, z, ry, w = 2.2, h = 0.55) { return plane(w, h, B({ map: tex(signTex(text, sub)) }), x, y, z, ry); }
 const steel = () => L({ color: 0x9aa0a6 }), white = () => L({ color: 0xe4e6e2 }), dark = () => L({ color: 0x24262a });
 
-function buildComplex() {
+function buildComplex(floor) {
+  skeleton(floor);
+  if (floor === 2) furnish2(); else furnish1();
+  lobby(floor);
+}
+function skeleton(floor) {
   const S = W.scene;
-  S.background = new THREE.Color(0x07080a);
-  S.fog = new THREE.FogExp2(0x0b0d10, 0.045);
+  S.background = new THREE.Color(floor === 2 ? 0x060a0c : 0x07080a);
+  S.fog = new THREE.FogExp2(floor === 2 ? 0x0a1012 : 0x0b0d10, 0.045);
   S.add(new THREE.HemisphereLight(0xdde6f0, 0x2a2420, 0.5));
   S.add(new THREE.AmbientLight(0x303438, 0.55));
   // floor and ceiling
@@ -179,7 +220,10 @@ function buildComplex() {
   plane(4, 0.5, L({ map: tex(hz) }), 0, 0.01, -52.6, 0, -Math.PI / 2);
   const blood = L({ color: 0x3a0a0c, transparent: true, opacity: 0.8 });
   for (const [x, z, s] of [[0.6, -9, 0.8], [-0.4, -26.5, 1.2], [1.1, -41, 0.6], [-4.4, -6.8, 1.0]]) { const b = plane(s, s * 1.6, blood, x, 0.012, z, rnd() * 3, -Math.PI / 2); b.rotation.z = rnd() * 3; }
-
+}
+const addTo = (grp, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); grp.add(o); return o; };
+function furnish1() {
+  const S = W.scene;
   // --- the housing doors: 15, 16, 17, 18, 19 ---
   const doorM = L({ color: 0xc8ccc8 });
   const housing = (x, z, ry, num, lit17) => {
@@ -285,15 +329,112 @@ function buildComplex() {
   plane(0.3, 0.3, B({ map: tex(cnv(64, 64, (g) => { g.fillStyle = "#1a8a4a"; g.fillRect(0, 0, 64, 64); g.fillStyle = "#fff"; g.fillRect(26, 10, 12, 44); g.fillRect(10, 26, 44, 12); })) }), 9.44, 1.3, -48.8, -Math.PI / 2);
   const gur = box(0.7, 0.8, 1.8, steel(), 3.2, 0.4, -49.3); solid(2.8, -50, 3.6, -48.4);
   const dry = symbiontMesh(3, 1.3, true); dry.position.set(3.5, 0.02, -48.2); dry.rotation.y = 0.6; S.add(dry);
-
+}
+function lobby(floor) {
   // --- the lift lobby: the mark, the lift, lockdown ---
   plane(2.2, 2.2, B({ map: tex(logoTex()) }), -3.6, 1.8, -64.88, 0);
   plane(2.2, 2.2, B({ map: tex(logoTex()) }), 3.6, 1.8, -64.88, 0);
   W.liftDoorL = box(0.8, 2.4, 0.1, steel(), -0.4, 1.2, -64.9); W.liftDoorR = box(0.8, 2.4, 0.1, steel(), 0.4, 1.2, -64.9);
   box(1.9, 0.35, 0.2, dark(), 0, 2.6, -64.9);
   W.liftLamp = plane(0.5, 0.16, B({ color: 0x55080e }), 0, 2.6, -64.79);
-  sign("LOCKDOWN", "LIFT DRAWS FROM 4 UNITS", 0, 2.72, -53.0, 0, 1.6, 0.4);
-  light(0xff3040, 0, 2.6, -60, 1.0, 12);
+  sign("LOCKDOWN", floor === 2 ? "LIFT TO 40 DRAWS FROM 4 UNITS" : "LIFT DRAWS FROM 4 UNITS", 0, 2.72, -53.0, 0, 1.6, 0.4);
+  light(floor === 2 ? 0x30ffb0 : 0xff3040, 0, 2.6, -60, 1.0, 12);
+}
+// ---- floor 2: Genetics ----
+function furnish2() {
+  const S = W.scene, add = addTo;
+  const glass = (col, op = 0.3) => B({ color: col, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false });
+  // the lift you came up in, behind you
+  box(0.8, 2.4, 0.1, steel(), -0.42, 1.2, 1.88); box(0.8, 2.4, 0.1, steel(), 0.42, 1.2, 1.88); box(1.9, 0.35, 0.2, dark(), 0, 2.6, 1.88);
+  plane(0.5, 0.16, B({ color: 0x40ff80 }), 0, 2.6, 1.77, Math.PI);
+  sign("VALE BIOMECHANICS", "GENETICS · FLOOR 2 · BREEDING STOCK ONLY", 1.88, 1.9, -6.5, -Math.PI / 2, 2.6, 0.62);
+  plane(1.4, 1.4, B({ map: tex(logoTex()) }), -1.88, 1.8, -1.2, Math.PI / 2);
+
+  // --- observation: a window into the stock tank, something enormous behind it ---
+  const deep = cnv(256, 128, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#0a3a4a"); gr.addColorStop(1, "#020a10"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(160,240,255,${rnd() * 0.25})`; g.fillRect(rnd() * w, rnd() * h, 1, 1 + rnd() * 3); }
+    g.fillStyle = "#01060a"; g.beginPath(); g.ellipse(150, 80, 120, 46, -0.15, 0, 7); g.fill();
+    g.fillStyle = "#e8d070"; g.beginPath(); g.arc(70, 70, 9, 0, 7); g.fill(); g.fillStyle = "#000"; g.beginPath(); g.ellipse(70, 70, 3, 8, 0, 0, 7); g.fill();
+  });
+  W.window = plane(5.4, 2.2, B({ map: tex(deep) }), -7.88, 1.5, -5, Math.PI / 2);
+  box(0.2, 0.2, 5.6, steel(), -7.85, 0.35, -5); box(0.2, 0.2, 5.6, steel(), -7.85, 2.65, -5);
+  for (const z of [-3.6, -6.4]) { box(1.6, 0.4, 0.4, L({ color: 0x2a3a40 }), -5.6, 0.2, z); solid(-6.4, z - 0.2, -4.8, z + 0.2); }
+  light(0x40c0e0, -6.6, 1.8, -5, 1.1, 7);
+  tank("tank2A", -4.4, -7.3);
+
+  // --- cold store: frost, freezer cabinets, WARDEN ---
+  plane(7.8, 7.8, L({ color: 0xdfeef4 }), 6, 0.014, -12, 0, -Math.PI / 2);
+  for (let i = 0; i < 5; i++) { box(0.7, 2.2, 1.2, L({ color: 0xc8d8e0 }), 9.55, 1.1, -9.6 - i * 1.3); plane(0.3, 1.6, glass(0x9fe6ff, 0.5), 9.18, 1.2, -9.6 - i * 1.3, -Math.PI / 2); }
+  solid(9.1, -15.6, 10, -9);
+  tank("tank2B", 9.2 - 0.9, -9.2 + 0.3, 1.0);
+  light(0x9fe6ff, 6, 2.5, -12, 1.2, 9);
+
+  // --- hatchery: racks of egg pods, warm amber, PRUNER ---
+  const egg = L({ color: 0xffa040, emissive: 0x401800 });
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) {
+    const z = -19 - i * 1.2, x = r ? -9.4 : -8.6;
+    if (r === 0 && i === 0) continue;
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), egg); e.scale.y = 1.3; e.position.set(x, 0.9 + (i % 2) * 0.6, z); S.add(e);
+  }
+  box(0.4, 2.0, 7.4, steel(), -9.75, 1.0, -22.2); solid(-10, -25.8, -8.3, -18.6);
+  W.hatch = box(0.9, 1.3, 0.9, L({ color: 0x3a2a1a }), -9.2, 0.65, -19.4); plane(0.6, 0.4, B({ map: tex(screenTex(["BROOD", "READY"], "#ffb36a")) }), -8.74, 1.0, -19.4, Math.PI / 2);
+  light(0xffa040, -6, 2.4, -22, 1.2, 10);
+
+  // --- sequencing: the sequencer, the cloning vat ---
+  const sq = new THREE.Group(); sq.position.set(6, 0, -19.4); S.add(sq);
+  add(sq, new THREE.BoxGeometry(2.2, 1.0, 0.8), white(), 0, 0.5, 0);
+  W.seqRing = add(sq, new THREE.TorusGeometry(0.42, 0.06, 10, 28), L({ color: 0x13a89a, emissive: 0x053a34 }), 0, 1.65, 0);
+  add(sq, new THREE.CylinderGeometry(0.05, 0.05, 0.7), steel(), 0, 1.2, 0);
+  W.seqScreen = plane(0.9, 0.5, B({ map: tex(screenTex(["SEQUENCER", "WRITE: READY", "SIGILS: 3 OF ANY"], "#5cf0d8")) }), 6, 1.6, -18.7, Math.PI);
+  solid(4.8, -19.9, 7.2, -18.9);
+  const vatG = new THREE.Group(); vatG.position.set(8.8, 0, -24.2); S.add(vatG);
+  add(vatG, new THREE.CylinderGeometry(0.62, 0.62, 0.2, 24), steel(), 0, 0.1, 0); add(vatG, new THREE.CylinderGeometry(0.62, 0.62, 0.2, 24), steel(), 0, 2.4, 0);
+  add(vatG, new THREE.CylinderGeometry(0.58, 0.58, 2.1, 24, 1, true), glass(0x2ad6b4, 0.4), 0, 1.25, 0);
+  solid(8.1, -24.9, 9.5, -23.5);
+  light(0x5cf0d8, 6, 2.5, -22, 1.0, 9);
+
+  // --- quarantine: plastic curtains, a warning lamp, HANDLER ---
+  for (let i = 0; i < 9; i++) plane(0.24, 2.6, glass(0xd8ffd0, 0.18), -2.3 - 0.0, 1.3, -32.6 - i * 0.28, Math.PI / 2);
+  plane(7.8, 7.8, L({ color: 0x3a4a2a }), -6, 0.014, -34, 0, -Math.PI / 2);
+  tank("tank2C", -9.2, -31, 1.3);
+  for (const z of [-35.5, -37]) { cyl(0.5, 0.5, 2.6, glass(0x6aff4a, 0.25), -9.3, 1.3, z); solid(-9.8, z - 0.5, -8.8, z + 0.5); }
+  light(0xc4ff6a, -6, 2.4, -34, 1.1, 10);
+
+  // --- splicing: the splicer, a whiteboard of crosses ---
+  const sp = new THREE.Group(); sp.position.set(6, 0, -31); S.add(sp);
+  add(sp, new THREE.BoxGeometry(2.4, 0.9, 0.8), white(), 0, 0.45, 0);
+  for (const dx of [-0.75, 0.75]) { add(sp, new THREE.CylinderGeometry(0.28, 0.28, 0.9, 16, 1, true), glass(0x9fd8e0, 0.25), dx, 1.35, 0); add(sp, new THREE.CylinderGeometry(0.3, 0.3, 0.08, 16), steel(), dx, 1.82, 0); }
+  add(sp, new THREE.BoxGeometry(1.4, 0.08, 0.08), steel(), 0, 1.86, 0);
+  solid(4.7, -31.5, 7.3, -30.5);
+  const wb = cnv(256, 160, (g, w, h) => {
+    g.fillStyle = "#f4f6f4"; g.fillRect(0, 0, w, h); g.strokeStyle = "#2a3aa0"; g.lineWidth = 2; g.font = "bold 13px Arial"; g.fillStyle = "#2a3aa0";
+    [["LANTERN × KRILL", 20], ["ANGLER × 17 ?", 50], ["17 × 17 × 17", 80], ["DO NOT CROSS THE ORIGINAL", 110]].forEach(([t, y]) => g.fillText(t, 14, y));
+    g.strokeStyle = "#b5122c"; g.beginPath(); g.moveTo(10, 104); g.lineTo(240, 116); g.stroke();
+  });
+  plane(2.0, 1.25, B({ map: tex(wb) }), 9.88, 1.6, -35.5, -Math.PI / 2);
+  light(0xeaf2ff, 6, 2.6, -33.5, 0.8, 9);
+
+  // --- archive: shelves of jars, the terminal, ASSAYER ---
+  const jar = glass(0xc8e0a0, 0.45);
+  for (let i = 0; i < 4; i++) { box(0.5, 2.2, 1.3, L({ color: 0x5a5e62 }), -9.7, 1.1, -45.2 - i * 1.35); for (let k = 0; k < 3; k++) cyl(0.14, 0.14, 0.32, jar, -9.4, 0.6 + k * 0.6, -45.2 - i * 1.35); }
+  solid(-10, -50, -9.3, -44.4);
+  box(0.8, 0.9, 0.6, dark(), -9.4, 0.45, -43); plane(0.6, 0.38, B({ map: tex(screenTex(["ARCHIVE", "LINES: 40", "STOCK: HADAL", "17: ORIGINAL"])) }), -9.08, 1.25, -43, Math.PI / 2);
+  solid(-9.8, -43.4, -9.0, -42.6);
+  light(0xe0e0ff, -6, 2.5, -46, 0.9, 9);
+
+  // --- dormitory: rows of beds with someone under every sheet ---
+  const sheetM = L({ color: 0xeeeeea }), frameM = steel();
+  for (const [x, z] of [[3.2, -43.1], [4.8, -43.1], [3.2, -49.0], [4.8, -49.0], [6.4, -49.0]]) {
+    box(0.8, 0.45, 1.6, frameM, x, 0.3, z); const b = box(0.7, 0.18, 1.4, sheetM, x, 0.6, z); b.scale.y = 1;
+    box(0.26, 0.14, 0.3, sheetM, x, 0.74, z - 0.5); solid(x - 0.45, z - 0.85, x + 0.45, z + 0.85);
+  }
+  const tb = new THREE.Group(); tb.position.set(6.6, 0, -44.2); S.add(tb);
+  add(tb, new THREE.CylinderGeometry(0.12, 0.2, 0.85, 12), steel(), 0, 0.42, 0); add(tb, new THREE.BoxGeometry(0.8, 0.08, 2.0), L({ color: 0x3a6a6a }), 0, 0.88, 0);
+  solid(6.1, -45.3, 7.1, -43.1);
+  box(0.5, 1.6, 0.9, white(), 9.7, 0.8, -48.8); solid(9.3, -49.3, 10, -48.3);
+  plane(0.3, 0.3, B({ map: tex(cnv(64, 64, (g) => { g.fillStyle = "#1a8a4a"; g.fillRect(0, 0, 64, 64); g.fillStyle = "#fff"; g.fillRect(26, 10, 12, 44); g.fillRect(10, 26, 44, 12); })) }), 9.44, 1.3, -48.8, -Math.PI / 2);
+  light(0xfff0e0, 6, 2.4, -46, 0.9, 9);
 }
 // a tank with a specimen floating in it; main.js tells it which
 function tank(key, x, z, s = 1) {
@@ -335,9 +476,9 @@ function symbiontMesh(n, scale = 1, dried = false) {
 }
 
 // ---- the units: VALE security, white shells, a red visor, jars in the chest ----
-function unitModel(col, boss) {
+function unitModel(col, boss, f2 = false) {
   const g = new THREE.Group();
-  const shell = L({ color: 0xe8e8e4 }), joint = L({ color: 0x2a2c30 }), red = L({ color: 0xb5122c });
+  const shell = L({ color: f2 ? 0xdde8e6 : 0xe8e8e4 }), joint = L({ color: 0x2a2c30 }), red = L({ color: f2 ? 0x13a89a : 0xb5122c });
   const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
   add(new THREE.BoxGeometry(0.2, 0.9, 0.22), joint, -0.2, 0.45, 0); add(new THREE.BoxGeometry(0.2, 0.9, 0.22), joint, 0.2, 0.45, 0);
   add(new THREE.BoxGeometry(0.26, 0.4, 0.3), shell, -0.2, 0.3, 0.02); add(new THREE.BoxGeometry(0.26, 0.4, 0.3), shell, 0.2, 0.3, 0.02);
@@ -420,10 +561,11 @@ export function initWorld(host, opts = {}) {
   scene.add(camera);
   Object.assign(W, { renderer, scene, camera, cv, host, onUse: opts.onUse, label: opts.label, solids: [] });
   if (opts.pos) Object.assign(W, opts.pos);
-  buildComplex();
+  setLayout(opts.floor || 1);
+  buildComplex(W.floor);
   for (const id of Object.keys(UNIT_FACE)) {
     const p = POIS.find((q) => q.id === id);
-    const r = unitModel(opts.unitCol?.[id] || "#ff3b4c", id === "curator"); r.g.position.set(p.at[0], 0, p.at[1]); r.g.rotation.y = UNIT_FACE[id];
+    const r = unitModel(opts.unitCol?.[id] || "#ff3b4c", BOSSES.has(id), W.floor === 2); r.boss = BOSSES.has(id); r.g.position.set(p.at[0], 0, p.at[1]); r.g.rotation.y = UNIT_FACE[id];
     W.units[id] = r;
   }
   buildArm();
@@ -472,6 +614,7 @@ function animate(t, dt) {
   if (W.arm?.portLed) W.arm.portLed.material.color.setScalar(0.5 + Math.max(0, Math.sin(t * 2.4)) * 0.5).multiply(new THREE.Color(1, 0.16, 0.22));
   if (W.vatCopy) { W.vatCopy.position.y = 1.0 + Math.sin(t * 0.7) * 0.05; W.vatCopy.rotation.y = Math.sin(t * 0.2) * 0.4; }
   if (W.bath) W.bath.material.color.setRGB(0.4 + Math.sin(t * 2) * 0.08, 1, 0.3);
+  if (W.seqRing) W.seqRing.rotation.y = t * 0.8;
 }
 function applyCamera() {
   const c = W.camera;
@@ -490,7 +633,7 @@ function walkable(x, z) {
   if (!ok && z < -52.4 && z > -53.6 && Math.abs(x) < 1.7) ok = true;
   if (!ok) return false;
   if (W.solids.some(([a, b, c, d]) => x > a - 0.25 && x < c + 0.25 && z > b - 0.25 && z < d + 0.25)) return false;
-  for (const r of Object.values(W.units)) { const dx = x - r.g.position.x, dz = z - r.g.position.z; if (dx * dx + dz * dz < (r === W.units.curator ? 1.0 : 0.55)) return false; }
+  for (const r of Object.values(W.units)) { const dx = x - r.g.position.x, dz = z - r.g.position.z; if (dx * dx + dz * dz < (r.boss ? 1.0 : 0.55)) return false; }
   return true;
 }
 function step(dt) {
