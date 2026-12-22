@@ -6,12 +6,12 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261216v";
-import { getState, save } from "./storage.js?v=20261216v";
-import * as sound from "./sound.js?v=20261216v";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216v";
-import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261216v";
-import { track, shareLink } from "./track.js?v=20261216v";
+import { el, escapeHtml } from "./quizkit.js?v=20261216w";
+import { getState, save } from "./storage.js?v=20261216w";
+import * as sound from "./sound.js?v=20261216w";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216w";
+import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261216w";
+import { track, shareLink } from "./track.js?v=20261216w";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, and a small time penalty (−1 per 2s, capped). A failed
