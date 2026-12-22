@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261216q";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261216r";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -288,16 +288,22 @@ export async function submitDashScore({ name, score, topic, level, difficulty })
 
 // Deepest dives, deepest first. scope "all" = all-time; "today" = today's daily
 // dives only (UTC), for the daily board. Returns [] on any error so the UI shrugs.
+// Each board's dive_scores modes: Deep Dive, the old A-level board and the GCSE
+// dive (practice only, so its "today" board is all of today's GCSE dives).
+const DIVE_BOARDS = {
+  ks3: { daily: "daily", random: "random", all: ["daily", "random"] },
+  alevel: { daily: "alevel-daily", random: "alevel-random", all: ["alevel-daily", "alevel-random"] },
+  gcse: { daily: null, random: "gcse-random", all: ["gcse-random"] },
+};
+const boardOf = (b) => DIVE_BOARDS[b] || DIVE_BOARDS.ks3;
 export async function topDiveScores({ limit = 12, scope = "all", board = "ks3" } = {}) {
   try {
     const n = Math.max(1, Math.min(50, limit | 0));
-    const alevel = board === "alevel";
-    const dailyMode = alevel ? "alevel-daily" : "daily";
-    const allModes = alevel ? ["alevel-daily", "alevel-random"] : ["daily", "random"];
+    const bm = boardOf(board), allModes = bm.all;
     let q = `select=name,depth,mode,created_at&order=depth.desc,created_at.desc&limit=${n}`;
     if (scope === "today") {
       const d = new Date(); const midnight = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())).toISOString();
-      q += `&mode=eq.${dailyMode}&created_at=gte.${midnight}`;
+      q += `${bm.daily ? `&mode=eq.${bm.daily}` : `&mode=in.(${allModes.join(",")})`}&created_at=gte.${midnight}`;
     } else if (scope === "week") {
       const since = new Date(Date.now() - 7 * 86400000).toISOString();
       q += `&mode=in.(${allModes.join(",")})&created_at=gte.${since}`;
@@ -316,8 +322,7 @@ export async function topDiveScores({ limit = 12, scope = "all", board = "ks3" }
 // the depth column (volume is small); returns null offline or with too few dives.
 export async function diveRankPct({ depth, board = "ks3", scope = "week" } = {}) {
   try {
-    const alevel = board === "alevel";
-    const allModes = alevel ? ["alevel-daily", "alevel-random"] : ["daily", "random"];
+    const allModes = boardOf(board).all;
     let q = `select=depth&limit=2000&mode=in.(${allModes.join(",")})`;
     if (scope === "today") { const d = new Date(); q += `&created_at=gte.${new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())).toISOString()}`; }
     else if (scope === "week") { q += `&created_at=gte.${new Date(Date.now() - 7 * 86400000).toISOString()}`; }
@@ -337,7 +342,8 @@ export async function diveRankPct({ depth, board = "ks3", scope = "week" } = {})
 // if this device isn't found yet. Only meaningful for daily dives.
 export async function divePlayPlace({ board = "ks3" } = {}) {
   try {
-    const dailyMode = board === "alevel" ? "alevel-daily" : "daily";
+    const dailyMode = boardOf(board).daily;
+    if (!dailyMode) return null;
     const d = new Date();
     const midnight = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())).toISOString();
     const q = `select=device_id,created_at&mode=eq.${dailyMode}&created_at=gte.${midnight}&order=created_at.asc&limit=5000`;
@@ -360,11 +366,11 @@ export async function divePlayPlace({ board = "ks3" } = {}) {
 // Post a dive to the board. Clamps/sanitises so a bad value can't 400 the user.
 // The cap matches the dive_scores RLS check (raised to 15000 for chain bonuses).
 export async function submitDiveScore({ name, depth, mode, board = "ks3" }) {
-  const base = mode === "daily" ? "daily" : "random";
+  const bm = boardOf(board);
   const row = {
     name: String(name || "Anon").trim().slice(0, 24) || "Anon",
     depth: Math.max(0, Math.min(15000, Math.round(+depth || 0))),
-    mode: board === "alevel" ? "alevel-" + base : base,
+    mode: (mode === "daily" && bm.daily) || bm.random,
     device_id: deviceId(),
   };
   const res = await fetch(`${SUPABASE_URL}/rest/v1/dive_scores`, {
