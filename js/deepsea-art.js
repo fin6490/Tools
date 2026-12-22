@@ -235,3 +235,105 @@ export function heroHtml(palHtml) {
     </div>
   </div>`;
 }
+
+/* ---------------- Shoal: the sunlit reef ---------------- */
+
+// One fish for a shoal: tinted by `color` (currentColor), shaded with a dark
+// back, a pale belly, a lateral stripe and a glossy eye. Faces left.
+export const REEF_FISH = `<svg viewBox="0 0 40 24" class="sh-fish-svg" aria-hidden="true">`
+  + `<path d="M28.5 12 38.5 4.2c.9-.6 1.6 0 1.3 1L37.6 12l2.2 6.8c.3 1-.4 1.6-1.3 1z" fill="currentColor"/>`
+  + `<path d="M15 4.6 C18 1.2 23 1.4 25.6 5.4 Z" fill="currentColor"/><path d="M15 4.6 C18 1.2 23 1.4 25.6 5.4 Z" fill="#000" opacity=".22"/>`
+  + `<path d="M29.5 12C25.4 5.2 18 3 11.4 4.4 7.4 5.3 4.3 8.1 2.2 12c2.1 3.9 5.2 6.7 9.2 7.6C18 21 25.4 18.8 29.5 12z" fill="currentColor"/>`
+  + `<path d="M2.2 12C4.3 8.1 7.4 5.3 11.4 4.4 18 3 25.4 5.2 29.5 12 22 9.2 12 8.6 2.2 12z" fill="#000" opacity=".2"/>`
+  + `<path d="M3.6 13.6c2.4 3 5 4.9 8.4 5.6 5.8 1.2 12.3-.4 16.4-5.4-7 3.4-16.6 3.6-24.8-.2z" fill="#fff" opacity=".42"/>`
+  + `<path d="M7 12.4 C13 11 21 11.2 27 12.6" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".55"/>`
+  + `<path d="M14.6 15.4 Q17.4 19.4 20.6 16.6 Z" fill="#000" opacity=".18"/>`
+  + `<circle cx="8.4" cy="10.4" r="2.3" fill="#fff"/><circle cx="8" cy="10.5" r="1.35" fill="#16233a"/><circle cx="7.5" cy="9.9" r=".5" fill="#fff"/>`
+  + `</svg>`;
+
+// Surface light: a drifting web of caustics.
+export function causticsHtml() {
+  const r = rnd(42);
+  let d = "";
+  for (let i = 0; i < 26; i++) {
+    const x = r() * 200, y = r() * 120, s = 14 + r() * 18;
+    d += `M${f(x)} ${f(y)} q${f(s * 0.6)} ${f(-s * 0.5)} ${f(s)} ${f(-s * 0.1)} q${f(s * 0.5)} ${f(s * 0.5)} ${f(s * 0.2)} ${f(s)} q${f(-s * 0.6)} ${f(s * 0.3)} ${f(-s)} ${f(-s * 0.2)} q${f(-s * 0.4)} ${f(-s * 0.4)} ${f(-s * 0.2)} ${f(-s * 0.7)}z `;
+  }
+  const p = uid();
+  return `<svg class="ds-caustics" aria-hidden="true" width="100%" height="100%"><defs><pattern id="${p}" width="200" height="120" patternUnits="userSpaceOnUse"><path d="${d}" fill="none" stroke="#fff" stroke-width="1.4" opacity=".5"/></pattern></defs><rect width="100%" height="100%" fill="url(#${p})"/></svg>`;
+}
+
+// The reef the shoal starts from: 700 wide, cut to the middle on a phone.
+export function reefSvg(seed = 5) {
+  const r = rnd(seed), g = uid(), rk = uid(), sd = uid();
+  // back reef: a soft teal ridge
+  let back = "M0 130 L0 78";
+  for (let x = 0; x <= 700; x += 35) back += ` Q${f(x + 17)} ${f(56 + r() * 26)} ${f(x + 35)} ${f(70 + r() * 18)}`;
+  back += " L700 130 Z";
+  const staghorn = (x, y, s, col) => `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round"><path d="M0 0 V-22 M0 -12 L-10 -26 M0 -16 L9 -30 M-10 -26 L-14 -36 M9 -30 L6 -40 M9 -30 L17 -36 M-5 -19 L-1 -32"/></g>`;
+  const fan = (x, y, s, col) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0 C-24 -10 -26 -40 -10 -52 C0 -58 14 -56 22 -44 C32 -28 22 -8 0 0Z" fill="${col}" opacity=".9"/><g stroke="#fff" stroke-width="1" opacity=".35" fill="none"><path d="M0 0 L-12 -46 M0 0 L2 -54 M0 0 L16 -42 M0 0 L-20 -30 M0 0 L22 -26 M-18 -38 Q2 -46 20 -34 M-22 -20 Q0 -30 24 -18"/></g><path d="M0 0 V6" stroke="#7a3d8f" stroke-width="3"/></g>`;
+  const brain = (x, y, w, col) => `<g transform="translate(${x} ${y})"><path d="M${-w} 0 Q${-w} ${-w * 0.95} 0 ${-w * 0.95} Q${w} ${-w * 0.95} ${w} 0 Z" fill="${col}"/><g fill="none" stroke="#000" stroke-opacity=".16" stroke-width="1.6"><path d="M${-w * 0.8} -4 q${w * 0.2} -6 ${w * 0.4} 0 t${w * 0.4} 0 t${w * 0.4} 0 t${w * 0.4} 0"/><path d="M${-w * 0.6} ${-w * 0.4} q${w * 0.2} -6 ${w * 0.4} 0 t${w * 0.4} 0 t${w * 0.4} 0"/></g><path d="M${-w * 0.6} ${-w * 0.7} Q0 ${-w * 1.05} ${w * 0.5} ${-w * 0.75}" fill="none" stroke="#fff" stroke-width="2" opacity=".35" stroke-linecap="round"/></g>`;
+  const tube = (x, y, col) => `<g transform="translate(${x} ${y})"><rect x="-5" y="-30" width="9" height="30" rx="4" fill="${col}"/><rect x="5" y="-22" width="8" height="22" rx="4" fill="${col}"/><rect x="-13" y="-18" width="8" height="18" rx="4" fill="${col}"/><g fill="#000" opacity=".25"><ellipse cx="-.5" cy="-29" rx="3" ry="1.6"/><ellipse cx="9" cy="-21" rx="2.6" ry="1.4"/><ellipse cx="-9" cy="-17" rx="2.6" ry="1.4"/></g></g>`;
+  const anemone = (x, y) => { let t = ""; for (let i = 0; i < 11; i++) { const a = -Math.PI * (0.1 + 0.8 * i / 10); t += `<path d="M0 -6 Q${f(Math.cos(a) * 10)} ${f(-6 + Math.sin(a) * 18)} ${f(Math.cos(a) * 15)} ${f(-6 + Math.sin(a) * 22)}" />`; } return `<g transform="translate(${x} ${y})"><g class="ds-tent" fill="none" stroke="#ff9cc2" stroke-width="3.4" stroke-linecap="round">${t}</g><ellipse cx="0" cy="-3" rx="11" ry="6" fill="#c2457a"/></g>`; };
+  const clown = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M10 0 L16 -5 V5 Z" fill="#ff7a1a"/><ellipse cx="0" cy="0" rx="11" ry="6.5" fill="#ff7a1a"/><path d="M-4 -6 Q-2 0 -4 6 M4 -6 Q6 0 4 6" stroke="#fff" stroke-width="2.6" fill="none"/><circle cx="-7" cy="-1.5" r="1.5" fill="#1b1b2a"/></g>`;
+  const grass = (x, y, h, col) => `<g class="ds-weed" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"><path d="M${x} ${y} q-3 ${f(-h * 0.5)} 2 ${f(-h)}"/><path d="M${x + 5} ${y} q4 ${f(-h * 0.45)} -1 ${f(-h * 0.85)}"/><path d="M${x + 10} ${y} q-2 ${f(-h * 0.4)} 3 ${f(-h * 0.7)}"/></g>`;
+  const star = (x, y, rot) => { let p = ""; for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? 3 : 8; p += `${i ? "L" : "M"}${f(Math.cos(a) * rr)} ${f(Math.sin(a) * rr)} `; } return `<path transform="translate(${x} ${y}) rotate(${rot})" d="${p}Z" fill="#ff7a45" stroke="#d9552a" stroke-width="1" stroke-linejoin="round"/>`; };
+  const rock = (x, y, w, h) => `<path d="M${x - w} ${y} Q${x - w} ${y - h} ${x - w * 0.2} ${y - h * 1.05} Q${x + w * 0.9} ${y - h * 0.95} ${x + w} ${y} Z" fill="url(#${rk})"/>`;
+  return `<svg class="ds-reef" viewBox="0 0 700 130" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
+    <linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a8a95"/><stop offset="1" stop-color="#145a68"/></linearGradient>
+    <linearGradient id="${rk}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c8f8c"/><stop offset="1" stop-color="#245a5f"/></linearGradient>
+    <linearGradient id="${sd}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecd9a6"/><stop offset="1" stop-color="#d9c38c"/></linearGradient></defs>
+    <path d="${back}" fill="url(#${g})" opacity=".75"/>
+    ${rock(90, 112, 46, 34)}${rock(300, 114, 38, 26)}${rock(470, 112, 52, 36)}${rock(640, 114, 44, 30)}
+    ${fan(60, 84, 1, "#b65fd6")}${fan(520, 82, 0.8, "#d46ad1")}${fan(690, 92, 0.9, "#9b5fe0")}
+    ${staghorn(140, 100, 1.1, "#ff8a7a")}${staghorn(380, 108, 0.9, "#ffb36b")}${staghorn(600, 98, 1, "#ff8a7a")}
+    ${brain(225, 116, 22, "#e9a96b")}${brain(450, 98, 18, "#f2c066")}${brain(30, 116, 16, "#e9a96b")}
+    ${tube(270, 112, "#f6b94a")}${tube(560, 116, "#ff7a8a")}${tube(410, 120, "#7fd0c0")}
+    ${anemone(340, 116)}${clown(352, 92, 0.8)}
+    ${grass(170, 124, 30, "#3fae6a")}${grass(500, 124, 26, "#56c07a")}${grass(10, 124, 24, "#3fae6a")}${grass(660, 124, 28, "#56c07a")}
+    <path d="M0 116 Q60 110 120 116 T240 116 T360 117 T480 115 T600 117 T700 115 V130 H0Z" fill="url(#${sd})"/>
+    <g fill="none" stroke="#c9ae72" stroke-width="1.2" opacity=".7"><path d="M40 124 q10 -3 20 0 M190 126 q10 -3 20 0 M430 125 q10 -3 20 0 M590 126 q10 -3 20 0"/></g>
+    ${star(120, 122, 10)}${star(470, 124, -14)}
+  </svg>`;
+}
+
+Object.assign(DS, {
+  // Bottlenose dolphin, side on, facing left.
+  dolphin: () => {
+    const g = uid();
+    return svg("0 0 120 52", 100, 43, `<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d7f9e"/><stop offset=".55" stop-color="#8eb0c8"/><stop offset="1" stop-color="#e6f0f6"/></linearGradient></defs>
+      <path d="M96 26 Q108 16 118 12 Q112 24 112 28 Q114 34 118 44 Q106 38 96 30 Z" fill="#5d7f9e"/>
+      <path d="M52 14 Q56 2 66 0 Q62 8 64 16 Z" fill="#5d7f9e"/>
+      <path d="M4 28 Q8 24 16 23 Q28 12 56 12 Q84 13 100 26 Q86 38 56 39 Q30 40 18 33 Q8 32 4 28 Z" fill="url(#${g})"/>
+      <path d="M44 36 Q40 46 30 50 Q34 40 36 35 Z" fill="#6f91ae"/>
+      <path d="M18 33 Q40 36 70 34" fill="none" stroke="#fff" stroke-width="1.4" opacity=".5"/>
+      <circle cx="21" cy="24.5" r="1.8" fill="#1b2433"/><circle cx="20.5" cy="24" r=".6" fill="#fff"/>
+      <path d="M30 15 Q46 10 62 12" fill="none" stroke="#fff" stroke-width="2" opacity=".35" stroke-linecap="round"/>`, "ds-dolphin");
+  },
+  // A small sailing boat.
+  sail: () => svg("0 0 80 70", 64, 56, `<path d="M40 4 V50" stroke="#6b4a2f" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M38 8 Q20 30 12 48 H38 Z" fill="#fdfdfd"/><path d="M38 8 Q26 30 22 48 H38 Z" fill="#000" opacity=".05"/>
+      <path d="M42 12 Q58 30 64 46 H42 Z" fill="#ffd6c9"/>
+      <path d="M40 4 L50 7 L40 10 Z" fill="#e2574c"/>
+      <path d="M6 52 H74 L66 64 H14 Z" fill="#e2574c"/><path d="M10 56 H70" stroke="#fff" stroke-width="2"/><path d="M14 64 H66 L64 67 H16 Z" fill="#a7372d"/>`, "ds-sail"),
+  // Three reef fish (tangs) in a little group.
+  tangs: (body = "#ffd23f", fin = "#f2a91e") => {
+    const one = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M10 0 L17 -6 L16 0 L17 6 Z" fill="${fin}"/><path d="M-12 0 Q-6 -11 6 -9 Q12 -6 12 0 Q12 6 6 9 Q-6 11 -12 0 Z" fill="${body}"/><path d="M-12 0 Q-6 -11 6 -9 Q12 -6 12 0 Q0 -3 -12 0Z" fill="#000" opacity=".1"/><path d="M-6 -8 Q2 -14 8 -9" fill="${fin}"/><path d="M-6 8 Q2 14 8 9" fill="${fin}"/><circle cx="-6" cy="-2" r="1.6" fill="#1b1b2a"/><circle cx="-6.4" cy="-2.4" r=".5" fill="#fff"/><path d="M-11 1 L-14 2" stroke="${fin}" stroke-width="1.4"/></g>`;
+    return svg("0 0 70 44", 58, 36, one(18, 14, 1) + one(46, 22, 0.9) + one(24, 33, 0.8), "ds-tangs");
+  },
+  // A gull, gliding.
+  gull: () => svg("0 0 40 18", 30, 14, `<path d="M2 9 Q10 2 19 9 Q28 2 38 8 Q28 6 20 13 Q12 6 2 9 Z" fill="#fdfdfd"/><path d="M19 9 Q20 11 21 9" stroke="#55667a" stroke-width="1" fill="none"/><path d="M2 9 Q4 8 6 8.4 M34 7.4 Q36 7.6 38 8" stroke="#55667a" stroke-width="1.4" fill="none" stroke-linecap="round"/>`, "ds-gull"),
+});
+
+// Shoal's lobby banner: a sunlit reef with your shoal swirling above it.
+export function reefHeroHtml(schoolHtml) {
+  return `<div class="ds-hero sh-reefhero" aria-hidden="true">
+    <div class="ds-hero-sky"><span class="ds-hero-sun"></span><span class="sh-hero-gull">${DS.gull()}</span></div>
+    <div class="ds-hero-water">${raysHtml()}<div class="sh-hero-caustics">${causticsHtml()}</div>
+      <span class="sh-hero-turtle">${DS.turtle()}</span>
+      <span class="sh-hero-tangs">${DS.tangs("#3a8cff", "#ffd23f")}</span>
+      <div class="sh-hero-reef">${reefSvg(5)}</div>
+      <div class="sh-school sh-hero-school">${schoolHtml}</div>
+    </div>
+  </div>`;
+}

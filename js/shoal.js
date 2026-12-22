@@ -8,20 +8,21 @@
 // (deepdive.js, divebank.js) and flips the points. The daily is the same for
 // everyone, ramps from easy to hard, never shares a prompt with today's Deep
 // Dive, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216o";
-import { getState, save } from "./storage.js?v=20261216o";
-import * as sound from "./sound.js?v=20261216o";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216o";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261216o";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261216o";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216o";
-import { DIVE_CORE } from "./deepdive.js?v=20261216o";
-import { SEA, ico, badge, lockedBadge } from "./art.js?v=20261216o";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216p";
+import { getState, save } from "./storage.js?v=20261216p";
+import * as sound from "./sound.js?v=20261216p";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216p";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261216p";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261216p";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216p";
+import { DIVE_CORE } from "./deepdive.js?v=20261216p";
+import { ico, badge, lockedBadge } from "./art.js?v=20261216p";
+import { REEF_FISH, DS, reefSvg, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261216p";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216o";
-import { track, shareLink } from "./track.js?v=20261216o";
-import { renderYesterday } from "./yesterday.js?v=20261216o";
-import { renderReminder } from "./remind.js?v=20261216o";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216p";
+import { track, shareLink } from "./track.js?v=20261216p";
+import { renderYesterday } from "./yesterday.js?v=20261216p";
+import { renderReminder } from "./remind.js?v=20261216p";
 
 const { ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -54,8 +55,8 @@ const sizeAt = (name) => SIZES.find((z) => z.name === name).n;
 const sizeFor = (n, scale = 1) => SIZES.reduce((z, x) => (n / scale >= x.n ? x : z), SIZES[0]);
 const fishEmoji = (t) => (t < 0 ? "🫧" : t <= 1 ? "🐟" : t <= 3 ? "🐠" : "🦐");
 
-// A little fish, drawn so it can be tinted and animated (faces left).
-const FISH = `<svg viewBox="0 0 40 24" class="sh-fish-svg" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M29 12C25 5.5 18 3.2 11.5 4.6 7.6 5.5 4.6 8.2 2.6 12c2 3.8 5 6.5 8.9 7.4C18 20.8 25 18.5 29 12z" fill="currentColor"/><path d="M27.5 12 38 4.5v15z" fill="currentColor"/><circle cx="9" cy="10.6" r="1.7" fill="#fff"/><circle cx="8.6" cy="10.6" r=".8" fill="#123"/></svg>`;
+// A little fish, shaded and tinted by `color` (faces left).
+const FISH = REEF_FISH;
 // A school of fish in a loose arrowhead; `n` fish, positions as % of the box.
 function schoolHtml(n, cls = "") {
   const out = [];
@@ -252,21 +253,26 @@ function crowdSplit(prompts, rows) {
   });
 }
 
-// The sea a shoal rises through: from the seabed (a lone fish) to the sunlit
+// The sea a shoal rises through: from the reef (a lone fish) to the sunlit
 // surface (a hivemind), gathering fish on the way. Values are in points.
 function shoalScene(scale) {
+  const D = (at, x, html, cls = "") => ({ at, x, html, cls });
   const decor = [
-    { at: "sky", top: 18, x: 14, html: SEA.sun, cls: "sea-sun" }, { at: "sky", top: 60, x: 74, html: SEA.boat, cls: "sea-boat" }, { at: "sky", top: 32, x: 46, html: SEA.gull, cls: "sea-gull" },
-    { at: MAXFISH, x: 50, off: 130, html: "", cls: "sea-rays" },
-    { at: 0, x: 6, off: 6, html: SEA.kelp, cls: "sea-kelp" }, { at: 0, x: 18, off: 12, html: SEA.coral, cls: "sea-still" }, { at: 0, x: 84, off: 4, html: SEA.kelp, cls: "sea-kelp" },
-    { at: 0, x: 94, off: 8, html: SEA.kelp, cls: "sea-kelp" }, { at: 0, x: 12, off: 50, html: SEA.crab }, { at: 0, x: 74, off: 58, html: SEA.shell, cls: "sea-still" },
-    { at: 140, x: 20, html: SEA.puffer }, { at: 260, x: 78, html: SEA.jelly, cls: "sea-glowy" }, { at: 390, x: 16, html: SEA.turtle }, { at: 530, x: 80, html: SEA.clown, cls: "sea-flip" },
-    { at: 660, x: 22, html: SEA.dolphin }, { at: 790, x: 78, html: SEA.blue, cls: "sea-flip" }, { at: 890, x: 18, html: SEA.yellow },
+    { at: "sky", top: 14, x: 18, html: '<span class="ds-sun"></span>', cls: "sea-still" },
+    { at: "sky", top: 56, x: 74, html: DS.sail(), cls: "sea-boat" }, { at: "sky", top: 26, x: 44, html: DS.gull(), cls: "sea-gull" },
+    { at: 0, x: 50, off: -39, html: reefSvg(5), cls: "sea-still sh-reefwrap" },
+    D(130, 22, DS.tangs()), D(230, 76, DS.turtle(), "sea-flip"), D(330, 26, DS.manta("#14607a")),
+    D(430, 74, DS.jelly(), "sh-moon"), D(520, 24, DS.school(9, "#e9f7ff")), D(620, 74, DS.dolphin()),
+    D(720, 26, DS.tangs("#3a8cff", "#ffd23f"), "sea-flip"), D(800, 72, DS.school(7, "#fffbe8"), "sea-flip"), D(890, 24, DS.dolphin(), "sea-flip"),
   ];
   return createSeaScene({
     dir: "up", max: MAXFISH, pxPer: 3.2,
-    stops: [[0, "#0c3140"], [sizeAt("Small school"), "#13566a"], [sizeAt("Shoal"), "#1f8299"], [sizeAt("Big shoal"), "#3fb5c9"], [sizeAt("Hivemind"), "#8fe0d4"], [MAXFISH, "#d2f5fb"]],
+    stops: [[0, "#0d4a5e"], [sizeAt("Small school"), "#136a85"], [sizeAt("Shoal"), "#1c8fae"], [sizeAt("Big shoal"), "#3cb4cf"], [sizeAt("Hivemind"), "#86dde6"], [MAXFISH, "#c9f3f7"]],
     marks: SIZES.map((z) => ({ at: z.n, label: z.name, sub: z.n ? fmt(z.n * scale) + " fish" : "" })),
+    bands: [
+      { at: 560, to: MAXFISH, cls: "ds-rayband sh-rayband", html: raysHtml() },
+      { at: 800, to: MAXFISH, cls: "sh-causticband", html: causticsHtml() },
+    ],
     decor, actorHtml: `<div class="sea-school">${schoolHtml(1)}</div>`, cls: "sh-sea-scene",
   });
 }
@@ -344,7 +350,7 @@ export function initShoal(root) {
     const card = el("div", "dd-lobby sh-lobby");
     const hero = el("div", "dd-hero");
     hero.innerHTML = `
-      <div class="sh-sea sh-hero-sea"><div class="sh-rays"></div><div class="sh-school">${schoolHtml(13)}</div></div>
+      ${reefHeroHtml(schoolHtml(15))}
       <p class="dojo-eyebrow">Numbers &amp; pop culture · the most common answer wins</p>
       <h2 class="dojo-title dd-hero-ttl">Shoal <span class="dojo-title-sub">(maths Noillirk)</span></h2>`;
     card.appendChild(hero);
@@ -442,7 +448,7 @@ export function initShoal(root) {
     stopTimer();
     panel.innerHTML = "";
     const sc = el("div", "dd-intro");
-    sc.innerHTML = `<div class="sh-sea sh-intro-sea"><div class="sh-rays"></div><div class="sh-school sh-swimin">${schoolHtml(13)}</div></div>
+    sc.innerHTML = `<div class="sh-sea sh-intro-sea">${raysHtml()}<div class="sh-hero-caustics">${causticsHtml()}</div><div class="sh-hero-reef">${reefSvg(9)}</div><div class="sh-school sh-swimin">${schoolHtml(15)}</div></div>
       <p class="dd-intro-ttl">Join the shoal…</p><p class="muted sh-intro-sub">Give the answer most people would give.</p>`;
     const skip = el("button", "btn ghost dd-skip", "Start ▸");
     sc.appendChild(skip);
@@ -659,7 +665,7 @@ export function initShoal(root) {
 
     // The shoal you gathered: one fish for every ~40.
     const tank = el("div", "sh-sea sh-tank");
-    tank.innerHTML = `<div class="sh-rays"></div><div class="sh-school sh-gather">${schoolHtml(Math.max(1, Math.min(24, Math.round(n / (MAXFISH * g.scale) * 24))))}</div>`;
+    tank.innerHTML = `${raysHtml()}<div class="sh-hero-caustics">${causticsHtml()}</div><div class="sh-hero-reef">${reefSvg(13)}</div><div class="sh-school sh-gather">${schoolHtml(Math.max(1, Math.min(24, Math.round(n / (MAXFISH * g.scale) * 24))))}</div>`;
     wrap.appendChild(tank);
     { const dur = 900, t0 = performance.now(); const tick = (now) => { const k = Math.min(1, (now - t0) / dur); finalEl.innerHTML = fmt(n * (1 - (1 - k) * (1 - k))) + " " + FISHI; if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
 
@@ -761,7 +767,7 @@ export function initShoal(root) {
       ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
     ].forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216o" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216p" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
