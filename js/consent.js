@@ -16,10 +16,12 @@
     try {
       var q = new URLSearchParams(location.search);
       if (q.has("utm_source")) return "";
-      var src = q.has("c") && /^\/deep-dive\//.test(location.pathname) ? "challenge" : q.get("s") === "1" ? "share" : "";
+      var r = q.get("r");
+      var src = q.has("c") && /^\/deep-dive\//.test(location.pathname) ? "challenge" : q.get("s") === "1" ? "share" : r === "1" ? "reminder" : r === "2" ? "calendar" : "";
       if (!src) return "";
+      var medium = src === "reminder" ? "push" : src === "calendar" ? "calendar" : "share";
       var camp = location.pathname.split("/")[1] || "home";
-      return location.origin + location.pathname + "?utm_source=" + src + "&utm_medium=share&utm_campaign=" + encodeURIComponent(camp);
+      return location.origin + location.pathname + "?utm_source=" + src + "&utm_medium=" + medium + "&utm_campaign=" + encodeURIComponent(camp);
     } catch (e) { return ""; }
   })();
 

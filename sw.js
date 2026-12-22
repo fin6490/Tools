@@ -2,7 +2,7 @@
 // Strategy: network-first for navigations and same-origin GETs, falling back
 // to the cache when offline; the app shell is pre-cached on install so a cold
 // offline load still works. Bump CACHE when shipping new assets.
-const CACHE = "spindeck-v20261216g";
+const CACHE = "spindeck-v20261216h";
 
 // Core shell — enough to boot the app offline. Tool-page HTML and JS modules
 // are cached lazily on first visit (JS carries ?v= tokens, so a bump re-fetches).
@@ -56,5 +56,33 @@ self.addEventListener("fetch", (event) => {
         // Offline: serve the cached page/asset, else fall back to the hub.
         caches.match(req).then((hit) => hit || caches.match("/index.html"))
       )
+  );
+});
+
+// Daily reminder (Web Push from the daily-reminders function). The payload is
+// { title, body, url, tag }; tapping it opens (or focuses) that page.
+self.addEventListener("push", (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = {}; }
+  const title = d.title || "Today's daily five is ready";
+  event.waitUntil(self.registration.showNotification(title, {
+    body: d.body || "Deep Dive, Shoal, Connections, Angle and Percentile: new puzzles, the same for everyone.",
+    icon: "/assets/icon-192.png",
+    badge: "/assets/icon-192.png",
+    tag: d.tag || "daily",
+    data: { url: d.url || "/daily/" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || "/daily/", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
+      for (const w of wins) {
+        if (w.url.split("?")[0] === url.split("?")[0] && "focus" in w) return w.focus();
+      }
+      return self.clients.openWindow ? self.clients.openWindow(url) : null;
+    })
   );
 });

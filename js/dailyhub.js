@@ -2,8 +2,9 @@
 // the dailies you've finished today, shows today's progress, and (on /daily/)
 // draws the combined Daily Champion leaderboard, syncing ticks from the server
 // so games played in their own app (Lobster Pots) count too.
-import { DAILIES, dailyDone, renderComboBoard, syncDoneFromBoard, renderSetCard } from "./dailies.js?v=20261216g";
-import { renderCabinet } from "./trophies.js?v=20261216g";
+import { DAILIES, dailyDone, renderComboBoard, syncDoneFromBoard, renderSetCard } from "./dailies.js?v=20261216h";
+import { renderCabinet } from "./trophies.js?v=20261216h";
+import { renderReminder } from "./remind.js?v=20261216h";
 
 function paintTicks() {
   const done = dailyDone();
@@ -23,6 +24,7 @@ function paintTicks() {
 paintTicks();
 document.addEventListener("spindeck:daily-done", paintTicks);
 renderSetCard(document.getElementById("dailySetCard"));
+renderReminder(document.getElementById("dailyReminder"), { source: "daily-page" });
 const mount = document.getElementById("dailyComboBoard");
 if (mount) renderComboBoard(mount).then(({ me }) => { syncDoneFromBoard(me); paintTicks(); }).catch(() => {});
 renderCabinet(document.getElementById("dailyTrophies"));
