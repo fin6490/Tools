@@ -9,23 +9,24 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216p";
-import { getState, save } from "./storage.js?v=20261216p";
-import * as sound from "./sound.js?v=20261216p";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216p";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216p";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216p";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216p";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216p";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216p";
-import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216p";
-import { readT, currentPal, palSvg } from "./pals.js?v=20261216p";
-import { GK_BANK } from "./divebank.js?v=20261216p";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216q";
+import { getState, save } from "./storage.js?v=20261216q";
+import * as sound from "./sound.js?v=20261216q";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216q";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216q";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216q";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216q";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216q";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216q";
+import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216q";
+import { readT, currentPal, palSvg } from "./pals.js?v=20261216q";
+import { GK_BANK } from "./divebank.js?v=20261216q";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261216q";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216p";
-import { track, shareLink } from "./track.js?v=20261216p";
-import { renderYesterday } from "./yesterday.js?v=20261216p";
-import { renderReminder } from "./remind.js?v=20261216p";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216q";
+import { track, shareLink } from "./track.js?v=20261216q";
+import { renderYesterday } from "./yesterday.js?v=20261216q";
+import { renderReminder } from "./remind.js?v=20261216q";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1034,11 +1035,41 @@ function gkMatcher(groups, exact) {
     return best ? hit(best) : { tier: -1, word: "" };
   };
 }
-const GK = GK_BANK.map((e) => ({ cat: "gk", lvl: e.lvl, fam: e.fam, from: e.from || 0, make: () => {
+const gkFactory = (e) => ({ cat: "gk", lvl: e.lvl, fam: e.fam, from: e.from || 0, make: () => {
   const groups = e.g.map((w, i) => [i, w]);
   const match = gkMatcher(groups, e.exact);
   return { text: e.text, example: e.example, score: (raw) => match(raw).tier, match, norm: numify, deep: deepFromGroups(groups), top: topFromGroups(groups), tiers: tiersOf(groups) };
-} }));
+} });
+const GK = GK_BANK.map(gkFactory);
+// Festive days (js/festivebank.js): on Christmas Eve, Christmas Day, Boxing Day,
+// New Year's Eve and New Year's Day a few festive prompts take the place of
+// general-knowledge ones of the same level. The rotation underneath is left
+// alone, so the days either side deal exactly as before.
+const festiveOf = (bank) => { const o = new Map(); for (const d of Object.keys(bank)) o.set(+d, bank[d].map((e) => ({ ...gkFactory(e), fam: "festive", festive: true }))); return o; };
+const FEST_DIVE = festiveOf(FESTIVE_DIVE), FEST_SHOAL = festiveOf(FESTIVE_SHOAL);
+function withFestive(plan, list) {
+  if (!list) return plan;
+  const out = plan.slice(), taken = new Set();
+  list.forEach((f) => { const i = out.findIndex((g, j) => !taken.has(j) && g.cat === "gk" && !g.festive && g.lvl === f.lvl); if (i >= 0) { out[i] = f; taken.add(i); } });
+  return out;
+}
+const isFestiveDay = (day) => FEST_DIVE.has(day);
+const diveDayPlan = (day) => withFestive(gkPlanForDay(day), FEST_DIVE.get(day));
+const diveTopics = (day) => (day >= GK_DAY ? topicsOf(diveDayPlan(day), day) : []);
+// What a day's prompts are about, for the "tomorrow" teaser: no prompt text,
+// just the topics ("Sport · Money · The calendar · Maths").
+const FAM_TOPIC = { title: "Titles with numbers", count: "Things that come in sets", shape: "Shapes", words: "Word play", measure: "Measures", sport: "Sport", place: "Places",
+  history: "History", game: "Games", calendar: "The calendar", animal: "Animals", everyday: "Everyday life", time: "Time", tech: "Tech", money: "Money", space: "Space",
+  science: "Science", vehicle: "Transport", people: "Famous people", group: "Groups", music: "Music", kids: "Childhood", school: "School", food: "Food", body: "The body",
+  motion: "Motion", jobs: "Jobs", flag: "Flags", brand: "Brands" };
+function topicsOf(plan, day) {
+  const out = [];
+  const add = (t) => { if (t && !out.includes(t)) out.push(t); };
+  plan.forEach((f) => { if (f.festive) add(day >= 365 ? "New Year" : "Christmas"); });
+  plan.forEach((f) => { if (!f.festive && f.cat === "gk") add(FAM_TOPIC[f.fam] || "General knowledge"); });
+  if (plan.some((f) => f.cat !== "gk")) add("Maths");
+  return out;
+}
 // The two maths slots come from the existing banks: everyday maths first, then
 // a step up. Matched by prompt wording (some prompts pick their own numbers).
 const MATHS_EASY = ["Name a 2D shape", "Name a 3D shape", "Name a unit of length", "Name a unit of time", "Name a unit of mass", "Name a unit of volume", "Name a type of triangle", "Name a type of quadrilateral", "Name a type of graph or chart", "Name a square number", "Name a multiple of 9", "Name a multiple of 7", "Name a famous mathematician", "Name a maths symbol", "Name a type of angle", "Name a part of a circle", "Name a polygon with more than four sides", "Name a factor of", "Make ", "Name a two-digit prime", "Name a word for the result", "Name a money maths word", "Name a button on a scientific calculator", "Name a cube number"];
@@ -1088,7 +1119,7 @@ function gkPlanForDay(day) {
 // practice; null means "use the old maths-only deal" (earlier dailies).
 function dealGkDive(rng, day) {
   if (day != null && day < GK_DAY) return null;
-  const fs = day == null ? pickSlots(rng, null, null) : gkPlanForDay(day);
+  const fs = day == null ? pickSlots(rng, null, null) : diveDayPlan(day);
   return fs.map((f) => f.make(rng));
 }
 
@@ -1115,7 +1146,7 @@ const ymdOfDay = (day) => { const d = new Date(Date.UTC(2026, 0, 1) + (day - 1) 
 const diveDailyFactories = (day) => (day >= GK_DAY ? gkPlanForDay(day).filter((f) => f.cat !== "gk") : dealFactories(mulberry32(ymdOfDay(day)), factoriesForDay(day)));
 // Shoal deals the same general-knowledge line-up (most common answer wins),
 // skipping whatever Deep Dive has that day.
-export const DIVE_CORE = { FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS };
+export const DIVE_CORE = { FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS };
 
 // The sea a dive sinks through: sunlight shafts and shoals near the surface,
 // silhouettes in the twilight, glowing life in the dark, then canyon walls
@@ -1359,6 +1390,19 @@ function createDive(root, CFG) {
     return wrap;
   }
 
+  // Tomorrow's topics, no spoilers ("Sport · Money · Maths"), and a heads-up when
+  // tomorrow is a Christmas or New Year special.
+  function tomorrowTopics() {
+    const wrap = el("div", "tm-topics");
+    if (CFG.deal !== dealGkDive) return wrap;
+    const day = dayOfSeed(dateSeed()) + 1, tp = diveTopics(day);
+    if (!tp.length) return wrap;
+    const fest = isFestiveDay(day) ? (day >= 365 ? "New Year" : "Christmas") : "";
+    wrap.innerHTML = `<p class="tm-kick">${fest ? `${ico("sparkle")} Tomorrow's dive is a ${fest} special` : "Tomorrow's topics"}</p>`
+      + `<p class="tm-chips">${tp.map((t) => `<span class="tm-chip${t === fest ? " fest" : ""}">${escapeHtml(t)}</span>`).join("")}</p>`;
+    return wrap;
+  }
+
   // The "come back tomorrow" card on the results screen: the countdown to the
   // next daily, the streak at stake, and the home-screen install.
   function tomorrowCard(g) {
@@ -1384,6 +1428,7 @@ function createDive(root, CFG) {
       box.innerHTML = `<p class="dd-tm-kick">Next daily dive in</p><p class="dd-tm-clock dd-tm-big"></p>`
         + `<p class="dd-tm-small">New prompts at ${at ? at + " your time" : "midnight UTC"}, the same for everyone.</p>`
         + `<div class="dd-tm-streak"><span class="dd-tm-dots" aria-hidden="true">${dots}</span><span class="dd-tm-st">${s ? `<b>${s}-day streak.</b> Dive tomorrow to make it ${s + 1}.` : "Dive tomorrow to start a streak."}${nb ? ` <span class="muted">${nb[0]} days unlocks ${nb[1]}.</span>` : ""}</span></div>`;
+      box.appendChild(tomorrowTopics());
     }
     const clk = box.querySelector(".dd-tm-clock");
     tickInto(clk, () => {
@@ -2140,7 +2185,17 @@ function createDive(root, CFG) {
     }
     const row = el("div", "dojo-editbtns");
     const again = el("button", "btn " + (KS3 && g.daily && !g.ai ? "ghost" : "primary"), g.ai ? "Dive this theme again" : g.daily ? "Random dive" : "Dive again");
-    again.addEventListener("click", () => { game = g.ai && g.pack ? buildAiDive(g.pack, g.theme) : buildDive(false); fx(sound.beep); renderIntro(renderPrompt); });
+    const goAgain = () => { game = g.ai && g.pack ? buildAiDive(g.pack, g.theme) : buildDive(false); fx(sound.beep); renderIntro(renderPrompt); };
+    again.addEventListener("click", goAgain);
+    // After the daily: a proper invitation to keep playing, not just a button.
+    let nudge = null;
+    if (KS3 && g.daily && !g.ai) {
+      nudge = el("section", "dd-again");
+      nudge.innerHTML = `<span class="dd-again-art" aria-hidden="true">${SUB()}</span><span class="dd-again-body"><b>Fancy another dive?</b><span>Seven new prompts in a random dive. It's practice, so your daily score stays as it is.</span></span>`;
+      const go = el("button", "btn primary dd-again-go", "Random dive ▼");
+      go.addEventListener("click", () => { track("again_click", { game: "deep-dive", from: "nudge" }); goAgain(); });
+      nudge.querySelector(".dd-again-body").appendChild(go);
+    }
     // Share a Wordle-style result: depth + a tier-coloured square per prompt.
     // On the daily, Share sends a challenge link: friends land on today's dive
     // with "<you> dived to N m. Can you go deeper?"
@@ -2162,7 +2217,7 @@ function createDive(root, CFG) {
     });
     const back = el("button", "btn ghost", "Back");
     back.addEventListener("click", () => renderLobby());
-    if (isChallenge) row.append(share, again, back); else row.append(again, share, back);
+    if (isChallenge) row.append(share, back); else row.append(again, share, back);
     wrap.appendChild(row);
 
     // Discovery: a few more games to try after a dive.
@@ -2181,7 +2236,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216p" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216q" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
@@ -2194,7 +2249,7 @@ function createDive(root, CFG) {
     // grid of other dailies sits near the end.
     {
       const anchor = wrap.querySelector(".dd-streakline") || wrap.querySelector(".dd-zone");
-      const lift = [chLine, nextUp, row, tomorrow, subEl, champ].filter(Boolean);
+      const lift = [chLine, nextUp, row, nudge, tomorrow, subEl, champ].filter(Boolean);
       if (anchor && lift.length) anchor.after(...lift);
       if (others) { const moreEl = wrap.querySelector(".dd-more"); if (moreEl) moreEl.before(others); else wrap.appendChild(others); }
     }

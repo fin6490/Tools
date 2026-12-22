@@ -147,9 +147,23 @@ export const LADDER = [
 ];
 
 // The day's ladder: one question per rung, the same for everyone that day.
+// Festive days (24–26 Dec, 31 Dec, 1 Jan): one rung gets a Christmas or New
+// Year question, pitched for that rung. Answers are still worked out in code.
+const isPrimeN = (n) => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+const tri = (n) => (n * (n + 1)) / 2;
+const FESTIVE = {
+  358: [4, () => Q("🎄 On the 12th day of Christmas, how many gifts arrive that day (1 + 2 + 3 + … + 12)?", tri(12), `1 + 2 + … + 12 = 12 × 13 ÷ 2 = ${tri(12)}.`)],
+  359: [8, () => { let t = 0; for (let n = 1; n <= 12; n++) t += tri(n); return Q("🎄 In The Twelve Days of Christmas each day repeats every gift before it (day 2 is 2 doves and 1 partridge). How many gifts are given altogether over the 12 days?", t, `Day n brings 1 + 2 + … + n gifts. Adding those twelve totals: 1 + 3 + 6 + 10 + … + 78 = ${t}.`); }],
+  360: [3, (r) => { const price = pick(r, [48, 64, 72, 84]); const sale = price * 0.75; return Q(`🎄 A £${price} jumper is 25% off in the Boxing Day sale. What is the sale price in pounds?`, sale, `25% of £${price} is £${price / 4}, so it costs £${price} − £${price / 4} = £${sale}.`); }],
+  365: [1, (r) => { const m = rint(r, 11, 49); return Q(`🎆 It's 23:${String(m).padStart(2, "0")} on New Year's Eve. How many minutes until midnight?`, 60 - m, `From 23:${String(m).padStart(2, "0")} to 00:00 is 60 − ${m} = ${60 - m} minutes.`); }],
+  366: [7, (r) => { const years = [2025, 2026, 2027, 2028]; const right = String(years.find(isPrimeN)); return Q("🎆 Which of these years is a prime number?", right, "2025 = 45², 2026 = 2 × 1013 and 2028 = 4 × 507. 2027 has no factors except 1 and itself.", shuffle(r, years.map(String))); }],
+};
 export function ladderForDay(day) {
   const rng = mulberry32((0x1c1b + day * 104729) >>> 0);
-  return LADDER.map((makers) => pick(rng, makers)(rng));
+  const qs = LADDER.map((makers) => pick(rng, makers)(rng));
+  const f = FESTIVE[day];
+  if (f) qs[f[0]] = f[1](mulberry32((0xfe57 + day) >>> 0));
+  return qs;
 }
 export function randomLadder() {
   const rng = mulberry32((Math.floor(Math.random() * 2 ** 32) >>> 0) || 1);

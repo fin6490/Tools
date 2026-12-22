@@ -13,7 +13,7 @@ import { LANDING } from "./landing.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216p" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216q" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -263,6 +263,8 @@ function footer() {
         <a href="/teachers/">For teachers</a>
         <a href="/maths-quiz-questions/">Maths quiz questions</a>
         <a href="/emoji-maths-puzzles/">Emoji maths puzzles</a>
+        <a href="/games-like-pointless/">Games like Pointless</a>
+        <a href="/family-fortunes-game-online/">Family Fortunes-style game</a>
         <a href="/about/">About</a>
         <a href="/privacy/">Privacy</a>
         <a href="/terms/">Terms</a>
@@ -1166,6 +1168,7 @@ ${simpleHeader()}
   <p class="lede">New puzzles every day, the same for everyone. Start with the daily five: Deep Dive, Shoal, Connections, Angle and Percentile, about fifteen minutes in all, each one pointing to the next. Five more dailies and a Lobster Pots bonus are here when you want more. Everything counts towards the Daily Champion board, and every daily changes at midnight UK time.</p>
   <div id="dailySetCard" class="dl-setcard"></div>
   <div id="dailyReminder" class="rm-mount"></div>
+  <div id="dailyFestive" class="dl-festive-mount"></div>
   <h2 class="dl-grid-ttl dl-section-ttl">The daily five</h2>
   <p class="dl-section-sub">Play them in order: each one's results point you to the next.</p>
   <div class="hub-grid dl-grid">

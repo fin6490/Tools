@@ -8,23 +8,23 @@
 // (deepdive.js, divebank.js) and flips the points. The daily is the same for
 // everyone, ramps from easy to hard, never shares a prompt with today's Deep
 // Dive, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216p";
-import { getState, save } from "./storage.js?v=20261216p";
-import * as sound from "./sound.js?v=20261216p";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216p";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261216p";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261216p";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216p";
-import { DIVE_CORE } from "./deepdive.js?v=20261216p";
-import { ico, badge, lockedBadge } from "./art.js?v=20261216p";
-import { REEF_FISH, DS, reefSvg, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261216p";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216q";
+import { getState, save } from "./storage.js?v=20261216q";
+import * as sound from "./sound.js?v=20261216q";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216q";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261216q";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261216q";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216q";
+import { DIVE_CORE } from "./deepdive.js?v=20261216q";
+import { ico, badge, lockedBadge } from "./art.js?v=20261216q";
+import { REEF_FISH, DS, reefSvg, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261216q";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216p";
-import { track, shareLink } from "./track.js?v=20261216p";
-import { renderYesterday } from "./yesterday.js?v=20261216p";
-import { renderReminder } from "./remind.js?v=20261216p";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216q";
+import { track, shareLink } from "./track.js?v=20261216q";
+import { renderYesterday } from "./yesterday.js?v=20261216q";
+import { renderReminder } from "./remind.js?v=20261216q";
 
-const { ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
+const { ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
 
 // Points by Deep Dive's rarity tier (0 = the answer most people give). Flipped:
@@ -110,8 +110,11 @@ function gkChosenFor(day) {
   }
   return gkMemo.get(day) || [];
 }
+// On the festive days a couple of Christmas or New Year prompts take the place
+// of general-knowledge ones (the rotation underneath carries on as before).
+const shoalDayPlan = (day) => withFestive(gkChosenFor(day), FEST_SHOAL.get(day));
 function dailyPrompts(day) {
-  if (day >= SHOAL_GK_DAY) { const rng = mulberry32((0x5b0b2 + day * 7919) >>> 0); return gkChosenFor(day).map((f) => f.make(rng)); }
+  if (day >= SHOAL_GK_DAY) { const rng = mulberry32((0x5b0b2 + day * 7919) >>> 0); return shoalDayPlan(day).map((f) => f.make(rng)); }
   const recent = day > EPOCH ? [...chosenFor(day - 1), ...(day - 2 >= EPOCH ? chosenFor(day - 2) : [])] : [];
   const { rng, chosen } = dealDay(day, recent);
   return chosen.map((f) => f.make(rng));
@@ -653,7 +656,14 @@ export function initShoal(root) {
     const finalEl = el("p", "dd-final sh-final", `0 ${FISHI}`); wrap.appendChild(finalEl);
     wrap.appendChild(el("p", "dd-zone", `${size.name}${isBest ? " · new personal best!" : ""}${g.bestChain >= 3 ? ` · best chain ×${chainMult(g.bestChain).toFixed(1)}` : ""}`));
     if (g.daily && c.streak >= 1) wrap.appendChild(el("p", "dd-streakline", `${FLAMEI} ${c.streak}-day daily streak`));
-    if (g.daily) { const rm = el("div", "rm-mount"); wrap.appendChild(rm); renderReminder(rm, { source: "shoal" }); }
+    // Tomorrow: its topics (no spoilers) and the reminder.
+    let tmBox = null;
+    if (g.daily) {
+      tmBox = el("section", "sh-tomorrow");
+      tmBox.appendChild(tomorrowTopics(g.day + 1));
+      const rm = el("div", "rm-mount"); tmBox.appendChild(rm); renderReminder(rm, { source: "shoal" });
+      wrap.appendChild(tmBox);
+    }
     if (newBadges.length) {
       const nb = el("div", "dd-unlocked");
       nb.appendChild(el("p", "dd-unlocked-ttl", newBadges.length === 1 ? "Badge unlocked!" : `${newBadges.length} badges unlocked!`));
@@ -661,7 +671,8 @@ export function initShoal(root) {
       newBadges.forEach((a) => { const b = el("div", "dd-badge is-new"); b.title = a.desc; b.innerHTML = `<span class="dd-badge-ico">${a.icon}</span><span class="dd-badge-name">${escapeHtml(a.label)}</span>`; r.appendChild(b); });
       nb.appendChild(r); wrap.appendChild(nb);
     }
-    if (g.daily) { const tz = el("div", "dl-teaser-mount"); wrap.appendChild(tz); renderDailyTeaser(tz, GAME); }
+    let teaser = null;
+    if (g.daily) { teaser = el("div", "dl-teaser-mount"); wrap.appendChild(teaser); renderDailyTeaser(teaser, GAME); }
 
     // The shoal you gathered: one fish for every ~40.
     const tank = el("div", "sh-sea sh-tank");
@@ -743,7 +754,17 @@ export function initShoal(root) {
 
     const row = el("div", "dojo-editbtns");
     const again = el("button", "btn primary", g.daily ? "Random shoal" : "Play again");
-    again.addEventListener("click", () => { game = newGame(false); fx(sound.beep); renderIntro(renderPrompt); });
+    const goAgain = () => { game = newGame(false); fx(sound.beep); renderIntro(renderPrompt); };
+    again.addEventListener("click", goAgain);
+    // After the daily: a proper invitation to keep playing, not just a button.
+    let nudge = null;
+    if (g.daily) {
+      nudge = el("section", "dd-again sh-again");
+      nudge.innerHTML = `<span class="dd-again-art" aria-hidden="true"><span class="sh-school">${schoolHtml(5)}</span></span><span class="dd-again-body"><b>Fancy another shoal?</b><span>Seven new prompts in a random shoal. It's practice, so your daily score stays as it is.</span></span>`;
+      const go = el("button", "btn primary dd-again-go", "Random shoal");
+      go.addEventListener("click", () => { track("again_click", { game: "shoal", from: "nudge" }); goAgain(); });
+      nudge.querySelector(".dd-again-body").appendChild(go);
+    }
     const share = el("button", "btn ghost", "Share");
     const shareText = `${g.daily ? "Shoal #" + g.day : "Shoal"} — ${fmt(n)} fish 🐟\n${tiers.map(fishEmoji).join("")}\nCan you think like the crowd? ${shareLink("maths-hivemind")}`;
     share.addEventListener("click", async () => {
@@ -752,7 +773,7 @@ export function initShoal(root) {
     });
     const back = el("button", "btn ghost", "Back");
     back.addEventListener("click", () => renderLobby());
-    row.append(again, share, back);
+    if (nudge) row.append(share, back); else row.append(again, share, back);
     wrap.appendChild(row);
 
     const more = el("div", "dd-more");
@@ -767,14 +788,33 @@ export function initShoal(root) {
       ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
     ].forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216p" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216q" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
     wrap.appendChild(more);
 
+    // The daily's results lead with what to do next, as Deep Dive's do: the
+    // next daily, Share, another shoal, then tomorrow's topics and reminder.
+    if (g.daily) {
+      const anchor = wrap.querySelector(".dd-streakline") || wrap.querySelector(".dd-zone");
+      const lift = [teaser, row, nudge, tmBox].filter(Boolean);
+      if (anchor && lift.length) anchor.after(...lift);
+    }
     panel.appendChild(wrap);
     fx(sound.fanfare);
+  }
+
+  // Tomorrow's topics, no spoilers, and a heads-up for a Christmas or New Year special.
+  function tomorrowTopics(day) {
+    const box = el("div", "tm-topics");
+    let tp = [];
+    try { tp = day >= SHOAL_GK_DAY ? topicsOf(shoalDayPlan(day), day) : []; } catch { tp = []; }
+    if (!tp.length) return box;
+    const fest = isFestiveDay(day) ? (day >= 365 ? "New Year" : "Christmas") : "";
+    box.innerHTML = `<p class="tm-kick">${fest ? `${ico("sparkle")} Tomorrow's Shoal is a ${fest} special` : "Tomorrow's topics"}</p>`
+      + `<p class="tm-chips">${tp.map((t) => `<span class="tm-chip${t === fest ? " fest" : ""}">${escapeHtml(t)}</span>`).join("")}</p>`;
+    return box;
   }
 
   renderLobby();
