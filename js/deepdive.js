@@ -9,25 +9,25 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216s";
-import { getState, save } from "./storage.js?v=20261216s";
-import * as sound from "./sound.js?v=20261216s";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216s";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216s";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216s";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216s";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216s";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216s";
-import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216s";
-import { readT, currentPal, palSvg } from "./pals.js?v=20261216s";
-import { GK_BANK } from "./divebank.js?v=20261216s";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261216s";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261216s";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216t";
+import { getState, save } from "./storage.js?v=20261216t";
+import * as sound from "./sound.js?v=20261216t";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216t";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216t";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216t";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216t";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216t";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216t";
+import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216t";
+import { readT, currentPal, palSvg } from "./pals.js?v=20261216t";
+import { GK_BANK } from "./divebank.js?v=20261216t";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261216t";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261216t";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216s";
-import { track, shareLink } from "./track.js?v=20261216s";
-import { renderYesterday } from "./yesterday.js?v=20261216s";
-import { renderReminder } from "./remind.js?v=20261216s";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216t";
+import { track, shareLink } from "./track.js?v=20261216t";
+import { renderYesterday } from "./yesterday.js?v=20261216t";
+import { renderReminder } from "./remind.js?v=20261216t";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1100,25 +1100,47 @@ const GCSE_AREAS = {
     "Name a famous British mathematician", "Name a word for the result of a calculation"],
 };
 const GCSE_SLOTS = ["number", "geometry", "algebra", "data", "number", "geometry", "extra"];
-let gcsePools = null;
-function getGcsePools() {
-  if (gcsePools) return gcsePools;
-  const textOf = (f) => { try { return String(f.make(mulberry32(1)).text || ""); } catch { return ""; } };
-  const open = ALL_FACTORIES.filter((f) => f.cat === "know" || f.cat === "num").map((f) => ({ f, t: textOf(f) }));
-  gcsePools = {};
-  for (const [k, pres] of Object.entries(GCSE_AREAS)) gcsePools[k] = open.filter((x) => pres.some((pre) => x.t.startsWith(pre))).map((x) => x.f);
-  return gcsePools;
+// KS3 maths dive (the /ks3-maths-krillion/ page): Years 7 to 9, so the easier
+// number prompts, shapes and measures, and no trigonometry or harder factor puzzles.
+const KS3_AREAS = {
+  number: ["Name a factor of", "Name a multiple of 9", "Name a multiple of 7", "Name a square number", "Name a cube number", "Name a prime number less than 50", "Name a two-digit prime",
+    "Name a type of number", "Name a number that is a multiple of both", "Name a number that is both square and even", "Name a 2-digit number whose digits multiply",
+    "Name a two-digit number whose digits add up", "Name a three-digit palindromic number", "Name a type of fraction", "Make "],
+  algebra: ["Name a word used in algebra", "Name a famous number sequence", "Name a maths symbol or operation", "Name a triangular number", "Name a Fibonacci number"],
+  geometry: ["Name a 2D shape", "Name a 3D shape", "Name a part of a circle", "Name a type of triangle", "Name a type of quadrilateral", "Name a type of angle", "Name a type of symmetry",
+    "Name a polygon with more than four sides", "Name something you can count or measure on a 3D shape", "Name a geometric transformation", "Name a type of line"],
+  measures: ["Name a unit of length", "Name a unit of mass", "Name a unit of time", "Name a unit of volume", "Name a unit of area", "Name an imperial unit", "Name a metric prefix",
+    "Name a mathematical or measuring instrument"],
+  data: ["Name an average or a measure of spread", "Name a type of graph or chart", "Name a word used in probability"],
+  extra: ["Name a money maths word", "Name a famous mathematician", "Name a famous female mathematician", "Name a famous British mathematician", "Name a button on a scientific calculator",
+    "Name a maths word beginning with", "Name a word for the result of a calculation", "Name a word for a set number of things"],
+};
+const KS3_SLOTS = ["number", "geometry", "algebra", "measures", "number", "data", "extra"];
+// A dive dealt by area: one prompt per slot from that area's pool, no repeats.
+function areaDive(areas, slots) {
+  let pools = null;
+  const getPools = () => {
+    if (pools) return pools;
+    const textOf = (f) => { try { return String(f.make(mulberry32(1)).text || ""); } catch { return ""; } };
+    const open = ALL_FACTORIES.filter((f) => f.cat === "know" || f.cat === "num").map((f) => ({ f, t: textOf(f) }));
+    pools = {};
+    for (const [k, pres] of Object.entries(areas)) pools[k] = open.filter((x) => pres.some((pre) => x.t.startsWith(pre))).map((x) => x.f);
+    return pools;
+  };
+  const deal = (rng) => {
+    const ps = getPools(), used = new Set(), out = [];
+    for (const area of slots) {
+      const f = shuffleR(rng, ps[area].filter((x) => !used.has(x)))[0] || shuffleR(rng, Object.values(ps).flat().filter((x) => !used.has(x)))[0];
+      if (!f) continue;
+      used.add(f); out.push(f.make(rng));
+    }
+    return out;
+  };
+  return { getPools, deal };
 }
-function dealGcseDive(rng) {
-  const pools = getGcsePools(), used = new Set(), out = [];
-  for (const area of GCSE_SLOTS) {
-    const pool = shuffleR(rng, pools[area].filter((f) => !used.has(f)));
-    const f = pool[0] || shuffleR(rng, [...pools.number, ...pools.geometry].filter((x) => !used.has(x)))[0];
-    if (!f) continue;
-    used.add(f); out.push(f.make(rng));
-  }
-  return out;
-}
+const GCSE_DIVE = areaDive(GCSE_AREAS, GCSE_SLOTS), KS3_DIVE = areaDive(KS3_AREAS, KS3_SLOTS);
+const dealGcseDive = GCSE_DIVE.deal, getGcsePools = GCSE_DIVE.getPools;
+const dealKs3Dive = KS3_DIVE.deal, getKs3Pools = KS3_DIVE.getPools;
 
 // A-level maths dive (the /a-level-maths-krillion/ page): the open prompts in
 // js/alevelbank.js plus a few number prompts, a fresh set every dive (practice
@@ -1215,7 +1237,7 @@ function dealGkDive(rng, day) {
 }
 
 // Exposed for unit tests (scoring correctness).
-export const DD_TEST = { dealGcseDive, getGcsePools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
+export const DD_TEST = { dealGcseDive, getGcsePools, dealKs3Dive, getKs3Pools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
 
 // Build a dive of N open "name one — rarer answers score more" prompts. Only the
 // open rarity factories (know/num) are dealt: every prompt takes any valid answer
@@ -2329,7 +2351,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216s" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216t" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
@@ -2381,6 +2403,18 @@ const GCSE_CFG = {
   boardTitle: "Deepest GCSE dives", shareName: "GCSE Deep Dive", shareUrl: "spindecks.app/gcse-maths-krillion",
 };
 export function initGcseDive(root) { createDive(root, GCSE_CFG); }
+
+// KS3 Deep Dive: the same game with Years 7 to 9 maths prompts, a fresh set
+// every dive and its own leaderboard.
+const KS3_CFG = {
+  panelSel: ".ks3dive-panel", storeKey: "ks3dive", board: "ks3prac", cloudStats: false, practiceOnly: true,
+  factoriesFor: () => ALL_FACTORIES, facts: FACTS, themeForDay, aiPrefix: "",
+  deal: (rng) => dealKs3Dive(rng),
+  eyebrow: "KS3 maths · the rarest answer wins", title: "KS3 Deep Dive", titleSub: "(KS3 maths Krillion)",
+  lede: "Seven KS3 maths prompts across number, shape, algebra, measures and data. Name one of each: any right answer scores, rarer ones sink deeper. A new set every dive.",
+  boardTitle: "Deepest KS3 dives", shareName: "KS3 Deep Dive", shareUrl: "spindecks.app/ks3-maths-krillion",
+};
+export function initKs3Dive(root) { createDive(root, KS3_CFG); }
 
 // A-level Deep Dive: the same game with A-level maths prompts (pure, calculus,
 // statistics, mechanics), a fresh set every dive and its own leaderboard.
