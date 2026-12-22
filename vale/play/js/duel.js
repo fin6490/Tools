@@ -3,12 +3,12 @@
 // shows you where it'll bite; you spin, then nudge, hold and re-pull, sacrifice
 // and bleed, use your serums; then cash in. The bonds score straight off its
 // Core, then it bites, and your front row blocks with its Hide.
-import * as E from "./engine.js?v=vd4";
-import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vd4";
-import { specHTML, specInfo, famHue } from "./specs.js?v=vd4";
-import { BOT } from "./story.js?v=vd4";
-import { S } from "./sfx.js?v=vd4";
-import * as FX from "./fx.js?v=vd4";
+import * as E from "./engine.js?v=vd5";
+import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vd5";
+import { specHTML, specInfo, famHue } from "./specs.js?v=vd5";
+import { BOT } from "./story.js?v=vd5";
+import { S } from "./sfx.js?v=vd5";
+import * as FX from "./fx.js?v=vd5";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -79,6 +79,7 @@ export function runDuel(run, uid, ui) {
       el.fangs.innerHTML = f.me.strands.map((_, c) => {
         const it = f.intent.find((x) => x.c === c);
         const into = hits.filter((h) => h.t === c);
+        if (E.trickNow(f) === "dark" && !p?.final) return `<div class="fang dark">?</div>`;
         if (!it && !into.length) return `<div class="fang none"></div>`;
         if (f.darted) return `<div class="fang off">${it ? `🦷${it.bite}` : ""}<small>darted</small></div>`;
         let note = "";
@@ -103,11 +104,12 @@ export function runDuel(run, uid, ui) {
       if (p && !final) {
         const rows = p.me.steps.map((s) => `<div class="bnd k-${s.kind}"><b>${BONDS[s.kind].name} ×${s.len}</b><span class="pl">${n(s.pulse)}</span>×<span class="sr">${s.surge}</span>=<span class="ot">${n(s.out)}</span></div>`).join("");
         const left = Math.max(0, f.core - p.toBot);
-        const fw = [p.plated ? `plating −${n(p.plated)}` : "", p.firewall ? `firewall −${n(p.firewall)}` : "", p.bites.toCore ? `+${n(p.bites.toCore)} bitten back` : "", p.leech ? `leeches ${n(p.leech)} back` : ""].filter(Boolean).join(", ");
-        el.read.innerHTML = `${rows || `<div class="bnd none">No bonds: scrap ${n(p.score)}</div>`}<div class="tot">Cash in <b>${n(p.toBot)}</b>${fw ? ` <small>(${fw})</small>` : ""} → Core <b class="${left <= 0 ? "good" : ""}">${left <= 0 ? "DOWN" : n(left)}</b> · ${p.toMe ? `<span class="bad">you take −${p.toMe}</span>` : `<span class="good">nothing gets through</span>`}</div>`;
+        const fw = [p.mirrored ? `mirror −${n(p.mirrored)}` : "", p.levy ? `levy −${n(p.levy)}` : "", p.plated ? `plating −${n(p.plated)}` : "", p.firewall ? `firewall −${n(p.firewall)}` : "", p.bites.toCore ? `+${n(p.bites.toCore)} bitten back` : "", p.leech ? `leeches ${n(p.leech)} back` : ""].filter(Boolean).join(", ");
+        el.read.innerHTML = `${rows || `<div class="bnd none">No bonds: scrap ${n(p.score)}</div>`}<div class="tot">Cash in <b>${n(p.toBot)}</b>${fw ? ` <small>(${fw})</small>` : ""} → Core <b class="${left <= 0 ? "good" : ""}">${left <= 0 ? "DOWN" : n(left)}</b> · ${E.trickNow(f) === "dark" ? `<span class="warn">? in the dark</span>` : p.toMe ? `<span class="bad">you take −${p.toMe}</span>` : `<span class="good">nothing gets through</span>`}</div>`;
       } else if (f.st === "aim") {
         const total = f.intent.reduce((a, x) => a + x.bite, 0);
-        el.read.innerHTML = `<div class="tot">${f.intent.length ? `It means to bite <b>${f.intent.length === 1 ? `lane ${f.intent[0].c + 1}` : `lanes ${f.intent.map((x) => x.c + 1).join(" & ")}`}</b> for <b class="bad">${total}</b>. Block with your front row's Hide.` : "It's not biting this pull."}</div>`;
+        if (E.trickNow(f) === "dark") el.read.innerHTML = `<div class="tot">It's dark. Something is going to bite, somewhere. Put your thickest shells in front.</div>`;
+        else el.read.innerHTML = `<div class="tot">${f.intent.length ? `It means to bite <b>${f.intent.length === 1 ? `lane ${f.intent[0].c + 1}` : `lanes ${f.intent.map((x) => x.c + 1).join(" & ")}`}</b> for <b class="bad">${total}</b>. Block with your front row's Hide.` : "It's not biting this pull."}</div>`;
       } else if (!p) el.read.innerHTML = "";
       el.lines.innerHTML = "";
       controls();
@@ -165,13 +167,15 @@ export function runDuel(run, uid, ui) {
       E.beginPull(run);
       ui.setChest?.(uid, E.windowOf(f.bot).map((col) => col.map((u) => famHue(f.bot.specs[u].fams[0]))));
       anim = false;
-      if (def.trick === "cycle") { const t = E.trickNow(f); const tr = $("#dTrick"); if (tr) { tr.innerHTML = `${f.known ? `<span class="known">KNOWN −10% CORE</span> ` : ""}<b>${TRICKS.cycle.name}: ${t ? TRICKS[t].name : "asleep"}.</b> ${t ? TRICKS[t].text.replace(/\b150\b/, String(def.plating || 150)) : ""}`; FX.kick(tr); } }
+      if (f.phase || def.trick === "cycle" || def.trick === "mirror") { const D = E.defOf(f), t = E.trickNow(f); const tr = $("#dTrick"); if (tr) { tr.innerHTML = `${f.known ? `<span class="known">KNOWN −10% CORE</span> ` : ""}${D.trick === "mirror" ? (t ? `<b>Mirror: immune to ${BONDS[f.immune].name} this pull.</b> Hit it with something else.` : `<b>Mirror.</b> ${TRICKS.mirror.text}`) : `<b>${D.trick === "cycle" ? (D.phase2 || f.phase ? "Surge" : TRICKS.cycle.name) + ": " : ""}${t ? TRICKS[t].name : "asleep"}.</b> ${t ? TRICKS[t].text.replace(/\b150\b/, String(D.plating || 150)) : ""}`}`; FX.kick(tr); } }
       if (f.regrew) { bars(); FX.hit($("#dCore").parentElement, "#7affc8"); }
       const over = E.overtime(f);
       if (over === 1) say(`OVERTIME. ${def.name} is done waiting: more teeth, every pull.`, "bad");
       else if (f.clamp != null) say(`${def.name} clamps strand ${f.clamp + 1}.`, "warn");
       else if (f.frost != null) say(`${def.name} freezes strand ${f.frost + 1}: it won't spin. You can still nudge it.`, "warn");
       else if (f.regrew) say(`${def.name} grows back: <b>+${n(f.regrew)}</b> Core.`, "warn");
+      else if (f.staticked) say(`${E.defOf(f).name} drains <b>${f.staticked}</b> Charge.`, "warn");
+      else if (E.trickNow(f) === "dark") say(`The lights go out. You can't see where ${E.defOf(f).name} will bite.`, "warn");
       else say(`Pull ${f.pull}${f.pull <= f.pulls ? ` of ${f.pulls}` : ""}. Watch where it means to bite.`);
       draw();
     }
@@ -220,7 +224,7 @@ export function runDuel(run, uid, ui) {
       const w = el.wrap.getBoundingClientRect();
       el.lines.setAttribute("viewBox", `0 0 ${w.width} ${w.height}`);
       let shown = 0, core = coreBefore;
-      const scale = p.score ? Math.max(0, p.score - (p.firewall || 0)) / p.score : 0;
+      const scale = p.score ? p.bondHit / p.score : 0;
       const total = (v) => { const t = el.read.querySelector(".tot b"); if (t) t.textContent = n(v); else el.read.innerHTML = `<div class="tot big"><b>${n(v)}</b></div>`; };
       const drain = (by, ms = 420) => { const from = core; core -= by; return FX.count(from, core, ms, (v) => { shownCore = v; bars(v); }); };
       for (const [i, st] of p.me.steps.entries()) {
@@ -231,7 +235,7 @@ export function runDuel(run, uid, ui) {
         pop(pts[0], `${BONDS[st.kind].name} ×${st.len}`, "tag");
         await wait(200);
         pop(pts[Math.floor(pts.length / 2)], `<span class="pl">${n(st.pulse)}</span> × <span class="sr">${st.surge}</span>`);
-        if (st.cut) { await wait(160); pop(pts[pts.length - 1], `plating −${n(st.cut)}`, "block"); }
+        if (st.cut) { await wait(160); pop(pts[pts.length - 1], `${st.why === "mirror" ? "mirrored" : "plating"} −${n(st.cut)}`, "block"); }
         S.mult();
         const midCell = abs(Math.floor(st.rows.length / 2), st.rows[Math.floor(st.rows.length / 2)]);
         const col = getComputedStyle(el.lines.lastElementChild).stroke || "#ffc94a";
@@ -242,6 +246,7 @@ export function runDuel(run, uid, ui) {
       }
       if (!p.me.steps.length) { total(p.score); S.zero(); if (p.score) await drain(p.score * scale); await wait(300); }
       if (p.firewall) { say(`Firewall: ${n(p.firewall)} soaked up.`, "warn"); await wait(400); }
+      if (p.levy) { say(`Levy: it skims <b>${n(p.levy)}</b> off the top.`, "warn"); await wait(400); }
       S.power(p.score > 1000);
       if (p.score >= 1000) { ui.shake?.(Math.min(0.08, p.score / 40000)); el.read.querySelector(".tot")?.classList.add("huge"); FX.kick(el.read.querySelector(".tot b"), 1.8); }
       $(".d-bot").classList.add("hit"); setTimeout(() => $(".d-bot")?.classList.remove("hit"), 500);
@@ -257,7 +262,19 @@ export function runDuel(run, uid, ui) {
         if (h.why.includes("barbed")) pop(xy && [xy[0], xy[1] - 30], "barbed!", "tag");
         await wait(120);
       }
+      for (const g of p.gorged || []) { const xy = centre(g.c, 1); pop(xy, `eaten: ${g.name}`, "bite"); FX.burst(abs(g.c, 1), "#8a2232", 14); await wait(260); }
+      if (p.gorged?.length) say(`${E.defOf(f).name} eats ${p.gorged.map((g) => g.name).join(" and ")}. ${p.gorged.length > 1 ? "They're" : "It's"} gone for the rest of the fight.`, "bad");
       if (p.leech) { say(`${def.name} drinks what got through: <b>${n(p.leech)}</b> back.`, "warn"); FX.hit(coreBar, "#c4ff6a"); await wait(250); }
+      if (p.woke) {
+        await drain(core, 300); core = 0;
+        const D = E.defOf(f);
+        el.clash.innerHTML = `<span class="tag big bad">IT WAKES</span>`; FX.stamp(el.clash.querySelector(".tag.big")); ui.shake?.(0.1); S.blow();
+        $(".d-head b").textContent = D.name; $(".d-head span").textContent = D.title; $("#dTrick").innerHTML = `<b>Surge.</b> A different trick every pull: ${D.cycle.map((k) => TRICKS[k].name.toLowerCase()).join(", ")}.`;
+        say((BOT[uid].wake || ["THE CABLES TIGHTEN."]).join(" "), "bad");
+        await wait(1400);
+        core = f.core; shownCore = f.core; bars(); FX.hit(coreBar, "#ffffff");
+        await wait(600); el.clash.innerHTML = "";
+      }
       if (core !== f.core) await drain(core - f.core, 250);
       shownCore = f.core;
       if (p.toMe) { document.body.classList.add("hurt"); setTimeout(() => document.body.classList.remove("hurt"), 500); ui.shake?.(0.05); }

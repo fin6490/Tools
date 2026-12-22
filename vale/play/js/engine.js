@@ -4,7 +4,7 @@
 // organs that scale it, and the lab that breeds, splices, mutates and clones
 // what's on it. Everything that changes a run goes through here, so a
 // script can play it as well as a person.
-import { speciesOf, SIG, RES, resOf, BONDS, LEN, LINES, STARTER, NEW_STRAND, MIN_STRAND, MAX_STRAND, MAX_TANK, POOL, MUTATE, COST, ORGANS, ORGAN_POOL, SLOTS0, MAX_SLOTS, SERUMS, SERUM_POOL, MAX_SERUMS, UNITS, FLOOR_UNITS, BODY0, CHARGE0, CAP0, FAMS, PULLS0, RESIDUE, PERKS, KNOWN_CUT, FLOORS, CYCLE } from "./data.js?v=vd4";
+import { speciesOf, SIG, RES, resOf, BONDS, LEN, LINES, STARTER, NEW_STRAND, MIN_STRAND, MAX_STRAND, MAX_TANK, POOL, MUTATE, COST, ORGANS, ORGAN_POOL, SLOTS0, MAX_SLOTS, SERUMS, SERUM_POOL, MAX_SERUMS, UNITS, FLOOR_UNITS, BODY0, CHARGE0, CAP0, FAMS, PULLS0, RESIDUE, PERKS, KNOWN_CUT, FLOORS, CYCLE } from "./data.js?v=vd5";
 
 // ---- randomness that survives a save ----
 export function rand(run) {
@@ -200,7 +200,9 @@ export function startFight(run, uid) {
   return run.fight;
 }
 // the trick it's running this pull (THE GARDENER changes its trick every pull)
-const trickOf = (f) => (f.sedated ? null : UNITS[f.unit].trick === "cycle" ? f.season : UNITS[f.unit].trick);
+// the unit as it is now: THE ORIGINAL has a second form
+export const defOf = (f) => { const d = UNITS[f.unit]; return f.phase && d.phase2 ? { ...d, ...d.phase2 } : d; };
+const trickOf = (f) => { if (f.sedated) return null; const t = defOf(f).trick; return t === "cycle" ? f.season : t === "mirror" && !f.immune ? null : t; };
 export const trickNow = (f) => trickOf(f);
 export const capNow = (run) => capOf(run.machine.organs);
 export const overtime = (f) => Math.max(0, f.pull - f.pulls);
@@ -209,7 +211,7 @@ export const canRespin = (run) => run.fight?.st === "spun" && run.fight.charge >
 
 // Where it means to bite this pull, and how hard: it gets angrier as the fight goes on.
 function rollIntent(run, f) {
-  const b = UNITS[f.unit].bites, lanes = f.me.strands.length, over = overtime(f);
+  const b = defOf(f).bites, lanes = f.me.strands.length, over = overtime(f);
   const n = Math.min(lanes, b.n + (f.pull >= 3 ? b.more || 0 : 0) + over);
   const pool = [...Array(lanes).keys()];
   for (let i = pool.length - 1; i > 0; i--) { const j = ri(run, i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
@@ -225,11 +227,13 @@ export function beginPull(run) {
   f.me.held = f.me.held.map(() => false);
   spinSide(run, f.bot); // its jars turn too: you can see them through its chest
   f.intent = rollIntent(run, f);
-  if (UNITS[f.unit].trick === "cycle") f.season = CYCLE[(f.pull - 1) % CYCLE.length];
+  if (defOf(f).trick === "cycle") { const cy = defOf(f).cycle || CYCLE; f.season = cy[(f.pull - 1) % cy.length]; }
   f.clamp = trickOf(f) === "clamp" ? ri(run, f.me.strands.length) : null;
   f.frost = trickOf(f) === "frost" ? ri(run, f.me.strands.length) : null;
   f.regrew = 0;
-  if (trickOf(f) === "regrow" && f.pull > 1 && f.core < f.coreMax) { const g = Math.min(f.coreMax - f.core, Math.round(f.coreMax * (UNITS[f.unit].regrow || 0.1))); f.core += g; f.regrew = g; }
+  if (trickOf(f) === "regrow" && f.pull > 1 && f.core < f.coreMax) { const g = Math.min(f.coreMax - f.core, Math.round(f.coreMax * (defOf(f).regrow || 0.1))); f.core += g; f.regrew = g; }
+  f.staticked = 0;
+  if (trickOf(f) === "static") { const t = Math.min(f.charge, defOf(f).static || 2); f.charge -= t; f.staticked = t; }
   f.st = "aim";
   return f;
 }
@@ -323,14 +327,18 @@ export function preview(run) {
   const me = scoreSide(f.me, mg);
   // plating: every bond loses its first slice
   let plated = 0;
-  if (trickOf(f) === "plating") { const P = UNITS[f.unit].plating || 150; for (const st of me.steps) { const cut = Math.min(st.out, P); st.cut = cut; st.out -= cut; plated += cut; } me.total = Math.max(0, me.total - plated); }
-  const fw = trickOf(f) === "firewall" ? UNITS[f.unit].firewall || 0 : 0;
+  let mirrored = 0;
+  if (trickOf(f) === "mirror") { for (const st of me.steps) if (st.kind === f.immune) { st.cut = st.out; st.why = "mirror"; mirrored += st.out; st.out = 0; } me.total = Math.max(0, me.total - mirrored); }
+  if (trickOf(f) === "plating") { const P = defOf(f).plating || 150; for (const st of me.steps) { const cut = Math.min(st.out, P); st.cut = cut; st.out -= cut; plated += cut; } me.total = Math.max(0, me.total - plated); }
+  const fw = trickOf(f) === "firewall" ? defOf(f).firewall || 0 : 0;
   const bites = bitesOf(run, f, mg);
-  const bondHit = Math.max(0, me.total - fw);
+  let bondHit = Math.max(0, me.total - fw);
+  const levy = trickOf(f) === "levy" ? Math.round(bondHit * (defOf(f).levy || 0.25)) : 0;
+  bondHit -= levy;
   // leech: what gets through, it drinks back
-  const leech = trickOf(f) === "leech" ? bites.toMe * (UNITS[f.unit].leech || 40) : 0;
+  const leech = trickOf(f) === "leech" ? bites.toMe * (defOf(f).leech || 40) : 0;
   const toBot = Math.max(0, bondHit + bites.toCore - leech);
-  return { me, mg, harvest: harvest && [harvest.c, harvest.r], firewall: Math.min(fw, me.total), plated, leech, bondHit, bites, toBot, toMe: bites.toMe, score: me.total };
+  return { me, mg, harvest: harvest && [harvest.c, harvest.r], firewall: Math.min(fw, me.total), plated, mirrored, levy, leech, bondHit, bites, toBot, toMe: bites.toMe, score: me.total };
 }
 export function damage() { return 0; } // the old 1-5 squash is gone: scores land as they are
 
@@ -361,6 +369,16 @@ export function lock(run) {
   if (p.toMe > 0) { f.hurt++; scavenge(f, 1); if (organLv(O, "thorn") === 2) heal += 1; }
   else if (organLv(O, "lung") === 2) heal += 1;
   if (organLv(O, "parasite")) run.body -= 1;
+  // gorge: whatever its bites get through, it eats, for the rest of the fight
+  p.gorged = [];
+  if (trickOf(f) === "gorge") for (const h of p.bites.hits) {
+    if (h.thru <= 0) continue;
+    const e = p.mg[h.t]?.[1]; if (!e || e.dead || !e.s) continue;
+    const st = f.me.strands[h.t], i = st.indexOf(e.s.uid); if (i < 0 || st.length <= MIN_STRAND) continue;
+    st.splice(i, 1); if (f.me.off[h.t] >= st.length) f.me.off[h.t] = 0; f.gone.push(e.s.uid); p.gorged.push({ c: h.t, uid: e.s.uid, name: e.s.name });
+  }
+  // mirror: next pull it's immune to whatever hit it hardest
+  if (defOf(f).trick === "mirror") { const top = p.me.steps.filter((x) => x.out > 0).sort((a, b) => b.out - a.out)[0]; f.immune = top ? top.kind : null; }
   f.core -= p.toBot;
   run.body = Math.min(run.bodyMax, run.body - p.toMe + heal);
   if (p.score > run.stats.best) run.stats.best = p.score;
@@ -368,7 +386,13 @@ export function lock(run) {
   p.heal = heal;
   f.last = p;
   f.log.push({ score: p.score, toBot: p.toBot, toMe: p.toMe });
-  if (f.core <= 0) { f.st = "won"; run.body = Math.max(1, run.body); }
+  const d0 = UNITS[f.unit];
+  if (f.core <= 0 && d0.phase2 && !f.phase) {
+    // it wakes: the thing it was plugged into gets up
+    f.phase = 1; p.woke = true; f.immune = null; f.season = null;
+    f.core = f.coreMax = f.known ? Math.round(d0.phase2.core * (1 - KNOWN_CUT)) : d0.phase2.core;
+    f.pulls = f.pull + PULLS0; run.body = Math.max(1, run.body); f.st = "scored";
+  } else if (f.core <= 0) { f.st = "won"; run.body = Math.max(1, run.body); }
   else if (run.body <= 0) f.st = "lost";
   else f.st = "scored";
   return p;
@@ -417,7 +441,7 @@ export function nextCopy(run) {
   n.copy = run.copy + 1; n.story = { ...run.story, died: (run.story.died || 0) + 1 }; n.stats.best = run.stats.best;
   n.meta = metaOf(run);
   n.bodyMax += 3 * perk(n, "skin"); n.body = n.bodyMax; n.bio += 3 * perk(n, "fat");
-  delete n.story.fitted; delete n.story.lift; delete n.story.mirror; delete n.story.arrived; delete n.story.lift2;
+  delete n.story.fitted; delete n.story.lift; delete n.story.mirror; delete n.story.arrived; delete n.story.lift2; delete n.story.arrived40; delete n.story.won40;
   return n;
 }
 

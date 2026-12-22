@@ -200,7 +200,41 @@ Object.assign(UNITS, {
     organs: [{ id: "heart", l: 3 }, { id: "ink", l: 2 }, { id: "venom", l: 2 }], trick: "cycle", col: "#7affc8",
   },
 });
+// Floor 40, Executive: where the original is kept, and what keeps it.
+Object.assign(UNITS, {
+  accountant: {
+    name: "ACCOUNTANT", title: "grid accounts unit", room: "Accounts", core: 45000, bio: 9, cells: 4, bites: { n: 2, lo: 6, hi: 9 },
+    strands: [["bookie", "slip", "fruitmachine", "bookie", "ballastweight"], ["slip", "bookie", "ada", "fruitmachine"], ["fruitmachine", "ballastweight", "slip", "bookie", "ada"]],
+    organs: [{ id: "ink", l: 2 }], trick: "levy", levy: 0.25, col: "#ffd27a",
+  },
+  linesman: {
+    name: "LINESMAN", title: "switchgear linesman", room: "Switchgear", core: 38000, bio: 9, cells: 4, bites: { n: 2, lo: 6, hi: 9, more: 1 },
+    strands: [["fuse", "override", "lens", "bilgepump", "fuse"], ["keycard", "fuse", "smoker", "override"], ["override", "bilgepump", "fuse", "keycard", "lens"]],
+    organs: [{ id: "venom", l: 2 }], trick: "static", static: 2, col: "#6ae0ff",
+  },
+  nightwatch: {
+    name: "NIGHTWATCH", title: "executive security", room: "Security", core: 100000, bio: 10, cells: 4, bites: { n: 3, lo: 5, hi: 8 },
+    strands: [["nightlight", "lamplighter", "drowned", "candle", "nightlight"], ["visitor", "nightlight", "candle", "lamplighter"], ["drowned", "candle", "visitor", "nightlight", "lamplighter"]],
+    organs: [{ id: "heart", l: 2 }], trick: "dark", col: "#8a8aff",
+  },
+  butler: {
+    name: "BUTLER", title: "the original's butler", room: "Dining Room", core: 150000, bio: 10, cells: 4, bites: { n: 2, lo: 7, hi: 10 },
+    strands: [["cook", "tenant", "occupant", "matron", "cook"], ["pewcrab", "cook", "tenant", "occupant"], ["occupant", "matron", "cook", "pewcrab", "tenant"]],
+    organs: [{ id: "heart", l: 2 }, { id: "venom", l: 1 }], trick: "gorge", col: "#e8e0d0",
+  },
+  original: {
+    name: "THE ORIGINAL", title: "subject 17, retained", room: "The chair", core: 130000, bio: 20, cells: 8, bites: { n: 2, lo: 6, hi: 9, more: 1 }, boss: true,
+    strands: [["first", "mirrorshard", "standin", "first", "outline"], ["mirrorshard", "first", "spare", "standin", "mirrorshard"], ["outline", "standin", "first", "mirrorshard", "spare"], ["first", "spare", "mirrorshard", "outline", "first"]],
+    organs: [{ id: "heart", l: 3 }, { id: "ink", l: 3 }, { id: "venom", l: 2 }], trick: "mirror", col: "#ff2a3a",
+    phase2: { name: "THE GRID", title: "what the original was plugged into", core: 150000, bites: { n: 3, lo: 7, hi: 10, more: 1 }, trick: "cycle", cycle: ["static", "levy", "gorge", "dark"], levy: 0.25, static: 2, col: "#ffffff" },
+  },
+});
 export const TRICKS = {
+  levy: { name: "Levy", text: "Takes a quarter of every cash-in off the top, before it reaches the Core." },
+  static: { name: "Static", text: "Drains 2 Charge at the start of every pull." },
+  dark: { name: "Dark", text: "You can't see where it'll bite, or how hard, until it does." },
+  gorge: { name: "Gorge", text: "Whatever its bites get through, it eats: that specimen's gone for the rest of the fight." },
+  mirror: { name: "Mirror", text: "Every pull, it's immune to whichever bond kind hit it hardest the pull before." },
   frost: { name: "Frost", text: "Freezes one of your strands every pull: it won't spin or re-pull. You can still nudge it." },
   regrow: { name: "Regrow", text: "Its Core grows back a tenth of the way every pull after the first. Hit it hard and fast." },
   leech: { name: "Leech", text: "Whatever gets through your front row, it drinks: 40 Core back for every Body it takes." },
@@ -214,6 +248,7 @@ export const TRICKS = {
 export const FLOORS = {
   1: { name: "INTAKE", units: ["orderly", "scrubber", "sentry", "custodian"], boss: "curator" },
   2: { name: "GENETICS", units: ["warden", "pruner", "handler", "assayer"], boss: "gardener" },
+  40: { name: "EXECUTIVE", units: ["accountant", "linesman", "nightwatch", "butler"], boss: "original" },
 };
 export const FLOOR_UNITS = FLOORS[1].units;
 export const CYCLE = ["frost", "regrow", "plating", "leech"];
@@ -222,7 +257,7 @@ export const BODY0 = 24, CHARGE0 = 2, CAP0 = 4, PULLS0 = 4;
 // ---- what outlives a copy ----
 // Residue: what the grid keeps of each copy. Every unit a copy kills leaves
 // some; dying leaves a little more. Spend it at the cradle, on every copy after.
-export const RESIDUE = { orderly: 1, scrubber: 2, sentry: 2, custodian: 3, curator: 6, warden: 3, pruner: 3, handler: 4, assayer: 4, gardener: 10, death: 1 };
+export const RESIDUE = { orderly: 1, scrubber: 2, sentry: 2, custodian: 3, curator: 6, warden: 3, pruner: 3, handler: 4, assayer: 4, gardener: 10, accountant: 5, linesman: 5, nightwatch: 6, butler: 6, original: 20, death: 1 };
 export const PERKS = {
   skin: { name: "Thicker skin", text: (l) => `Every copy wakes with +${3 * l} max Body.`, cost: [3, 5, 8] },
   fat: { name: "Fat reserves", text: (l) => `Every copy starts with +${3 * l} Biomass.`, cost: [2, 4, 6] },
