@@ -3,9 +3,9 @@
 // today's progress and your next trophy. Before your first daily, the daily
 // pages show an egg to hatch instead. Optional: your pal as the mouse cursor.
 // Records each finished daily for the trophies (pals.js holds the rules).
-import { readT, writeT, award, currentPal, nextTrophy, statsOf, palSvg, cursorUrl, PAL_BY_ID, METAL_COLOR, dayNum, T_VERSION } from "./pals.js?v=20261216j";
+import { readT, writeT, award, currentPal, nextTrophy, statsOf, palSvg, cursorUrl, PAL_BY_ID, METAL_COLOR, dayNum, T_VERSION } from "./pals.js?v=20261216k";
 
-const DAILY_PATHS = ["/daily/", "/daily-angle/", "/maths-1-percent-quiz/", "/maths-daily-quiz/", "/maths-grid/", "/maths-hivemind/", "/maths-connections/", "/maths-pips/", "/chess-puzzle/", "/lexicon/", "/deep-dive/"];
+const DAILY_PATHS = ["/daily/", "/daily-angle/", "/maths-1-percent-quiz/", "/maths-daily-quiz/", "/maths-grid/", "/maths-hivemind/", "/maths-connections/", "/maths-pips/", "/chess-puzzle/", "/lexicon/", "/deep-dive/", "/emoji-algebra/"];
 const onDailyPage = DAILY_PATHS.includes(location.pathname);
 const esc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
 
@@ -164,5 +164,5 @@ render();
 }
 // On the daily pages, check the closed Champion boards once a day (placings).
 if (onDailyPage && location.pathname !== "/daily/" && (readT().checked !== dayNum() || readT().v !== T_VERSION)) {
-  setTimeout(() => { import("./trophies.js?v=20261216j").then((m) => m.checkBoards()).catch(() => {}); }, 4000);
+  setTimeout(() => { import("./trophies.js?v=20261216k").then((m) => m.checkBoards()).catch(() => {}); }, 4000);
 }

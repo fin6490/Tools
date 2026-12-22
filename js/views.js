@@ -34,6 +34,7 @@ export const VIEW_FILES = {
   hangman: "hangman.js",
   noughts: "noughts.js",
   lexicon: "lexicon.js",
+  emojialgebra: "emojialgebra.js",
   numberwang: "numberwang.js",
   pirates: "pirates.js",
   xmas: "pirates.js",

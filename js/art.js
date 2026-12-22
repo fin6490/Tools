@@ -218,6 +218,7 @@ const G = {
   // the daily games
   angle: `<path d="M3.5 20.5h17M3.5 20.5 15.5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10.5 20.5a7 7 0 0 0-2.6-5.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
   ladder: `<path d="M6 2v20M18 2v20M6 6.5h12M6 11.5h12M6 16.5h12" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>`,
+  apple: `<path d="M12 7.4c-1.9-1.5-6.4-1.8-7.6 2.2-1.2 3.9 1 9.3 3.6 10.6 1.3.7 2 .2 2.6-.1.6-.3.9-.3 1.4 0 .7.3 1.3.8 2.6.1 2.6-1.3 4.8-6.7 3.6-10.6-1.2-4-5.7-3.7-6.2-2.2z"/><path d="M12 7.6c0-1.8.5-3.4 1.8-4.4M13.6 5.4c1.6-1.9 4-2 5-1.3-1 2-3.2 2.7-5 1.3z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>`,
   divide: `<path fill-rule="evenodd" d="M5.5 2.5h13a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3h-13a3 3 0 0 1-3-3v-13a3 3 0 0 1 3-3zM12 6.2a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zM7 11v2h10v-2zm5 3.6a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z"/>`,
   grid: `<path d="M3 3h5v5H3zm6.5 0h5v5h-5zM16 3h5v5h-5zM3 9.5h5v5H3zm6.5 0h5v5h-5zm6.5 0h5v5h-5zM3 16h5v5H3zm6.5 0h5v5h-5zm6.5 0h5v5h-5z"/>`,
   tiles: `<rect x="2.5" y="2.5" width="8.5" height="8.5" rx="2"/><rect x="13" y="2.5" width="8.5" height="8.5" rx="2" opacity=".7"/><rect x="2.5" y="13" width="8.5" height="8.5" rx="2" opacity=".45"/><rect x="13" y="13" width="8.5" height="8.5" rx="2" opacity=".85"/>`,
@@ -259,7 +260,7 @@ export function medal(place) {
 const GAME = {
   angle: ["angle", "#f08a3c"], percentile: ["ladder", "#2fb5a3"], "axiom-daily": ["divide", "#7a6cf0"], "maths-grid": ["grid", "#3f9be6"],
   shoal: ["fish", "#2aa7d8"], connections: ["tiles", "#a35ee0"], pips: ["domino", "#e0a52a"], "chess-puzzle": ["knight", "#8a8f99"],
-  lexicon: ["letter", "#45b36b"], "deep-dive": ["mask", "#3d7fe0"], "lobster-pots": ["lobster", "#e2574c"],
+  lexicon: ["letter", "#45b36b"], "emoji-algebra": ["apple", "#e5484d"], "deep-dive": ["mask", "#3d7fe0"], "lobster-pots": ["lobster", "#e2574c"],
 };
 export function gameIcon(id, cls = "") {
   const [name, colour] = GAME[id] || ["star", "#888"];
