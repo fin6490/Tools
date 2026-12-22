@@ -2,15 +2,15 @@
 // the complex. Everything laid over the 3D: the HUD, what's said, the fitting
 // bay, the labs (breed, splice, mutate, clone, graft), the tanks, the units and
 // their fights, the panels, death and the next copy, the lift.
-import * as E from "./engine.js?v=vc1";
-import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, MAX_SLOTS } from "./data.js?v=vc1";
-import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vc1";
-import { runDuel } from "./duel.js?v=vc1";
-import { specHTML, specInfo, spriteCanvas } from "./specs.js?v=vc1";
-import { runEvent } from "./puzzles.js?v=vc1";
-import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=vc1";
-import * as T from "./story.js?v=vc1";
-import { checkAccess } from "./access.js?v=vc1";
+import * as E from "./engine.js?v=vd1";
+import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, MAX_SLOTS, BONDS, BOND_ORDER } from "./data.js?v=vd1";
+import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vd1";
+import { runDuel } from "./duel.js?v=vd1";
+import { specHTML, specInfo, spriteCanvas } from "./specs.js?v=vd1";
+import { runEvent } from "./puzzles.js?v=vd1";
+import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=vd1";
+import * as T from "./story.js?v=vd1";
+import { checkAccess } from "./access.js?v=vd1";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -20,7 +20,7 @@ let run = null;
 
 // ---- saving ----
 function save() { try { if (run) { if (W.cv && !W.focus) run.pos = posNow(); localStorage.setItem(KEY, JSON.stringify(run)); } } catch {} }
-function load() { try { const r = JSON.parse(localStorage.getItem(KEY) || "null"); return r && r.v === 3 ? r : null; } catch { return null; } }
+function load() { try { const r = JSON.parse(localStorage.getItem(KEY) || "null"); if (!r || (r.v !== 3 && r.v !== 4)) return null; if (r.v === 3) { r.v = 4; if (r.fight && !r.fight.intent) r.fight = null; } return r; } catch { return null; } }
 const copyShown = () => T.copyNo() + (run.copy - 1);
 const ghost = (sp) => E.makeSpec({ next: 0 }, sp); // a specimen to look at, not one you own
 
@@ -215,7 +215,8 @@ async function fight(id) {
     setUnit(id, "dead"); save(); hud();
     await raiseArm(false); await unfocus();
     W.busy--;
-    const lines = [`You pull the Symbiont's teeth out of ${UNITS[id].name}'s port. <b>+${rw.bio} Biomass</b>, <b>+${rw.cells} power cells</b>.`];
+    const extra = [rw.over ? `+${rw.over} overkill` : "", rw.fast ? `+${rw.fast} for a pull to spare` : ""].filter(Boolean).join(", ");
+    const lines = [`You pull the Symbiont's teeth out of ${UNITS[id].name}'s port. <b>+${rw.bio} Biomass</b>${extra ? ` <small>(${extra})</small>` : ""}, <b>+${rw.cells} power cells</b>.`];
     for (const h of rw.hatched) lines.push(`An egg in the brood tank splits. <b>${h.name}</b> crawls out${h.mutation ? `, changed: ${h.mutation.name.toLowerCase()}` : ""}, and goes ${h.at.tank ? "into your holding tank" : `onto strand ${h.at.strand + 1}`}.`);
     for (const b of rw.bred) lines.push(`The Spawning Bed twitches. <b>${b.name}</b> is born ${b.at.tank ? "into the tank" : `on strand ${b.at.strand + 1}`}.`);
     if (rw.hungry) lines.push(rw.hungry.ate ? `The Symbiont's hungry and you've no Biomass. It eats your <b>${rw.hungry.ate}</b>.` : `The Symbiont feeds: <b>−${rw.hungry.fed} Biomass</b>, one for each strand.`);
@@ -268,7 +269,7 @@ function salvage() {
 }
 
 // ---- the labs ----
-const station = (title, body, extra = "") => sheet(`<h3>${title}</h3>${body}<div class="row-btns">${extra}<button class="btn ghost" id="sMach">🦾 Your Symbiont</button><button class="btn primary" id="sX">Done</button></div>`, "wide");
+const station = (title, body, extra = "") => sheet(`<h3>${title}</h3>${oddsHTML()}${body}<div class="row-btns">${extra}<button class="btn ghost" id="sMach">🦾 Your Symbiont</button><button class="btn primary" id="sX">Done</button></div>`, "wide");
 function stationClicks(el, handlers) {
   el.onclick = async (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled) { if (e.target === el) closeSheet(); return; }
@@ -396,6 +397,15 @@ function medBay() {
   stationClicks(el, { sHeal: async () => { if (E.heal(run)) { S.buy(); save(); hud(); } medBay(); } });
 }
 
+// What an ordinary pull looks like now, and what it looked like the last time you checked.
+let oddsSeen = null;
+function oddsHTML() {
+  const o = E.oddsOf(run); if (!o) return "";
+  const was = oddsSeen && oddsSeen.mid !== o.mid ? ` <span class="${o.mid > oddsSeen.mid ? "good" : "bad"}">${o.mid > oddsSeen.mid ? "▲" : "▼"} was ${oddsSeen.mid.toLocaleString("en-GB")}</span>` : "";
+  oddsSeen = o;
+  const ks = BOND_ORDER.filter((k) => o.kinds[k]).map((k) => `<span class="k-${k}">${BONDS[k].name} ${o.kinds[k]}%</span>`).join(" · ");
+  return `<div class="odds-line"><b>An ordinary pull:</b> ${o.mid.toLocaleString("en-GB")}${was} · one in ten: ${o.top.toLocaleString("en-GB")}<br><small>${ks || "nothing bonds yet"}</small></div>`;
+}
 // ---- your Symbiont: strands, organs, serums ----
 function machine(tab = "strands", sel = null) {
   const tabs = [["strands", "Strands"], ["organs", "Organs"], ["serums", "Serums"]];
@@ -403,7 +413,7 @@ function machine(tab = "strands", sel = null) {
   const orgRow = (o) => `<div class="organ"><div><b>${ORGANS[o.id].name}</b> <span class="lv">${"●".repeat(o.l)}${"○".repeat(3 - o.l)}</span><p>${E.organText(o)}</p></div></div>`;
   let body = "";
   if (tab === "strands") {
-    body = `<p class="muted">Each strand is a reel. It loops top to bottom, and you see three of it at a time. Tap a specimen to read it, move it or cull it.</p>${strandsHTML(sel)}`;
+    body = `${oddsHTML()}<p class="muted">Each strand is a reel. It loops top to bottom, and you see three of it at a time. Tap a specimen to read it, move it or cull it.</p>${strandsHTML(sel)}`;
   } else if (tab === "organs") {
     body = `<p class="muted">${m.organs.length}/${m.slots} slots. Grafting and feeding happen at Surgery.</p><div class="organs">${m.organs.map(orgRow).join("") || "<p>None yet.</p>"}</div>${run.bag.length ? `<h4>In jars</h4><div class="organs">${run.bag.map(orgRow).join("")}</div>` : ""}${run.eggs.length ? `<h4>Eggs</h4><div class="eggs">${eggsHTML()}</div>` : ""}`;
   } else {

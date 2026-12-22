@@ -1,9 +1,10 @@
 // engine.js — VALE's rules, with no screen. The Symbiont on your arm: strands
-// of living specimens, bonds that score Pulse × Surge, the front row that
-// fights, organs that scale it, and the lab that breeds, splices, mutates and
-// clones what's on it. Everything that changes a run goes through here, so a
+// of living specimens, bonds that score Pulse × Surge straight off a unit's
+// Core, a front row that has to block the bites the unit shows you coming,
+// organs that scale it, and the lab that breeds, splices, mutates and clones
+// what's on it. Everything that changes a run goes through here, so a
 // script can play it as well as a person.
-import { speciesOf, SIG, RES, resOf, BONDS, LEN, LINES, STARTER, NEW_STRAND, MIN_STRAND, MAX_STRAND, MAX_TANK, POOL, MUTATE, COST, ORGANS, ORGAN_POOL, SLOTS0, MAX_SLOTS, SERUMS, SERUM_POOL, MAX_SERUMS, UNITS, FLOOR_UNITS, BODY0, CHARGE0, CAP0, FAMS } from "./data.js?v=vc1";
+import { speciesOf, SIG, RES, resOf, BONDS, LEN, LINES, STARTER, NEW_STRAND, MIN_STRAND, MAX_STRAND, MAX_TANK, POOL, MUTATE, COST, ORGANS, ORGAN_POOL, SLOTS0, MAX_SLOTS, SERUMS, SERUM_POOL, MAX_SERUMS, UNITS, FLOOR_UNITS, BODY0, CHARGE0, CAP0, FAMS, PULLS0 } from "./data.js?v=vd1";
 
 // ---- randomness that survives a save ----
 export function rand(run) {
@@ -34,7 +35,7 @@ export const where = (run, uid) => { const r = strandOf(run, uid); return r >= 0
 // ---- a run: one copy of you, from the bedsit to the lift ----
 export function newRun(seed = (Date.now() % 2147483647) | 1, extra = {}) {
   return {
-    v: 3, rs: seed, next: 1, copy: 1, body: BODY0, bodyMax: BODY0, bio: 2, cells: 0,
+    v: 4, rs: seed, next: 1, copy: 1, body: BODY0, bodyMax: BODY0, bio: 2, cells: 0,
     specs: {}, machine: null, tank: [], serums: ["coagulant"], bag: [], eggs: [], fights: 0,
     dead: {}, kills: 0, phase: "walk", fight: null, salvage: null, story: {}, solved: {}, taken: {}, pos: null,
     stats: { best: 0, rounds: 0, colonies: 0, bred: 0, spliced: 0, mutated: 0 }, ...extra,
@@ -64,66 +65,12 @@ function cellsOf(side, f, mine) {
     let pulse = s.pulse - (s.tumour || 0) * 3 + (side.temp[uid] || 0);
     if (has(s, "biolum") && r === 1) pulse += 2;
     const lobe = organLv(organs, "lobe"); if (lobe && (s.fams.includes("Abyssal") || s.fams.includes("Midnight"))) pulse += 2 + 2 * lobe;
-    if (mine && has(s, "frenzy")) pulse += 3 * (f.lost || 0);
+    if (mine && has(s, "frenzy")) pulse += 3 * (f.hurt || 0);
+    if (has(s, "piercing")) pulse += 2 * s.bite;
     let bite = s.bite, hide = s.hide;
-    if (r === 1) { bite += organLv(organs, "venom"); if (has(s, "pressurised")) hide += 2; if (resonant(s, "urchin")) hide += 0; }
+    if (r === 1) { hide += organLv(organs, "venom"); if (has(s, "pressurised")) hide += 2; }
     return { uid, s, c, r, pulse: Math.max(0, pulse), bite, hide, dead: null };
   }));
-}
-
-// The front row fights: both sides bite at once. Returns who died and why.
-function clash(f, mg, bg) {
-  const ev = { meDead: [], botDead: [], pierce: 0, kills: [], meKills: [], direct: { me: 0, bot: 0 }, bites: [] };
-  const lanes = Math.max(mg.length, bg.length);
-  const front = (g, c) => (g[c] ? g[c][1] : null);
-  // who bites whom: your lane c bites theirs; a Lure in the next lane draws the bite
-  const target = (attG, defG, c) => {
-    if (!defG[c]) return null;
-    for (const d of [-1, 1]) { const t = front(defG, c + d); if (t && !t.dead && has(t.s, "lure") && !has(front(defG, c)?.s, "lure")) return c + d; }
-    return c;
-  };
-  const hits = { me: {}, bot: {} }; // defender lane -> [attacker cells]
-  for (let c = 0; c < lanes; c++) {
-    const m = front(mg, c), o = front(bg, c);
-    if (m && !m.dead) { if (!bg[c]) { ev.direct.bot += m.bite; } else { const t = target(mg, bg, c); (hits.bot[t] ||= []).push(m); } }
-    if (o && !o.dead) { if (!mg[c]) { ev.direct.me += o.bite; } else { const t = target(bg, mg, c); (hits.me[t] ||= []).push(o); } }
-  }
-  const resolve = (defG, H, side) => {
-    const dead = [];
-    for (const [lane, atts] of Object.entries(H)) {
-      const d = front(defG, +lane); if (!d || d.dead) continue;
-      let bite = 0, venom = 0;
-      for (const a of atts) {
-        if (has(d.s, "ink") && a.c === d.c) continue; // ink: the one opposite can't bite it
-        bite += a.bite;
-        if (has(a.s, "venom")) venom += resonant(a.s, "neurotoxin") ? 4 : 2;
-      }
-      if (bite <= 0) continue;
-      ev.bites.push({ side, lane: +lane, bite, from: atts.map((a) => a.c) });
-      if (has(d.s, "carapace") && !f.cara[side + d.uid]) { f.caraUsed.push(side + d.uid); continue; }
-      const urchin = resonant(d.s, "urchin");
-      if (urchin) for (const a of atts) dead.push({ cell: a, by: "urchin" });
-      if (bite >= Math.max(1, d.hide - venom)) {
-        if (has(d.s, "molt") && (resonant(d.s, "lazarus") || !f.molted[side + d.uid])) { f.moltUsed.push(side + d.uid); continue; }
-        dead.push({ cell: d, by: "bite", atts });
-      }
-    }
-    return dead;
-  };
-  const md = resolve(mg, hits.me, "me"), bd = resolve(bg, hits.bot, "bot");
-  const kill = (x, list) => { if (!x.cell.dead) { x.cell.dead = x.by; list.push(x.cell); } };
-  // a cell killed in the clash on your side is listed under meDead, and so on
-  for (const x of md) { if (x.by === "urchin") kill(x, ev.botDead); else kill(x, ev.meDead); }
-  for (const x of bd) { if (x.by === "urchin") kill(x, ev.meDead); else kill(x, ev.botDead); }
-  // barbs and implosions, then what the killers get
-  for (const x of [...md, ...bd]) {
-    if (x.by !== "bite") continue;
-    const mineDied = md.includes(x), otherG = mineDied ? bg : mg, list = mineDied ? ev.botDead : ev.meDead;
-    if (has(x.cell.s, "barbed")) for (const a of x.atts) if (!a.dead) { a.dead = "barbed"; list.push(a); }
-    if (has(x.cell.s, "implode") && otherG[x.cell.c]) for (const r of [0, 2]) { const t = otherG[x.cell.c][r]; if (!t.dead) { t.dead = "implode"; list.push(t); } }
-    if (!mineDied) for (const a of x.atts) { ev.meKills.push(a.uid); if (has(a.s, "piercing")) ev.pierce++; }
-  }
-  return ev;
 }
 
 // The best bond on one line: the longest stretch from the left that's worth most.
@@ -131,10 +78,12 @@ export function bondOf(cells) {
   if (cells.some((e) => e.dead)) return null;
   const n = cells.length;
   const swarm = (e) => has(e.s, "swarm");
+  // a clone needs two of the real thing: Swarm fills the gaps, it can't make one on its own
   const keys = uniq(cells.flatMap((e) => speciesKeys(e.s)));
-  const clone = cells.every(swarm) || keys.some((k) => cells.every((e) => swarm(e) || speciesKeys(e.s).includes(k)));
+  const real = (k) => cells.filter((e) => speciesKeys(e.s).includes(k)).length;
+  const clone = keys.some((k) => real(k) >= 2 && cells.every((e) => swarm(e) || speciesKeys(e.s).includes(k)));
   const fam = FAMS.some((fm) => cells.every((e) => e.s.fams.includes(fm)));
-  const b = cells.map((e) => e.bite);
+  const b = cells.map((e) => e.hide); // a chain is shells getting bigger, or smaller, every step
   const chain = b.every((x, i) => i === 0 || x > b[i - 1]) || b.every((x, i) => i === 0 || x < b[i - 1]);
   if (clone && n === 5) return "colony";
   if (fam && chain) return "bloodline";
@@ -194,9 +143,13 @@ export function scoreSide(side, g) {
   return { steps, total: steps.length ? total : scrap, scrap, bonded };
 }
 
-// ---- the duel ----
+// ---- the fight: a race to drain its Core before it chews through your Body ----
+// Each pull: the unit shows you where it will bite and how hard. You spin, then
+// nudge, hold and re-pull, sacrifice and bleed. Cash in: every bond scores
+// straight off its Core, then it bites, and your front row blocks with its Hide.
+// You get PULLS0 pulls; after that it's overtime, and every bite gets worse.
 function botSide(def) {
-  const side = { specs: {}, strands: [], off: [], held: [], organs: def.organs.map((o) => ({ ...o })), temp: {} };
+  const side = { specs: {}, strands: [], off: [], held: [], organs: [], temp: {} };
   const tmp = { next: 100000 };
   side.strands = def.strands.map((r) => r.map((sp) => { const s = makeSpec(tmp, sp); side.specs[s.uid] = s; return s.uid; }));
   side.off = side.strands.map(() => 0); side.held = side.strands.map(() => false);
@@ -207,8 +160,8 @@ export function startFight(run, uid) {
   const m = run.machine;
   const me = { specs: run.specs, strands: m.strands.map((s) => [...s]), off: m.strands.map(() => 0), held: m.strands.map(() => false), organs: m.organs, temp: {} };
   run.fight = {
-    unit: uid, core: def.core, coreMax: def.core, round: 0, charge: CHARGE0 + (organLv(m.organs, "eye") ? 1 : 0), bonus: 0,
-    me, bot: botSide(def), st: "ready", lost: 0, cara: {}, caraUsed: [], molted: {}, moltUsed: [], sedated: false,
+    unit: uid, core: def.core, coreMax: def.core, pull: 0, pulls: PULLS0, charge: CHARGE0, bonus: 0,
+    me, bot: botSide(def), st: "ready", intent: [], hurt: 0, cara: {}, molted: {}, sedated: false,
     gone: [], fry: [], darts: [], clamp: null, harvest: null, shoved: null, bled: false, nudged: 0, last: null, log: [],
   };
   run.phase = "fight";
@@ -216,33 +169,36 @@ export function startFight(run, uid) {
 }
 const trickOf = (f) => (f.sedated ? null : UNITS[f.unit].trick);
 export const capNow = (run) => capOf(run.machine.organs);
+export const overtime = (f) => Math.max(0, f.pull - f.pulls);
 export const canNudge = (run, c) => run.fight?.st === "spun" && run.fight.charge >= 1 && c !== run.fight.clamp;
 export const canRespin = (run) => run.fight?.st === "spun" && run.fight.charge >= 2 && run.fight.me.held.some((h, c) => !h && c !== run.fight.clamp);
 
-// A new round: the unit spins first, and you see what it's got.
-export function botSpin(run) {
+// Where it means to bite this pull, and how hard: it gets angrier as the fight goes on.
+function rollIntent(run, f) {
+  const b = UNITS[f.unit].bites, lanes = f.me.strands.length, over = overtime(f);
+  const n = Math.min(lanes, b.n + (f.pull >= 3 ? b.more || 0 : 0) + over);
+  const pool = [...Array(lanes).keys()];
+  for (let i = pool.length - 1; i > 0; i--) { const j = ri(run, i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  return pool.slice(0, n).sort((x, y) => x - y).map((c) => ({ c, bite: b.lo + ri(run, b.hi - b.lo + 1) + Math.floor((f.pull - 1) / 2) + over * 2 }));
+}
+// A new pull: charge comes back, and it shows you its teeth.
+export function beginPull(run) {
   const f = run.fight;
   if (f.st !== "ready") return null;
-  f.round++; run.stats.rounds++;
-  if (f.round > 1) f.charge = Math.min(capNow(run), f.charge + 1 + (organLv(run.machine.organs, "eye") ? 1 : 0));
-  f.charge = Math.min(capNow(run) + 2, f.charge + f.bonus); f.bonus = 0;
-  f.darts = []; f.nudged = 0; f.bled = false; f.shoved = null; f.harvest = null;
+  f.pull++; run.stats.rounds++;
+  f.charge = Math.min(capNow(run) + 2, Math.min(capNow(run), f.charge + 2 + (organLv(run.machine.organs, "eye") ? 1 : 0)) + f.bonus); f.bonus = 0;
+  f.darted = false; f.nudged = 0; f.bled = false; f.shoved = null; f.harvest = null;
   f.me.held = f.me.held.map(() => false);
-  spinSide(run, f.bot);
-  if (trickOf(f) === "reroll") {
-    const a = [...f.bot.off], pa = botAlone(f);
-    spinSide(run, f.bot);
-    if (botAlone(f) < pa) f.bot.off = a;
-  }
+  spinSide(run, f.bot); // its jars turn too: you can see them through its chest
+  f.intent = rollIntent(run, f);
   f.clamp = trickOf(f) === "clamp" ? ri(run, f.me.strands.length) : null;
-  f.botPre = botAlone(f);
-  f.st = "botspun";
+  f.st = "aim";
   return f;
 }
-function botAlone(f) { return scoreSide(f.bot, cellsOf(f.bot, f, false)).total; }
+export const botSpin = beginPull;
 export function spin(run) {
   const f = run.fight;
-  if (f.st !== "botspun") return null;
+  if (f.st !== "aim") return null;
   spinSide(run, f.me);
   if (trickOf(f) === "shove") { const c = ri(run, f.me.strands.length); const n = f.me.strands[c].length; f.me.off[c] = (f.me.off[c] + 1) % n; f.shoved = c; }
   f.st = "spun";
@@ -265,7 +221,7 @@ export function nudge(run, c, dir) {
   f.charge -= 1; f.nudged++;
   return true;
 }
-// Bleed into it: 2 Body for 1 Charge, once a round.
+// Bleed into it: 2 Body for 1 Charge, once a pull.
 export const canBleed = (run) => run.fight?.st === "spun" && !run.fight.bled && run.body > 2;
 export function bleed(run) { if (!canBleed(run)) return false; run.body -= 2; run.fight.bled = true; run.fight.charge += 1; return true; }
 // Sacrifice a specimen in your window: it's gone for the rest of the fight (it
@@ -294,75 +250,83 @@ function scavenge(f, n) {
   for (const u of f.me.strands.flat()) { const s = f.me.specs[u]; if (!has(s, "scavenger")) continue; const step = resonant(s, "feeding") ? 2 : 1; f.scav ||= {}; const got = Math.min(n * step, 6 - (f.scav[u] || 0)); if (got > 0) { f.scav[u] = (f.scav[u] || 0) + got; f.me.temp[u] = (f.me.temp[u] || 0) + got; } }
 }
 
-// The round as it would land now: the front row's fight, both scores, the damage. Changes nothing.
-export function preview(run) {
-  const f = run.fight;
-  const save = { cu: f.caraUsed.length, mu: f.moltUsed.length };
-  const mg = cellsOf(f.me, f, true), bg = cellsOf(f.bot, f, false);
-  // the unit's harvest: your best cell in the window is out of the round
-  let harvest = null;
-  if (trickOf(f) === "harvest") { for (const col of mg) for (const e of col) if (!harvest || e.pulse > harvest.pulse) harvest = e; if (harvest) harvest.dead = "harvested"; }
-  for (const [c] of f.darts) if (bg[c]) bg[c][1].dead = "dart";
-  const ev = clash(f, mg, bg);
-  const caraUsed = f.caraUsed.slice(save.cu), moltUsed = f.moltUsed.slice(save.mu);
-  f.caraUsed.length = save.cu; f.moltUsed.length = save.mu;
-  const me = scoreSide(f.me, mg), bot = scoreSide(f.bot, bg);
-  const out = { me, bot, mg, bg, ev, harvest: harvest && [harvest.c, harvest.r], who: null, dmg: 0, toBot: 0, toMe: 0, caraUsed, moltUsed };
-  const lung = organLv(run.machine.organs, "lung");
-  if (me.total > bot.total) { out.who = "me"; out.dmg = damage(me.total, bot.total); out.toBot += out.dmg; }
-  else if (bot.total > me.total) { out.who = "bot"; out.dmg = damage(bot.total, me.total) + (UNITS[f.unit].hit || 0); out.toMe += out.dmg; }
-  out.toBot += ev.pierce + ev.direct.bot;
-  out.toMe += ev.direct.me;
-  if (out.toMe > 0 && lung) out.toMe = Math.max(out.who === "bot" ? 1 : 0, out.toMe - (lung === 3 ? 2 : 1));
-  const thorn = organLv(run.machine.organs, "thorn");
-  if (out.toMe > 0 && thorn) out.toBot += thorn === 3 ? 2 : 1;
+// Its bites against your front row, as they'd land now. Changes nothing.
+function bitesOf(run, f, mg) {
+  const O = run.machine.organs, out = { hits: [], toMe: 0, toCore: 0, cara: [], molt: [] };
+  const front = (c) => mg[c]?.[1];
+  for (const it of f.darted ? [] : f.intent) {
+    let t = it.c;
+    if (!has(front(t)?.s, "lure")) for (const d of [-1, 1]) { const x = front(it.c + d); if (x && !x.dead && has(x.s, "lure")) { t = it.c + d; break; } }
+    const e = front(t), h = { c: it.c, t, bite: it.bite, block: 0, thru: it.bite, why: [] };
+    if (e && !e.dead) {
+      const s = e.s;
+      if (has(s, "venom")) { h.bite = Math.max(0, h.bite - (resonant(s, "neurotoxin") ? 4 : 2)); h.why.push("venom"); }
+      h.block = e.hide;
+      h.thru = Math.max(0, h.bite - h.block);
+      if (has(s, "ink") && t === it.c) { h.thru = 0; h.why.push("ink"); }
+      if (h.thru > 0 && has(s, "carapace") && !f.cara[s.uid]) { h.thru = 0; out.cara.push(s.uid); h.why.push("carapace"); }
+      if (h.thru > 0 && has(s, "molt") && !f.molted[s.uid]) { h.thru = 0; out.molt.push(s.uid); h.why.push("molt"); }
+      if (e.bite > 0) { h.back = e.bite * 15; out.toCore += h.back; } // it bites back
+      if (has(s, "barbed") && h.bite > 0) { const k = resonant(s, "urchin") ? 30 : 10; out.toCore += h.bite * k; h.why.push("barbed"); }
+      if (has(s, "implode") && h.thru > 0) { out.toCore += 60; h.why.push("implode"); }
+    } else h.why.push(e?.dead ? "gone" : "open");
+    out.toMe += h.thru; out.hits.push(h);
+  }
+  const lung = organLv(O, "lung"); if (out.toMe > 0 && lung) out.toMe = Math.max(0, out.toMe - (lung === 3 ? 2 : 1));
+  const thorn = organLv(O, "thorn"); if (out.toMe > 0 && thorn) out.toCore += 25 * thorn;
   return out;
 }
-export function damage(w, l) { return clamp(Math.ceil(Math.log2((w + 20) / (l + 20))), 1, 5); }
+// The pull as it would land now: what scores, what gets through. Changes nothing.
+export function preview(run) {
+  const f = run.fight;
+  const mg = cellsOf(f.me, f, true);
+  let harvest = null;
+  if (trickOf(f) === "harvest") { for (const col of mg) for (const e of col) if (!harvest || e.pulse > harvest.pulse) harvest = e; if (harvest) harvest.dead = "harvested"; }
+  const me = scoreSide(f.me, mg);
+  const fw = trickOf(f) === "firewall" ? UNITS[f.unit].firewall || 0 : 0;
+  const bites = bitesOf(run, f, mg);
+  const toBot = Math.max(0, me.total - fw) + bites.toCore;
+  return { me, mg, harvest: harvest && [harvest.c, harvest.r], firewall: Math.min(fw, me.total), bites, toBot, toMe: bites.toMe, score: me.total };
+}
+export function damage() { return 0; } // the old 1-5 squash is gone: scores land as they are
 
-// Lock it in: the front row fights, both sides score, whoever lost bleeds.
+// Cash in: the bonds score straight off its Core, then it bites.
 export function lock(run) {
   const f = run.fight;
   if (f.st !== "spun") return null;
   const p = preview(run);
   const O = run.machine.organs, mineW = windowOf(f.me);
-  for (const k of p.caraUsed) f.cara[k] = 1;
-  for (const k of p.moltUsed) f.molted[k] = 1;
-  // carapaces that grow back, and things that molt every round
-  for (const u of mineW.flat()) { const s = f.me.specs[u]; if (resonant(s, "shed")) delete f.cara["me" + u]; }
-  // what the front row did
-  const deaths = p.ev.meDead.length + p.ev.botDead.length;
-  if (deaths) scavenge(f, deaths);
-  for (const u of p.ev.meKills) { const s = f.me.specs[u]; if (has(s, "devour")) { f.me.temp[u] = (f.me.temp[u] || 0) + 2; if (resonant(s, "apex")) s.pulse += 2; } }
-  // what the bonds did
+  for (const k of p.bites.cara) if (!resonant(f.me.specs[k], "shed")) f.cara[k] = 1;
+  for (const k of p.bites.molt) if (!resonant(f.me.specs[k], "lazarus")) f.molted[k] = 1;
   let heal = 0;
   for (const u of p.me.bonded) {
     const s = f.me.specs[u];
     if (has(s, "siphon")) f.bonus += resonant(s, "gills") ? 2 : 1;
     if (has(s, "regrow")) heal += 1;
-    if (has(s, "leech") && p.who === "me") heal += 2;
+    if (has(s, "leech")) heal += 2;
+    if (has(s, "devour")) { f.me.temp[u] = (f.me.temp[u] || 0) + 2; if (resonant(s, "apex")) s.pulse += 1; }
     if (has(s, "spawner")) {
       const c = mineW.findIndex((col) => col.includes(u));
       if (c >= 0 && f.me.strands[c].length < MAX_STRAND + 2) { const fry = addSpec(run, "fry", resonant(s, "nursery") ? { sigils: ["shoal"] } : {}); f.me.strands[c].push(fry); f.fry.push(fry); }
     }
   }
   for (const col of p.mg) { const e = col[1]; if (!e.dead && has(e.s, "pump")) f.bonus += resonant(e.s, "gills") ? 2 : 1; }
-  if (p.who === "me" && organLv(O, "lung") === 2) heal += 1;
-  if (p.toMe > 0 && organLv(O, "thorn") === 2) heal += 1;
+  if (p.toMe > 0) { f.hurt++; scavenge(f, 1); if (organLv(O, "thorn") === 2) heal += 1; }
+  else if (organLv(O, "lung") === 2) heal += 1;
   if (organLv(O, "parasite")) run.body -= 1;
   f.core -= p.toBot;
   run.body = Math.min(run.bodyMax, run.body - p.toMe + heal);
-  if (p.who === "bot") f.lost++;
-  if (p.me.total > run.stats.best) run.stats.best = p.me.total;
+  if (p.score > run.stats.best) run.stats.best = p.score;
   if (p.me.steps.some((x) => x.kind === "colony")) run.stats.colonies++;
   p.heal = heal;
   f.last = p;
-  f.log.push({ me: p.me.total, bot: p.bot.total, who: p.who, toBot: p.toBot, toMe: p.toMe });
-  if (f.core <= 0) f.st = "won";
+  f.log.push({ score: p.score, toBot: p.toBot, toMe: p.toMe });
+  if (f.core <= 0) { f.st = "won"; run.body = Math.max(1, run.body); }
   else if (run.body <= 0) f.st = "lost";
   else f.st = "scored";
   return p;
 }
+export const cash = lock;
 export function nextRound(run) { const f = run.fight; if (f.st === "scored") f.st = "ready"; }
 
 // Unplug and walk away: it costs you, and the unit is back to full.
@@ -383,8 +347,9 @@ function endFight(run) {
 export function winFight(run) {
   const f = run.fight;
   const def = UNITS[f.unit];
-  const over = Math.max(0, -f.core);
-  const reward = { bio: def.bio + over, cells: def.cells, hungry: null, hatched: [], bred: [] };
+  const over = Math.min(5, Math.floor(Math.max(0, -f.core) / 150));
+  const fast = f.pull <= f.pulls - 1 ? 2 : 0; // done with a pull to spare
+  const reward = { bio: def.bio + over + fast, cells: def.cells, over, fast, hungry: null, hatched: [], bred: [] };
   run.bio += reward.bio; run.cells += reward.cells;
   run.dead[f.unit] = true; run.kills++; run.fights++;
   const bot = f.bot;
@@ -433,7 +398,7 @@ export function useSerum(run, i, target) {
   const id = run.serums[i], f = run.fight;
   if (id === "adrenaline") f.charge = Math.min(capNow(run) + 2, f.charge + 2);
   else if (id === "coagulant") run.body = Math.min(run.bodyMax, run.body + 8);
-  else if (id === "dart") { if (target == null || !f.bot.strands[target]) return false; f.darts.push([target]); }
+  else if (id === "dart") f.darted = true;
   else if (id === "hormone") { if (!windowOf(f.me).flat().includes(target)) return false; f.me.temp[target] = (f.me.temp[target] || 0) + 6; }
   else if (id === "mutagen") { if (!run.specs[target]) return false; const r = mutateNow(run, target); run.serums.splice(i, 1); return r; }
   else if (id === "sedative") f.sedated = true;
@@ -647,4 +612,21 @@ export function takeSalvage(run, i) {
 export function skipSalvage(run) { run.bio += 3; run.salvage = null; run.phase = "walk"; }
 
 export const floorClear = (run) => FLOOR_UNITS.every((k) => run.dead[k]);
-export { cellsOf };
+// What your Symbiont does on an ordinary pull, no nudges: so you can see what a
+// change in the lab did. Its own dice, so the numbers hold still while you look.
+export function oddsOf(run, n = 400) {
+  const m = run.machine; if (!m) return null;
+  let t = 0x2545f491;
+  const r = () => { t = (t + 0x6d2b79f5) | 0; let x = Math.imul(t ^ (t >>> 15), t | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  const side = { specs: run.specs, strands: m.strands, off: [], held: [], organs: m.organs, temp: {} };
+  const kinds = {}, scores = [];
+  for (let i = 0; i < n; i++) {
+    side.off = m.strands.map((st) => Math.floor(r() * st.length));
+    const sc = scoreSide(side, cellsOf(side, { hurt: 0 }, true));
+    scores.push(sc.total);
+    for (const k of new Set(sc.steps.map((x) => x.kind))) kinds[k] = (kinds[k] || 0) + 1;
+  }
+  scores.sort((a, b) => a - b);
+  return { mid: scores[Math.floor(n / 2)], top: scores[Math.floor(n * 0.9)], kinds: Object.fromEntries(Object.entries(kinds).map(([k, v]) => [k, Math.round((v / n) * 100)])) };
+}
+export { cellsOf, bitesOf };

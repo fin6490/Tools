@@ -19,26 +19,26 @@ export const hasSpecies = (id) => !!HC[id];
 const T = {
   biolum: "Its strand shows an extra cell each way. +2 Pulse in the front row.",
   pressurised: "+2 Hide in the front row.",
-  ink: "The unit specimen opposite it can't bite it.",
-  lure: "In the front row, the unit specimens in the lanes either side bite it instead of their own lane.",
-  siphon: "When it's in a bond, +1 Charge next round.",
+  ink: "In the front row, a bite aimed at its lane does nothing.",
+  lure: "In the front row, bites aimed at the lanes either side come to it instead.",
+  siphon: "When it's in a bond, +1 Charge next pull.",
   swarm: "Counts as any species for a Clone bond.",
-  implode: "If it dies in the front row, the unit cells above and below the one opposite die too.",
-  pump: "+1 Charge next round when it lands in the front row.",
-  scavenger: "+1 Pulse for the rest of the fight whenever a specimen dies, either side (up to +6).",
-  venom: "In the front row, the specimen opposite has 2 less Hide.",
+  implode: "In the front row, if a bite gets through it, it bursts: 60 off the unit's Core.",
+  pump: "+1 Charge next pull when it lands in the front row.",
+  scavenger: "+1 Pulse for the rest of the fight whenever you're bitten or sacrifice something (up to +6).",
+  venom: "In the front row, a bite on it is 2 weaker.",
   electric: "When it's in a bond, the cells above and below it add their Pulse too.",
   regrow: "When it's in a bond, heal 1 Body.",
-  barbed: "If it dies in the front row, whatever killed it dies too.",
+  barbed: "In the front row, when it's bitten, the unit's Core takes the bite ×10.",
   twin: "Its Pulse counts twice.",
-  leech: "When it's in a bond and you win the round, heal 2 Body.",
+  leech: "When it's in a bond, heal 2 Body.",
   shoal: "+2 Surge to any bond it's in.",
-  molt: "The first time it would die in a fight, it lives.",
-  frenzy: "+3 Pulse for each round you've lost this fight.",
-  piercing: "When it kills in the front row, the unit's core takes 1.",
+  molt: "In the front row, the first bite that gets through it each fight does nothing.",
+  frenzy: "+3 Pulse for every pull this fight that you've been bitten.",
+  piercing: "Its Bite counts twice over as Pulse.",
   spawner: "When it's in a bond, a Fry is born onto its strand for the rest of the fight.",
-  devour: "When it kills in the front row, +2 Pulse for the rest of the fight.",
-  carapace: "The first bite it takes each fight does nothing.",
+  devour: "Each time it's in a bond, +2 Pulse for the rest of the fight.",
+  carapace: "In the front row, the first bite that would get through it each fight is shrugged off.",
   buoyant: "Breeding or cloning it costs 1 less Biomass.",
   bloom: "When you sacrifice it, the specimens beside it on its strand get +4 Pulse for the fight.",
 };
@@ -46,14 +46,14 @@ export const SIG = Object.fromEntries(Object.entries(T).map(([k, text]) => [k, {
 
 // Resonances: two sigils on one specimen that make more of each other (HADAL's names).
 export const RES = {
-  neurotoxin: { name: "Neurotoxin", a: "venom", b: "electric", text: "Its venom takes 4 Hide, not 2." },
+  neurotoxin: { name: "Neurotoxin", a: "venom", b: "electric", text: "A bite on it is 4 weaker, not 2." },
   arc: { name: "Arc", a: "electric", b: "piercing", text: "The cells above and below add double their Pulse." },
-  urchin: { name: "Urchin", a: "barbed", b: "pressurised", text: "Whatever bites it dies, even if it lives." },
+  urchin: { name: "Urchin", a: "barbed", b: "pressurised", text: "Bites on it come back ×30, not ×10." },
   gills: { name: "Gills", a: "pump", b: "siphon", text: "Its Charge comes 2 at a time." },
-  lazarus: { name: "Lazarus", a: "molt", b: "regrow", text: "It molts every round, not once a fight." },
-  shed: { name: "Shed Shell", a: "molt", b: "carapace", text: "Its carapace grows back every round." },
+  lazarus: { name: "Lazarus", a: "molt", b: "regrow", text: "It molts every pull, not once a fight." },
+  shed: { name: "Shed Shell", a: "molt", b: "carapace", text: "Its carapace grows back every pull." },
   nursery: { name: "Nursery", a: "spawner", b: "shoal", text: "Its Fry are born Shoaling." },
-  apex: { name: "Apex", a: "devour", b: "scavenger", text: "What it gains, it keeps after the fight." },
+  apex: { name: "Apex", a: "devour", b: "scavenger", text: "Every time it devours, +1 Pulse for good." },
   feeding: { name: "Feeding Frenzy", a: "swarm", b: "scavenger", text: "It scavenges +2 at a time." },
   bloodlust: { name: "Bloodlust", a: "twin", b: "leech", text: "Its Pulse counts three times." },
   thornbloom: { name: "Thornbloom", a: "bloom", b: "barbed", text: "When sacrificed, its neighbours get +8, not +4." },
@@ -64,9 +64,9 @@ export const partnersOf = (sigils = []) => [...new Set(Object.values(RES).flatMa
 // Bonds: what a line makes, left to right over 3+ strands. Pulse × Surge.
 export const BONDS = {
   colony: { name: "Colony", pulse: 60, surge: 12, text: "Five of one species." },
-  bloodline: { name: "Bloodline", pulse: 30, surge: 6, text: "One family, with Bite rising or falling every step." },
-  clone: { name: "Clone", pulse: 20, surge: 4, text: "Three or more of one species." },
-  chain: { name: "Chain", pulse: 12, surge: 3, text: "Bite rising or falling every step." },
+  bloodline: { name: "Bloodline", pulse: 30, surge: 6, text: "One family, with Hide rising or falling every step." },
+  clone: { name: "Clone", pulse: 20, surge: 4, text: "Three or more of one species (Swarm fills in, but two must be the real thing)." },
+  chain: { name: "Chain", pulse: 12, surge: 3, text: "Hide rising or falling every step." },
   kin: { name: "Kin", pulse: 8, surge: 2, text: "Three or more of one family." },
 };
 export const BOND_ORDER = ["colony", "bloodline", "clone", "chain", "kin"];
@@ -117,12 +117,12 @@ export const ORGANS = {
   brood: { name: "Brood Sac", text: (l) => `Clone bonds and Colonies: +${l} Surge for every other copy of that species in the machine.` },
   ink: { name: "Ink Gland", text: (l) => `Kin bonds and Bloodlines: +${2 + 2 * l} Surge.` },
   gill: { name: "Gill Lattice", text: (l) => `Chain bonds and Bloodlines: Pulse ×${1 + l * 0.5}.` },
-  eye: { name: "Lantern Eye", text: (l) => `+1 Charge every round${l > 1 ? `, and hold ${l - 1} more` : ""}.` },
-  lung: { name: "Pressure Lung", text: (l) => `Take ${l === 3 ? 2 : 1} less damage a round${l === 2 ? ", and heal 1 when you win one" : ""}.` },
-  venom: { name: "Venom Sac", text: (l) => `Your front row has +${l} Bite.` },
-  thorn: { name: "Thorn Ribs", text: (l) => `When you take damage, the unit takes ${l === 3 ? 2 : 1}${l === 2 ? ", and you heal 1" : ""}.` },
+  eye: { name: "Lantern Eye", text: (l) => `+1 Charge every pull${l > 1 ? `, and hold ${l - 1} more` : ""}.` },
+  lung: { name: "Pressure Lung", text: (l) => `Take ${l === 3 ? 2 : 1} less from its bites each pull${l === 2 ? ", and heal 1 on a pull nothing gets through" : ""}.` },
+  venom: { name: "Venom Sac", text: (l) => `Your front row has +${l} Hide.` },
+  thorn: { name: "Thorn Ribs", text: (l) => `When a bite gets through, its Core takes ${25 * l}${l === 2 ? ", and you heal 1" : ""}.` },
   bed: { name: "Spawning Bed", text: (l) => `After each win, ${l} specimen${l > 1 ? "s" : ""} in your machine breed${l > 1 ? "" : "s"} for free.` },
-  parasite: { name: "Parasite", text: (l) => `Your total ×${[1.5, 1.75, 2][l - 1]}, but it drinks 1 Body every round.` },
+  parasite: { name: "Parasite", text: (l) => `Your total ×${[1.5, 1.75, 2][l - 1]}, but it drinks 1 Body every pull.` },
   lobe: { name: "Deep Lobe", text: (l) => `Abyssal and Midnight specimens +${2 + 2 * l} Pulse.` },
   echo: { name: "Echo Node", text: (l) => `Your front-row bond scores ${l === 3 ? "three times" : "twice"}${l === 2 ? ", +2 Surge" : ""}.` },
   spine: { name: "Spinal Comb", text: (l) => `Bonds 5 strands long: Pulse ×${1 + l * 0.5}.` },
@@ -134,7 +134,7 @@ export const SLOTS0 = 3, MAX_SLOTS = 5;
 export const SERUMS = {
   adrenaline: { name: "Adrenaline", when: "fight", text: "+2 Charge now.", icon: "⚡" },
   coagulant: { name: "Coagulant", when: "any", text: "Heal 8 Body.", icon: "✚" },
-  dart: { name: "Neurotoxin dart", when: "spun", pick: "bot", text: "Kill one of the unit's front-row specimens this round.", icon: "➶" },
+  dart: { name: "Neurotoxin dart", when: "spun", text: "Its bites this pull do nothing.", icon: "➶" },
   hormone: { name: "Growth hormone", when: "spun", pick: "mine", text: "A specimen in your window gets +6 Pulse for the fight.", icon: "▲" },
   mutagen: { name: "Mutagen shot", when: "any", pick: "any", text: "Mutate a specimen now, at the mutagen bath's odds.", icon: "☣" },
   sedative: { name: "Sedative", when: "fight", text: "The unit's trick stops for the rest of the fight.", icon: "☾" },
@@ -146,36 +146,36 @@ export const MAX_SERUMS = 5;
 // specimens in jars on its strands. They spin first. Floor 1, Intake.
 export const UNITS = {
   orderly: {
-    name: "ORDERLY", title: "intake orderly unit", room: "Reception", core: 6, bio: 4, cells: 2, hit: 0,
+    name: "ORDERLY", title: "intake orderly unit", room: "Reception", core: 300, bio: 4, cells: 2, bites: { n: 1, lo: 3, hi: 4 },
     strands: [["windupcrab", "ragdoll", "hookfish", "choirboy"], ["rivetfish", "windupcrab", "ragdoll", "ivdrip"], ["picklejar", "choirboy", "windupcrab", "attendant"]],
     organs: [], trick: null, col: "#cfd6dc",
   },
   scrubber: {
-    name: "SCRUBBER", title: "decontamination unit", room: "Decontamination", core: 8, bio: 5, cells: 2, hit: 1,
+    name: "SCRUBBER", title: "decontamination unit", room: "Decontamination", core: 850, bio: 5, cells: 2, bites: { n: 1, lo: 4, hi: 5, more: 1 },
     strands: [["pilchards", "slicer", "pilchards", "censer", "barracuda"], ["slicer", "rustcrab", "censer", "hookfish"], ["pilchards", "censer", "barracuda", "slicer", "rustcrab"]],
     organs: [{ id: "heart", l: 1 }], trick: "shove", col: "#7fd6c4",
   },
   sentry: {
-    name: "SENTRY", title: "containment sentry", room: "Containment", core: 10, bio: 5, cells: 3, hit: 1,
+    name: "SENTRY", title: "containment sentry", room: "Containment", core: 2000, bio: 5, cells: 3, bites: { n: 2, lo: 3, hi: 5 },
     strands: [["drone", "keycard", "rivetfish", "drone", "icepick"], ["keycard", "drone", "icepick", "saltedeel"], ["drone", "rivetfish", "lampeel", "icepick", "keycard"]],
     organs: [{ id: "venom", l: 1 }], trick: "clamp", col: "#ffd166",
   },
   custodian: {
-    name: "CUSTODIAN", title: "records custodian", room: "Records", core: 12, bio: 6, cells: 3, hit: 1,
+    name: "CUSTODIAN", title: "records custodian", room: "Records", core: 2800, bio: 6, cells: 3, bites: { n: 2, lo: 4, hi: 6 },
     strands: [["stillcopy", "sleeper", "stillcopy", "thawed", "outline"], ["stillcopy", "outline", "sleeper", "ivdrip"], ["sleeper", "stillcopy", "thawed", "clipboard", "outline"]],
     organs: [{ id: "ink", l: 1 }], trick: "harvest", col: "#b9a7ff",
   },
   curator: {
-    name: "THE CURATOR", title: "intake supervisor, guarding the lift", room: "Lift lobby", core: 26, bio: 12, cells: 6, hit: 2, boss: true,
+    name: "THE CURATOR", title: "intake supervisor, guarding the lift", room: "Lift lobby", core: 5500, bio: 12, cells: 6, bites: { n: 2, lo: 4, hi: 6, more: 1 }, firewall: 300, boss: true,
     strands: [["angler", "viperfish", "dragonfish", "angler", "loosejaw"], ["viperfish", "angler", "grenadier", "lampeel", "viperfish"], ["dragonfish", "barreleye", "angler", "viperfish", "chimaera"], ["angler", "lampeel", "viperfish", "swallower", "gulper"]],
-    organs: [{ id: "heart", l: 2 }, { id: "ink", l: 2 }, { id: "venom", l: 1 }], trick: "reroll", col: "#ff3b5c",
+    organs: [{ id: "heart", l: 2 }, { id: "ink", l: 2 }, { id: "venom", l: 1 }], trick: "firewall", col: "#ff3b5c",
   },
 };
 export const TRICKS = {
   shove: { name: "Shove", text: "After you spin, it shoves one of your strands a step." },
-  clamp: { name: "Clamp", text: "Clamps one of your strands every round: no nudges or holds on it." },
-  harvest: { name: "Harvest", text: "Takes your best specimen in the window out of every round." },
-  reroll: { name: "Reroll", text: "Spins twice and keeps the better." },
+  clamp: { name: "Clamp", text: "Clamps one of your strands every pull: no nudges or holds on it." },
+  harvest: { name: "Harvest", text: "Takes your best specimen in the window out of every pull: it neither scores nor blocks." },
+  firewall: { name: "Firewall", text: "Every time you cash in, the first 300 is soaked up." },
 };
 export const FLOOR_UNITS = ["orderly", "scrubber", "sentry", "custodian"];
-export const BODY0 = 24, CHARGE0 = 2, CAP0 = 4;
+export const BODY0 = 24, CHARGE0 = 2, CAP0 = 4, PULLS0 = 4;

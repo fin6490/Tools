@@ -25,10 +25,10 @@ export const FIT_AGAIN = (copy) => [
   { k: "THE CRADLE", t: ["Another Symbiont in the cradle, freshly grown, the same three strands, the same sleeping creatures.", `It bites. <b>SYMBIONT MK-0 · BONDED · COPY ${n(copy)}</b>. It feels like coming home.`] },
 ];
 export const HOWTO = [
-  { k: "THE SYMBIONT", t: ["Each strand on its back is a reel of living specimens. When it spins you see three rows.", "Lines run left to right across the strands. Three or more that <b>bond</b> score: <b>Kin</b> are one family, a <b>Chain</b> has Bite rising or falling, a <b>Clone</b> is one species. Bonds score <b>Pulse × Surge</b>."] },
-  { k: "THE FRONT ROW", t: ["The middle row fights. Your specimen in each lane bites the unit's opposite it, both at once.", "Bite at least its Hide and it's dead for the round, and it breaks every line through it. So does theirs."] },
-  { k: "CHEATING IT", t: ["You get Charge every round. Nudge a strand for 1. Hold some and respin the rest for 2.", "Short? Tap a specimen to <b>sacrifice</b> it for 2 (it grows back after the fight), or <b>bleed</b> into the machine."] },
-  { k: "THE DAMAGE", t: ["The higher total hurts the lower: the further ahead, the harder. Its Core hits 0 and the unit's dead. Your Body hits 0 and the Symbiont eats you.", "Then grow it. The labs on this floor breed, splice, mutate and clone. Beaten units carry organs you can graft in."] },
+  { k: "THE SYMBIONT", t: ["Each strand on its back is a reel of living specimens. When it spins you see three rows.", "Lines run left to right across the strands. Three or more that <b>bond</b> score: <b>Kin</b> are one family, a <b>Chain</b> has Hide rising or falling every step, a <b>Clone</b> is one species, and the rarer ones are worth far more. Each bond scores <b>Pulse × Surge</b>."] },
+  { k: "THE RACE", t: ["A unit has a <b>Core</b>. Every pull, what you score comes straight off it: no cap. Drain it to zero and the unit's dead.", "You get <b>4 pulls</b>. After that it's overtime, and it bites harder every pull."] },
+  { k: "ITS TEETH", t: ["Before you pull, it shows you where it'll bite, and how hard: the 🦷 over your lanes.", "Your <b>front row</b> blocks with its Hide. Whatever gets past comes off your <b>Body</b>. An open lane takes the lot.", "Whatever it bites bites back: its <b>Bite ×15</b> comes off the Core."] },
+  { k: "CHEATING IT", t: ["You get Charge every pull. Nudge a strand for 1: for a bond, or to put a thick shell in front of a bite. Hold some and re-pull the rest for 2.", "Short? Tap a specimen to <b>sacrifice</b> it for 2 (it grows back after the fight), or <b>bleed</b> into the machine.", "Then grow it. The labs on this floor breed, splice, mutate and clone. Copies of one species make Clones come up more often."] },
 ];
 
 // the units
