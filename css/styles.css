@@ -4393,3 +4393,45 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .dl-festive-txt { margin: 6px 0 10px; font-size: 14px; color: #d9f0dc; }
 .dl-festive .btn.ghost { color: #fff4dc; border-color: rgba(255, 244, 220, .5); text-decoration: none; }
 .sh-again .sh-school { left: 16%; right: -10%; }
+
+/* ---------- Thermostat class game (random number generator page) ---------- */
+.num-modes { display: flex; justify-content: center; margin: 0 auto 14px; max-width: 100%; }
+.num-modes .seg { white-space: nowrap; }
+.thermo { text-align: center; }
+.th-head h2 { margin: 4px 0 6px; }
+.th-head .muted { max-width: 56ch; margin: 0 auto 12px; }
+.th-field { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 10px 0; }
+.th-label { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+.th-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.th-chips .chip.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.th-ruletext { max-width: 52ch; margin: 12px auto; color: var(--ink-dim); line-height: 1.45; }
+.th-go { padding: 13px 40px; font-size: 17px; margin-top: 4px; }
+.th-tally { color: var(--muted); font-size: 14px; margin-top: 12px; }
+.th-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+.th-kick { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent-2); margin: 6px 0 4px; }
+.th-big-msg { font-size: clamp(26px, 5vw, 44px); font-weight: 800; line-height: 1.15; margin: 8px 0 10px; }
+.th-ready .muted { max-width: 52ch; margin: 0 auto; }
+.th-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.th-rule { font-weight: 700; color: var(--accent-2); text-align: left; }
+.th-clock { font-family: var(--mono); font-size: clamp(26px, 5vw, 40px); font-weight: 700; font-variant-numeric: tabular-nums; }
+.th-clock.is-low { color: var(--danger); }
+.th-stage { display: flex; align-items: center; justify-content: center; gap: clamp(16px, 5vw, 48px); margin: 14px 0 6px; }
+.th-num { font-size: clamp(96px, 24vw, 220px); font-weight: 900; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; transition: filter .2s, opacity .2s; }
+.th-num.is-hidden { filter: blur(28px); opacity: .35; }
+.th-therm { position: relative; display: flex; flex-direction: column; align-items: center; width: 46px; padding: 18px 0; }
+.th-tube { position: relative; width: 22px; height: clamp(150px, 30vw, 230px); border: 3px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; background: var(--panel-2); overflow: hidden; }
+.th-fill { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(to top, var(--accent-2), var(--gold) 55%, var(--accent)); border-radius: 8px 8px 0 0; }
+.th-bulb { width: 40px; height: 40px; margin-top: -6px; border-radius: 50%; border: 3px solid var(--line); background: var(--accent-2); }
+.th-tmax, .th-tmin { position: absolute; font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.th-tmax { top: 0; }
+.th-tmin { bottom: -2px; }
+.th-help { max-width: 520px; margin: 16px auto 0; text-align: left; border: 2px solid var(--line); border-radius: var(--radius-sm); padding: 8px 14px; background: var(--panel-2); }
+.th-help summary { cursor: pointer; font-weight: 700; color: var(--ink-dim); }
+.th-help dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 10px 0 4px; }
+.th-help dt { font-weight: 700; color: var(--muted); }
+.th-help dd { margin: 0; overflow-wrap: anywhere; }
+.th-done.is-won .th-big-msg { color: var(--good); }
+#app[data-present="true"] .th-num { font-size: clamp(140px, 38vh, 420px); }
+#app[data-present="true"] .th-tube { height: clamp(200px, 42vh, 460px); }
+#app[data-present="true"] .th-ruletext { font-size: clamp(18px, 2.4vh, 28px); max-width: 60ch; }
+@media (max-width: 480px) { .num-modes .seg { padding-left: 10px; padding-right: 10px; font-size: 14px; } }

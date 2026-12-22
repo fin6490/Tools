@@ -240,6 +240,8 @@ ${week}
   <h2>Deep Dive in class mode</h2>
   <p>Open <a href="/deep-dive/">Deep Dive</a> and tap <b>For teachers</b>, then <b>Start in class mode</b>. There's no timer and the text is bigger, so the class can debate each prompt and agree the rarest answer they can think of. Class scores aren't posted to the leaderboard. You can also <b>print today's prompts</b> for a lesson without a screen.</p>
   <p>For maths only, at the right level, use <a href="/ks3-maths-krillion/">KS3 Deep Dive</a> (Years 7 to 9), <a href="/gcse-maths-krillion/">GCSE Deep Dive</a> or <a href="/a-level-maths-krillion/">A-level Deep Dive</a>. Each deals a fresh set of seven maths prompts every time and has the same class mode.</p>
+  <h2>Thermostat: a number guessing starter</h2>
+  <p>Open the <a href="/random-number-generator/?game=thermostat">Thermostat game</a> on the board. One pupil turns their back, the board shows a secret number, and the class guides them to it using only the clues the rule allows: factors and multiples, calculations that equal it, or properties like odd, prime and square. It runs against a 30, 60 or 90 second clock, and keeps a tally of rounds.</p>
   <h2>Printable puzzles</h2>
   <ul>
     <li><a href="/emoji-maths-puzzles/">Emoji maths puzzles with answers</a>: twelve fruit-picture puzzles, warm-up to brain-buster, with an answer sheet.</li>

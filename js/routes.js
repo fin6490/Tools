@@ -18,7 +18,7 @@ export const ROUTES = {
   "numbers": {
     "slug": "random-number-generator",
     "title": "Random Number Generator — Pick a Number in a Range | SpinDecks",
-    "description": "Generate random numbers in any range, with or without repeats. Draw one or many at once, flip a coin or roll dice. Free, no sign-up, works offline."
+    "description": "Generate random numbers in any range, with or without repeats: dice, a coin flip, lottery draws, plus Thermostat, a number guessing game for the class. Free, works offline."
   },
   "timer": {
     "slug": "countdown-timer",

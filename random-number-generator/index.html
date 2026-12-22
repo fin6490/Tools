@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Random Number Generator — Pick a Number in a Range | SpinDecks</title>
-<meta name="description" content="Generate random numbers in any range, with or without repeats. Draw one or many at once, flip a coin or roll dice. Free, no sign-up, works offline." />
+<meta name="description" content="Generate random numbers in any range, with or without repeats: dice, a coin flip, lottery draws, plus Thermostat, a number guessing game for the class. Free, works offline." />
 <meta name="author" content="SpinDecks" />
 <meta name="theme-color" content="#17131d" />
 <link rel="canonical" href="https://spindecks.app/random-number-generator/" />
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="SpinDecks" />
 <meta property="og:title" content="Random Number Generator — Pick a Number in a Range | SpinDecks" />
-<meta property="og:description" content="Generate random numbers in any range, with or without repeats. Draw one or many at once, flip a coin or roll dice. Free, no sign-up, works offline." />
+<meta property="og:description" content="Generate random numbers in any range, with or without repeats: dice, a coin flip, lottery draws, plus Thermostat, a number guessing game for the class. Free, works offline." />
 <meta property="og:url" content="https://spindecks.app/random-number-generator/" />
 <meta property="og:image" content="https://spindecks.app/assets/og-image.png?v=5" />
 <meta property="og:image:width" content="1200" />
@@ -20,22 +20,22 @@
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Random Number Generator — Pick a Number in a Range | SpinDecks" />
-<meta name="twitter:description" content="Generate random numbers in any range, with or without repeats. Draw one or many at once, flip a coin or roll dice. Free, no sign-up, works offline." />
+<meta name="twitter:description" content="Generate random numbers in any range, with or without repeats: dice, a coin flip, lottery draws, plus Thermostat, a number guessing game for the class. Free, works offline." />
 <meta name="twitter:image" content="https://spindecks.app/assets/og-image.png?v=5" />
 
-<link rel="stylesheet" href="/css/styles.css?v=20261216t" />
+<link rel="stylesheet" href="/css/styles.css?v=20261216u" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='.6' y='.6' width='30.8' height='30.8' rx='7' fill='%231b0f12'/%3E%3Cg transform='rotate(-27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%233fd0c9' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Cg transform='rotate(27 16 25)'%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ffcf4d' stroke='%23150c0e' stroke-width='.9'/%3E%3C/g%3E%3Crect x='12' y='7.4' width='8' height='16.2' rx='1.7' fill='%23ff5b52' stroke='%23150c0e' stroke-width='.9'/%3E%3Ccircle cx='16' cy='12.4' r='1.5' fill='%232b0b09'/%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
 <script>try{var s=JSON.parse(localStorage.getItem("spindeck.v1"));if(s&&s.theme)document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
 <script data-grow-initializer="">!(function(){window.growMe||((window.growMe=function(e){window.growMe._.push(e);}),(window.growMe._=[]));var go=function(){var e=document.createElement("script");(e.type="text/javascript"),(e.src="https://faves.grow.me/main.js"),(e.defer=!0),e.setAttribute("data-grow-faves-site-id","U2l0ZToxNTUxYWFjNi1jZWUwLTQ0YjYtOTc3OC03YTMyYjhhMzk1MDE=");document.head.appendChild(e);};var later=function(){"requestIdleCallback" in window?requestIdleCallback(go,{timeout:4000}):setTimeout(go,1500);};document.readyState==="complete"?later():window.addEventListener("load",later,{once:true});})();</script>
-<script src="/js/consent.js?v=20261216t" defer></script>
+<script src="/js/consent.js?v=20261216u" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
   "name": "Random number generator",
-  "description": "Generate random numbers in any range, with or without repeats. Draw one or many at once, flip a coin or roll dice. Free, no sign-up, works offline.",
+  "description": "Generate random numbers in any range, with or without repeats: dice, a coin flip, lottery draws, plus Thermostat, a number guessing game for the class. Free, works offline.",
   "url": "https://spindecks.app/random-number-generator/",
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "Any",
@@ -93,6 +93,14 @@
     },
     {
       "@type": "Question",
+      "name": "How do you play the Thermostat game?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "One pupil, the guesser, stands with their back to the board. Press Show the number, and the class guides the guesser to it before the time runs out, using only the clues the rule allows: hotter or colder, higher or lower, factors and multiples, calculations that equal the number, or properties like odd, prime and square. Hide number blurs it if the guesser peeks, and Help for the class lists the number's factors and properties."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Does it work offline?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -122,23 +130,23 @@
   ]
 }
 </script>
-<link rel="modulepreload" href="/js/numbers.js?v=20261216t" />
-<link rel="modulepreload" href="/js/storage.js?v=20261216t" />
-<link rel="modulepreload" href="/js/wheel.js?v=20261216t" />
-<link rel="modulepreload" href="/js/sound.js?v=20261216t" />
-<link rel="modulepreload" href="/js/confetti.js?v=20261216t" />
-<link rel="modulepreload" href="/js/counter.js?v=20261216t" />
-<link rel="modulepreload" href="/js/images.js?v=20261216t" />
-<link rel="modulepreload" href="/js/support.js?v=20261216t" />
-<link rel="modulepreload" href="/js/install.js?v=20261216t" />
-<link rel="modulepreload" href="/js/track.js?v=20261216t" />
-<link rel="modulepreload" href="/js/account.js?v=20261216t" />
-<link rel="modulepreload" href="/js/quizkit.js?v=20261216t" />
-<link rel="modulepreload" href="/js/dojo-packs.js?v=20261216t" />
-<link rel="modulepreload" href="/js/supa.js?v=20261216t" />
-<link rel="modulepreload" href="/js/supa-config.js?v=20261216t" />
-<link rel="modulepreload" href="/js/routes.js?v=20261216t" />
-<link rel="modulepreload" href="/js/views.js?v=20261216t" />
+<link rel="modulepreload" href="/js/numbers.js?v=20261216u" />
+<link rel="modulepreload" href="/js/storage.js?v=20261216u" />
+<link rel="modulepreload" href="/js/track.js?v=20261216u" />
+<link rel="modulepreload" href="/js/wheel.js?v=20261216u" />
+<link rel="modulepreload" href="/js/sound.js?v=20261216u" />
+<link rel="modulepreload" href="/js/confetti.js?v=20261216u" />
+<link rel="modulepreload" href="/js/counter.js?v=20261216u" />
+<link rel="modulepreload" href="/js/images.js?v=20261216u" />
+<link rel="modulepreload" href="/js/support.js?v=20261216u" />
+<link rel="modulepreload" href="/js/install.js?v=20261216u" />
+<link rel="modulepreload" href="/js/account.js?v=20261216u" />
+<link rel="modulepreload" href="/js/quizkit.js?v=20261216u" />
+<link rel="modulepreload" href="/js/dojo-packs.js?v=20261216u" />
+<link rel="modulepreload" href="/js/supa.js?v=20261216u" />
+<link rel="modulepreload" href="/js/supa-config.js?v=20261216u" />
+<link rel="modulepreload" href="/js/routes.js?v=20261216u" />
+<link rel="modulepreload" href="/js/views.js?v=20261216u" />
 </head>
 <body>
 <div id="app" data-view="numbers">
@@ -335,6 +343,11 @@
   <!-- NUMBERS -->
   <main class="view view-numbers" data-view-panel="numbers">
     <section class="panel tool-panel numbers-panel">
+      <div class="seg-toggle num-modes" role="tablist" aria-label="Mode">
+        <button class="seg is-active" data-num-mode="gen" role="tab" aria-selected="true">Random numbers</button>
+        <button class="seg" data-num-mode="thermo" role="tab" aria-selected="false">Thermostat game</button>
+      </div>
+      <div id="numGen">
       <div class="counter-head"><h2>Random numbers</h2></div>
       <p class="muted">Pick a range and how many to draw. Turn on “no repeats” for lottery-style draws.</p>
       <div class="numbers-controls">
@@ -356,6 +369,8 @@
         <span id="numMeta" class="muted"></span>
         <button id="numCopy" class="mini-btn" hidden>Copy</button>
       </div>
+      </div>
+      <div id="numThermo" class="thermo" hidden></div>
     </section>
   </main>
 
@@ -802,7 +817,7 @@
 </div>
 <section class="tool-copy">
       <h1>Random number generator</h1>
-      <p class="tool-intro">Pick a random number in any range, or draw several at once. Set a minimum and maximum, choose how many numbers to draw, and turn on “no repeats” for lottery-style draws. One-tap presets cover dice, a coin flip and a 6-of-49 lottery.</p>
+      <p class="tool-intro">Pick a random number in any range, or draw several at once. Set a minimum and maximum, choose how many numbers to draw, and turn on “no repeats” for lottery-style draws. One-tap presets cover dice, a coin flip and a 6-of-49 lottery. Switch to <b>Thermostat game</b> for a class guessing game: one pupil turns their back to the board, and the class guides them to the secret number using only the clues the rule allows.</p>
       <details class="tool-more">
         <summary>How to use it, who it's for &amp; FAQ</summary>
         <div class="tool-more-body">
@@ -812,10 +827,11 @@
         <li>Choose how many numbers to draw, and tick “no repeats” if each should be unique.</li>
         <li>Press Generate — or tap a preset like Dice, D20 or Coin flip.</li>
         <li>For multiple draws you’ll see the sum and mean, and a copy button for the results.</li>
+        <li>For the class game, tap Thermostat game, choose a range, a rule and a time limit, and press Start a round.</li>
           </ol>
           <h2>Who it's for</h2>
           <ul class="tool-who">
-            <li><strong>Teachers:</strong> pick a random question number, page or seat in seconds.</li>
+            <li><strong>Teachers:</strong> pick a random question number, page or seat in seconds, or play Thermostat as a starter: factors, multiples and number properties under time pressure.</li>
         <li><strong>Prize draws:</strong> draw random ticket numbers with no repeats for a fair raffle.</li>
         <li><strong>Games:</strong> roll dice, flip a coin or generate lottery numbers without any physical kit.</li>
           </ul>
@@ -838,6 +854,10 @@
           <p>Yes — set “how many” to draw a batch, and you’ll get the sum and mean alongside the numbers.</p>
         </details>
         <details>
+          <summary>How do you play the Thermostat game?</summary>
+          <p>One pupil, the guesser, stands with their back to the board. Press Show the number, and the class guides the guesser to it before the time runs out, using only the clues the rule allows: hotter or colder, higher or lower, factors and multiples, calculations that equal the number, or properties like odd, prime and square. Hide number blurs it if the guesser peeks, and Help for the class lists the number's factors and properties.</p>
+        </details>
+        <details>
           <summary>Does it work offline?</summary>
           <p>Yes. Once the page has loaded once, it keeps working with no connection.</p>
         </details>
@@ -847,12 +867,12 @@
       <nav class="tool-related" aria-label="More games and tools">
         <h2>More tools to try</h2>
         <div class="related-grid">
-          <a class="related-card has-shot" href="/wheel-of-names/"><img class="card-shot" src="/assets/shots/wheel-of-names.webp?v=20261216t" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Wheel</span></a>
-          <a class="related-card has-shot" href="/random-team-generator/"><img class="card-shot" src="/assets/shots/random-team-generator.webp?v=20261216t" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Teams</span></a>
-          <a class="related-card has-shot" href="/first-player-picker/"><img class="card-shot" src="/assets/shots/first-player-picker.webp?v=20261216t" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">First player</span></a>
-          <a class="related-card has-shot" href="/slot-machine/"><img class="card-shot" src="/assets/shots/slot-machine.webp?v=20261216t" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Slots</span></a>
-          <a class="related-card has-shot" href="/dice-roller/"><img class="card-shot" src="/assets/shots/dice-roller.webp?v=20261216t" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Dice</span></a>
-          <a class="related-card has-shot" href="/tournament-bracket/"><img class="card-shot" src="/assets/shots/tournament-bracket.webp?v=20261216t" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Bracket</span></a>
+          <a class="related-card has-shot" href="/wheel-of-names/"><img class="card-shot" src="/assets/shots/wheel-of-names.webp?v=20261216u" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Wheel</span></a>
+          <a class="related-card has-shot" href="/random-team-generator/"><img class="card-shot" src="/assets/shots/random-team-generator.webp?v=20261216u" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Teams</span></a>
+          <a class="related-card has-shot" href="/first-player-picker/"><img class="card-shot" src="/assets/shots/first-player-picker.webp?v=20261216u" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">First player</span></a>
+          <a class="related-card has-shot" href="/slot-machine/"><img class="card-shot" src="/assets/shots/slot-machine.webp?v=20261216u" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Slots</span></a>
+          <a class="related-card has-shot" href="/dice-roller/"><img class="card-shot" src="/assets/shots/dice-roller.webp?v=20261216u" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Dice</span></a>
+          <a class="related-card has-shot" href="/tournament-bracket/"><img class="card-shot" src="/assets/shots/tournament-bracket.webp?v=20261216u" alt="" loading="lazy" decoding="async" width="720" height="381" /><span class="related-card-name">Bracket</span></a>
         </div>
       </nav>
     </section>
@@ -938,10 +958,10 @@
     </div>
     <p class="footer-legal muted">© 2026 SpinDecks · free · no accounts · your data stays in your browser</p>
   </footer>
-  <script type="module" src="/js/suggest.js?v=20261216t"></script>
-  <script type="module" src="/js/topbar.js?v=20261216t"></script>
-  <script type="module" src="/js/pal.js?v=20261216t"></script>
-<script type="module" src="/js/app.js?v=20261216t"></script>
+  <script type="module" src="/js/suggest.js?v=20261216u"></script>
+  <script type="module" src="/js/topbar.js?v=20261216u"></script>
+  <script type="module" src="/js/pal.js?v=20261216u"></script>
+<script type="module" src="/js/app.js?v=20261216u"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
 </body>
 </html>
