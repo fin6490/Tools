@@ -7,11 +7,12 @@ import { writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SITE, TOOLS, HUB, PAGES } from "./content.mjs";
+import { VIEW_FILES } from "../js/views.js";
 
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216c" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216d" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -920,10 +921,14 @@ function write(path, html) {
 
 function toolPage(t) {
   const h = head({ title: t.title, description: t.description, canonicalPath: "/" + t.slug + "/", jsonld: toolJsonLd(t), noindex: !!t.hidden });
+  // app.js loads each tool's module on demand; preload this page's own one so
+  // it downloads alongside app.js instead of after it.
+  const mod = VIEW_FILES[t.view];
+  const preload = mod ? `\n<link rel="modulepreload" href="/js/${mod}?v=${T}" />` : "";
   return `<!doctype html>
 <html lang="en">
 <head>
-${h}
+${h}${preload}
 </head>
 <body>
 <div id="app" data-view="${t.view}">

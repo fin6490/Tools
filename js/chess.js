@@ -3,11 +3,11 @@
 // built-in computer (three strengths), in Classic or the maths variant Points
 // Chess, with an optional game clock for speed chess. Full legal rules, undo,
 // flip, a move list and resume-on-refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261216c";
-import { getState, save } from "./storage.js?v=20261216c";
-import * as sound from "./sound.js?v=20261216c";
-import { initialState, legalMoves, makeMove, status, moveSAN, toFEN, parseFEN } from "./chesslib.js?v=20261216c";
-import { bestMove } from "./chessai.js?v=20261216c";
+import { el, escapeHtml } from "./quizkit.js?v=20261216d";
+import { getState, save } from "./storage.js?v=20261216d";
+import * as sound from "./sound.js?v=20261216d";
+import { initialState, legalMoves, makeMove, status, moveSAN, toFEN, parseFEN } from "./chesslib.js?v=20261216d";
+import { bestMove } from "./chessai.js?v=20261216d";
 
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 

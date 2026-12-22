@@ -1,52 +1,14 @@
 // app.js — wires the UI to storage, wheel, timer and counters.
-import * as store from "./storage.js?v=20261216c";
-import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261216c";
-import * as sound from "./sound.js?v=20261216c";
-import { burst } from "./confetti.js?v=20261216c";
-import { initTimer } from "./timer.js?v=20261216c";
-import { initCounters } from "./counter.js?v=20261216c";
-import { initGroups } from "./groups.js?v=20261216c";
-import { initImages } from "./images.js?v=20261216c";
-import { initScores } from "./scores.js?v=20261216c";
-import { initSlots } from "./slots.js?v=20261216c";
-import { initNumbers } from "./numbers.js?v=20261216c";
-import { initDice } from "./dice.js?v=20261216c";
-import { initFirstPlayer } from "./firstplayer.js?v=20261216c";
-import { initScorepad } from "./scorepad.js?v=20261216c";
-import { initChessClock } from "./chessclock.js?v=20261216c";
-import { initBracket } from "./bracket.js?v=20261216c";
-import { initDojo } from "./dojo.js?v=20261216c";
-import { initReveal } from "./reveal.js?v=20261216c";
-import { initPairs } from "./pairs.js?v=20261216c";
-import { initBingo } from "./bingo.js?v=20261216c";
-import { initClassQuiz } from "./classquiz.js?v=20261216c";
-import { initGridClaim } from "./gridclaim.js?v=20261216c";
-import { initCountdown } from "./countdown.js?v=20261216c";
-import { initHangman } from "./hangman.js?v=20261216c";
-import { initNoughts } from "./noughts.js?v=20261216c";
-import { initLexicon } from "./lexicon.js?v=20261216c";
-import { initNumberwang } from "./numberwang.js?v=20261216c";
-import { initPirates, initXmas } from "./pirates.js?v=20261216c";
-import { initXQuiz } from "./xquiz.js?v=20261216c";
-import { initLobster } from "./lobster.js?v=20261216c";
-import { initElf } from "./elf.js?v=20261216c";
-import { initDash } from "./dash.js?v=20261216c";
-import { initClash } from "./clash.js?v=20261216c";
-import { initDeepDive } from "./deepdive.js?v=20261216c";
-import { initCodebreaker } from "./codebreaker.js?v=20261216c";
-import { initConnections } from "./connections.js?v=20261216c";
-import { initPips } from "./pips.js?v=20261216c";
-import { initChess } from "./chess.js?v=20261216c";
-import { initChessPuzzle } from "./chesspuzzle.js?v=20261216c";
-import { initAngle } from "./angle.js?v=20261216c";
-import { initMathsGrid } from "./mathsgrid.js?v=20261216c";
-import { initPercentile } from "./percentile.js?v=20261216c";
-import { initAxiomDaily } from "./axiomdaily.js?v=20261216c";
-import { initShoal } from "./shoal.js?v=20261216c";
-import { initAxiom } from "./axiom.js?v=20261216c";
-import { initSupport } from "./support.js?v=20261216c";
-import { initAccount, isPremium, upsell } from "./account.js?v=20261216c";
-import { ROUTES } from "./routes.js?v=20261216c";
+import * as store from "./storage.js?v=20261216d";
+import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261216d";
+import * as sound from "./sound.js?v=20261216d";
+import { burst } from "./confetti.js?v=20261216d";
+import { initCounters } from "./counter.js?v=20261216d";
+import { initImages } from "./images.js?v=20261216d";
+import { initSupport } from "./support.js?v=20261216d";
+import { initAccount, isPremium, upsell } from "./account.js?v=20261216d";
+import { ROUTES } from "./routes.js?v=20261216d";
+import { VIEW_FILES } from "./views.js?v=20261216d";
 
 const $ = (sel) => document.querySelector(sel);
 const app = $("#app");
@@ -81,6 +43,84 @@ function applyHead(view) {
   if (desc) desc.content = r.description;
 }
 
+/* ---------- Lazy tool modules ----------
+   A tool's code is fetched the first time its view is shown, so a page only
+   downloads the game being played (plus any tool you soft-navigate to). The
+   generator preloads the page's own module so there's no extra round trip. */
+const MOD_TOKEN = "?v=20261216d";
+const groupsOpts = () => ({
+  getWheelText: () => store.activeWheel().text,
+  onSendTeams: (teams) => {
+    // Turn each team into its own saved wheel, then jump to the Wheel view.
+    teams.forEach((t) => {
+      const w = store.newWheel(t.name);
+      w.text = t.members.join("\n");
+    });
+    store.save();
+    populateWheelSelect();
+    loadActiveWheelIntoEditor();
+    navigate("wheel", true);
+    toast(`Created ${teams.length} wheel${teams.length === 1 ? "" : "s"} — one per team`);
+  },
+});
+const INITS = {
+  groups: (m) => m.initGroups(document, groupsOpts()),
+  scores: (m) => m.initScores(document, { toast }),
+  numbers: (m) => m.initNumbers(document),
+  timer: (m) => m.initTimer(document),
+  slots: (m) => { slots = m.initSlots(document, { soundOn: () => state.soundOn }); if (app.dataset.view === "slots") slots.relayout(); },
+  dice: (m) => m.initDice(document),
+  firstplayer: (m) => m.initFirstPlayer(document),
+  scorepad: (m) => m.initScorepad(document, { toast }),
+  chessclock: (m) => m.initChessClock(document),
+  bracket: (m) => m.initBracket(document),
+  dojo: (m) => m.initDojo(document),
+  reveal: (m) => m.initReveal(document),
+  deepdive: (m) => m.initDeepDive(document),
+  shoal: (m) => m.initShoal(document),
+  axiomdaily: (m) => m.initAxiomDaily(document),
+  mathsgrid: (m) => m.initMathsGrid(document),
+  percentile: (m) => m.initPercentile(document),
+  angle: (m) => m.initAngle(document),
+  connections: (m) => m.initConnections(document),
+  pips: (m) => m.initPips(document),
+  chess: (m) => m.initChess(document),
+  chesspuzzle: (m) => m.initChessPuzzle(document),
+  codebreaker: (m) => m.initCodebreaker(document),
+  pairs: (m) => m.initPairs(document),
+  bingo: (m) => m.initBingo(document),
+  classquiz: (m) => m.initClassQuiz(document),
+  gridclaim: (m) => m.initGridClaim(document),
+  countdown: (m) => m.initCountdown(document),
+  hangman: (m) => m.initHangman(document),
+  noughts: (m) => m.initNoughts(document),
+  lexicon: (m) => m.initLexicon(document),
+  numberwang: (m) => m.initNumberwang(document),
+  pirates: (m) => m.initPirates(document),
+  xmas: (m) => m.initXmas(document),
+  xquiz: (m) => m.initXQuiz(document),
+  lobster: (m) => m.initLobster(document),
+  elf: (m) => m.initElf(document),
+  dash: (m) => m.initDash(document),
+  clash: (m) => m.initClash(document),
+  axiom: (m) => m.initAxiom(document),
+};
+const viewLoads = new Map();
+function ensureView(view) {
+  const init = INITS[view], file = VIEW_FILES[view];
+  if (!init || !file) return Promise.resolve();
+  if (viewLoads.has(view)) return viewLoads.get(view);
+  const p = import(`./${file}${MOD_TOKEN}`)
+    .then((m) => { init(m); })
+    .catch((err) => {
+      viewLoads.delete(view); // let the next visit retry
+      console.error("Couldn't start " + view, err);
+      toast("Couldn't load this tool. Check your connection and try again.");
+    });
+  viewLoads.set(view, p);
+  return p;
+}
+
 function showView(view) {
   app.dataset.view = view;
   if (typeof syncNavGroups === "function") syncNavGroups(view);
@@ -99,6 +139,7 @@ function showView(view) {
   if (copy) copy.hidden = view !== INITIAL_VIEW;
   if (view === "wheel") wheel.draw();
   if (view === "slots" && slots) slots.relayout(); // reels need sizing once visible
+  ensureView(view);
 }
 
 function navigate(view, push) {
@@ -567,46 +608,7 @@ applyGreenLabel();
 loadFromHash();
 populateWheelSelect();
 loadActiveWheelIntoEditor();
-initTimer(document);
 counters = initCounters(document);
-initScores(document, { toast });
-initNumbers(document);
-initDice(document);
-initFirstPlayer(document);
-initScorepad(document, { toast });
-initChessClock(document);
-initBracket(document);
-initDojo(document);
-initReveal(document);
-initPairs(document);
-initBingo(document);
-initClassQuiz(document);
-initGridClaim(document);
-initCountdown(document);
-initHangman(document);
-initNoughts(document);
-initLexicon(document);
-initNumberwang(document);
-initPirates(document);
-initXmas(document);
-initXQuiz(document);
-initLobster(document);
-initElf(document);
-initDash(document);
-initClash(document);
-initDeepDive(document);
-initCodebreaker(document);
-initConnections(document);
-initPips(document);
-initChess(document);
-initChessPuzzle(document);
-initAngle(document);
-initMathsGrid(document);
-initPercentile(document);
-initAxiomDaily(document);
-initShoal(document);
-initAxiom(document);
-slots = initSlots(document, { soundOn: () => state.soundOn });
 support = initSupport(document, { toast });
 initAccount(document, { toast });
 
@@ -616,21 +618,6 @@ initImages(document, {
   persist: () => store.save(),
   onChange: () => refreshWheel(),
   toast,
-});
-initGroups(document, {
-  getWheelText: () => store.activeWheel().text,
-  onSendTeams: (teams) => {
-    // Turn each team into its own saved wheel, then jump to the Wheel view.
-    teams.forEach((t) => {
-      const w = store.newWheel(t.name);
-      w.text = t.members.join("\n");
-    });
-    store.save();
-    populateWheelSelect();
-    loadActiveWheelIntoEditor();
-    navigate("wheel", true);
-    toast(`Created ${teams.length} wheel${teams.length === 1 ? "" : "s"} — one per team`);
-  },
 });
 
 // Activate whichever view this page loaded as (generator set #app data-view).
