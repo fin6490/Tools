@@ -4590,3 +4590,19 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .lg-maker { margin-top: 16px; }
 .league-main .lede a { color: var(--accent); }
 .lg-cta a.btn { text-decoration: none; }
+
+/* ---------- Deep Dive: progress pips, saved dives, rarest answer ---------- */
+.dd-pips { display: flex; gap: 5px; justify-content: center; margin: -2px 0 8px; }
+.dd-pip { width: 22px; height: 7px; border-radius: 99px; background: color-mix(in srgb, var(--ink-dim) 22%, transparent); transition: background .3s; }
+.dd-pip.now { background: transparent; box-shadow: inset 0 0 0 2px var(--accent); }
+.dd-pip.miss { background: color-mix(in srgb, var(--ink-dim) 50%, transparent); }
+.dd-resumeline { margin: 6px 0 0; font-size: 13.5px; color: var(--ink-dim); text-align: center; }
+.dd-resumenote { margin: 0 0 8px; font-size: 13px; color: var(--ink-dim); text-align: center; }
+.dd-rarest { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 10px auto 4px; max-width: 420px; padding: 12px 16px; text-align: center;
+  border-radius: 16px; border: 1px solid color-mix(in srgb, #c86fe0 50%, var(--line)); background: color-mix(in srgb, #c86fe0 10%, var(--panel)); }
+.dd-rarest-kick { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #c86fe0; display: inline-flex; align-items: center; gap: 6px; }
+.dd-rarest-kick .ico { width: 16px; height: 16px; }
+.dd-rarest-ans { font-size: 1.45rem; font-weight: 800; line-height: 1.2; word-break: break-word; }
+.dd-rarest-stat { font-size: 15px; font-weight: 700; }
+.dd-rarest-stat .muted { font-weight: 500; font-size: 13px; }
+.dd-rarest-q { font-size: 13px; color: var(--ink-dim); margin-top: 2px; }

@@ -9,27 +9,27 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217a";
-import { getState, save } from "./storage.js?v=20261217a";
-import * as sound from "./sound.js?v=20261217a";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217a";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217a";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217a";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217a";
-import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217a";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217a";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261217a";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217a";
-import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217a";
-import { readT, currentPal, palSvg } from "./pals.js?v=20261217a";
-import { GK_BANK } from "./divebank.js?v=20261217a";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217a";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261217a";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217b";
+import { getState, save } from "./storage.js?v=20261217b";
+import * as sound from "./sound.js?v=20261217b";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217b";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217b";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217b";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217b";
+import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217b";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217b";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261217b";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217b";
+import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217b";
+import { readT, currentPal, palSvg } from "./pals.js?v=20261217b";
+import { GK_BANK } from "./divebank.js?v=20261217b";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217b";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261217b";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217a";
-import { track, shareLink } from "./track.js?v=20261217a";
-import { renderYesterday } from "./yesterday.js?v=20261217a";
-import { renderReminder } from "./remind.js?v=20261217a";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217b";
+import { track, shareLink } from "./track.js?v=20261217b";
+import { renderYesterday } from "./yesterday.js?v=20261217b";
+import { renderReminder } from "./remind.js?v=20261217b";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -334,6 +334,39 @@ function saidPct(st, mine) {
   const r = rows.find((x) => x.a === mine.ans);
   return r && r.n > 1 ? pctTxt(r.n, total) : "only you";
 }
+
+// The player's rarest answer in a dive: the smallest share of divers who gave it
+// (their own answer counted in), else the highest tier while a prompt has too few
+// answers for shares. Only open prompts count (not true/false ones).
+function rarestOf(g) {
+  let best = null;
+  (g.results || []).forEach((r, i) => {
+    const p = g.prompts[i];
+    if (!r || r.tier < 0 || !r.answer || !p || p.oneShot || p.noCrowd) return;
+    const st = g.stats && g.stats[p.pk];
+    let share = null, n = 0, total = 0;
+    if (r.canon && st && (st.total || 0) >= CROWD_SHOW) {
+      const cr = crowdRows(st, r.canon), row = cr.rows.find((x) => x.a === r.canon.ans);
+      n = row ? row.n : 1; total = cr.total; share = n / Math.max(1, total);
+    }
+    const c = { i, answer: String(r.answer), tier: r.tier, share, n, total, prompt: p.text };
+    const better = !best
+      || (c.share != null && (best.share == null || c.share < best.share || (c.share === best.share && c.tier > best.tier)))
+      || (c.share == null && best.share == null && c.tier > best.tier);
+    if (better) best = c;
+  });
+  return best;
+}
+// "only 3% of divers said it" / "nobody else has said it yet"; null when it isn't rare.
+function rareStat(rr) {
+  if (!rr) return null;
+  const tierLine = () => (rr.tier >= 3 ? `a ${TIERS[rr.tier].name.toLowerCase()} answer` : null);
+  if (rr.share == null) return tierLine();
+  if (rr.n <= 1) return "nobody else has said it yet";
+  if (rr.total < 20) return tierLine(); // too few answers for a fair percentage
+  return rr.share < 0.25 ? `only ${pctTxt(rr.n, rr.total)} of divers said it` : null;
+}
+const plainPrompt = (t, max = 70) => { const s = String(t || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(); return s.length > max ? s.slice(0, max - 1).trimEnd() + "…" : s; };
 
 // Turn an AI theme-pack prompt ({ text, example, tiers:[csv×6], reveal? }) into the
 // same prompt shape the dive engine plays, scored locally by the shared tier scorer.
@@ -1351,7 +1384,7 @@ function dealGkDive(rng, day) {
 }
 
 // Exposed for unit tests (scoring correctness).
-export const DD_TEST = { dealNewYearDive, NY_POOLS, nyWaysScore, dealGcseDive, getGcsePools, dealKs3Dive, getKs3Pools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
+export const DD_TEST = { rarestOf, rareStat, dealNewYearDive, NY_POOLS, nyWaysScore, dealGcseDive, getGcsePools, dealKs3Dive, getKs3Pools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
 
 // Build a dive of N open "name one — rarer answers score more" prompts. Only the
 // open rarity factories (know/num) are dealt: every prompt takes any valid answer
@@ -1538,9 +1571,12 @@ function createDive(root, CFG) {
         const depth = Math.max(0, Math.min(99999, parseInt(q.get("c"), 10) || 0));
         const name = (q.get("n") || "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 24) || "A friend";
         const day = Math.max(0, parseInt(q.get("d"), 10) || 0);
-        sessionStorage.setItem(CH_KEY, JSON.stringify({ depth, name, day }));
-        track("challenge_open", { game: "deep-dive" });
-        ["c", "n", "d"].forEach((k) => q.delete(k));
+        // Their rarest answer: r = % of divers who gave it (0 = nobody else), q = which prompt.
+        const r = q.has("r") ? Math.max(0, Math.min(100, parseInt(q.get("r"), 10) || 0)) : null;
+        const qi = Math.max(0, Math.min(N_PROMPTS, parseInt(q.get("q"), 10) || 0));
+        sessionStorage.setItem(CH_KEY, JSON.stringify({ depth, name, day, r: qi ? r : null, q: qi }));
+        track("challenge_open", { game: "deep-dive", rare: qi ? 1 : 0 });
+        ["c", "n", "d", "r", "q"].forEach((k) => q.delete(k));
         tidy = true;
       }
       if (tidy) history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
@@ -1550,16 +1586,61 @@ function createDive(root, CFG) {
   };
   let challenge = readChallenge();
   const clearChallenge = () => { challenge = null; try { sessionStorage.removeItem(CH_KEY); } catch {} };
-  const challengeUrl = (m) => {
+  const challengeUrl = (m, rr = null) => {
     const nm = (cfg().name || "").trim();
-    return `https://${CFG.shareUrl}/?c=${m | 0}${nm ? "&n=" + encodeURIComponent(nm) : ""}&d=${puzzleDay()}`;
+    const rare = rr && rareStat(rr) && rr.share != null && (rr.n <= 1 || rr.total >= 20) ? `&r=${rr.n <= 1 ? 0 : Math.max(1, Math.round(rr.share * 100))}&q=${rr.i + 1}` : "";
+    return `https://${CFG.shareUrl}/?c=${m | 0}${nm ? "&n=" + encodeURIComponent(nm) : ""}&d=${puzzleDay()}${rare}`;
   };
   // Today's daily depth on this device, if it's been played.
   const divedToday = () => cfg().dailyDone === dateSeed();
   const todaysDepth = () => { const e = dailyDone()["deep-dive"]; return divedToday() && e ? e.score | 0 : null; };
 
   // Start today's daily dive (the lobby button and the challenge card share this).
+  // A daily dive in progress survives leaving the page (closing the tab, the
+  // phone killing it, or End): it's saved after each prompt, and starting
+  // today's daily again carries on from there. That also means a restart can't
+  // be used to replay prompts you've already seen.
+  const runOn = (g) => !!(g && g.daily && !g.ai && !g.classMode && !g.archive && !g.replay);
+  const saveRun = (g, openAt = 0) => {
+    if (!runOn(g)) return;
+    cfg().run = { seed: dateSeed(), i: g.i, depth: g.depth, chain: g.chain, bestChain: g.bestChain, results: g.results, openAt };
+    save();
+  };
+  const clearRun = () => { const c = cfg(); if (c.run) { delete c.run; save(); } };
+  const savedRun = () => {
+    const r = cfg().run;
+    if (!r || r.seed !== dateSeed() || divedToday() || !Array.isArray(r.results) || r.results.length >= N_PROMPTS) return null;
+    return r;
+  };
+  // Where divers stop and why: one anonymous row per prompt outcome.
+  const logStep = (g, step, outcome) => {
+    if (!KS3 || CFG.practiceOnly || !g || g.ai || g.classMode || g.archive || g.replay) return;
+    logDiveStep({ day: puzzleDay(), mode: g.daily ? "daily" : "random", step, outcome, first: !!g.firstDive });
+  };
+  async function resumeDaily(btn) {
+    const r = savedRun();
+    if (btn) { btn.disabled = true; btn.dataset.idle = btn.textContent; btn.textContent = "Finding your dive…"; }
+    try { game = await buildDailyDive(); } finally { if (btn) { btn.disabled = false; btn.textContent = btn.dataset.idle; } }
+    const g = game;
+    // Same prompts as when it was saved? (A new bank deploy could change them.)
+    if (!r || !r.results.every((res, k) => res && g.prompts[k] && res.prompt === g.prompts[k].text)) { clearRun(); renderIntro(renderPrompt); return; }
+    g.results = r.results; g.depth = r.depth | 0; g.chain = r.chain | 0; g.bestChain = r.bestChain | 0; g.i = r.results.length;
+    // Left part-way through a prompt: carry on with the time that was left, or
+    // count it as out of time once the clock would have run out.
+    if (r.openAt && r.i === r.results.length && g.i < N_PROMPTS) {
+      const left = SECS * 1000 - (Date.now() - r.openAt);
+      if (left > 3000) g.resumeOpenAt = r.openAt;
+      else { g.results.push({ answer: null, tier: -1, gain: 0, prompt: g.prompts[g.i].text, why: "time" }); g.chain = 0; g.i++; g.resumedLate = true; }
+    }
+    prepDive(g);
+    if (g.resumedLate) { logStep(g, g.i, "time"); saveRun(g, 0); }
+    logStep(g, g.i, "resume");
+    track("dive_resume", { game: "deep-dive", at: g.i });
+    if (g.i >= N_PROMPTS) renderResults(); else renderPrompt();
+  }
+
   async function startDaily(btn) {
+    if (savedRun()) { resumeDaily(btn); return; }
     if (btn) { btn.disabled = true; btn.dataset.idle = btn.textContent; btn.textContent = "Summoning today's dive…"; }
     cfg().daily = true; save();
     fx(sound.beep);
@@ -1582,6 +1663,7 @@ function createDive(root, CFG) {
       sub = mine > ch.depth ? `You win by ${fmtM(mine - ch.depth)}!` : mine === ch.depth ? "Dead level!" : `They're ahead by ${fmtM(ch.depth - mine)}. New dive tomorrow.`;
     } else {
       main = `${who} dived to <b>${fmtM(ch.depth)}</b> in ${today ? "today's" : "a"} daily dive.`;
+      if (today && ch.q && ch.r != null) main += ` Their rarest answer, on prompt ${ch.q}: <b>${ch.r === 0 ? "nobody else had said it" : `only ${ch.r}% of divers said it`}</b>.`;
       sub = today ? "Same seven prompts, 25 seconds each. Can you go deeper?" : "Today's dive is a new one. Can you beat their depth?";
       cta = el("button", "btn primary dd-challenge-go", "Take the challenge ▼");
       cta.addEventListener("click", () => startDaily(cta));
@@ -1972,11 +2054,14 @@ function createDive(root, CFG) {
     go.addEventListener("click", async () => {
       if (go.disabled) return;
       fx(sound.beep);
+      if (cfg().daily && savedRun()) { resumeDaily(go); return; }
       if (cfg().daily) { go.disabled = true; go.textContent = "Summoning today's dive…"; try { game = await buildDailyDive(); } finally { go.disabled = false; go.textContent = "▼ Begin descent ▼"; } }
       else game = buildDive(false);
       renderIntro(renderPrompt);
     });
     card.appendChild(go);
+    const resumeLine = el("p", "dd-resumeline"); resumeLine.hidden = true;
+    card.appendChild(resumeLine);
     card.appendChild(streakNote());
     { const ae = archiveEntry(); if (ae) card.appendChild(ae); }
     { const le = leagueEntry(); if (le) card.appendChild(le); }
@@ -2023,9 +2108,12 @@ function createDive(root, CFG) {
     // another daily (Random stays open), so answers can't be farmed and replayed.
     const syncDone = () => {
       const done = cfg().daily && cfg().dailyDone === dateSeed();
+      const run = cfg().daily && !done ? savedRun() : null;
       doneNote.hidden = !done;
       go.disabled = done;
-      go.textContent = done ? "✓ Today's daily is done" : "▼ Begin descent ▼";
+      go.textContent = done ? "✓ Today's daily is done" : run ? "▼ Carry on today's dive ▼" : "▼ Begin descent ▼";
+      resumeLine.hidden = !run;
+      if (run) resumeLine.innerHTML = `Your dive is saved: <b>${run.results.length} of ${N_PROMPTS}</b> prompts done, <b>${fmtM(run.depth | 0)}</b> so far.`;
     };
     syncBrief();
     syncDone();
@@ -2097,6 +2185,7 @@ function createDive(root, CFG) {
   function prepDive(g) {
     if (!g || g.prepped) return; g.prepped = true;
     g.replay = !!(g.daily && cfg().dailyDone === dateSeed());
+    g.firstDive = !cfg().dives;
     g.stats = {};
     g.prompts.forEach((p) => { p.pk = pkOf(p.text); });
     if (g.ai || !SUPABASE_ENABLED) return;
@@ -2133,7 +2222,11 @@ function createDive(root, CFG) {
     prepDive(g);
     // One sea per dive: the stage stays put between prompts so the lobster's
     // position (and its idle animation) carries on; only the card is rebuilt.
-    if (!g.scene) { g.scene = diveScene(); const s = seaStage(g.scene, "dd-stage"); g.stage = s.stage; g.slot = s.content; }
+    if (!g.scene) { g.scene = diveScene(); const s = seaStage(g.scene, "dd-stage"); g.stage = s.stage; g.slot = s.content; if (g.depth) g.scene.set(g.depth); }
+    if (g.i === 0 && !g.results.length && !g.started) { g.started = true; logStep(g, 0, "start"); }
+    // The prompt's clock starts now (or carries on, after a resume part-way through it).
+    g.openAt = g.resumeOpenAt || Date.now(); g.resumeOpenAt = 0;
+    saveRun(g, g.openAt);
     if (g.stage.parentNode !== panel) { panel.innerHTML = ""; panel.appendChild(g.stage); }
     g.slot.innerHTML = "";
     const wrap = el("div", "dd-dive");
@@ -2144,7 +2237,13 @@ function createDive(root, CFG) {
         <span class="dd-depth" id="ddDepth">${g.depth.toLocaleString("en-GB")} m</span>
         <button class="btn ghost" id="ddQuit">End</button>
       </span>`));
-    wrap.appendChild(el("p", "dd-count", `Prompt ${g.i + 1} of ${N_PROMPTS} · ${zoneFor(g.depth).name}`));
+    wrap.appendChild(el("p", "dd-count", `${g.i + 1 === N_PROMPTS ? "Last prompt" : `Prompt ${g.i + 1} of ${N_PROMPTS}`} · ${zoneFor(g.depth).name}`));
+    // A pip per prompt, coloured by how each went: the dive so far at a glance.
+    const pipCls = (r) => (r.tier >= 0 ? "dd-" + TIERS[r.tier].cls : "miss");
+    const pips = el("div", "dd-pips"); pips.setAttribute("aria-hidden", "true");
+    pips.innerHTML = Array.from({ length: N_PROMPTS }, (_, k) => `<span class="dd-pip ${g.results[k] ? pipCls(g.results[k]) : k === g.i ? "now" : ""}"></span>`).join("");
+    wrap.appendChild(pips);
+    if (g.resumedLate) { g.resumedLate = false; wrap.appendChild(el("p", "dd-resumenote", "Welcome back. The prompt you left ran out of time, so it scored 0 m. On you go.")); }
     const bar = el("div", "dd-timer"); const fill = el("div", "dd-timer-fill"); bar.appendChild(fill); wrap.appendChild(bar);
     // Class mode (projector): no clock, bigger text, so a class can talk it over.
     panel.classList.toggle("dd-classmode", !!g.classMode);
@@ -2165,7 +2264,10 @@ function createDive(root, CFG) {
     const fb = el("p", "dd-feedback"); wrap.appendChild(fb);
     g.slot.appendChild(wrap);
 
-    panel.querySelector("#ddQuit").addEventListener("click", () => { if (confirm("End this dive?")) renderLobby(); });
+    panel.querySelector("#ddQuit").addEventListener("click", () => {
+      if (runOn(g)) { if (confirm("Leave this dive? It's saved, so you can carry on later today. (The clock on this prompt keeps running.)")) { stopTimer(); renderLobby(); } return; }
+      if (confirm("End this dive?")) renderLobby();
+    });
     setTimeout(() => input.focus(), 30);
 
     let done = false; // locked once this prompt is scored/passed
@@ -2178,6 +2280,8 @@ function createDive(root, CFG) {
     const finish = (res) => {
       if (done) return; done = true; stopTimer();
       g.results.push(res); if (res.tier >= 0) g.depth += res.gain || 0;
+      logStep(g, g.i + 1, res.tier >= 0 ? "hit" : res.why === "pass" ? "pass" : res.why === "time" ? "time" : "miss");
+      { const pip = pips.children[g.i]; if (pip) pip.className = "dd-pip " + pipCls(res); }
       // Save the answer (anonymously) so rarity can come from what people really say.
       if (crowdOn && res.tier >= 0 && res.answer) {
         res.canon = canonAnswer(p, res.answer);
@@ -2185,6 +2289,7 @@ function createDive(root, CFG) {
       }
       fb.className = "dd-feedback"; fb.textContent = "";
       input.disabled = dive.disabled = pass.disabled = true;
+      saveRun(g, 0);
       const d = panel.querySelector("#ddDepth"); if (d) d.textContent = g.depth.toLocaleString("en-GB") + " m";
       if (res.tier >= 3) { wrap.classList.remove("dd-pulse"); void wrap.offsetWidth; wrap.classList.add("dd-pulse"); }
       // The sea: sink by the gain, or shrug on a miss.
@@ -2292,14 +2397,21 @@ function createDive(root, CFG) {
 
     // 25-second clock (none in class mode)
     if (g.classMode) return;
-    const start = Date.now();
-    timer = setInterval(() => {
-      if (pauseAt) return;
+    const start = g.openAt;
+    const tick = () => {
+      if (pauseAt || done) return;
       const left = Math.max(0, SECS * 1000 - (Date.now() - start - pausedMs));
       fill.style.width = (left / (SECS * 1000) * 100) + "%";
       fill.classList.toggle("low", left < 6000);
-      if (left <= 0) { fx(sound.buzz); breakChain(); finish({ answer: input.value.trim() || null, tier: -1, gain: 0, prompt: p.text, why: "time" }); }
-    }, 100);
+      if (left <= 0) {
+        // An answer typed but not sent still counts, if it's one we know.
+        const typed = input.value.trim();
+        if (typed && !grading) { let t = -1; try { t = p.score(typed); } catch {} if (t >= 0) { stopTimer(); scoreWith(typed, t, false); return; } }
+        fx(sound.buzz); breakChain(); finish({ answer: typed || null, tier: -1, gain: 0, prompt: p.text, why: "time" });
+      }
+    };
+    timer = setInterval(tick, 100);
+    tick();
   }
 
   /* ---------- results ---------- */
@@ -2366,6 +2478,8 @@ function createDive(root, CFG) {
     stopTimer();
     if (game && game.classMode) { renderClassResults(); return; }
     const g = game, m = g.depth, zone = zoneFor(m);
+    if (runOn(g)) clearRun();
+    logStep(g, N_PROMPTS, "finish");
     const c = cfg(); const best = c.best, isBest = !g.ai && m > best;
     if (isBest) c.best = m;
     c.dives += 1; if (g.bestChain > c.bestChain) c.bestChain = g.bestChain;
@@ -2417,6 +2531,15 @@ function createDive(root, CFG) {
     const finalEl = el("p", "dd-final", "0 m"); wrap.appendChild(finalEl);
     wrap.appendChild(el("p", "dd-zone", `${zone.name}${isBest ? " · new personal best!" : ""}${g.bestChain >= 3 ? ` · best chain ×${chainMult(g.bestChain).toFixed(1)}` : ""}`));
     if (g.daily && c.streak >= 1) wrap.appendChild(el("p", "dd-streakline", `${FLAME} ${c.streak}-day daily streak`));
+    // Your rarest answer, up top: the thing worth telling people about.
+    const rr = g.ai ? null : rarestOf(g), rs = rareStat(rr);
+    if (rr && rs) {
+      const hero = el("div", "dd-rarest");
+      hero.innerHTML = `<span class="dd-rarest-kick">${ico("gem")} Your rarest answer</span><span class="dd-rarest-ans">“${escapeHtml(rr.answer)}”</span>`
+        + `<span class="dd-rarest-stat">${rs.charAt(0).toUpperCase() + rs.slice(1)}${rr.share != null && rr.total ? ` <span class="muted">(${rr.total.toLocaleString("en-GB")} answers)</span>` : ""}</span>`
+        + `<span class="dd-rarest-q">${mathHtml(rr.prompt)}</span>`;
+      wrap.appendChild(hero);
+    }
     // Celebrate any badges unlocked by this dive.
     { const nb = celebrate(newBadges); if (nb) wrap.appendChild(nb); }
     // Came from a challenge link? Say who won, right under the depth.
@@ -2630,12 +2753,14 @@ function createDive(root, CFG) {
     const share = el("button", "btn " + (isChallenge ? "primary" : "ghost"), shareIdle);
     const sq = (t) => (t < 0 ? "⬜" : ["🟩", "🟦", "🟦", "🟪", "🟪", "🟨"][t]);
     const shareLabel = g.ai ? `${CFG.shareName} · ${g.theme}` : g.archive ? `${CFG.shareName} #${g.archive} (archive)` : g.daily ? (g.theme ? `${CFG.shareName} · ${g.theme}` : `${CFG.shareName} #` + dayOfSeed(g.seed)) : CFG.shareName;
+    // The hook: your rarest answer's prompt and how few said it, never the answer itself.
+    const rareLine = rr && rs && !dailyReplay ? `🤿 My rarest answer to “${plainPrompt(rr.prompt)}”: ${rs}.\n` : "";
     const shareText = () => isChallenge
-      ? `${shareLabel} — ${fmtM(chDepth)}\n${dailyReplay ? "" : g.results.map((r) => sq(r.tier)).join("") + "\n"}I dived to ${fmtM(chDepth)}. Can you go deeper?\n${challengeUrl(chDepth)}`
-      : `${shareLabel} — ${m} m\n${g.results.map((r) => sq(r.tier)).join("")}\nHow deep can you go? ${CFG.shareUrl}/?${g.archive ? "day=" + g.archive + "&" : ""}s=1`;
+      ? `${shareLabel} — ${fmtM(chDepth)}\n${dailyReplay ? "" : g.results.map((r) => sq(r.tier)).join("") + "\n"}${rareLine}${rareLine ? "Can you find a rarer one?" : `I dived to ${fmtM(chDepth)}. Can you go deeper?`}\n${challengeUrl(chDepth, dailyReplay ? null : rr)}`
+      : `${shareLabel} — ${m} m\n${g.results.map((r) => sq(r.tier)).join("")}\n${rareLine}How deep can you go? ${CFG.shareUrl}/?${g.archive ? "day=" + g.archive + "&" : ""}s=1`;
     share.addEventListener("click", async () => {
       const text = shareText();
-      track("share", { game: "deep-dive", kind: isChallenge ? "challenge" : "result" });
+      track("share", { game: "deep-dive", kind: isChallenge ? "challenge" : "result", rare: rareLine ? 1 : 0 });
       try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
       try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => (share.innerHTML = shareIdle), 1600); } catch { share.textContent = "Copy failed"; }
     });
@@ -2660,7 +2785,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261217a" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261217b" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
@@ -2672,7 +2797,7 @@ function createDive(root, CFG) {
     // Daily Champion standing. Badges, the map and the review follow; the
     // grid of other dailies sits near the end.
     {
-      const anchor = wrap.querySelector(".dd-streakline") || wrap.querySelector(".dd-zone");
+      const anchor = wrap.querySelector(".dd-rarest") || wrap.querySelector(".dd-streakline") || wrap.querySelector(".dd-zone");
       const lift = [chLine, nextUp, row, nudge, tomorrow, subEl, champ].filter(Boolean);
       if (anchor && lift.length) anchor.after(...lift);
       if (others) { const moreEl = wrap.querySelector(".dd-more"); if (moreEl) moreEl.before(others); else wrap.appendChild(others); }
