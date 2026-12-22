@@ -9,24 +9,24 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216q";
-import { getState, save } from "./storage.js?v=20261216q";
-import * as sound from "./sound.js?v=20261216q";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216q";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216q";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216q";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216q";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216q";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216q";
-import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216q";
-import { readT, currentPal, palSvg } from "./pals.js?v=20261216q";
-import { GK_BANK } from "./divebank.js?v=20261216q";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261216q";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216r";
+import { getState, save } from "./storage.js?v=20261216r";
+import * as sound from "./sound.js?v=20261216r";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216r";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216r";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216r";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216r";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216r";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216r";
+import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216r";
+import { readT, currentPal, palSvg } from "./pals.js?v=20261216r";
+import { GK_BANK } from "./divebank.js?v=20261216r";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261216r";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216q";
-import { track, shareLink } from "./track.js?v=20261216q";
-import { renderYesterday } from "./yesterday.js?v=20261216q";
-import { renderReminder } from "./remind.js?v=20261216q";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216r";
+import { track, shareLink } from "./track.js?v=20261216r";
+import { renderYesterday } from "./yesterday.js?v=20261216r";
+import { renderReminder } from "./remind.js?v=20261216r";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1082,6 +1082,43 @@ function getMathsPools() {
   const pool = (list) => open.filter((x) => list.some((pre) => x.t.startsWith(pre))).map((x) => x.f);
   return (mathsPools = { easy: pool(MATHS_EASY), med: pool(MATHS_MED) });
 }
+// GCSE maths dive (the /gcse-maths-krillion/ page): seven maths prompts from the
+// banks above, across the GCSE content areas, fresh every dive (practice only, no
+// daily). Matched by prompt wording, like the maths slots.
+const GCSE_AREAS = {
+  number: ["Name a type of number", "Name a factor of", "Name a number with exactly", "Name a two-digit prime", "Name a prime number", "Name a square number", "Name a cube number",
+    "Name a power of 2", "Name a common multiple", "Name a number that is a multiple of both", "Name a number that is both", "Name a multiple of", "Name a type of fraction", "Make "],
+  algebra: ["Name a word used in algebra", "Name a famous number sequence", "Name a triangular number", "Name a Fibonacci number", "Name a curve", "Name a maths symbol or operation",
+    "Name a number that is one more than a square number"],
+  geometry: ["Name a 2D shape", "Name a 3D shape", "Name a part of a circle", "Name a type of triangle", "Name a type of quadrilateral", "Name a trigonometric function",
+    "Name a geometric transformation", "Name a type of angle", "Name a type of symmetry", "Name a polygon with more than four sides", "Name something you can count or measure on a 3D shape",
+    "Name the interior angle of a regular polygon", "Name a Pythagorean triple", "Name a unit of area", "Name a unit of volume", "Name a unit of length", "Name a unit of mass",
+    "Name a type of line", "Name a metric prefix", "Name a unit of angle"],
+  data: ["Name an average or a measure of spread", "Name a type of graph or chart", "Name a word used in probability"],
+  extra: ["Name a money maths word", "Name a famous mathematician", "Name a button on a scientific calculator", "Name a maths word beginning with", "Name a famous female mathematician",
+    "Name a famous British mathematician", "Name a word for the result of a calculation"],
+};
+const GCSE_SLOTS = ["number", "geometry", "algebra", "data", "number", "geometry", "extra"];
+let gcsePools = null;
+function getGcsePools() {
+  if (gcsePools) return gcsePools;
+  const textOf = (f) => { try { return String(f.make(mulberry32(1)).text || ""); } catch { return ""; } };
+  const open = ALL_FACTORIES.filter((f) => f.cat === "know" || f.cat === "num").map((f) => ({ f, t: textOf(f) }));
+  gcsePools = {};
+  for (const [k, pres] of Object.entries(GCSE_AREAS)) gcsePools[k] = open.filter((x) => pres.some((pre) => x.t.startsWith(pre))).map((x) => x.f);
+  return gcsePools;
+}
+function dealGcseDive(rng) {
+  const pools = getGcsePools(), used = new Set(), out = [];
+  for (const area of GCSE_SLOTS) {
+    const pool = shuffleR(rng, pools[area].filter((f) => !used.has(f)));
+    const f = pool[0] || shuffleR(rng, [...pools.number, ...pools.geometry].filter((x) => !used.has(x)))[0];
+    if (!f) continue;
+    used.add(f); out.push(f.make(rng));
+  }
+  return out;
+}
+
 // A day's line-up: [easy, easy, easy maths, medium, medium maths, medium, hard].
 // Dailies rotate least-recently-used, so a prompt doesn't come back until most of
 // its pool has had a turn, and two of one family (two "shaped like…", two
@@ -1124,7 +1161,7 @@ function dealGkDive(rng, day) {
 }
 
 // Exposed for unit tests (scoring correctness).
-export const DD_TEST = { FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
+export const DD_TEST = { dealGcseDive, getGcsePools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
 
 // Build a dive of N open "name one — rarer answers score more" prompts. Only the
 // open rarity factories (know/num) are dealt: every prompt takes any valid answer
@@ -1548,13 +1585,15 @@ function createDive(root, CFG) {
     brief.innerHTML = `<p class="dd-brief-ttl">${ico("sparkle", "ico-sparkle")} Today's twist</p><p class="dd-brief-body">Fresh <b>${escapeHtml(CFG.themeForDay())}</b> prompts in today's dive.</p>`;
     const syncBrief = () => { brief.hidden = !(cfg().daily && SUPABASE_ENABLED && !(CFG.deal && dayOfSeed(dateSeed()) >= GK_DAY)); };
 
+    // A practice-only dive (the GCSE page) has no daily: every dive is fresh.
+    if (CFG.practiceOnly && cfg().daily) { cfg().daily = false; save(); }
     const modeRow = el("div", "dojo-field dojo-field-inline");
     modeRow.appendChild(el("label", "dojo-lbl", "Mode"));
     const seg = el("div", "seg-toggle");
     const mk = (on, label, title) => { const b = el("button", "seg" + (cfg().daily === on ? " is-active" : ""), label); b.title = title; b.addEventListener("click", () => { cfg().daily = on; save(); [...seg.children].forEach((c) => c.classList.remove("is-active")); b.classList.add("is-active"); syncBrief(); syncDone(); }); return b; };
     seg.append(mk(true, "Daily dive", "Today's seven prompts — the same for everyone"), mk(false, "Random dive", "7 fresh prompts every time"));
     modeRow.appendChild(seg);
-    card.appendChild(modeRow);
+    if (!CFG.practiceOnly) card.appendChild(modeRow);
     // Today's daily counts once — once it's posted, the daily can't be replayed
     // for a fresh score. Players can still practise via Random.
     const doneNote = el("p", "dd-donenote muted", "✓ You've done today's daily dive. Play Random to keep practising, or come back tomorrow for a new one.");
@@ -1589,7 +1628,7 @@ function createDive(root, CFG) {
       const tp = el("details", "dd-teach");
       tp.innerHTML = `<summary>For teachers: class mode and printable prompts</summary>`;
       const body = el("div", "dd-teach-body");
-      body.appendChild(el("p", "dd-teach-txt", "Class mode plays the dive with no timer and bigger text, so a class can debate each prompt and agree the rarest answer. It uses the mode above (today's daily or a random dive), and class scores aren't posted. Playing today's daily in class mode uses up this device's own daily for today."));
+      body.appendChild(el("p", "dd-teach-txt", CFG.practiceOnly ? "Class mode plays the dive with no timer and bigger text, so a class can debate each prompt and agree the rarest answer. Each class dive is a fresh set of prompts, and class scores aren't posted to the leaderboard." : "Class mode plays the dive with no timer and bigger text, so a class can debate each prompt and agree the rarest answer. It uses the mode above (today's daily or a random dive), and class scores aren't posted. Playing today's daily in class mode uses up this device's own daily for today."));
       const btns = el("div", "dd-teach-btns");
       const cm = el("button", "btn primary", "Start in class mode");
       cm.addEventListener("click", async () => {
@@ -1602,7 +1641,7 @@ function createDive(root, CFG) {
         renderIntro(renderPrompt);
       });
       btns.appendChild(cm);
-      if (todaysPrompts()) { const pr = el("button", "btn ghost", "Print today's prompts"); pr.addEventListener("click", printPrompts); btns.appendChild(pr); }
+      if (!CFG.practiceOnly && todaysPrompts()) { const pr = el("button", "btn ghost", "Print today's prompts"); pr.addEventListener("click", printPrompts); btns.appendChild(pr); }
       body.appendChild(btns);
       tp.appendChild(body);
       card.appendChild(tp);
@@ -1666,7 +1705,7 @@ function createDive(root, CFG) {
     const stats = cfg();
     const statRow = el("div", "dd-stats");
     const tile = (val, lbl) => `<div class="dd-stat"><span class="dd-stat-val">${val}</span><span class="dd-stat-lbl">${lbl}</span></div>`;
-    statRow.innerHTML = tile(stats.best + " m", "Best depth") + tile((stats.streak || 0) + (stats.streak ? " " + FLAME : ""), "Day streak") + tile(stats.dives, "Dives");
+    statRow.innerHTML = tile(stats.best + " m", "Best depth") + (CFG.practiceOnly ? tile(stats.bestChain ? "×" + chainMult(stats.bestChain).toFixed(1) : "—", "Best chain") : tile((stats.streak || 0) + (stats.streak ? " " + FLAME : ""), "Day streak")) + tile(stats.dives, "Dives");
     card.appendChild(statRow);
 
     // Achievements: a strip of badges, unlocked in colour, locked greyed out.
@@ -2236,7 +2275,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216q" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216r" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
@@ -2276,3 +2315,15 @@ const DEEPDIVE_CFG = {
 };
 
 export function initDeepDive(root) { createDive(root, DEEPDIVE_CFG); }
+
+// GCSE Deep Dive: the same game with GCSE maths prompts only, a fresh set every
+// dive (no daily) and its own leaderboard.
+const GCSE_CFG = {
+  panelSel: ".gcsedive-panel", storeKey: "gcsedive", board: "gcse", cloudStats: false, practiceOnly: true,
+  factoriesFor: () => ALL_FACTORIES, facts: FACTS, themeForDay, aiPrefix: "",
+  deal: (rng) => dealGcseDive(rng),
+  eyebrow: "GCSE maths · the rarest answer wins", title: "GCSE Deep Dive", titleSub: "(GCSE maths Krillion)",
+  lede: "Seven GCSE maths prompts across number, algebra, geometry and statistics. Name one of each: any right answer scores, rarer ones sink deeper. A new set every dive.",
+  boardTitle: "Deepest GCSE dives", shareName: "GCSE Deep Dive", shareUrl: "spindecks.app/gcse-maths-krillion",
+};
+export function initGcseDive(root) { createDive(root, GCSE_CFG); }

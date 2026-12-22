@@ -16,6 +16,7 @@ export const VIEW_FILES = {
   dojo: "dojo.js",
   reveal: "reveal.js",
   deepdive: "deepdive.js",
+  gcsedive: "deepdive.js",
   shoal: "shoal.js",
   axiomdaily: "axiomdaily.js",
   mathsgrid: "mathsgrid.js",

@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261216q",
+  token: "20261216r",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -458,6 +458,37 @@ export const TOOLS = [
       ["Is this the maths (or math) version of Krillion?", "Yes. Deep Dive is an independent, free take on the quiz game Krillion, rebuilt around maths — or math, if you spell it the American way. So whether you searched for a maths Krillion, the math version of Krillion, or just “Krillion for maths”, this is it: the same idea that a rarer, cleverer answer sinks you deeper, pitched at the classroom from KS2 to GCSE."],
       ["Is there a version where the most common answer wins?", "Yes: <a href=\"/maths-hivemind/\">Shoal</a>, the maths version of Noillirk. It's Deep Dive in reverse, with the same kind of prompts and timer, but the answer most people would give scores most. The two dailies never share a prompt, so you can play both."],
       ["Is it free and private?", "Completely free, and you can play with no sign-up; your progress stays in your browser. A free account is optional, just to sync your streak and badges across devices. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
+    ],
+  },
+  {
+    slug: "gcse-maths-krillion",
+    view: "gcsedive",
+    nav: "GCSE Deep Dive (GCSE maths Krillion)",
+    title: "GCSE Maths Krillion — Free GCSE Revision Game | SpinDecks",
+    description:
+      "A free Krillion-style GCSE maths game: seven prompts across number, algebra, geometry and statistics, 25 seconds each. Name a prime, a type of quadrilateral, a measure of spread. Any right answer scores, and the rarer it is, the deeper you dive.",
+    h1: "GCSE Deep Dive (GCSE maths Krillion)",
+    hubDesc: "A GCSE maths Krillion: seven prompts across number, algebra, geometry and statistics, where the rarer your right answer, the deeper you dive.",
+    intro:
+      "A fast GCSE maths revision game in the style of Krillion. You get seven prompts across the GCSE course, 25 seconds each: “Name a two-digit prime number”, “Name a type of quadrilateral”, “Name a word used in algebra”, “Name an average or a measure of spread”. Any correct answer scores, and the rarer it is, the deeper you dive. Every dive deals a new set, so you can play it again and again as a starter, a plenary or a five-minute revision blast.",
+    steps: [
+      "Press Begin descent. Every GCSE dive is a fresh set of seven prompts: two on number, two on geometry and measures, one on algebra, one on statistics and probability, and one wildcard.",
+      "Type one answer for each prompt within 25 seconds. A wrong answer isn't punished: the clock just keeps running, so try another. A real answer our list doesn't have is checked automatically.",
+      "The rarer your correct answer, the deeper you sink. Naming 97 as a prime beats naming 2; a kite beats a square. Rare answers in a row build a chain multiplier.",
+      "After seven prompts, see what everyone else said, then post your depth to the GCSE leaderboard (today, this week or all-time) and try to beat it.",
+    ],
+    whoFor: [
+      ["GCSE students", "quick revision that rewards knowing more than the obvious answer: more primes, more polygons, more ways to describe data."],
+      ["Teachers", "a ready-made starter or plenary for Years 9 to 11. Class mode removes the timer and makes the text bigger for the board."],
+      ["Anyone", "a moreish maths game if you liked the number side of GCSE."],
+    ],
+    faq: [
+      ["How is this different from Deep Dive?", "Same game and scoring, different prompts and leaderboard. <a href=\"/deep-dive/\">Deep Dive</a> is a daily mix of numbers in films, songs, places and history plus two maths prompts. The GCSE dive is all GCSE maths, with a new set every time you play."],
+      ["Which GCSE topics does it cover?", "Number (primes, factors, multiples, squares, cubes, powers, fractions), algebra (sequences, algebra vocabulary, graphs), geometry and measures (shapes, angles, circles, transformations, Pythagoras, units) and statistics and probability (averages, charts, probability words). It suits Foundation and Higher."],
+      ["Is it a daily game?", "No. Every GCSE dive is a fresh set, so you can play as often as you like. For a daily game that's the same for everyone, play <a href=\"/deep-dive/\">Deep Dive</a> and the other <a href=\"/daily/\">daily puzzles</a>."],
+      ["How is rarity decided?", "By the other players. Answers are saved anonymously, and once enough people have answered a prompt, your tier comes from how many gave the same answer. Until then, a built-in list ranks answers from obvious to obscure."],
+      ["Can I use it in class?", "Yes. Open <b>For teachers</b> in the game and start in class mode: no timer and bigger text, so the class can debate each prompt and agree the rarest right answer. There's more on the <a href=\"/teachers/\">teachers' page</a>."],
+      ["Is it free?", "Yes, free with nothing to sign up for. It works on phones, tablets, laptops and school Chromebooks. (Inspired by the game Krillion; this is an independent GCSE maths version.)"],
     ],
   },
   {
