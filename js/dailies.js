@@ -9,13 +9,14 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261216u";
-import { ico, medal, gameIcon } from "./art.js?v=20261216u";
+import { el, escapeHtml } from "./quizkit.js?v=20261216v";
+import { ico, medal, gameIcon } from "./art.js?v=20261216v";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216u";
-import { track, shareLink } from "./track.js?v=20261216u";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216v";
+import { myClass, classRoster } from "./classes.js?v=20261216v";
+import { track, shareLink } from "./track.js?v=20261216v";
 
 // The daily line-up. The first five ("the daily five") are the main games,
 // played in this order: each one's results point to the next. The other five
@@ -260,7 +261,7 @@ export async function renderDailyTeaser(mount, currentId) {
   const kicker = `Next up${pos ? ` · daily five ${pos}` : " · more dailies"}`;
   if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216u");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216v");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
@@ -521,7 +522,9 @@ export function computeCombo({ puzzles = [], dives = [], lobster = [] } = {}) {
 // The /daily/ leaderboards: "Today" (the Daily Champion) and "This week" (the
 // weekly league), as two tabs. Returns today's rows so the page can sync ticks.
 const BOARD_TAB_KEY = "spindeck.dlBoardTab";
-export async function renderComboBoard(mount, { limit = 50 } = {}) {
+// With `only` (a Map of board key → name, from a class roster) it draws the same
+// two boards for just those players: the class leaderboard.
+export async function renderComboBoard(mount, { limit = 50, only = null, idPrefix = "dl", tabKey = BOARD_TAB_KEY, label = "" } = {}) {
   if (!mount) return { rows: [], me: null };
   if (!supaEnabled) { mount.hidden = true; return { rows: [], me: null }; }
   mount.hidden = false;
@@ -533,11 +536,11 @@ export async function renderComboBoard(mount, { limit = 50 } = {}) {
   [["today", `${TROPHY} Today`], ["week", `${ico("calendar")} This week`]].forEach(([id, label]) => {
     const b = el("button", "dl-btab", label);
     b.type = "button";
-    b.id = `dlTab-${id}`;
+    b.id = `${idPrefix}Tab-${id}`;
     b.setAttribute("role", "tab");
-    b.setAttribute("aria-controls", `dlPanel-${id}`);
+    b.setAttribute("aria-controls", `${idPrefix}Panel-${id}`);
     const pnl = el("div", "dl-bpanel");
-    pnl.id = `dlPanel-${id}`;
+    pnl.id = `${idPrefix}Panel-${id}`;
     pnl.setAttribute("role", "tabpanel");
     pnl.setAttribute("aria-labelledby", b.id);
     buttons[id] = b; panels[id] = pnl;
@@ -552,8 +555,8 @@ export async function renderComboBoard(mount, { limit = 50 } = {}) {
       buttons[k].tabIndex = on ? 0 : -1;
       panels[k].hidden = !on;
     });
-    if (id === "week" && !weekLoaded) { weekLoaded = true; renderWeekBoard(panels.week, { limit }).catch(() => {}); }
-    try { localStorage.setItem(BOARD_TAB_KEY, id); } catch { /* private mode */ }
+    if (id === "week" && !weekLoaded) { weekLoaded = true; renderWeekBoard(panels.week, { limit, only, label }).catch(() => {}); }
+    try { localStorage.setItem(tabKey, id); } catch { /* private mode */ }
   };
   Object.keys(buttons).forEach((k) => buttons[k].addEventListener("click", () => show(k)));
   tabs.addEventListener("keydown", (e) => {
@@ -562,12 +565,15 @@ export async function renderComboBoard(mount, { limit = 50 } = {}) {
     show(next); buttons[next].focus(); e.preventDefault();
   });
   let saved = "today";
-  try { if (localStorage.getItem(BOARD_TAB_KEY) === "week") saved = "week"; } catch { /* private mode */ }
+  try { if (localStorage.getItem(tabKey) === "week") saved = "week"; } catch { /* private mode */ }
   show(saved);
-  return renderTodayBoard(panels.today, { limit });
+  return renderTodayBoard(panels.today, only ? { limit, only, title: `${TROPHY} ${escapeHtml(label || "Class")} — today` } : { limit });
 }
 
-async function renderTodayBoard(mount, { limit = 50, title = `${TROPHY} Daily Champion — today` } = {}) {
+// Keep only a class's players, under the names they joined the class with.
+const onlyClass = (rows, only) => (only ? rows.filter((r) => only.has(r.key)).map((r) => ({ ...r, name: only.get(r.key) || r.name })) : rows);
+
+async function renderTodayBoard(mount, { limit = 50, title = `${TROPHY} Daily Champion — today`, only = null } = {}) {
   mount.innerHTML = "";
   const box = el("div", "lb dl-combo");
   box.appendChild(el("p", "lb-ttl", title));
@@ -578,12 +584,13 @@ async function renderTodayBoard(mount, { limit = 50, title = `${TROPHY} Daily Ch
   box.append(summary, list);
   mount.appendChild(box);
 
-  const rows = computeCombo(await dailyComboRows(dayNumber()));
+  const rows = onlyClass(computeCombo(await dailyComboRows(dayNumber())), only);
   const meKey = "d:" + myDeviceId();
   const meIdx = rows.findIndex((r) => r.key === meKey);
   const me = meIdx >= 0 ? rows[meIdx] : null;
   list.innerHTML = "";
-  if (!rows.length) { list.appendChild(el("p", "muted lb-empty", "No daily scores yet today — be the first on the board!")); return { rows, me }; }
+  if (only) box.querySelector(".dl-combo-sub").textContent = `${rows.length} of ${only.size} in the class ${rows.length === 1 ? "has" : "have"} played today. Points are the Daily Champion points: up to 100 for each daily.`;
+  if (!rows.length) { list.appendChild(el("p", "muted lb-empty", only ? "No one in the class has played today's dailies yet. Be the first!" : "No daily scores yet today — be the first on the board!")); return { rows, me }; }
   if (me) {
     summary.hidden = false;
     const left = DAILIES.length - me.played;
@@ -641,12 +648,30 @@ export async function renderChampionMini(mount, { currentId } = {}) {
   }
   const shown = rows.slice(0, 3);
   if (me && idx >= 3) shown.push(me);
+  classLine(box, rows, meKey).catch(() => {});
   shown.forEach((r) => {
     const i = rows.indexOf(r);
     const li = el("li", "dl-champ-row" + (r === me ? " me" : ""));
     li.innerHTML = `<span class="dl-champ-rank">${i < 3 ? medal(i + 1) : "#" + (i + 1)}</span><span class="dl-champ-name">${escapeHtml(r.name)}</span><span class="dl-champ-pts">${fmtPts(r.total)}</span>`;
     list.appendChild(li);
   });
+}
+
+// "In 7B: you're #3 of 12 today" under the Champion card, for players in a class.
+async function classLine(box, rows, meKey) {
+  const cls = myClass();
+  if (!cls) return;
+  const roster = await classRoster(cls.code);
+  if (!roster) return;
+  const only = new Map(roster.map((m) => ["d:" + m.device_id, m.name]));
+  const mine = onlyClass(rows, only);
+  const idx = mine.findIndex((r) => r.key === meKey);
+  const p = el("p", "dl-champ-class");
+  const link = `<a href="/class-leaderboard/">${escapeHtml(cls.name)} board →</a>`;
+  p.innerHTML = idx >= 0
+    ? `${ico("crowd")} In <b>${escapeHtml(cls.name)}</b> you're <b>#${idx + 1}</b> of ${mine.length} today. ${link}`
+    : `${ico("crowd")} ${mine.length} of ${only.size} in <b>${escapeHtml(cls.name)}</b> have played today. ${link}`;
+  box.insertBefore(p, box.querySelector(".dl-champ-list"));
 }
 
 /* ---------- weekly league ---------- */
@@ -673,13 +698,13 @@ export function computeWeek(byDay, fromDay, toDay) {
   return [...players.values()].sort((a, b) => b.total - a.total || b.nDays - a.nDays || a.name.localeCompare(b.name));
 }
 
-async function renderWeekBoard(mount, { limit = 50 } = {}) {
+async function renderWeekBoard(mount, { limit = 50, only = null, label = "" } = {}) {
   const today = dayNumber();
   const mon = weekStartDay(today);
   const left = mon + 6 - today;
   mount.innerHTML = "";
   const box = el("div", "lb dl-combo dl-week");
-  box.appendChild(el("p", "lb-ttl", `${ico("calendar")} Weekly Champion — week of ${fmtDay(mon)}`));
+  box.appendChild(el("p", "lb-ttl", only ? `${ico("calendar")} ${escapeHtml(label || "Class")} — week of ${fmtDay(mon)}` : `${ico("calendar")} Weekly Champion — week of ${fmtDay(mon)}`));
   box.appendChild(el("p", "muted dl-combo-sub", `Every day's Champion points add up, so play every day to climb. The league starts again on Monday at midnight UK time${left > 0 ? `: ${left} more ${left === 1 ? "day" : "days"} to go this week` : ": today is the last day"}.`));
   const summary = el("p", "dl-combo-me"); summary.hidden = true;
   const list = el("div", "lb-list dl-combo-list");
@@ -690,8 +715,8 @@ async function renderWeekBoard(mount, { limit = 50 } = {}) {
   mount.appendChild(box);
 
   const byDay = await dailyComboRowsRange(mon - 7, today);
-  const rows = computeWeek(byDay, mon, today);
-  const last = computeWeek(byDay, mon - 7, mon - 1);
+  const rows = onlyClass(computeWeek(byDay, mon, today), only);
+  const last = onlyClass(computeWeek(byDay, mon - 7, mon - 1), only);
   const meKey = "d:" + myDeviceId();
   const meIdx = rows.findIndex((r) => r.key === meKey);
   list.innerHTML = "";
@@ -703,7 +728,7 @@ async function renderWeekBoard(mount, { limit = 50 } = {}) {
     summary.hidden = false;
     summary.textContent = "Play any of today's dailies to join this week's league.";
   }
-  if (!rows.length) list.appendChild(el("p", "muted lb-empty", "No scores yet this week — play today's dailies to start the league!"));
+  if (!rows.length) list.appendChild(el("p", "muted lb-empty", only ? "No one in the class has played this week yet. Play today's dailies to start the class league!" : "No scores yet this week — play today's dailies to start the league!"));
   const weekRow = (r, i, days) => {
     const row = el("div", "lb-row dl-combo-row" + (r.key === meKey ? " me" : ""));
     const cells = days.map((n, j) => {

@@ -13,7 +13,7 @@ import { LANDING } from "./landing.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216u" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216v" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -101,7 +101,7 @@ ${ld}`;
 // group is the display order; the TOOLS array order still drives page/sitemap
 // generation. Slugs must match content.mjs.
 const TAB_GROUPS = [
-  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, "deep-dive", "maths-hivemind", "maths-connections", "daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-pips", "chess-puzzle", "emoji-algebra"] },
+  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, { href: "/class-leaderboard/", nav: "Class leaderboard" }, "deep-dive", "maths-hivemind", "maths-connections", "daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-pips", "chess-puzzle", "emoji-algebra"] },
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", short: "Score", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Quiz games", short: "Quiz", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
@@ -1200,6 +1200,7 @@ ${simpleHeader()}
 ${five}
   </div>
   <div id="dailyComboBoard" class="dl-board-mount"></div>
+  <p class="dl-class-mount"><a id="dailyClass" class="dl-class-link" href="/class-leaderboard/">Teachers: make a class leaderboard for these dailies →</a></p>
   <h2 class="dl-grid-ttl dl-section-ttl">More dailies</h2>
   <div class="hub-grid dl-grid">
 ${more}
@@ -1209,6 +1210,60 @@ ${more}
 ${footer()}
 ${SITE_JS}
 <script type="module" src="/js/dailyhub.js?v=${T}"></script>
+${SW_REG}
+</body>
+</html>`;
+}
+
+// /class-leaderboard/ — class boards for the dailies (js/classboard.js runs it):
+// a teacher makes a class and gets a code, pupils join with a first name, and
+// the class gets its own Today / This week boards and a Deep Dive practice board.
+const CLASS_FAQ = [
+  ["Do pupils need an account or an email address?", "No. Pupils type the class code and a first name or nickname, and that's it. Their scores post from their own browser, like everyone else's on the daily boards."],
+  ["Do I need to sign up to make a class?", "No. Type a class name and you get a code straight away. The browser you made it on keeps the key that lets you remove names or delete the class, so make it on the computer you teach from."],
+  ["What counts on the class board?", "Every daily puzzle: Deep Dive, Shoal, Maths Connections, Daily Angle, Percentile and the five more dailies. Each is worth up to 100 Champion points a day (10 for playing, plus up to 90 for how close you got to the day's best in the world). There's also a board of each pupil's deepest KS3, GCSE and A-level practice dive this week."],
+  ["Who can see the class board?", "Anyone with the class code or link. Ask pupils to use a first name and initial or a nickname, never a full name, and remove any name you don't want on the board."],
+  ["Can a pupil be in two classes?", "Each browser is in one class at a time. Joining a new class leaves the old one, and scores on the main boards aren't affected."],
+  ["When does the board reset?", "Today's board starts again at midnight UK time and the weekly board on Monday. Last week's final table is kept under the weekly board."],
+];
+function classPage() {
+  const title = "Class Leaderboard — Free Maths Puzzle League for Your Class | SpinDecks";
+  const description = "Make a free class leaderboard in a minute. Pupils join with a code and a first name, then play the daily maths puzzles and KS3, GCSE and A-level Deep Dives for class points. No sign-up, no emails.";
+  const ld = [
+    { "@context": "https://schema.org", "@type": "WebPage", name: "Class leaderboard", url: SITE.origin + "/class-leaderboard/", description },
+    { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: CLASS_FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+  ];
+  const h = head({ title, description, canonicalPath: "/class-leaderboard/", jsonld: ld });
+  const faq = CLASS_FAQ.map(([q, a]) => `      <details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("\n");
+  return `<!doctype html>
+<html lang="en">
+<head>
+${h}
+</head>
+<body class="page-static">
+${simpleHeader()}
+<main class="static-main hub-main class-main">
+  <h1>Class leaderboard</h1>
+  <p class="lede">Your class's own board for the daily maths puzzles. Make a class, give pupils the code, and see who tops the class today and this week. Free, with nothing to sign up for.</p>
+  <div id="classApp" class="cl-app"><noscript><p>The class leaderboard needs JavaScript.</p></noscript></div>
+  <section class="prose cl-about">
+    <h2>How it works</h2>
+    <ol>
+      <li><b>Make the class.</b> Type a class name, like “8X3 maths”, and you get a 6-character code.</li>
+      <li><b>Pupils join.</b> They go to spindecks.app/class-leaderboard on a phone, tablet or laptop and enter the code and a first name or nickname. Or show the code on the board.</li>
+      <li><b>Play the dailies.</b> <a href="/deep-dive/">Deep Dive</a>, <a href="/maths-hivemind/">Shoal</a>, <a href="/maths-connections/">Maths Connections</a>, <a href="/daily-angle/">Daily Angle</a> and <a href="/maths-1-percent-quiz/">Percentile</a> are new every day, about fifteen minutes in all. Every daily earns Champion points.</li>
+      <li><b>Check the board.</b> Today's and this week's class tables, plus each pupil's deepest <a href="/ks3-maths-krillion/">KS3</a>, <a href="/gcse-maths-krillion/">GCSE</a> and <a href="/a-level-maths-krillion/">A-level</a> practice dive this week.</li>
+    </ol>
+    <p>It works well as a homework habit (one daily a night) or a Monday-morning “who won the week?” starter. For a whole-class game on the board, try <a href="/deep-dive/">Deep Dive in class mode</a> or the ideas on the <a href="/teachers/">maths starters for teachers</a> page.</p>
+    <h2>Questions</h2>
+    <div class="tool-faq">
+${faq}
+    </div>
+  </section>
+</main>
+${footer()}
+${SITE_JS}
+<script type="module" src="/js/classboard.js?v=${T}"></script>
 ${SW_REG}
 </body>
 </html>`;
@@ -1332,6 +1387,8 @@ const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you 
   <p>Lobster Pots saves your progress, streaks and achievements in your own browser. If you play the <strong>Daily Catch</strong>, your result is posted to a worldwide leaderboard so you can compare it with other players: the nickname you choose, your score, your finishing place, whether you were locked up, the date, and a random ID created by the game in your browser. The random ID only stops the same browser posting twice in a day; it isn't linked to your name, email or device, and a scrambled version of it adds up your monthly league points. The leaderboard is stored with Supabase (in London, UK) and anyone can see the nicknames and scores on it. Don't use your real name as a nickname if you'd rather not. To have an entry removed, email us with the nickname and date.</p>
   <h2>Daily puzzles and Deep Dive</h2>
   <p>The daily puzzles post your result to a public leaderboard: the nickname shown (one is made up for you, and you can change it), your score, the date and a random ID created in your browser so the same browser can't post twice in a day. In <strong>Deep Dive</strong> and <strong>Shoal</strong>, each answer the game accepts is also saved without your nickname: the prompt, your answer, its score, the date and that random ID. We use these only to show everyone what other players said and to work out how rare or common each answer is, and only totals are ever shown. When you type an answer the game's own lists don't recognise, just the prompt and your answer are sent through our server to Anthropic, whose Claude model checks whether it's correct; the verdict is kept so the same answer isn't checked twice. All of this is stored with Supabase (in London, UK).</p>
+  <h2>Class leaderboards</h2>
+  <p>If you make or join a <strong>class leaderboard</strong>, we store the class name and, for each member, the name they joined with, the same random browser ID the daily boards use, and a scrambled (hashed) copy of a random key kept in their browser, so only that browser can rename itself or leave. Anyone with the class code can see the class's names and scores, so please use a first name and initial or a nickname. The teacher's browser keeps a key that lets it remove names or delete the class; deleting the class deletes its list of names. Scores themselves stay on the public daily boards as described above.</p>
   <h2>Third-party links</h2>
   <p>If you tip via the “Leave a tip” button, you’re taken to Ko-fi, which has its own privacy policy. We don’t receive your payment details.</p>
   <h2>Your rights</h2>
@@ -1389,7 +1446,7 @@ ${SW_REG}
 const DAILY_SLUGS = new Set(["daily", "daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-hivemind", "deep-dive", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "emoji-algebra"]);
 function sitemap() {
   const lastmod = new Date().toISOString().slice(0, 10);
-  const urls = ["/", "/daily/", "/the-meridian/", "/hadal/", ...TOOLS.filter((t) => !t.hidden).flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), ...LANDING.map(([p]) => "/" + p.slug + "/"), "/about/", "/privacy/", "/terms/"];
+  const urls = ["/", "/daily/", "/class-leaderboard/", "/the-meridian/", "/hadal/", ...TOOLS.filter((t) => !t.hidden).flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), ...LANDING.map(([p]) => "/" + p.slug + "/"), "/about/", "/privacy/", "/terms/"];
   const body = urls
     .map((u) => {
       const slug = u.replace(/^\/|\/$/g, "");
@@ -1415,6 +1472,7 @@ function routesJs() {
 
 write("index.html", hubPage());
 write("daily/index.html", dailyPage());
+write("class-leaderboard/index.html", classPage());
 write("the-meridian/index.html", highRollerPage());
 write("hadal/index.html", hadalPage());
 write("js/routes.js", routesJs());

@@ -2,9 +2,10 @@
 // the dailies you've finished today, shows today's progress, and (on /daily/)
 // draws the combined Daily Champion leaderboard, syncing ticks from the server
 // so games played in their own app (Lobster Pots) count too.
-import { DAILIES, dailyDone, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261216u";
-import { renderCabinet } from "./trophies.js?v=20261216u";
-import { renderReminder } from "./remind.js?v=20261216u";
+import { DAILIES, dailyDone, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261216v";
+import { renderCabinet } from "./trophies.js?v=20261216v";
+import { renderReminder } from "./remind.js?v=20261216v";
+import { myClass, classUrl } from "./classes.js?v=20261216v";
 
 function paintTicks() {
   const done = dailyDone();
@@ -37,3 +38,8 @@ renderReminder(document.getElementById("dailyReminder"), { source: "daily-page" 
 const mount = document.getElementById("dailyComboBoard");
 if (mount) renderComboBoard(mount).then(({ me }) => { syncDoneFromBoard(me); paintTicks(); }).catch(() => {});
 renderCabinet(document.getElementById("dailyTrophies"));
+// Players in a class get a link to their class board in place of the teachers' link.
+{
+  const a = document.getElementById("dailyClass"), c = myClass();
+  if (a && c) { a.href = classUrl(c.code); a.textContent = `Your class board: ${c.name} →`; }
+}
