@@ -306,3 +306,5 @@ body.hurt::after { content: ""; position: fixed; inset: 0; background: radial-gr
 .perk .btn { flex: none; min-width: 64px; }
 .slot.heir { cursor: default; border-top-color: var(--violet); }
 .d-trick .known { font-size: 10px; font-weight: 900; letter-spacing: .1em; color: #fff; background: var(--violet); padding: 1px 6px; margin-right: 4px; }
+.d-fangs .fang.dark { background: #0a0a14; color: #6a6aaa; border-color: #2a2a44; font-size: 1.3em; }
+.warn { color: #ffd166; }

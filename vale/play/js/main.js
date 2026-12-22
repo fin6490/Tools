@@ -2,21 +2,22 @@
 // the complex. Everything laid over the 3D: the HUD, what's said, the fitting
 // bay, the labs (breed, splice, mutate, clone, graft), the tanks, the units and
 // their fights, the panels, death and the next copy, the lift.
-import * as E from "./engine.js?v=vd4";
-import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=vd4";
-import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vd4";
-import { runDuel } from "./duel.js?v=vd4";
-import { specHTML, specInfo, spriteCanvas } from "./specs.js?v=vd4";
-import { runEvent } from "./puzzles.js?v=vd4";
-import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=vd4";
-import * as T from "./story.js?v=vd4";
-import { checkAccess } from "./access.js?v=vd4";
+import * as E from "./engine.js?v=vd5";
+import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=vd5";
+import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vd5";
+import { runDuel } from "./duel.js?v=vd5";
+import { specHTML, specInfo, spriteCanvas } from "./specs.js?v=vd5";
+import { runEvent } from "./puzzles.js?v=vd5";
+import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=vd5";
+import * as T from "./story.js?v=vd5";
+import { checkAccess } from "./access.js?v=vd5";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const KEY = "vale.v3.run";
 const TANKS1 = { tankF: "common", tankC1: "common", tankC2: "uncommon", tankG: "rare" };
 const TANKS2 = { tank2A: "uncommon", tank2B: "uncommon", tank2C: "rare" };
+const TANKS40 = { tank40A: "rare", tank40B: "uncommon", tank40C: "rare" };
 let TANKS = TANKS1;
 const floorNo = () => run?.floor || 1;
 const bossOf = () => FLOORS[floorNo()].boss;
@@ -96,9 +97,9 @@ function pickSpec(title, filter = () => true, note = "") {
 function objective() {
   if (!run.machine) return "The port's pulling you left: the Fitting Bay.";
   const F = FLOORS[floorNo()], left = F.units.filter((k) => !run.dead[k]), boss = UNITS[F.boss];
-  if (left.length) { const k = left[0], side = k === "orderly" || k === "warden" ? "right" : "left"; return `${F.name} · units down ${4 - left.length}/4 · next: ${UNITS[k].name}, ${UNITS[k].room} (on the ${side})`; }
-  if (!run.dead[F.boss]) return `Only ${boss.name} holds the lift now: the lobby, end of the corridor.`;
-  return floorNo() === 2 ? "The lift's open. Floor 40." : "The lift's open. Floor 2.";
+  if (left.length) { const k = left[0], side = ["orderly", "warden", "accountant"].includes(k) ? "right" : "left"; return `${F.name} · units down ${4 - left.length}/4 · next: ${UNITS[k].name}, ${UNITS[k].room} (on the ${side})`; }
+  if (!run.dead[F.boss]) return floorNo() === 40 ? "Only THE ORIGINAL is left: the chair, end of the corridor." : `Only ${boss.name} holds the lift now: the lobby, end of the corridor.`;
+  return floorNo() === 40 ? "The chair. Choose." : floorNo() === 2 ? "The lift's open. Floor 40." : "The lift's open. Floor 2.";
 }
 function hud() {
   if (!run) return;
@@ -134,6 +135,13 @@ function label(id) {
     case "bodyRoom": return "The gurney";
     case "lift": return run.dead[bossOf()] ? "Take the lift" : "The lift";
     case "liftDown": return "The lift you came up in";
+    case "liftDown40": return "The lift";
+    case "city": return "The city";
+    case "ledger": return "The ledger";
+    case "meter": return "The grid meter";
+    case "monitors": return "The screens";
+    case "table": return "The table";
+    case "window40": return "The window";
     case "window": return "The observation window";
     case "board": return "The whiteboard";
     case "terminal2": return "Archive terminal";
@@ -169,6 +177,7 @@ async function onUse(id) {
     case "board": return say(L.board);
     case "beds": return say(L.beds);
     case "terminal2": return say(L.terminal2(copyShown()));
+    case "liftDown40": case "city": case "ledger": case "meter": case "monitors": case "table": case "window40": return say(L[id]);
   }
   if (!run.machine) return say("The station hums, waiting for a Symbiont to work on. You haven't got one.");
   switch (id) {
@@ -266,9 +275,10 @@ async function tank(key) {
 
 // ---- units ----
 async function unitUse(id) {
+  if (run.dead[id] && id === "original") return ending();
   if (run.dead[id]) return say(`${UNITS[id].name} is slumped where it stood, its visor dark, the jars in its chest gone grey. The cable out of its back hangs slack.`);
   if (!run.machine) return say(T.NO_MACHINE[id]);
-  if (UNITS[id].boss && !E.floorClear(run)) { const left = E.floorOf(run).units.filter((k) => !run.dead[k]).length; return say(id === "gardener" ? T.GARDENER_WAIT(left) : T.CURATOR_WAIT(left)); }
+  if (UNITS[id].boss && !E.floorClear(run)) { const left = E.floorOf(run).units.filter((k) => !run.dead[k]).length; return say(id === "original" ? T.ORIGINAL_WAIT(left) : id === "gardener" ? T.GARDENER_WAIT(left) : T.CURATOR_WAIT(left)); }
   return fight(id);
 }
 async function fight(id) {
@@ -291,8 +301,9 @@ async function fight(id) {
     await say(lines);
     await salvage();
     hud();
+    if (id === "original") { await story(T.ENDING40(copyShown())); run.story.won40 = 1; save(); return ending(); }
     if (UNITS[id].boss) { setLift(true); await story(id === "gardener" ? T.ENDING2(copyShown()) : T.ENDING(copyShown())); run.story[id === "gardener" ? "lift2" : "lift"] = 1; save(); W.busy++; await openLift(); W.busy--; }
-    else if (E.floorClear(run) && !run.story["cleared" + floorNo()]) { run.story["cleared" + floorNo()] = 1; save(); await say([`Down at the end of the corridor, the LOCKDOWN sign stutters. The lift's drawing from one machine now: ${UNITS[bossOf()].name}'s.`]); }
+    else if (E.floorClear(run) && !run.story["cleared" + floorNo()]) { run.story["cleared" + floorNo()] = 1; save(); await say([floorNo() === 40 ? "At the end of the corridor, the hum of the cables changes. Nothing on this floor draws on the chair now but the chair itself." : `Down at the end of the corridor, the LOCKDOWN sign stutters. The lift's drawing from one machine now: ${UNITS[bossOf()].name}'s.`]); }
     } else if (res === "lost") {
     E.loseFight(run);
     await chooseHeir();
@@ -589,26 +600,46 @@ function puzzle(key) {
 
 // ---- the lift ----
 function mark(k) { try { const t = JSON.parse(localStorage.getItem("spindecks.trilogy") || "{}") || {}; t.vale = t.vale || {}; t.vale[k] = t.vale[k] || Date.now(); localStorage.setItem("spindecks.trilogy", JSON.stringify(t)); } catch {} }
+async function ascend(to, title, sub, text, q) {
+  if (!(await confirm(`${q}<br><small class="muted">Your Symbiont, Body, Biomass and everything in your tank go with you.</small>`, "Go up", "Not yet"))) return;
+  const el = $("#endView");
+  el.innerHTML = `<div class="end"><small>VALE BIOMECHANICS</small><h1>${title}</h1><h2>${sub}</h2><p>${text}</p></div>`;
+  el.hidden = false; W.busy++;
+  run.floor = to; run.fight = null; Object.assign(W, { x: 0, z: 0.4, yaw: 0, pitch: 0 }); run.pos = { x: 0, z: 0.4, yaw: 0 };
+  const M = E.metaOf(run); M.floor = Math.max(M.floor || 1, to);
+  run.story["arrived" + (to === 2 ? "" : to)] = 0; save();
+  await wait(2000);
+  location.reload();
+}
 async function lift() {
   if (floorNo() === 1) {
     if (!run.dead.curator) return say(T.LOOK.liftDead);
-    if (!(await confirm("Take the lift up to <b>floor 2, Genetics</b>? There's no button to come back down.<br><small class=\"muted\">Your Symbiont, Body, Biomass and everything in your tank go with you.</small>", "Go up", "Not yet"))) return;
     mark("intake");
-    const el = $("#endView");
-    el.innerHTML = `<div class="end"><small>VALE BIOMECHANICS</small><h1>FLOOR 2</h1><h2>GENETICS</h2><p>The doors close. The lift goes up, slowly. The Symbiont on your arm goes still and listens.</p></div>`;
-    el.hidden = false; W.busy++;
-    run.floor = 2; run.fight = null; Object.assign(W, { x: 0, z: 0.4, yaw: 0, pitch: 0 }); run.pos = { x: 0, z: 0.4, yaw: 0 };
-    const M = E.metaOf(run); M.floor = Math.max(M.floor || 1, 2);
-    run.story.arrived = 0; save();
-    await wait(1800);
-    location.reload();
-    return;
+    return ascend(2, "FLOOR 2", "GENETICS", "The doors close. The lift goes up, slowly. The Symbiont on your arm goes still and listens.", "Take the lift up to <b>floor 2, Genetics</b>? There's no button to come back down.");
   }
-  if (!run.dead.gardener) return say(T.LOOK.liftDead2);
-  mark("genetics");
+  if (floorNo() === 2) {
+    if (!run.dead.gardener) return say(T.LOOK.liftDead2);
+    mark("genetics");
+    return ascend(40, "FLOOR 40", "EXECUTIVE", "The padded doors close. The lift goes up for a long time. Thirty-eight floors of breathing go past in the dark: you can hear them through the walls.", "Take the lift up to <b>floor 40</b>, where the original is kept? This is the last floor.");
+  }
+}
+// ---- the end: unplug the original, or take the chair ----
+async function ending() {
+  const c = await new Promise((res) => {
+    const el = sheet(`<h3>The chair</h3><p>The original sits with its visor up and its hands in its lap, the cables loose across its knees. The city glows through the glass. If nobody sits in the chair, it goes dark.</p>
+      <div class="slots"><button class="slot" data-e="unplug"><small>End</small><b>Unplug it</b><p>Pull every cable out. The city goes dark. Whatever comes after, it comes for everyone.</p></button><button class="slot" data-e="chair"><small>End</small><b>Take the chair</b><p>Sit down and plug in. The city stays lit. Somewhere below, another copy wakes.</p></button></div>
+      <div class="row-btns"><button class="btn ghost" id="eLater">Not yet</button></div>`, "wide");
+    el.onclick = (e) => { if (e.target.id === "eLater") { closeSheet(); return res(null); } const b = e.target.closest("[data-e]"); if (b) { closeSheet(); res(b.dataset.e); } };
+  });
+  if (!c) return;
+  await story(c === "unplug" ? T.END_UNPLUG(copyShown()) : T.END_CHAIR(copyShown()));
+  mark("original"); mark(c === "unplug" ? "unplugged" : "chair");
+  const M = E.metaOf(run); M.endings = { ...(M.endings || {}), [c]: (M.endings?.[c] || 0) + 1 };
+  save();
   const el = $("#endView"), st = run.stats;
-  el.innerHTML = `<div class="end"><small>VALE BIOMECHANICS</small><h1>FLOOR 40</h1><h2>THE ORIGINAL</h2><p>The padded doors close. The lift goes up for a long time. Thirty-eight floors of breathing go past in the dark: you can hear them through the walls.</p>
-    <p class="muted">To be continued. Copy ${copyShown().toLocaleString("en-GB")} cleared Genetics with ${run.machine.strands.length} strands and ${run.machine.organs.length} organs: best total ${st.best.toLocaleString("en-GB")}; ${st.bred} bred, ${st.spliced} spliced, ${st.mutated} mutated or sequenced.</p>
+  el.innerHTML = `<div class="end"><small>VALE BIOMECHANICS</small><h1>VALE</h1><h2>${c === "unplug" ? "MORNING" : "THE CHAIR"}</h2><p>${c === "unplug" ? "The city is dark, and then it isn't." : "The city stays lit. The reels never stop."}</p>
+    <p class="muted">Copy ${copyShown().toLocaleString("en-GB")} reached the original with ${run.machine.strands.length} strands and ${run.machine.organs.length} organs. Best total ${st.best.toLocaleString("en-GB")}; ${st.bred} bred, ${st.spliced} spliced, ${st.mutated} mutated or sequenced. ${M.earned} residue left by every copy.</p>
+    <p class="muted small">Endings seen: ${Object.keys(M.endings).map((k) => (k === "unplug" ? "Morning" : "The chair")).join(", ")}${Object.keys(M.endings).length < 2 ? " · there's another" : ""}.</p>
     <div class="row-btns"><button class="btn ghost" id="eBack">Back out</button><button class="btn primary" id="eNew">Start again as a new copy</button></div></div>`;
   el.hidden = false; W.busy++;
   el.querySelector("#eBack").onclick = () => { el.hidden = true; W.busy--; };
@@ -620,7 +651,7 @@ async function begin() {
   startAudio();
   $("#intro").hidden = true;
   const pos = run.pos ? { x: run.pos.x, z: run.pos.z, yaw: run.pos.yaw } : null;
-  TANKS = floorNo() === 2 ? TANKS2 : TANKS1;
+  TANKS = floorNo() === 40 ? TANKS40 : floorNo() === 2 ? TANKS2 : TANKS1;
   initWorld($("#worldHost"), { onUse, label, pos, floor: floorNo(), unitCol: Object.fromEntries(Object.entries(UNITS).map(([k, u]) => [k, u.col])) });
   W.promptEl = $("#prompt"); W.stickEl = $("#stick");
   W.blockKeys = () => !$("#say").hidden || !$("#sheet").hidden || !$("#story").hidden || !$("#duel").hidden || !$("#event").hidden || !$("#endView").hidden;
@@ -632,7 +663,8 @@ async function begin() {
   for (const [k, tier] of Object.entries(TANKS)) { const t = E.tankOffer(run, k, tier); setTank(k, spriteCanvas(t.sp), t.done); }
   hud(); save();
   setInterval(() => { if (!W.focus && !W.busy) save(); }, 3000);
-  if (floorNo() === 2 && !run.story.arrived) { await story(T.ARRIVE(copyShown())); run.story.arrived = 1; save(); }
+  if (floorNo() === 40 && !run.story.arrived40) { await story(T.ARRIVE40(copyShown())); run.story.arrived40 = 1; save(); }
+  else if (floorNo() === 2 && !run.story.arrived) { await story(T.ARRIVE(copyShown())); run.story.arrived = 1; save(); }
   else if (run.story.wake) { await story(T.AGAIN(copyShown())); delete run.story.wake; run.story.intro = 1; save(); }
   else if (!run.story.intro) { await story(T.INTRO); run.story.intro = 1; save(); }
 }

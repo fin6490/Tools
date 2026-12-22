@@ -99,3 +99,45 @@ export const ENDING2 = (copy) => [
   { k: "THE GARDENER", t: ["THE GARDENER folds down slowly, like something wilting in fast-forward. The tanks in its chest go cloudy, then dark.", "Its visor scrolls one line, slower and slower: <i>SEASON 17 · SEASON 17 · SEASON 17</i>."] },
   { k: "THE LIFT TO 40", t: ["The lamp goes green. The doors open on a lift lined with soft white padding, like a cell.", `One button. <b>40 · THE ORIGINAL</b>. Copy ${n(copy)} gets in.`] },
 ];
+
+// ---- floor 40: the original ----
+export const ARRIVE40 = (copy) => [
+  { k: "FLOOR 40 · EXECUTIVE", t: ["The doors open on carpet. Deep red, soft, and silent. The walls are walnut, with a brass rail, and the light is warm, like a hotel at night.", "It smells of furniture polish. Under that, very faintly, of the same eggs as floor 2."] },
+  { k: "THE CITY", t: ["Through the windows: the city, all the way to the edge of the dark. No sun. There's never a sun. Every window in every tower is lit the same pale laptop blue.", "That's the grid. That's what the bedsits are for."] },
+  { k: "THE LAST FOUR", t: ["Four units keep this floor. One skims what you hit it for. One drains your Charge. One fights in the dark. One eats what it bites.", "At the end of the corridor, in a big chair, with the cables in its arms: the original. SUBJECT 17. RETAINED."] },
+];
+Object.assign(BOT, {
+  accountant: { hello: ["ACCOUNTANT: SUBJECT 17. YOUR ACCOUNT IS IN ARREARS.", "ACCOUNTANT: EVERY SPIN IS BILLED. I WILL TAKE MY SHARE OF THIS ONE TOO."], win: "ACCOUNTANT: BALANCE... ZERO...", lose: "ACCOUNTANT: DEBT COLLECTED." },
+  linesman: { hello: ["LINESMAN: UNAUTHORISED DRAW ON THE GRID.", "LINESMAN: CUTTING YOUR SUPPLY."], win: "LINESMAN: OPEN... CIRCUIT...", lose: "LINESMAN: EARTHED." },
+  nightwatch: { hello: ["NIGHTWATCH: LIGHTS OUT ON EXECUTIVE.", "NIGHTWATCH: I SEE IN THE DARK. YOU DON'T."], win: "NIGHTWATCH: CAN'T... SEE...", lose: "NIGHTWATCH: ALL QUIET." },
+  butler: { hello: ["BUTLER: THE ORIGINAL IS NOT RECEIVING.", "BUTLER: YOU LOOK HUNGRY, SIR. SO AM I."], win: "BUTLER: WILL THAT... BE ALL...", lose: "BUTLER: DINNER IS SERVED." },
+  original: {
+    hello: ["The figure in the chair turns its head. It's wearing a visor with a red line across it: the face every unit on every floor was copied from.", "THE ORIGINAL: oh. another one. you've got my arm. you've got my face. sit down. they'll give you a chair."],
+    win: "THE GRID: ...LOAD... LOST...", lose: "THE ORIGINAL: sit down. it's warm. you stop counting after a while.",
+    wake: ["THE ORIGINAL slumps. The cables in its arms go taut. Something on the other end pulls.", "THE GRID: SOURCE FAILING. DRAWING DIRECT."],
+  },
+});
+export const ORIGINAL_WAIT = (left) => [`THE ORIGINAL doesn't look up. The cables in its arms hum. ${left} unit${left > 1 ? "s" : ""} on this floor still draw on it.`, "You won't get near the chair while they're running."];
+Object.assign(LOOK, {
+  liftDown40: ["The lift. One button now: <b>40</b>. You're already here."],
+  city: ["The city through the glass. Towers to the edge of the dark, every window the same laptop blue. Somewhere down there, in every one of those rooms, somebody's spinning.", "There's no sun. The note on floor 1 said <i>what sun</i>. You understand now: the grid uses it all."],
+  ledger: ["A ledger open on the desk. Columns of copy numbers and output. At the top of every page, in red: <b>SUBJECT 17 · ORIGINAL · LIFETIME OUTPUT: INCALCULABLE</b>."],
+  meter: ["A big dial: <b>GRID LOAD 3.1 GW · SOURCE: HOUSING</b>. Under it, a smaller one: <b>SOURCE: 17</b>. That needle's pinned at the top."],
+  monitors: ["A wall of screens. Every one is a bedsit. A chair, a laptop, someone in it, the reels turning.", "Some of them are you. A lot of them are you."],
+  table: ["A long table laid for one. Silver, a napkin, a full glass of water. The dust on the plate says nobody's eaten here in a very long time."],
+  window40: ["Behind the chair, the city. From up here you can see the whole of the grid's light, and what it costs: nothing moves out there but the reels."],
+});
+export const ENDING40 = (copy) => [
+  { k: "THE GRID", t: ["The cables go slack all at once. The chair stops humming. The visor on the original's face flickers, scrolls one line, <i>LOAD LOST</i>, and goes dark.", "The original takes a breath. Then another. It's been a long time since it breathed on its own."] },
+  { k: "SUBJECT 17", t: ["It lifts the visor. Under it is your face, older, and very tired.", "\"There's a chair,\" it says. \"There's always a chair. Somebody has to sit in it or the city goes dark.\" It looks at the cables, then at you. \"Your turn to choose.\""] },
+];
+export const END_UNPLUG = (copy) => [
+  { k: "UNPLUGGED", t: ["You pull the cables out of the chair, one by one, and throw them on the carpet.", "Out through the glass, the towers go dark, floor by floor, until the city is black to the edge of the world."] },
+  { k: "MORNING", t: ["For a long time there's nothing. Then, low down at the edge of the dark, something you've never seen: a grey line, getting lighter.", "In every bedsit in every tower, someone stops spinning, and looks up from the laptop, and goes to the window."] },
+  { k: "SUBJECT 17", t: ["The original stands beside you at the glass. Neither of you says anything. You don't need to.", `<b>COPY ${n(copy)}</b> · <i>it was always going to be one of us</i>`] },
+];
+export const END_CHAIR = (copy) => [
+  { k: "THE CHAIR", t: ["You sit down. The leather is warm. The original lifts the cables, gently, and finds the port in your arm.", "It doesn't hurt. The Symbiont lets go of you and curls up in your lap, like a cat."] },
+  { k: "THE GRID", t: ["The visor comes down. A red line. Behind your eyes, the reels start to turn, and they're beautiful, and they never stop.", "Out through the glass, every window in the city stays lit."] },
+  { k: "SOMEWHERE ELSE", t: ["Far below, in a white corridor, behind door 17, someone opens their eyes in a chair in front of a laptop.", `<b>COPY ${n(copy + 1)}</b> · <i>it's warm. you stop counting after a while.</i>`] },
+];
