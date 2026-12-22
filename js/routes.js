@@ -42,8 +42,8 @@ export const ROUTES = {
   },
   "firstplayer": {
     "slug": "first-player-picker",
-    "title": "Who Goes First? Free First Player Picker | SpinDecks",
-    "description": "Decide who goes first in seconds. Tap for a random player, or generate a full random turn order. Multi-touch “finger” picker for phones at the table. Free, no sign-up."
+    "title": "Player Chooser — Who Goes First? Random Picker | SpinDecks",
+    "description": "A random player chooser: decide who goes first in seconds. Tap for a random player, generate a full turn order, or use the multi-touch finger picker on a phone. Free, no sign-up."
   },
   "scorepad": {
     "slug": "scorepad",
@@ -192,8 +192,8 @@ export const ROUTES = {
   },
   "pirates": {
     "slug": "maths-pirates",
-    "title": "Maths Pirates — Coordinates Treasure Game | SpinDecks",
-    "description": "A coordinate-reading treasure game for the whiteboard. Print a unique treasure map for every pirate, then call grid squares at random or by click. Gold and power-ups in a different arrangement on every map. Free, no sign-up, works offline."
+    "title": "Pirate Game for Class — Grid Generator & Square Chooser | SpinDecks",
+    "description": "The classroom pirate game: a random square chooser for the board and a printable pirate game grid for every pupil, with gold and power-ups in a different place on each. Steal, bomb, swap and shield. Free, no sign-up, works offline."
   },
   "xmas": {
     "slug": "christmas-treasure",

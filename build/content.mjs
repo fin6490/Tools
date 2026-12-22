@@ -252,10 +252,10 @@ export const TOOLS = [
     slug: "first-player-picker",
     view: "firstplayer",
     nav: "First player",
-    title: "Who Goes First? Free First Player Picker | SpinDecks",
+    title: "Player Chooser — Who Goes First? Random Picker | SpinDecks",
     description:
-      "Decide who goes first in seconds. Tap for a random player, or generate a full random turn order. Multi-touch “finger” picker for phones at the table. Free, no sign-up.",
-    h1: "Who goes first?",
+      "A random player chooser: decide who goes first in seconds. Tap for a random player, generate a full turn order, or use the multi-touch finger picker on a phone. Free, no sign-up.",
+    h1: "Who goes first? Random player chooser",
     intro:
       "Settle who goes first in seconds. Pick a random player by number or by name, generate a full random turn order, or use the multi-touch picker — everyone holds a finger on the screen and one is chosen at random. Built for phones at the table.",
     steps: [
@@ -1161,12 +1161,12 @@ export const TOOLS = [
     slug: "maths-pirates",
     view: "pirates",
     nav: "Maths Pirates",
-    title: "Maths Pirates — Coordinates Treasure Game | SpinDecks",
+    title: "Pirate Game for Class — Grid Generator & Square Chooser | SpinDecks",
     description:
-      "A coordinate-reading treasure game for the whiteboard. Print a unique treasure map for every pirate, then call grid squares at random or by click. Gold and power-ups in a different arrangement on every map. Free, no sign-up, works offline.",
-    h1: "Maths Pirates — pirate coordinates game",
+      "The classroom pirate game: a random square chooser for the board and a printable pirate game grid for every pupil, with gold and power-ups in a different place on each. Steal, bomb, swap and shield. Free, no sign-up, works offline.",
+    h1: "Maths Pirates: the pirate game grid generator and square chooser",
     intro:
-      "The classic pirate game for the whiteboard. Split the class into teams and take turns choosing squares on a shared grid to grab gold and power-ups — but bank it before a rival steals it! Steal, sink, bomb, swap, shield and mirror keep it tactical, and the scores keep themselves. Prefer the coordinates version? Print a unique treasure map for every pirate and call the squares from the board.",
+      "The classic pirate game for the whiteboard, with the grids and the square chooser done for you. Split the class into teams and take turns choosing squares on a shared grid to grab gold and power-ups — but bank it before a rival steals it! Steal, sink, bomb, swap, shield and mirror keep it tactical, and the scores keep themselves. Prefer the coordinates version? Print a unique treasure map for every pirate and call the squares from the board.",
     steps: [
       "Set the number of teams (and names), pick a grid size, then “Play on the board”.",
       "On your team's turn, click a square — or “Pick a random square” — to reveal gold or a power-up.",
