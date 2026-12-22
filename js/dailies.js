@@ -9,13 +9,13 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261216s";
-import { ico, medal, gameIcon } from "./art.js?v=20261216s";
+import { el, escapeHtml } from "./quizkit.js?v=20261216t";
+import { ico, medal, gameIcon } from "./art.js?v=20261216t";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216s";
-import { track, shareLink } from "./track.js?v=20261216s";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216t";
+import { track, shareLink } from "./track.js?v=20261216t";
 
 // The daily line-up. The first five ("the daily five") are the main games,
 // played in this order: each one's results point to the next. The other five
@@ -260,7 +260,7 @@ export async function renderDailyTeaser(mount, currentId) {
   const kicker = `Next up${pos ? ` · daily five ${pos}` : " · more dailies"}`;
   if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216s");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216t");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");

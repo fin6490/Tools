@@ -18,6 +18,7 @@ export const VIEW_FILES = {
   deepdive: "deepdive.js",
   gcsedive: "deepdive.js",
   aleveldive: "deepdive.js",
+  ks3dive: "deepdive.js",
   shoal: "shoal.js",
   axiomdaily: "axiomdaily.js",
   mathsgrid: "mathsgrid.js",

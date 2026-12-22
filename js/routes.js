@@ -75,6 +75,11 @@ export const ROUTES = {
     "title": "Deep Dive (maths Krillion) — Daily Math Krillion | SpinDecks",
     "description": "A free Krillion-style maths game — Krillion for maths, and the math version too. Seven prompts, 25 seconds each, all about numbers: a film with a number in its title, something there are seven of, a famous year, a shape, a factor and more. The rarer your answer, the deeper you sink. Chain answers for a multiplier. Daily & all-time leaderboards. No sign-up."
   },
+  "ks3dive": {
+    "slug": "ks3-maths-krillion",
+    "title": "KS3 Maths Krillion — Free KS3 Maths Game | SpinDecks",
+    "description": "A free Krillion-style KS3 maths game for Years 7 to 9: seven prompts on number, shape, algebra, measures and data, 25 seconds each. Name a prime, a 3D shape, a unit of length. Any right answer scores, and the rarer it is, the deeper you dive."
+  },
   "gcsedive": {
     "slug": "gcse-maths-krillion",
     "title": "GCSE Maths Krillion — Free GCSE Revision Game | SpinDecks",

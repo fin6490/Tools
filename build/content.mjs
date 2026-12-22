@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261216s",
+  token: "20261216t",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -461,6 +461,37 @@ export const TOOLS = [
     ],
   },
   {
+    slug: "ks3-maths-krillion",
+    view: "ks3dive",
+    nav: "KS3 Deep Dive (KS3 maths Krillion)",
+    title: "KS3 Maths Krillion — Free KS3 Maths Game | SpinDecks",
+    description:
+      "A free Krillion-style KS3 maths game for Years 7 to 9: seven prompts on number, shape, algebra, measures and data, 25 seconds each. Name a prime, a 3D shape, a unit of length. Any right answer scores, and the rarer it is, the deeper you dive.",
+    h1: "KS3 Deep Dive (KS3 maths Krillion)",
+    hubDesc: "A KS3 maths Krillion for Years 7 to 9: seven prompts on number, shape, algebra, measures and data, where the rarer your right answer, the deeper you dive.",
+    intro:
+      "A quick KS3 maths game in the style of Krillion, for Years 7, 8 and 9. You get seven prompts, 25 seconds each: “Name a prime number less than 50”, “Name a 3D shape”, “Name a unit of length”, “Name a type of graph or chart”. Any correct answer scores, and the rarer it is, the deeper you dive. Every dive deals a new set, so it works as a lesson starter, a plenary or a five-minute brain warm-up.",
+    steps: [
+      "Press Begin descent. Every KS3 dive is a fresh set of seven prompts: two on number, one each on shape, algebra, measures and data, and one wildcard.",
+      "Type one answer for each prompt within 25 seconds. A wrong answer isn't punished: the clock just keeps running, so try another. A real answer our list doesn't have is checked automatically.",
+      "The rarer your correct answer, the deeper you sink. Naming 47 as a prime beats naming 2; a dodecahedron beats a cube. Rare answers in a row build a chain multiplier.",
+      "After seven prompts, see what everyone else said, then post your depth to the KS3 leaderboard (today, this week or all-time) and try to beat it.",
+    ],
+    whoFor: [
+      ["KS3 pupils", "a quick game that rewards knowing more than the obvious answer: more primes, more shapes, more units."],
+      ["Teachers", "a ready-made starter or plenary for Years 7 to 9. Class mode removes the timer and makes the text bigger for the board."],
+      ["Families", "a fair game for mixed ages: anyone who knows some maths can play, and the rare answers keep it interesting."],
+    ],
+    faq: [
+      ["How is this different from Deep Dive?", "Same game and scoring, different prompts and leaderboard. <a href=\"/deep-dive/\">Deep Dive</a> is a daily mix of numbers in films, songs, places and history plus two maths prompts. The KS3 dive is all maths, pitched at Years 7 to 9, with a new set every time you play."],
+      ["Which KS3 topics does it cover?", "Number (factors, multiples, primes, squares, cubes, fractions, types of number), algebra (sequences, symbols and algebra words), geometry (2D and 3D shapes, angles, circles, symmetry, transformations), measures (metric and imperial units) and statistics and probability (averages, charts and probability words)."],
+      ["Is it a daily game?", "No. Every KS3 dive is a fresh set, so you can play as often as you like. For a daily game that's the same for everyone, play <a href=\"/deep-dive/\">Deep Dive</a> and the other <a href=\"/daily/\">daily puzzles</a>."],
+      ["How is rarity decided?", "By the other players. Answers are saved anonymously, and once enough people have answered a prompt, your tier comes from how many gave the same answer. Until then, a built-in list ranks answers from obvious to obscure."],
+      ["Are there harder versions?", "Yes: <a href=\"/gcse-maths-krillion/\">GCSE Deep Dive</a> for Years 10 and 11 and <a href=\"/a-level-maths-krillion/\">A-level Deep Dive</a> for sixth form."],
+      ["Is it free?", "Yes, free with nothing to sign up for. It works on phones, tablets, laptops and school Chromebooks. (Inspired by the game Krillion; this is an independent KS3 maths version.)"],
+    ],
+  },
+  {
     slug: "gcse-maths-krillion",
     view: "gcsedive",
     nav: "GCSE Deep Dive (GCSE maths Krillion)",
@@ -485,7 +516,7 @@ export const TOOLS = [
     faq: [
       ["How is this different from Deep Dive?", "Same game and scoring, different prompts and leaderboard. <a href=\"/deep-dive/\">Deep Dive</a> is a daily mix of numbers in films, songs, places and history plus two maths prompts. The GCSE dive is all GCSE maths, with a new set every time you play."],
       ["Which GCSE topics does it cover?", "Number (primes, factors, multiples, squares, cubes, powers, fractions), algebra (sequences, algebra vocabulary, graphs), geometry and measures (shapes, angles, circles, transformations, Pythagoras, units) and statistics and probability (averages, charts, probability words). It suits Foundation and Higher."],
-      ["Is there an A-level version?", "Yes: <a href=\"/a-level-maths-krillion/\">A-level Deep Dive</a> plays the same way with prompts on pure maths, calculus, statistics and mechanics."],
+      ["Are there KS3 and A-level versions?", "Yes: <a href=\"/ks3-maths-krillion/\">KS3 Deep Dive</a> for Years 7 to 9, and <a href=\"/a-level-maths-krillion/\">A-level Deep Dive</a> with prompts on pure maths, calculus, statistics and mechanics."],
       ["Is it a daily game?", "No. Every GCSE dive is a fresh set, so you can play as often as you like. For a daily game that's the same for everyone, play <a href=\"/deep-dive/\">Deep Dive</a> and the other <a href=\"/daily/\">daily puzzles</a>."],
       ["How is rarity decided?", "By the other players. Answers are saved anonymously, and once enough people have answered a prompt, your tier comes from how many gave the same answer. Until then, a built-in list ranks answers from obvious to obscure."],
       ["Can I use it in class?", "Yes. Open <b>For teachers</b> in the game and start in class mode: no timer and bigger text, so the class can debate each prompt and agree the rarest right answer. There's more on the <a href=\"/teachers/\">teachers' page</a>."],
@@ -519,7 +550,7 @@ export const TOOLS = [
       ["Which A-level topics does it cover?", "Pure maths (proof, functions, graphs, trigonometry, sequences and series, logs and exponentials, vectors, the binomial expansion, calculus and numerical methods), statistics (distributions, sampling, hypothesis testing, correlation) and mechanics (kinematics, forces, moments, units). Wildcard prompts dip into complex numbers and matrices from further maths."],
       ["Is it a daily game?", "No. Every A-level dive is a fresh set, so you can play as often as you like. For a daily game that's the same for everyone, play <a href=\"/deep-dive/\">Deep Dive</a> and the other <a href=\"/daily/\">daily puzzles</a>."],
       ["How is rarity decided?", "By the other players. Answers are saved anonymously, and once enough people have answered a prompt, your tier comes from how many gave the same answer. Until then, a built-in list ranks answers from obvious to obscure."],
-      ["Is there a GCSE version?", "Yes: <a href=\"/gcse-maths-krillion/\">GCSE Deep Dive</a> plays the same way with GCSE prompts on number, algebra, geometry and statistics."],
+      ["Are there GCSE and KS3 versions?", "Yes: <a href=\"/gcse-maths-krillion/\">GCSE Deep Dive</a> plays the same way with GCSE prompts on number, algebra, geometry and statistics, and <a href=\"/ks3-maths-krillion/\">KS3 Deep Dive</a> does the same for Years 7 to 9."],
       ["Is it free?", "Yes, free with nothing to sign up for. It works on phones, tablets, laptops and school Chromebooks. (Inspired by the game Krillion; this is an independent A-level maths version.)"],
     ],
   },
