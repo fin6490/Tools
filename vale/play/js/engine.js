@@ -4,7 +4,7 @@
 // organs that scale it, and the lab that breeds, splices, mutates and clones
 // what's on it. Everything that changes a run goes through here, so a
 // script can play it as well as a person.
-import { speciesOf, SIG, RES, resOf, BONDS, LEN, LINES, STARTER, NEW_STRAND, MIN_STRAND, MAX_STRAND, MAX_TANK, POOL, MUTATE, COST, ORGANS, ORGAN_POOL, SLOTS0, MAX_SLOTS, SERUMS, SERUM_POOL, MAX_SERUMS, UNITS, FLOOR_UNITS, BODY0, CHARGE0, CAP0, FAMS, PULLS0, RESIDUE, PERKS, KNOWN_CUT } from "./data.js?v=vd3";
+import { speciesOf, SIG, RES, resOf, BONDS, LEN, LINES, STARTER, NEW_STRAND, MIN_STRAND, MAX_STRAND, MAX_TANK, POOL, MUTATE, COST, ORGANS, ORGAN_POOL, SLOTS0, MAX_SLOTS, SERUMS, SERUM_POOL, MAX_SERUMS, UNITS, FLOOR_UNITS, BODY0, CHARGE0, CAP0, FAMS, PULLS0, RESIDUE, PERKS, KNOWN_CUT, FLOORS, CYCLE } from "./data.js?v=vd4";
 
 // ---- randomness that survives a save ----
 export function rand(run) {
@@ -199,11 +199,13 @@ export function startFight(run, uid) {
   run.phase = "fight";
   return run.fight;
 }
-const trickOf = (f) => (f.sedated ? null : UNITS[f.unit].trick);
+// the trick it's running this pull (THE GARDENER changes its trick every pull)
+const trickOf = (f) => (f.sedated ? null : UNITS[f.unit].trick === "cycle" ? f.season : UNITS[f.unit].trick);
+export const trickNow = (f) => trickOf(f);
 export const capNow = (run) => capOf(run.machine.organs);
 export const overtime = (f) => Math.max(0, f.pull - f.pulls);
 export const canNudge = (run, c) => run.fight?.st === "spun" && run.fight.charge >= 1 && c !== run.fight.clamp;
-export const canRespin = (run) => run.fight?.st === "spun" && run.fight.charge >= 2 && run.fight.me.held.some((h, c) => !h && c !== run.fight.clamp);
+export const canRespin = (run) => run.fight?.st === "spun" && run.fight.charge >= 2 && run.fight.me.held.some((h, c) => !h && c !== run.fight.clamp && c !== run.fight.frost);
 
 // Where it means to bite this pull, and how hard: it gets angrier as the fight goes on.
 function rollIntent(run, f) {
@@ -223,7 +225,11 @@ export function beginPull(run) {
   f.me.held = f.me.held.map(() => false);
   spinSide(run, f.bot); // its jars turn too: you can see them through its chest
   f.intent = rollIntent(run, f);
+  if (UNITS[f.unit].trick === "cycle") f.season = CYCLE[(f.pull - 1) % CYCLE.length];
   f.clamp = trickOf(f) === "clamp" ? ri(run, f.me.strands.length) : null;
+  f.frost = trickOf(f) === "frost" ? ri(run, f.me.strands.length) : null;
+  f.regrew = 0;
+  if (trickOf(f) === "regrow" && f.pull > 1 && f.core < f.coreMax) { const g = Math.min(f.coreMax - f.core, Math.round(f.coreMax * (UNITS[f.unit].regrow || 0.1))); f.core += g; f.regrew = g; }
   f.st = "aim";
   return f;
 }
@@ -231,17 +237,17 @@ export const botSpin = beginPull;
 export function spin(run) {
   const f = run.fight;
   if (f.st !== "aim") return null;
-  spinSide(run, f.me);
+  spinSide(run, f.me, f.frost != null ? f.me.strands.map((_, c) => c === f.frost) : null);
   if (trickOf(f) === "shove") { const c = ri(run, f.me.strands.length); const n = f.me.strands[c].length; f.me.off[c] = (f.me.off[c] + 1) % n; f.shoved = c; }
   f.st = "spun";
   return f;
 }
-export function toggleHold(run, c) { const f = run.fight; if (f.st !== "spun" || c === f.clamp) return false; f.me.held[c] = !f.me.held[c]; return true; }
+export function toggleHold(run, c) { const f = run.fight; if (f.st !== "spun" || c === f.clamp || c === f.frost) return false; f.me.held[c] = !f.me.held[c]; return true; }
 export function respin(run) {
   const f = run.fight;
   if (!canRespin(run)) return false;
   f.charge -= 2;
-  spinSide(run, f.me, f.me.held.map((h, c) => h || c === f.clamp));
+  spinSide(run, f.me, f.me.held.map((h, c) => h || c === f.clamp || c === f.frost));
   f.me.held = f.me.held.map(() => false);
   return true;
 }
@@ -315,10 +321,16 @@ export function preview(run) {
   let harvest = null;
   if (trickOf(f) === "harvest") { for (const col of mg) for (const e of col) if (!harvest || e.pulse > harvest.pulse) harvest = e; if (harvest) harvest.dead = "harvested"; }
   const me = scoreSide(f.me, mg);
+  // plating: every bond loses its first slice
+  let plated = 0;
+  if (trickOf(f) === "plating") { const P = UNITS[f.unit].plating || 150; for (const st of me.steps) { const cut = Math.min(st.out, P); st.cut = cut; st.out -= cut; plated += cut; } me.total = Math.max(0, me.total - plated); }
   const fw = trickOf(f) === "firewall" ? UNITS[f.unit].firewall || 0 : 0;
   const bites = bitesOf(run, f, mg);
-  const toBot = Math.max(0, me.total - fw) + bites.toCore;
-  return { me, mg, harvest: harvest && [harvest.c, harvest.r], firewall: Math.min(fw, me.total), bites, toBot, toMe: bites.toMe, score: me.total };
+  const bondHit = Math.max(0, me.total - fw);
+  // leech: what gets through, it drinks back
+  const leech = trickOf(f) === "leech" ? bites.toMe * (UNITS[f.unit].leech || 40) : 0;
+  const toBot = Math.max(0, bondHit + bites.toCore - leech);
+  return { me, mg, harvest: harvest && [harvest.c, harvest.r], firewall: Math.min(fw, me.total), plated, leech, bondHit, bites, toBot, toMe: bites.toMe, score: me.total };
 }
 export function damage() { return 0; } // the old 1-5 squash is gone: scores land as they are
 
@@ -328,8 +340,8 @@ export function lock(run) {
   if (f.st !== "spun") return null;
   const p = preview(run);
   // kill it with your bonds alone and it never gets to bite
-  p.bitten = f.core - (p.toBot - p.bites.toCore) > 0;
-  if (!p.bitten) { p.toBot -= p.bites.toCore; p.toMe = 0; p.bites = { hits: [], toMe: 0, toCore: 0, cara: [], molt: [] }; }
+  p.bitten = f.core - p.bondHit > 0;
+  if (!p.bitten) { p.toBot = p.bondHit; p.toMe = 0; p.leech = 0; p.bites = { hits: [], toMe: 0, toCore: 0, cara: [], molt: [] }; }
   const O = run.machine.organs, mineW = windowOf(f.me);
   for (const k of p.bites.cara) if (!resonant(f.me.specs[k], "shed")) f.cara[k] = 1;
   for (const k of p.bites.molt) if (!resonant(f.me.specs[k], "lazarus")) f.molted[k] = 1;
@@ -405,7 +417,7 @@ export function nextCopy(run) {
   n.copy = run.copy + 1; n.story = { ...run.story, died: (run.story.died || 0) + 1 }; n.stats.best = run.stats.best;
   n.meta = metaOf(run);
   n.bodyMax += 3 * perk(n, "skin"); n.body = n.bodyMax; n.bio += 3 * perk(n, "fat");
-  delete n.story.fitted; delete n.story.lift; delete n.story.mirror;
+  delete n.story.fitted; delete n.story.lift; delete n.story.mirror; delete n.story.arrived; delete n.story.lift2;
   return n;
 }
 
@@ -644,6 +656,7 @@ export function applyOffer(run, o) {
     case "strand": { if (m.strands.length >= 5) return null; run.cells += strandCost(run); return growStrand(run) ? { strand: m.strands.length } : null; }
     case "serum": { if (run.serums.length >= MAX_SERUMS) return null; run.serums.push(o.id); return { serum: o.id }; }
     case "heal": { run.bodyMax += 4; run.body = run.bodyMax; return { heal: true }; }
+    case "seq": { run.bio += COST.sequence; return sequence(run, o.uid, o.sig) ? { uid: o.uid } : null; }
   }
   return null;
 }
@@ -719,7 +732,32 @@ export function takeSalvage(run, i) {
 }
 export function skipSalvage(run) { run.bio += 4; run.salvage = null; run.phase = "walk"; }
 
-export const floorClear = (run) => FLOOR_UNITS.every((k) => run.dead[k]);
+export const floorOf = (run) => FLOORS[run.floor || 1];
+export const floorClear = (run) => floorOf(run).units.every((k) => run.dead[k]);
+// ---- the Sequencer (floor 2): write the sigil you want, from three it offers ----
+export function seqOffer(run, uid) {
+  const s = run.specs[uid]; if (!s) return [];
+  run.seq ||= {};
+  if (!run.seq[uid]) {
+    const pool = Object.keys(SIG).filter((k) => !s.sigils.includes(k));
+    const out = [];
+    while (out.length < 3 && pool.length) out.push(pool.splice(ri(run, pool.length), 1)[0]);
+    run.seq[uid] = out;
+  }
+  return run.seq[uid];
+}
+export const canSequence = (run, uid) => !!run.specs[uid] && run.bio >= COST.sequence;
+// write sig into it; if it already has three, drop the one at index drop
+export function sequence(run, uid, sig, drop = 0) {
+  const s = run.specs[uid];
+  if (!canSequence(run, uid) || !seqOffer(run, uid).includes(sig)) return null;
+  run.bio -= COST.sequence;
+  if (s.sigils.length >= 3) s.sigils.splice(drop, 1);
+  s.sigils.push(sig);
+  delete run.seq[uid];
+  run.stats.mutated++;
+  return s;
+}
 // What your Symbiont does on an ordinary pull, no nudges: so you can see what a
 // change in the lab did. Its own dice, so the numbers hold still while you look.
 export function oddsOf(run, n = 400) {

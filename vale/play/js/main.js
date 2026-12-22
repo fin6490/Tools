@@ -2,20 +2,24 @@
 // the complex. Everything laid over the 3D: the HUD, what's said, the fitting
 // bay, the labs (breed, splice, mutate, clone, graft), the tanks, the units and
 // their fights, the panels, death and the next copy, the lift.
-import * as E from "./engine.js?v=vd3";
-import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT } from "./data.js?v=vd3";
-import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vd3";
-import { runDuel } from "./duel.js?v=vd3";
-import { specHTML, specInfo, spriteCanvas } from "./specs.js?v=vd3";
-import { runEvent } from "./puzzles.js?v=vd3";
-import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=vd3";
-import * as T from "./story.js?v=vd3";
-import { checkAccess } from "./access.js?v=vd3";
+import * as E from "./engine.js?v=vd4";
+import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=vd4";
+import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vd4";
+import { runDuel } from "./duel.js?v=vd4";
+import { specHTML, specInfo, spriteCanvas } from "./specs.js?v=vd4";
+import { runEvent } from "./puzzles.js?v=vd4";
+import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=vd4";
+import * as T from "./story.js?v=vd4";
+import { checkAccess } from "./access.js?v=vd4";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const KEY = "vale.v3.run";
-const TANKS = { tankF: "common", tankC1: "common", tankC2: "uncommon", tankG: "rare" };
+const TANKS1 = { tankF: "common", tankC1: "common", tankC2: "uncommon", tankG: "rare" };
+const TANKS2 = { tank2A: "uncommon", tank2B: "uncommon", tank2C: "rare" };
+let TANKS = TANKS1;
+const floorNo = () => run?.floor || 1;
+const bossOf = () => FLOORS[floorNo()].boss;
 let run = null;
 
 // ---- saving ----
@@ -91,10 +95,10 @@ function pickSpec(title, filter = () => true, note = "") {
 // ---- the HUD ----
 function objective() {
   if (!run.machine) return "The port's pulling you left: the Fitting Bay.";
-  const left = FLOOR_UNITS.filter((k) => !run.dead[k]);
-  if (left.length) { const k = left[0], side = k === "orderly" ? "right" : "left"; return `Units down ${4 - left.length}/4 · next: ${UNITS[k].name}, ${UNITS[k].room} (on the ${side})`; }
-  if (!run.dead.curator) return "Only THE CURATOR holds the lift now: the lobby, end of the corridor.";
-  return "The lift's open. Floor 2.";
+  const F = FLOORS[floorNo()], left = F.units.filter((k) => !run.dead[k]), boss = UNITS[F.boss];
+  if (left.length) { const k = left[0], side = k === "orderly" || k === "warden" ? "right" : "left"; return `${F.name} · units down ${4 - left.length}/4 · next: ${UNITS[k].name}, ${UNITS[k].room} (on the ${side})`; }
+  if (!run.dead[F.boss]) return `Only ${boss.name} holds the lift now: the lobby, end of the corridor.`;
+  return floorNo() === 2 ? "The lift's open. Floor 40." : "The lift's open. Floor 2.";
 }
 function hud() {
   if (!run) return;
@@ -128,7 +132,18 @@ function label(id) {
     case "med": return "Med bay · heal";
     case "terminal": return "Records terminal";
     case "bodyRoom": return "The gurney";
-    case "lift": return run.dead.curator ? "Take the lift" : "The lift";
+    case "lift": return run.dead[bossOf()] ? "Take the lift" : "The lift";
+    case "liftDown": return "The lift you came up in";
+    case "window": return "The observation window";
+    case "board": return "The whiteboard";
+    case "terminal2": return "Archive terminal";
+    case "beds": return "The beds";
+    case "hatch": return "Brood rack · breed";
+    case "sequencer": return "The Sequencer · write a sigil";
+    case "vat2": return "Cloning vat · clone";
+    case "splicer2": return "The splicer · splice";
+    case "graft2": return "The graft table · organs";
+    case "med2": return "Med bay · heal";
   }
   return null;
 }
@@ -149,6 +164,11 @@ async function onUse(id) {
     case "fuse": return puzzle("fuse");
     case "gas": return puzzle("gas");
     case "lift": return lift();
+    case "liftDown": return say(L.liftDown);
+    case "window": return say(L.window);
+    case "board": return say(L.board);
+    case "beds": return say(L.beds);
+    case "terminal2": return say(L.terminal2(copyShown()));
   }
   if (!run.machine) return say("The station hums, waiting for a Symbiont to work on. You haven't got one.");
   switch (id) {
@@ -158,6 +178,12 @@ async function onUse(id) {
     case "bath": return bath();
     case "graft": return graftTable();
     case "med": return medBay();
+    case "hatch": return incubator();
+    case "sequencer": return sequencer();
+    case "vat2": return vat();
+    case "splicer2": return splicer();
+    case "graft2": return graftTable();
+    case "med2": return medBay();
   }
 }
 
@@ -242,7 +268,7 @@ async function tank(key) {
 async function unitUse(id) {
   if (run.dead[id]) return say(`${UNITS[id].name} is slumped where it stood, its visor dark, the jars in its chest gone grey. The cable out of its back hangs slack.`);
   if (!run.machine) return say(T.NO_MACHINE[id]);
-  if (id === "curator" && !E.floorClear(run)) return say(T.CURATOR_WAIT(FLOOR_UNITS.filter((k) => !run.dead[k]).length));
+  if (UNITS[id].boss && !E.floorClear(run)) { const left = E.floorOf(run).units.filter((k) => !run.dead[k]).length; return say(id === "gardener" ? T.GARDENER_WAIT(left) : T.CURATOR_WAIT(left)); }
   return fight(id);
 }
 async function fight(id) {
@@ -265,8 +291,8 @@ async function fight(id) {
     await say(lines);
     await salvage();
     hud();
-    if (id === "curator") { setLift(true); await story(T.ENDING(copyShown())); run.story.lift = 1; save(); W.busy++; await openLift(); W.busy--; }
-    else if (E.floorClear(run) && !run.story.cleared) { run.story.cleared = 1; save(); await say(["Down at the end of the corridor, the LOCKDOWN sign stutters. The lift's drawing from one machine now: THE CURATOR's."]); }
+    if (UNITS[id].boss) { setLift(true); await story(id === "gardener" ? T.ENDING2(copyShown()) : T.ENDING(copyShown())); run.story[id === "gardener" ? "lift2" : "lift"] = 1; save(); W.busy++; await openLift(); W.busy--; }
+    else if (E.floorClear(run) && !run.story["cleared" + floorNo()]) { run.story["cleared" + floorNo()] = 1; save(); await say([`Down at the end of the corridor, the LOCKDOWN sign stutters. The lift's drawing from one machine now: ${UNITS[bossOf()].name}'s.`]); }
     } else if (res === "lost") {
     E.loseFight(run);
     await chooseHeir();
@@ -424,6 +450,25 @@ function bath() {
     },
   });
 }
+// The Sequencer (floor 2): no luck in it. Pick a specimen, it reads it and
+// offers three sigils it could write. Pick one.
+function sequencer() {
+  const el = station("The Sequencer · write a sigil", `<p>A white bench with a ring of teal light turning over it. Lay a specimen in the ring and it reads the whole of it, then offers three sigils it could write in. No dice: you choose.</p><p>Its offer for a specimen holds until you take one. A new sigil pushes out the oldest if it already has three. Each write costs <b>${COST.sequence}🧬</b>.</p>${bioLine()}`,
+    `<button class="btn primary" id="sSeq" ${run.bio >= COST.sequence ? "" : "disabled"}>Choose a specimen</button>`);
+  stationClicks(el, {
+    sSeq: async () => {
+      const u = await pickSpec("Sequence which?", () => true, `${COST.sequence}🧬 a write.`); if (u == null) return sequencer();
+      const s = run.specs[u], offer = E.seqOffer(run, u); save();
+      const base = E.oddsOf(run);
+      const gain = (k) => { const r = E.offerOdds(run, { type: "seq", uid: u, sig: k }, 300); if (!r || !base.mid) return ""; const pc = Math.round(((r.mid - base.mid) / base.mid) * 100); return pc ? ` <em class="${pc > 0 ? "good" : "bad"}">${pc > 0 ? "▲" : "▼"}${Math.abs(pc)}%</em>` : ""; };
+      const opts = offer.map((k) => `<p class="sig"><b>${SIG[k].glyph} ${SIG[k].name}</b>${gain(k)} ${SIG[k].text}</p>`).join("");
+      const drop = s.sigils.length >= 3 ? `<p class="muted small">It has three already: <b>${SIG[s.sigils[0]].name}</b> goes.</p>` : "";
+      const a = await info(specInfo(s, `<h4>It could write</h4>${opts}${drop}`), offer.map((k) => ({ id: k, label: `${SIG[k].glyph} ${SIG[k].name} · ${COST.sequence}🧬`, off: !E.canSequence(run, u) })), specCard(s));
+      if (a && E.sequence(run, u, a)) { S.level(); shake(0.03); save(); hud(); toast(`${s.name} takes <b>${SIG[a].name}</b>.`); }
+      sequencer();
+    },
+  });
+}
 // Surgery: organs in and out, feed them, grow a strand, open a slot
 function graftTable() {
   const m = run.machine;
@@ -543,16 +588,31 @@ function puzzle(key) {
 }
 
 // ---- the lift ----
+function mark(k) { try { const t = JSON.parse(localStorage.getItem("spindecks.trilogy") || "{}") || {}; t.vale = t.vale || {}; t.vale[k] = t.vale[k] || Date.now(); localStorage.setItem("spindecks.trilogy", JSON.stringify(t)); } catch {} }
 async function lift() {
-  if (!run.dead.curator) return say(T.LOOK.liftDead);
+  if (floorNo() === 1) {
+    if (!run.dead.curator) return say(T.LOOK.liftDead);
+    if (!(await confirm("Take the lift up to <b>floor 2, Genetics</b>? There's no button to come back down.<br><small class=\"muted\">Your Symbiont, Body, Biomass and everything in your tank go with you.</small>", "Go up", "Not yet"))) return;
+    mark("intake");
+    const el = $("#endView");
+    el.innerHTML = `<div class="end"><small>VALE BIOMECHANICS</small><h1>FLOOR 2</h1><h2>GENETICS</h2><p>The doors close. The lift goes up, slowly. The Symbiont on your arm goes still and listens.</p></div>`;
+    el.hidden = false; W.busy++;
+    run.floor = 2; run.fight = null; Object.assign(W, { x: 0, z: 0.4, yaw: 0, pitch: 0 }); run.pos = { x: 0, z: 0.4, yaw: 0 };
+    const M = E.metaOf(run); M.floor = Math.max(M.floor || 1, 2);
+    run.story.arrived = 0; save();
+    await wait(1800);
+    location.reload();
+    return;
+  }
+  if (!run.dead.gardener) return say(T.LOOK.liftDead2);
+  mark("genetics");
   const el = $("#endView"), st = run.stats;
-  el.innerHTML = `<div class="end"><small>VALE BIOMECHANICS</small><h1>FLOOR 2</h1><h2>GENETICS</h2><p>The doors close. The lift goes up, slowly. The Symbiont on your arm goes still and listens. Somewhere above you, on floor 40, the original is retained.</p>
-    <p class="muted">To be continued. Copy ${copyShown().toLocaleString("en-GB")} cleared Intake with ${run.machine.strands.length} strands and ${run.machine.organs.length} organs: best total ${st.best.toLocaleString("en-GB")}; ${st.bred} bred, ${st.spliced} spliced, ${st.mutated} mutated.</p>
+  el.innerHTML = `<div class="end"><small>VALE BIOMECHANICS</small><h1>FLOOR 40</h1><h2>THE ORIGINAL</h2><p>The padded doors close. The lift goes up for a long time. Thirty-eight floors of breathing go past in the dark: you can hear them through the walls.</p>
+    <p class="muted">To be continued. Copy ${copyShown().toLocaleString("en-GB")} cleared Genetics with ${run.machine.strands.length} strands and ${run.machine.organs.length} organs: best total ${st.best.toLocaleString("en-GB")}; ${st.bred} bred, ${st.spliced} spliced, ${st.mutated} mutated or sequenced.</p>
     <div class="row-btns"><button class="btn ghost" id="eBack">Back out</button><button class="btn primary" id="eNew">Start again as a new copy</button></div></div>`;
   el.hidden = false; W.busy++;
   el.querySelector("#eBack").onclick = () => { el.hidden = true; W.busy--; };
   el.querySelector("#eNew").onclick = () => { run = E.nextCopy(run); run.story.wake = 1; save(); location.reload(); };
-  try { const t = JSON.parse(localStorage.getItem("spindecks.trilogy") || "{}") || {}; t.vale = t.vale || {}; t.vale.intake = t.vale.intake || Date.now(); localStorage.setItem("spindecks.trilogy", JSON.stringify(t)); } catch {}
 }
 
 // ---- starting up ----
@@ -560,18 +620,20 @@ async function begin() {
   startAudio();
   $("#intro").hidden = true;
   const pos = run.pos ? { x: run.pos.x, z: run.pos.z, yaw: run.pos.yaw } : null;
-  initWorld($("#worldHost"), { onUse, label, pos, unitCol: Object.fromEntries(Object.entries(UNITS).map(([k, u]) => [k, u.col])) });
+  TANKS = floorNo() === 2 ? TANKS2 : TANKS1;
+  initWorld($("#worldHost"), { onUse, label, pos, floor: floorNo(), unitCol: Object.fromEntries(Object.entries(UNITS).map(([k, u]) => [k, u.col])) });
   W.promptEl = $("#prompt"); W.stickEl = $("#stick");
   W.blockKeys = () => !$("#say").hidden || !$("#sheet").hidden || !$("#story").hidden || !$("#duel").hidden || !$("#event").hidden || !$("#endView").hidden;
   for (const k of Object.keys(run.dead)) setUnit(k, "dead");
   setPower(!!run.solved.fuse);
   setCradle(!!run.machine);
-  setLift(!!run.dead.curator);
-  if (run.dead.curator) openLift();
+  setLift(!!run.dead[bossOf()]);
+  if (run.dead[bossOf()]) openLift();
   for (const [k, tier] of Object.entries(TANKS)) { const t = E.tankOffer(run, k, tier); setTank(k, spriteCanvas(t.sp), t.done); }
   hud(); save();
   setInterval(() => { if (!W.focus && !W.busy) save(); }, 3000);
-  if (run.story.wake) { await story(T.AGAIN(copyShown())); delete run.story.wake; run.story.intro = 1; save(); }
+  if (floorNo() === 2 && !run.story.arrived) { await story(T.ARRIVE(copyShown())); run.story.arrived = 1; save(); }
+  else if (run.story.wake) { await story(T.AGAIN(copyShown())); delete run.story.wake; run.story.intro = 1; save(); }
   else if (!run.story.intro) { await story(T.INTRO); run.story.intro = 1; save(); }
 }
 function wire() {

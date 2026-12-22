@@ -107,7 +107,7 @@ export const MUTATE = [
 ];
 
 // The lab's prices (Biomass, or power cells)
-export const COST = { breed: 3, splice: 4, mutate: 2, clone: 5, cull: 2, feed: [0, 4, 8], strand: [0, 0, 0, 4, 8], slot: 3, heal: 6 /* Body per cell */, render: 2 };
+export const COST = { sequence: 5, breed: 3, splice: 4, mutate: 2, clone: 5, cull: 2, feed: [0, 4, 8], strand: [0, 0, 0, 4, 8], slot: 3, heal: 6 /* Body per cell */, render: 2 };
 
 // Organs: grafted into the machine's body. They change how every bond scores,
 // and level up when you feed them (1 to 3).
@@ -171,19 +171,58 @@ export const UNITS = {
     organs: [{ id: "heart", l: 2 }, { id: "ink", l: 2 }, { id: "venom", l: 1 }], trick: "firewall", col: "#ff3b5c",
   },
 };
+// Floor 2, Genetics: the breeding programme's own floor, and its own security.
+Object.assign(UNITS, {
+  warden: {
+    name: "WARDEN", title: "cold store warden", room: "Cold Store", core: 16000, bio: 7, cells: 3, bites: { n: 2, lo: 5, hi: 7 },
+    strands: [["frostlouse", "freezer", "thawed", "icepick", "frostlouse"], ["saltedeel", "frostlouse", "glasssponge", "freezer"], ["icepick", "thawed", "frostlouse", "saltedeel", "glasssponge"]],
+    organs: [{ id: "venom", l: 2 }], trick: "frost", col: "#9fe6ff",
+  },
+  pruner: {
+    name: "PRUNER", title: "hatchery pruning unit", room: "Hatchery", core: 17000, bio: 7, cells: 3, bites: { n: 2, lo: 5, hi: 8 },
+    strands: [["fry", "broodocto", "child", "fry", "bobbit"], ["matron", "fry", "spare", "broodocto"], ["bobbit", "child", "fry", "matron", "spare"]],
+    organs: [{ id: "heart", l: 2 }], trick: "regrow", regrow: 0.1, col: "#ffb36a",
+  },
+  handler: {
+    name: "HANDLER", title: "quarantine handler", room: "Quarantine", core: 26000, bio: 8, cells: 4, bites: { n: 3, lo: 4, hi: 6, more: 1 },
+    strands: [["lamprey", "hagfish", "mantis", "scaleworm", "lamprey"], ["isopod", "smoker", "lamprey", "hagfish"], ["mantis", "scaleworm", "isopod", "smoker", "hagfish"]],
+    organs: [{ id: "venom", l: 1 }, { id: "heart", l: 1 }], trick: "leech", leech: 40, col: "#c4ff6a",
+  },
+  assayer: {
+    name: "ASSAYER", title: "archive assayer", room: "Archive", core: 34000, bio: 8, cells: 4, bites: { n: 2, lo: 6, hi: 8 },
+    strands: [["lens", "mirrorshard", "standin", "outline", "lens"], ["mimic", "lens", "coelacanth", "standin"], ["outline", "standin", "mirrorshard", "lens", "coelacanth"]],
+    organs: [{ id: "ink", l: 2 }], trick: "plating", plating: 150, col: "#e0e0ff",
+  },
+  gardener: {
+    name: "THE GARDENER", title: "head of genetics, guarding the lift to floor 40", room: "Genetics lobby", core: 55000, bio: 16, cells: 8, bites: { n: 2, lo: 6, hi: 8, more: 1 }, boss: true,
+    plating: 200, leech: 40, regrow: 0.07,
+    strands: [["giantsquid", "vampsquid", "frilled", "giantsquid", "oarfish"], ["goblinshark", "siphonophore", "gulper", "vampsquid", "frilled"], ["crownthorns", "giantsquid", "oarfish", "goblinshark", "siphonophore"], ["vampsquid", "gulper", "frilled", "crownthorns", "giantsquid"]],
+    organs: [{ id: "heart", l: 3 }, { id: "ink", l: 2 }, { id: "venom", l: 2 }], trick: "cycle", col: "#7affc8",
+  },
+});
 export const TRICKS = {
+  frost: { name: "Frost", text: "Freezes one of your strands every pull: it won't spin or re-pull. You can still nudge it." },
+  regrow: { name: "Regrow", text: "Its Core grows back a tenth of the way every pull after the first. Hit it hard and fast." },
+  leech: { name: "Leech", text: "Whatever gets through your front row, it drinks: 40 Core back for every Body it takes." },
+  plating: { name: "Plating", text: "Every bond loses its first 150. Small bonds do nothing; big ones get through." },
+  cycle: { name: "Seasons", text: "A different trick every pull: frost, then regrow, then plating, then leech, round and round." },
   shove: { name: "Shove", text: "After you spin, it shoves one of your strands a step." },
   clamp: { name: "Clamp", text: "Clamps one of your strands every pull: no nudges or holds on it." },
   harvest: { name: "Harvest", text: "Takes your best specimen in the window out of every pull: it neither scores nor blocks." },
   firewall: { name: "Firewall", text: "Every time you cash in, the first 300 is soaked up." },
 };
-export const FLOOR_UNITS = ["orderly", "scrubber", "sentry", "custodian"];
+export const FLOORS = {
+  1: { name: "INTAKE", units: ["orderly", "scrubber", "sentry", "custodian"], boss: "curator" },
+  2: { name: "GENETICS", units: ["warden", "pruner", "handler", "assayer"], boss: "gardener" },
+};
+export const FLOOR_UNITS = FLOORS[1].units;
+export const CYCLE = ["frost", "regrow", "plating", "leech"];
 export const BODY0 = 24, CHARGE0 = 2, CAP0 = 4, PULLS0 = 4;
 
 // ---- what outlives a copy ----
 // Residue: what the grid keeps of each copy. Every unit a copy kills leaves
 // some; dying leaves a little more. Spend it at the cradle, on every copy after.
-export const RESIDUE = { orderly: 1, scrubber: 2, sentry: 2, custodian: 3, curator: 6, death: 1 };
+export const RESIDUE = { orderly: 1, scrubber: 2, sentry: 2, custodian: 3, curator: 6, warden: 3, pruner: 3, handler: 4, assayer: 4, gardener: 10, death: 1 };
 export const PERKS = {
   skin: { name: "Thicker skin", text: (l) => `Every copy wakes with +${3 * l} max Body.`, cost: [3, 5, 8] },
   fat: { name: "Fat reserves", text: (l) => `Every copy starts with +${3 * l} Biomass.`, cost: [2, 4, 6] },

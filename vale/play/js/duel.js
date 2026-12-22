@@ -3,12 +3,12 @@
 // shows you where it'll bite; you spin, then nudge, hold and re-pull, sacrifice
 // and bleed, use your serums; then cash in. The bonds score straight off its
 // Core, then it bites, and your front row blocks with its Hide.
-import * as E from "./engine.js?v=vd3";
-import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vd3";
-import { specHTML, specInfo, famHue } from "./specs.js?v=vd3";
-import { BOT } from "./story.js?v=vd3";
-import { S } from "./sfx.js?v=vd3";
-import * as FX from "./fx.js?v=vd3";
+import * as E from "./engine.js?v=vd4";
+import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vd4";
+import { specHTML, specInfo, famHue } from "./specs.js?v=vd4";
+import { BOT } from "./story.js?v=vd4";
+import { S } from "./sfx.js?v=vd4";
+import * as FX from "./fx.js?v=vd4";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -26,7 +26,7 @@ export function runDuel(run, uid, ui) {
       <div class="d-bot">
         <div class="d-head"><b>${def.name}</b><span>${def.title}</span><em class="d-pulls" id="dPulls"></em></div>
         <div class="bar core"><i id="dCore"></i><span id="dCoreT"></span></div>
-        <div class="d-trick">${f.known ? `<span class="known">KNOWN −10% CORE</span> ` : ""}${def.trick ? `<b>${TRICKS[def.trick].name}.</b> ${TRICKS[def.trick].text}` : "No tricks. It just bites."}</div>
+        <div class="d-trick" id="dTrick">${f.known ? `<span class="known">KNOWN −10% CORE</span> ` : ""}${def.trick ? `<b>${TRICKS[def.trick].name}.</b> ${TRICKS[def.trick].text}` : "No tricks. It just bites."}</div>
       </div>
       <div class="d-say" id="dSay"></div>
       <div class="d-clash" id="dClash"></div>
@@ -68,7 +68,7 @@ export function runDuel(run, uid, ui) {
         }).join("");
         const peek = (d) => (lit && opts.peek ? `<div class="peek">${specHTML(side.specs[at(d)], { mini: true })}</div>` : "");
         const held = side.held?.[c] ? "held" : "";
-        const clamp = opts.clamp === c ? "clamp" : "";
+        const clamp = opts.clamp === c ? "clamp" : opts.frost === c ? "frost" : "";
         return `<div class="col ${held} ${clamp}" data-c="${c}">${peek(-1)}${cells}${peek(3)}</div>`;
       }).join("");
     }
@@ -97,13 +97,13 @@ export function runDuel(run, uid, ui) {
     function draw(p = null, final = false) {
       const bond = new Set();
       if (p) for (const st of p.me.steps) st.rows.forEach((r, c) => bond.add(`${c},${r}`));
-      el.me.innerHTML = f.st === "aim" || f.st === "ready" ? gridHTML(f.me, null, { peek: false }) : gridHTML(f.me, p?.mg, { final, bond, harv: p?.harvest, clamp: f.clamp, peek: true });
+      el.me.innerHTML = f.st === "aim" || f.st === "ready" ? gridHTML(f.me, null, { peek: false }) : gridHTML(f.me, p?.mg, { final, bond, harv: p?.harvest, clamp: f.clamp, frost: f.frost, peek: true });
       el.me.style.setProperty("--n", f.me.strands.length);
       fangs(f.st === "spun" ? p : null);
       if (p && !final) {
         const rows = p.me.steps.map((s) => `<div class="bnd k-${s.kind}"><b>${BONDS[s.kind].name} ×${s.len}</b><span class="pl">${n(s.pulse)}</span>×<span class="sr">${s.surge}</span>=<span class="ot">${n(s.out)}</span></div>`).join("");
         const left = Math.max(0, f.core - p.toBot);
-        const fw = [p.firewall ? `firewall −${n(p.firewall)}` : "", p.bites.toCore ? `+${n(p.bites.toCore)} bitten back` : ""].filter(Boolean).join(", ");
+        const fw = [p.plated ? `plating −${n(p.plated)}` : "", p.firewall ? `firewall −${n(p.firewall)}` : "", p.bites.toCore ? `+${n(p.bites.toCore)} bitten back` : "", p.leech ? `leeches ${n(p.leech)} back` : ""].filter(Boolean).join(", ");
         el.read.innerHTML = `${rows || `<div class="bnd none">No bonds: scrap ${n(p.score)}</div>`}<div class="tot">Cash in <b>${n(p.toBot)}</b>${fw ? ` <small>(${fw})</small>` : ""} → Core <b class="${left <= 0 ? "good" : ""}">${left <= 0 ? "DOWN" : n(left)}</b> · ${p.toMe ? `<span class="bad">you take −${p.toMe}</span>` : `<span class="good">nothing gets through</span>`}</div>`;
       } else if (f.st === "aim") {
         const total = f.intent.reduce((a, x) => a + x.bite, 0);
@@ -117,8 +117,8 @@ export function runDuel(run, uid, ui) {
       const spun = f.st === "spun" && !anim && !ended;
       el.ctrls.style.setProperty("--n", f.me.strands.length);
       el.ctrls.innerHTML = f.me.strands.map((_, c) => {
-        const clamp = f.clamp === c;
-        return `<div class="cc"><button data-nudge="${c}" data-d="-1" ${spun && E.canNudge(run, c) ? "" : "disabled"} aria-label="Nudge strand ${c + 1} up">▲</button><button class="hold ${f.me.held[c] ? "on" : ""}" data-hold="${c}" ${spun && !clamp ? "" : "disabled"}>${clamp ? "🔒" : f.me.held[c] ? "Held" : "Hold"}</button><button data-nudge="${c}" data-d="1" ${spun && E.canNudge(run, c) ? "" : "disabled"} aria-label="Nudge strand ${c + 1} down">▼</button></div>`;
+        const clamp = f.clamp === c || f.frost === c;
+        return `<div class="cc"><button data-nudge="${c}" data-d="-1" ${spun && E.canNudge(run, c) ? "" : "disabled"} aria-label="Nudge strand ${c + 1} up">▲</button><button class="hold ${f.me.held[c] ? "on" : ""}" data-hold="${c}" ${spun && !clamp ? "" : "disabled"}>${f.frost === c ? "❄" : clamp ? "🔒" : f.me.held[c] ? "Held" : "Hold"}</button><button data-nudge="${c}" data-d="1" ${spun && E.canNudge(run, c) ? "" : "disabled"} aria-label="Nudge strand ${c + 1} down">▼</button></div>`;
       }).join("");
       const cap = E.capNow(run);
       el.charge.innerHTML = `<span>Charge</span>${Array.from({ length: Math.max(cap, f.charge) }, (_, i) => `<i class="${i < f.charge ? "on" : ""}"></i>`).join("")}`;
@@ -165,9 +165,13 @@ export function runDuel(run, uid, ui) {
       E.beginPull(run);
       ui.setChest?.(uid, E.windowOf(f.bot).map((col) => col.map((u) => famHue(f.bot.specs[u].fams[0]))));
       anim = false;
+      if (def.trick === "cycle") { const t = E.trickNow(f); const tr = $("#dTrick"); if (tr) { tr.innerHTML = `${f.known ? `<span class="known">KNOWN −10% CORE</span> ` : ""}<b>${TRICKS.cycle.name}: ${t ? TRICKS[t].name : "asleep"}.</b> ${t ? TRICKS[t].text.replace(/\b150\b/, String(def.plating || 150)) : ""}`; FX.kick(tr); } }
+      if (f.regrew) { bars(); FX.hit($("#dCore").parentElement, "#7affc8"); }
       const over = E.overtime(f);
       if (over === 1) say(`OVERTIME. ${def.name} is done waiting: more teeth, every pull.`, "bad");
       else if (f.clamp != null) say(`${def.name} clamps strand ${f.clamp + 1}.`, "warn");
+      else if (f.frost != null) say(`${def.name} freezes strand ${f.frost + 1}: it won't spin. You can still nudge it.`, "warn");
+      else if (f.regrew) say(`${def.name} grows back: <b>+${n(f.regrew)}</b> Core.`, "warn");
       else say(`Pull ${f.pull}${f.pull <= f.pulls ? ` of ${f.pulls}` : ""}. Watch where it means to bite.`);
       draw();
     }
@@ -176,14 +180,14 @@ export function runDuel(run, uid, ui) {
       E.spin(run);
       el.me.innerHTML = gridHTML(f.me, null, { peek: false });
       S.lever();
-      await spinAnim(f.me, el.me, f.me.strands.map(() => true));
+      await spinAnim(f.me, el.me, f.me.strands.map((_, c) => c !== f.frost));
       anim = false;
       if (f.shoved != null) { say(`${def.name} shoves strand ${f.shoved + 1} a step.`, "warn"); ui.shake?.(0.03); }
       else say("Nudge, hold and re-pull, or cash in.");
       live();
     }
     async function respinAnim() {
-      const keep = f.me.held.map((h, c) => h || c === f.clamp);
+      const keep = f.me.held.map((h, c) => h || c === f.clamp || c === f.frost);
       if (!E.respin(run)) return;
       anim = true; controls(); S.lever();
       el.me.innerHTML = gridHTML(f.me, null, { peek: false });
@@ -227,6 +231,7 @@ export function runDuel(run, uid, ui) {
         pop(pts[0], `${BONDS[st.kind].name} ×${st.len}`, "tag");
         await wait(200);
         pop(pts[Math.floor(pts.length / 2)], `<span class="pl">${n(st.pulse)}</span> × <span class="sr">${st.surge}</span>`);
+        if (st.cut) { await wait(160); pop(pts[pts.length - 1], `plating −${n(st.cut)}`, "block"); }
         S.mult();
         const midCell = abs(Math.floor(st.rows.length / 2), st.rows[Math.floor(st.rows.length / 2)]);
         const col = getComputedStyle(el.lines.lastElementChild).stroke || "#ffc94a";
@@ -252,6 +257,7 @@ export function runDuel(run, uid, ui) {
         if (h.why.includes("barbed")) pop(xy && [xy[0], xy[1] - 30], "barbed!", "tag");
         await wait(120);
       }
+      if (p.leech) { say(`${def.name} drinks what got through: <b>${n(p.leech)}</b> back.`, "warn"); FX.hit(coreBar, "#c4ff6a"); await wait(250); }
       if (core !== f.core) await drain(core - f.core, 250);
       shownCore = f.core;
       if (p.toMe) { document.body.classList.add("hurt"); setTimeout(() => document.body.classList.remove("hurt"), 500); ui.shake?.(0.05); }
