@@ -1,14 +1,15 @@
 // app.js — wires the UI to storage, wheel, timer and counters.
-import * as store from "./storage.js?v=20261216d";
-import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261216d";
-import * as sound from "./sound.js?v=20261216d";
-import { burst } from "./confetti.js?v=20261216d";
-import { initCounters } from "./counter.js?v=20261216d";
-import { initImages } from "./images.js?v=20261216d";
-import { initSupport } from "./support.js?v=20261216d";
-import { initAccount, isPremium, upsell } from "./account.js?v=20261216d";
-import { ROUTES } from "./routes.js?v=20261216d";
-import { VIEW_FILES } from "./views.js?v=20261216d";
+import * as store from "./storage.js?v=20261216e";
+import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261216e";
+import * as sound from "./sound.js?v=20261216e";
+import { burst } from "./confetti.js?v=20261216e";
+import { initCounters } from "./counter.js?v=20261216e";
+import { initImages } from "./images.js?v=20261216e";
+import { initSupport } from "./support.js?v=20261216e";
+import { initAccount, isPremium, upsell } from "./account.js?v=20261216e";
+import { ROUTES } from "./routes.js?v=20261216e";
+import { VIEW_FILES } from "./views.js?v=20261216e";
+import { track } from "./track.js?v=20261216e";
 
 const $ = (sel) => document.querySelector(sel);
 const app = $("#app");
@@ -47,7 +48,7 @@ function applyHead(view) {
    A tool's code is fetched the first time its view is shown, so a page only
    downloads the game being played (plus any tool you soft-navigate to). The
    generator preloads the page's own module so there's no extra round trip. */
-const MOD_TOKEN = "?v=20261216d";
+const MOD_TOKEN = "?v=20261216e";
 const groupsOpts = () => ({
   getWheelText: () => store.activeWheel().text,
   onSendTeams: (teams) => {
@@ -105,6 +106,22 @@ const INITS = {
   clash: (m) => m.initClash(document),
   axiom: (m) => m.initAxiom(document),
 };
+// Count the first tap or key press inside a tool ("tool_engage"), so the
+// funnel shows who actually started playing, not just who opened the page.
+const engaged = new Set();
+function watchEngage(view) {
+  if (engaged.has(view)) return;
+  const panel = document.querySelector(`[data-view-panel="${view}"]`);
+  if (!panel) return;
+  engaged.add(view);
+  const on = () => {
+    panel.removeEventListener("pointerdown", on, true);
+    panel.removeEventListener("keydown", on, true);
+    track("tool_engage", { tool: view });
+  };
+  panel.addEventListener("pointerdown", on, true);
+  panel.addEventListener("keydown", on, true);
+}
 const viewLoads = new Map();
 function ensureView(view) {
   const init = INITS[view], file = VIEW_FILES[view];
@@ -140,6 +157,7 @@ function showView(view) {
   if (view === "wheel") wheel.draw();
   if (view === "slots" && slots) slots.relayout(); // reels need sizing once visible
   ensureView(view);
+  watchEngage(view);
 }
 
 function navigate(view, push) {

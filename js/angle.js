@@ -6,13 +6,14 @@
 // diagram so you can see your estimates, with a short note on the angle type.
 // Practice mode deals endless random angles and has a protractor overlay for
 // learning. Seeded by date, resumes on refresh, one go a day, shared daily board.
-import { el, escapeHtml } from "./quizkit.js?v=20261216d";
-import { getState, save } from "./storage.js?v=20261216d";
-import * as sound from "./sound.js?v=20261216d";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216d";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261216d";
-import { enabled as supaEnabled, puzzleDayRows, myDeviceId } from "./supa.js?v=20261216d";
-import { renderAngle2, ANGLE2_DAY, ANGLE_SPOT_DAY } from "./angle2.js?v=20261216d";
+import { el, escapeHtml } from "./quizkit.js?v=20261216e";
+import { getState, save } from "./storage.js?v=20261216e";
+import * as sound from "./sound.js?v=20261216e";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216e";
+import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261216e";
+import { enabled as supaEnabled, puzzleDayRows, myDeviceId } from "./supa.js?v=20261216e";
+import { renderAngle2, ANGLE2_DAY, ANGLE_SPOT_DAY } from "./angle2.js?v=20261216e";
+import { track, shareLink } from "./track.js?v=20261216e";
 
 const MAX_GUESSES = 6;
 
@@ -223,12 +224,12 @@ export function initAngle(root) {
         tbl.innerHTML = share.rounds.map((p, i) => `<span class="a2-sum-k">${names[i]}</span><span class="a2-sum-bar"><span style="width:${Math.round(p / maxes[i] * 100)}%"></span></span><span class="a2-sum-v">${p}<small>/${maxes[i]}</small></span>`).join("");
         res.appendChild(tbl);
         const title = state.practice ? "Daily Angle (practice)" : "Daily Angle #" + dayNumber();
-        const shareText = `${title} · ${state.score}/1000\n${share.line1}\n${share.line2}\nspindecks.app/daily-angle`;
+        const shareText = `${title} · ${state.score}/1000\n${share.line1}\n${share.line2}\n${shareLink("daily-angle")}`;
         const btns = el("div", "conn-res-btns");
         if (!state.practice) {
           const sh = el("button", "btn primary", "Share result");
           sh.addEventListener("click", async () => {
-            try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
+            track("share", { game: "angle" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
             try { await navigator.clipboard.writeText(shareText); sh.textContent = "Copied ✓"; setTimeout(() => (sh.textContent = "Share result"), 1600); } catch { sh.textContent = "Copy failed"; }
           });
           btns.appendChild(sh);
@@ -363,11 +364,11 @@ export function initAngle(root) {
 
       const line = state.guesses.map((g) => g === puzzle.deg ? "🎯" : bandFor(g, puzzle.deg).emo + (g < puzzle.deg ? "⬆️" : "⬇️")).join(" ");
       const title = state.practice ? "Daily Angle (practice)" : "Daily Angle #" + dayNumber();
-      const shareText = `${title} ${state.won ? state.guesses.length : "X"}/${MAX_GUESSES}\n${line}\nspindecks.app/daily-angle`;
+      const shareText = `${title} ${state.won ? state.guesses.length : "X"}/${MAX_GUESSES}\n${line}\n${shareLink("daily-angle")}`;
       const btns = el("div", "conn-res-btns");
       const share = el("button", "btn primary", "Share result");
       share.addEventListener("click", async () => {
-        try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
+        track("share", { game: "angle" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
         try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
       });
       const practice = el("button", "btn ghost", "Practice angle");

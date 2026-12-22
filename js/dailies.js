@@ -9,12 +9,13 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261216d";
-import { ico, medal, gameIcon } from "./art.js?v=20261216d";
+import { el, escapeHtml } from "./quizkit.js?v=20261216e";
+import { ico, medal, gameIcon } from "./art.js?v=20261216e";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216d";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216e";
+import { track, shareLink } from "./track.js?v=20261216e";
 
 export const DAILIES = [
   { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Four rounds: guess, draw, compare, spot it." },
@@ -36,6 +37,21 @@ export const BONUS = { id: "lobster-pots", name: "Lobster Pots — Daily Catch",
 export const BONUS_MAX = 50;
 const ANY_BY_ID = { ...BY_ID, [BONUS.id]: BONUS };
 
+// Links from one daily to another carry data-dl-* so a tap can be counted
+// ("next_game": which game led to which, and from which bit of the page).
+function tagNext(a, to, from, where) {
+  a.dataset.dlTo = to;
+  a.dataset.dlFrom = from || "";
+  a.dataset.dlWhere = where;
+}
+if (typeof document !== "undefined" && !window.__sdNextTrack) {
+  window.__sdNextTrack = true;
+  document.addEventListener("click", (e) => {
+    const a = e.target && e.target.closest ? e.target.closest("a[data-dl-to]") : null;
+    if (a) track("next_game", { to: a.dataset.dlTo, from: a.dataset.dlFrom, where: a.dataset.dlWhere });
+  }, true);
+}
+
 // Puzzle number: days since 2026-01-01 (UTC) — the same `day` the boards use.
 export const dayNumber = () => Math.max(1, Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 86400000) + 1);
 
@@ -56,6 +72,7 @@ export function markDailyDone(id, score, label) {
   if (!ANY_BY_ID[id]) return;
   const rec = readDone();
   const prev = rec.done[id];
+  if (!prev) track("daily_finish", { game: id, done_today: Object.keys(rec.done).filter((k) => BY_ID[k]).length + 1 });
   const entry = { score: Math.max(+score || 0, (prev && prev.score) || 0) };
   const lbl = label || (prev && prev.label);
   if (lbl) entry.label = String(lbl).slice(0, 24);
@@ -118,11 +135,11 @@ export function dailySetShareText() {
   for (let i = 0; i < list.length; i += 4) lines.push(list.slice(i, i + 4).map((d) => `${d.icon} ${resultLabel(done[d.id], d)}`).join(" · "));
   if (!list.length) lines.push("—");
   if (done[BONUS.id]) lines.push(`${BONUS.icon} Bonus ${resultLabel(done[BONUS.id], BONUS)}`);
-  lines.push("spindecks.app/daily");
+  lines.push(shareLink("daily"));
   return lines.join("\n");
 }
 async function shareOrCopy(btn, text, idle) {
-  try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
+  track("share", { game: "daily-set" }); try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
   try { await navigator.clipboard.writeText(text); btn.textContent = "Copied ✓"; setTimeout(() => (btn.textContent = idle), 1600); } catch { btn.textContent = "Copy failed"; }
 }
 // The streak line + combined share button (used in the strip).
@@ -194,11 +211,12 @@ export async function renderDailyTeaser(mount, currentId) {
   const done = dailyDone();
   if (currentId !== "angle" && !done.angle) {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216d");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216e");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
       a.href = "/daily-angle/";
+      tagNext(a, "angle", currentId, "teaser");
       a.innerHTML = `<span class="dl-teaser-fig" aria-hidden="true">${ANGLE_TEST.angleSvg(pz)}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">${gameIcon("angle")} Today's Daily Angle</span><span class="dl-teaser-q">How big is this angle?</span><span class="dl-teaser-sub">Guess it in six tries, then draw angles by eye, pick the bigger one and spot the right angle from four lookalikes.</span><span class="btn primary dl-teaser-go">Play the angles →</span></span>`;
       mount.appendChild(a);
       return;
@@ -208,6 +226,7 @@ export async function renderDailyTeaser(mount, currentId) {
   if (!next) return;
   const a = el("a", "dl-teaser dl-teaser-plain");
   a.href = next.href;
+  tagNext(a, next.id, currentId, "teaser");
   a.innerHTML = `<span class="dl-teaser-ico" aria-hidden="true">${gameIcon(next.id)}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">Next daily</span><span class="dl-teaser-q">${escapeHtml(next.name)}</span><span class="dl-teaser-sub">${escapeHtml(next.blurb)}</span><span class="btn primary dl-teaser-go">Play →</span></span>`;
   mount.appendChild(a);
 }
@@ -237,6 +256,7 @@ export function renderDailyGrid(mount, currentId) {
       const e = done[d.id];
       const a = el("a", "dl-gcard" + (e ? " done" : "") + (bonus ? " bonus" : ""));
       a.href = d.href;
+      tagNext(a, d.id, currentId, "grid");
       a.innerHTML = `<span class="dl-gcard-ico" aria-hidden="true">${gameIcon(d.id)}</span>`
         + `<span class="dl-gcard-body"><span class="dl-gcard-name">${bonus ? "Bonus: " : ""}${escapeHtml(d.short)}</span>`
         + `<span class="dl-gcard-blurb">${escapeHtml(d.blurb)}</span></span>`
@@ -292,6 +312,7 @@ export function renderDailyStrip(mount, currentId) {
     if (next && !bigNext) {
       go = el("a", "dl-strip-go", `<span class="dl-go-lbl">Next:</span> ${gameIcon(next.id)} ${escapeHtml(next.short)} →`);
       go.href = next.href;
+      tagNext(go, next.id, currentId, "strip");
     } else {
       go = el("a", "dl-strip-go board", `${TROPHY}<span class="dl-strip-golbl"> Board</span>`);
       go.href = BOARD_HREF;
