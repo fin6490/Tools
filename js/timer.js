@@ -1,5 +1,5 @@
 // timer.js — countdown + stopwatch. Drift-free (uses timestamps, not tick sums).
-import * as sound from "./sound.js?v=20261216e";
+import * as sound from "./sound.js?v=20261216f";
 
 export function initTimer(root) {
   const display = root.querySelector("#timerDisplay");
