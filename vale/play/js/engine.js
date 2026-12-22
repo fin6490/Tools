@@ -4,7 +4,7 @@
 // organs that scale it, and the lab that breeds, splices, mutates and clones
 // what's on it. Everything that changes a run goes through here, so a
 // script can play it as well as a person.
-import { speciesOf, SIG, RES, resOf, BONDS, LEN, LINES, STARTER, NEW_STRAND, MIN_STRAND, MAX_STRAND, MAX_TANK, POOL, MUTATE, COST, ORGANS, ORGAN_POOL, SLOTS0, MAX_SLOTS, SERUMS, SERUM_POOL, MAX_SERUMS, UNITS, FLOOR_UNITS, BODY0, CHARGE0, CAP0, FAMS, PULLS0 } from "./data.js?v=vd2";
+import { speciesOf, SIG, RES, resOf, BONDS, LEN, LINES, STARTER, NEW_STRAND, MIN_STRAND, MAX_STRAND, MAX_TANK, POOL, MUTATE, COST, ORGANS, ORGAN_POOL, SLOTS0, MAX_SLOTS, SERUMS, SERUM_POOL, MAX_SERUMS, UNITS, FLOOR_UNITS, BODY0, CHARGE0, CAP0, FAMS, PULLS0, RESIDUE, PERKS, KNOWN_CUT } from "./data.js?v=vd3";
 
 // ---- randomness that survives a save ----
 export function rand(run) {
@@ -45,7 +45,38 @@ export function newRun(seed = (Date.now() % 2147483647) | 1, extra = {}) {
 export function fitMachine(run) {
   if (run.machine) return;
   run.machine = { strands: STARTER.map((r) => r.map((sp) => addSpec(run, sp))), organs: [], slots: SLOTS0 };
+  const M = metaOf(run), h = M.heir;
+  if (h?.type === "spec") {
+    const up = perk(run, "heir");
+    const uid = run.next++;
+    run.specs[uid] = { ...h.s, uid, sigils: [...h.s.sigils], fams: [...h.s.fams], clone: false, tumour: 0, pulse: h.s.pulse + up, hide: h.s.hide + up, heir: true };
+    run.machine.strands[0].push(uid);
+  } else if (h?.type === "organ") run.machine.organs.push({ id: h.id, l: Math.min(3, h.l + perk(run, "heir")), n: 0 });
 }
+// ---- between copies ----
+export function metaOf(run) { return (run.meta ||= { residue: 0, earned: 0, perks: {}, heir: null, known: {} }); }
+export const perk = (run, k) => metaOf(run).perks[k] || 0;
+export const perkCost = (run, k) => PERKS[k].cost[perk(run, k)] ?? null;
+export const canBuyPerk = (run, k) => { const c = perkCost(run, k); return c != null && metaOf(run).residue >= c; };
+export function buyPerk(run, k) {
+  if (!canBuyPerk(run, k)) return false;
+  const M = metaOf(run); M.residue -= perkCost(run, k); M.perks[k] = perk(run, k) + 1;
+  // the ones that change you now, on this copy too
+  if (k === "skin") { run.bodyMax += 3; run.body += 3; }
+  if (k === "fat") run.bio += 3;
+  return true;
+}
+// what a dying copy could leave the next one: its best specimens, its organs
+export function heirOptions(run) {
+  if (!run.machine) return [];
+  const specs = [...new Set(run.machine.strands.flat())].map((u) => run.specs[u]).filter(Boolean)
+    .sort((a, b) => b.pulse + b.hide + b.sigils.length * 2 - (a.pulse + a.hide + a.sigils.length * 2))
+    .filter((x, i, xs) => xs.findIndex((y) => y.name === x.name && y.pulse === x.pulse && y.hide === x.hide && y.sigils.join() === x.sigils.join()) === i).slice(0, 4);
+  const out = specs.map((x) => ({ type: "spec", s: { sp: x.sp, sp2: x.sp2, name: x.name, fams: [...x.fams], pulse: x.pulse, bite: x.bite, hide: x.hide, sigils: [...x.sigils], gen: x.gen } }));
+  for (const o of [...run.machine.organs, ...run.bag]) out.push({ type: "organ", id: o.id, l: o.l });
+  return out;
+}
+export function setHeir(run, h) { metaOf(run).heir = h || metaOf(run).heir; }
 export const organLv = (organs, id) => { const o = organs.find((x) => x.id === id); return o ? o.l : 0; };
 export const capOf = (organs) => CAP0 + Math.max(0, organLv(organs, "eye") - 1);
 
@@ -159,8 +190,9 @@ export function startFight(run, uid) {
   const def = UNITS[uid];
   const m = run.machine;
   const me = { specs: run.specs, strands: m.strands.map((s) => [...s]), off: m.strands.map(() => 0), held: m.strands.map(() => false), organs: m.organs, temp: {} };
+  const known = !!metaOf(run).known[uid], core = known ? Math.round(def.core * (1 - KNOWN_CUT)) : def.core;
   run.fight = {
-    unit: uid, core: def.core, coreMax: def.core, pull: 0, pulls: PULLS0, charge: CHARGE0, bonus: 0,
+    unit: uid, core, coreMax: core, known, pull: 0, pulls: PULLS0, charge: CHARGE0, bonus: perk(run, "spark"),
     me, bot: botSide(def), st: "ready", intent: [], hurt: 0, cara: {}, molted: {}, sedated: false,
     gone: [], fry: [], darts: [], clamp: null, harvest: null, shoved: null, bled: false, nudged: 0, last: null, log: [],
   };
@@ -355,6 +387,7 @@ export function winFight(run) {
   const reward = { bio: def.bio + over + fast, cells: def.cells, over, fast, hungry: null, hatched: [], bred: [] };
   run.bio += reward.bio; run.cells += reward.cells;
   run.dead[f.unit] = true; run.kills++; run.fights++;
+  const M = metaOf(run); reward.residue = RESIDUE[f.unit] || 1; M.residue += reward.residue; M.earned += reward.residue; reward.firstKill = !M.known[f.unit]; M.known[f.unit] = 1;
   const bot = f.bot;
   endFight(run);
   reward.hatched = hatch(run);
@@ -365,11 +398,13 @@ export function winFight(run) {
   run.phase = "salvage";
   return reward;
 }
-export function loseFight(run) { endFight(run); run.phase = "dead"; }
+export function loseFight(run) { endFight(run); run.phase = "dead"; const M = metaOf(run); M.residue += RESIDUE.death; M.earned += RESIDUE.death; }
 // A new copy wakes in the bedsit. Everything you grew died with the last one.
 export function nextCopy(run) {
   const n = newRun((run.rs ^ 0x5bd1e995) | 1);
   n.copy = run.copy + 1; n.story = { ...run.story, died: (run.story.died || 0) + 1 }; n.stats.best = run.stats.best;
+  n.meta = metaOf(run);
+  n.bodyMax += 3 * perk(n, "skin"); n.body = n.bodyMax; n.bio += 3 * perk(n, "fat");
   delete n.story.fitted; delete n.story.lift; delete n.story.mirror;
   return n;
 }
@@ -660,6 +695,7 @@ function makeSalvage(run, def, bot) {
     return bestOf(run, pairs) || { type: "serum", id: pickOf(run, SERUM_POOL) };
   };
   const opts = [body(), specimen(), lab()];
+  if (perk(run, "look")) opts.push(rand(run) < 0.5 ? specimen() : lab());
   if (run.body * 2 < run.bodyMax) opts[2] = { type: "heal" };
   else if (!def.boss && rand(run) < 0.2) opts[1] = { type: "serum", id: pickOf(run, SERUM_POOL) };
   const was = oddsOf(run);
