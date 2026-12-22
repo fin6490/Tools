@@ -4,7 +4,7 @@
 // organs that scale it, and the lab that breeds, splices, mutates and clones
 // what's on it. Everything that changes a run goes through here, so a
 // script can play it as well as a person.
-import { speciesOf, SIG, RES, resOf, BONDS, LEN, LINES, STARTER, NEW_STRAND, MIN_STRAND, MAX_STRAND, MAX_TANK, POOL, MUTATE, COST, ORGANS, ORGAN_POOL, SLOTS0, MAX_SLOTS, SERUMS, SERUM_POOL, MAX_SERUMS, UNITS, FLOOR_UNITS, BODY0, CHARGE0, CAP0, FAMS, PULLS0 } from "./data.js?v=vd1";
+import { speciesOf, SIG, RES, resOf, BONDS, LEN, LINES, STARTER, NEW_STRAND, MIN_STRAND, MAX_STRAND, MAX_TANK, POOL, MUTATE, COST, ORGANS, ORGAN_POOL, SLOTS0, MAX_SLOTS, SERUMS, SERUM_POOL, MAX_SERUMS, UNITS, FLOOR_UNITS, BODY0, CHARGE0, CAP0, FAMS, PULLS0 } from "./data.js?v=vd2";
 
 // ---- randomness that survives a save ----
 export function rand(run) {
@@ -295,6 +295,9 @@ export function lock(run) {
   const f = run.fight;
   if (f.st !== "spun") return null;
   const p = preview(run);
+  // kill it with your bonds alone and it never gets to bite
+  p.bitten = f.core - (p.toBot - p.bites.toCore) > 0;
+  if (!p.bitten) { p.toBot -= p.bites.toCore; p.toMe = 0; p.bites = { hits: [], toMe: 0, toCore: 0, cara: [], molt: [] }; }
   const O = run.machine.organs, mineW = windowOf(f.me);
   for (const k of p.bites.cara) if (!resonant(f.me.specs[k], "shed")) f.cara[k] = 1;
   for (const k of p.bites.molt) if (!resonant(f.me.specs[k], "lazarus")) f.molted[k] = 1;
@@ -583,33 +586,102 @@ export function tankOffer(run, key, tier = "common") {
 export function takeTank(run, key) { const t = run.taken[key]; if (!t || t.done) return null; const uid = addSpec(run, t.sp); const at = place(run, uid); if (!at) return null; t.done = true; return { uid, at }; }
 export function renderTank(run, key) { const t = run.taken[key]; if (!t || t.done) return 0; t.done = true; run.bio += COST.render + 1; return COST.render + 1; }
 
-// ---- salvage: pick one thing out of the unit ----
+// ---- the upgrade: pick one of three out of the unit ----
+// Every win offers three clear upgrades, each with what it does to an ordinary
+// pull worked out beforehand: a specimen, something for the Symbiont's body,
+// and a piece of lab work done for nothing.
+export function applyOffer(run, o) {
+  const m = run.machine;
+  switch (o.type) {
+    case "organ": { const org = { id: o.id, l: 1 }; if (m.organs.length < m.slots) m.organs.push(org); else if (run.bag.length < 3) run.bag.push(org); else return null; return { organ: o.id }; }
+    case "feed": { const g = m.organs[o.i]; if (!g || g.l >= 3) return null; g.l++; return { organ: g.id }; }
+    case "spec": {
+      if (o.swap != null) { // it takes a weaker one's place; that one goes to the tank (or back into the Symbiont)
+        const st = m.strands[o.strand], k = st?.indexOf(o.swap); if (!st || k < 0) return null;
+        const uid = addSpec(run, o.sp); st[k] = uid;
+        if (run.tank.length < MAX_TANK) run.tank.push(o.swap); else { delete run.specs[o.swap]; run.bio += COST.cull; }
+        return { uid, at: { strand: o.strand }, swapped: o.swap };
+      }
+      const uid = addSpec(run, o.sp); const at = place(run, uid, o.strand ?? null); return at ? { uid, at } : null;
+    }
+    case "clone": { if (!run.specs[o.uid]) return null; run.bio += cloneCost(run, o.uid); return cloneSpec(run, o.uid); }
+    case "splice": { run.bio += COST.splice; const r = splice(run, o.a, o.b); if (!r) { run.bio -= COST.splice; return null; } return { uid: r.uid }; }
+    case "strand": { if (m.strands.length >= 5) return null; run.cells += strandCost(run); return growStrand(run) ? { strand: m.strands.length } : null; }
+    case "serum": { if (run.serums.length >= MAX_SERUMS) return null; run.serums.push(o.id); return { serum: o.id }; }
+    case "heal": { run.bodyMax += 4; run.body = run.bodyMax; return { heal: true }; }
+  }
+  return null;
+}
+// What the Symbiont's ordinary pull would be after an offer (null if it can't be done).
+export function offerOdds(run, o, n = 400) {
+  const c = JSON.parse(JSON.stringify(run)); c.fight = null; c.salvage = null;
+  if (!applyOffer(c, o)) return null;
+  return oddsOf(c, n);
+}
+function bestOf(run, cands, n = 200) {
+  let best = null, bm = -1;
+  for (const o of cands) { const r = offerOdds(run, o, n); if (r && r.mid > bm) { bm = r.mid; best = o; } }
+  return best;
+}
 function makeSalvage(run, def, bot) {
-  const own = new Set([...run.machine.organs, ...run.bag].map((o) => o.id));
-  const organ = () => { const pool = ORGAN_POOL.filter((k) => !own.has(k)); const id = pickOf(run, pool.length ? pool : ORGAN_POOL); own.add(id); return { type: "organ", id }; };
-  const specimen = () => { const s = bot.specs[pickOf(run, bot.strands.flat())]; return { type: "spec", sp: s.sp }; };
-  const wild = () => ({ type: "spec", sp: pickOf(run, rand(run) < 0.3 ? POOL.rare : POOL.uncommon) });
-  const serum = () => ({ type: "serum", id: pickOf(run, SERUM_POOL) });
-  const opts = def.boss ? [organ(), organ(), wild()] : [rand(run) < 0.65 ? organ() : serum(), wild(), rand(run) < 0.5 ? specimen() : serum()];
-  return { opts, taken: false };
+  const m = run.machine;
+  const own = new Set([...m.organs, ...run.bag].map((o) => o.id));
+  const shuffle = (xs) => { const a = [...xs]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand(run) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // the body: a new organ, a grown one, or a new strand
+  const body = () => {
+    const opts = [];
+    const pool = ORGAN_POOL.filter((k) => !own.has(k));
+    if (pool.length && (m.organs.length < m.slots || run.bag.length < 3)) opts.push(() => ({ type: "organ", id: pickOf(run, pool) }));
+    const growable = m.organs.map((g, i) => [g, i]).filter(([g]) => g.l < 3);
+    if (growable.length) opts.push(() => { const [g, i] = pickOf(run, growable); return { type: "feed", i, id: g.id }; });
+    if (m.strands.length < 5 && (def.boss || rand(run) < 0.3)) opts.push(() => ({ type: "strand" }));
+    return opts.length ? pickOf(run, opts)() : { type: "serum", id: pickOf(run, SERUM_POOL) };
+  };
+  // a specimen: the unit's own, or something rarer it was carrying, put where it does most
+  const specimen = () => {
+    const sp = !def.boss && rand(run) < 0.45 ? bot.specs[pickOf(run, bot.strands.flat())].sp : pickOf(run, rand(run) < 0.35 ? POOL.rare : POOL.uncommon);
+    const cands = [];
+    m.strands.forEach((st, i) => {
+      if (st.length < MAX_STRAND) cands.push({ type: "spec", sp, strand: i });
+      for (const u of st) cands.push({ type: "spec", sp, strand: i, swap: u, swapName: run.specs[u].name });
+    });
+    return bestOf(run, cands, 150) || { type: "spec", sp };
+  };
+  // lab work, free: the best clone or the best of a few splices
+  const lab = () => {
+    const uids = m.strands.flat();
+    if (rand(run) < 0.55) {
+      const reps = [...new Map(uids.map((u) => [run.specs[u].sp + (run.specs[u].sp2 || ""), u])).values()];
+      const o = bestOf(run, shuffle(reps).slice(0, 8).map((uid) => ({ type: "clone", uid })));
+      if (o) return o;
+    }
+    const pairs = [];
+    for (let k = 0; k < 14 && pairs.length < 6; k++) { const a = pickOf(run, uids), b = pickOf(run, [...uids, ...run.tank]); if (a !== b && splicePreview(run, a, b)) pairs.push({ type: "splice", a, b }); }
+    return bestOf(run, pairs) || { type: "serum", id: pickOf(run, SERUM_POOL) };
+  };
+  const opts = [body(), specimen(), lab()];
+  if (run.body * 2 < run.bodyMax) opts[2] = { type: "heal" };
+  else if (!def.boss && rand(run) < 0.2) opts[1] = { type: "serum", id: pickOf(run, SERUM_POOL) };
+  const was = oddsOf(run);
+  for (const o of opts) { const r = offerOdds(run, o); o.now = r && { mid: r.mid, top: r.top, kinds: r.kinds }; }
+  return { opts, was: { mid: was.mid, top: was.top, kinds: was.kinds }, taken: false };
 }
 export function canSalvage(run, i) {
   const o = run.salvage?.opts[i]; if (!o) return false;
   if (o.type === "organ") return run.machine.organs.length < run.machine.slots || run.bag.length < 3;
   if (o.type === "serum") return run.serums.length < MAX_SERUMS;
+  if (o.type === "clone") return !!run.specs[o.uid];
+  if (o.type === "splice") return !!run.specs[o.a] && !!run.specs[o.b];
+  if (o.type === "spec" && o.swap != null) return run.machine.strands[o.strand]?.includes(o.swap);
   return true;
 }
 export function takeSalvage(run, i) {
   if (!canSalvage(run, i)) return false;
-  const o = run.salvage.opts[i];
-  let got = true;
-  if (o.type === "organ") { const org = { id: o.id, l: 1 }; if (run.machine.organs.length < run.machine.slots) run.machine.organs.push(org); else run.bag.push(org); }
-  if (o.type === "serum") run.serums.push(o.id);
-  if (o.type === "spec") { const uid = addSpec(run, o.sp); got = place(run, uid); }
+  const got = applyOffer(run, run.salvage.opts[i]);
   run.salvage = null; run.phase = "walk";
   return got;
 }
-export function skipSalvage(run) { run.bio += 3; run.salvage = null; run.phase = "walk"; }
+export function skipSalvage(run) { run.bio += 4; run.salvage = null; run.phase = "walk"; }
 
 export const floorClear = (run) => FLOOR_UNITS.every((k) => run.dead[k]);
 // What your Symbiont does on an ordinary pull, no nudges: so you can see what a

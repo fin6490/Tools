@@ -161,12 +161,12 @@ export const UNITS = {
     organs: [{ id: "venom", l: 1 }], trick: "clamp", col: "#ffd166",
   },
   custodian: {
-    name: "CUSTODIAN", title: "records custodian", room: "Records", core: 2800, bio: 6, cells: 3, bites: { n: 2, lo: 4, hi: 6 },
+    name: "CUSTODIAN", title: "records custodian", room: "Records", core: 3200, bio: 6, cells: 3, bites: { n: 2, lo: 4, hi: 6 },
     strands: [["stillcopy", "sleeper", "stillcopy", "thawed", "outline"], ["stillcopy", "outline", "sleeper", "ivdrip"], ["sleeper", "stillcopy", "thawed", "clipboard", "outline"]],
     organs: [{ id: "ink", l: 1 }], trick: "harvest", col: "#b9a7ff",
   },
   curator: {
-    name: "THE CURATOR", title: "intake supervisor, guarding the lift", room: "Lift lobby", core: 5500, bio: 12, cells: 6, bites: { n: 2, lo: 4, hi: 6, more: 1 }, firewall: 300, boss: true,
+    name: "THE CURATOR", title: "intake supervisor, guarding the lift", room: "Lift lobby", core: 10000, bio: 12, cells: 6, bites: { n: 2, lo: 4, hi: 6, more: 1 }, firewall: 300, boss: true,
     strands: [["angler", "viperfish", "dragonfish", "angler", "loosejaw"], ["viperfish", "angler", "grenadier", "lampeel", "viperfish"], ["dragonfish", "barreleye", "angler", "viperfish", "chimaera"], ["angler", "lampeel", "viperfish", "swallower", "gulper"]],
     organs: [{ id: "heart", l: 2 }, { id: "ink", l: 2 }, { id: "venom", l: 1 }], trick: "firewall", col: "#ff3b5c",
   },

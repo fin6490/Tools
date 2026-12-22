@@ -3,11 +3,12 @@
 // shows you where it'll bite; you spin, then nudge, hold and re-pull, sacrifice
 // and bleed, use your serums; then cash in. The bonds score straight off its
 // Core, then it bites, and your front row blocks with its Hide.
-import * as E from "./engine.js?v=vd1";
-import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vd1";
-import { specHTML, specInfo, famHue } from "./specs.js?v=vd1";
-import { BOT } from "./story.js?v=vd1";
-import { S } from "./sfx.js?v=vd1";
+import * as E from "./engine.js?v=vd2";
+import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vd2";
+import { specHTML, specInfo, famHue } from "./specs.js?v=vd2";
+import { BOT } from "./story.js?v=vd2";
+import { S } from "./sfx.js?v=vd2";
+import * as FX from "./fx.js?v=vd2";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -138,6 +139,11 @@ export function runDuel(run, uid, ui) {
     async function spinAnim(side, grid, cols) {
       const spinCols = [...grid.querySelectorAll(".col")];
       const pool = side.strands.flat();
+      if (FX.on) {
+        const fill = (i) => Array.from({ length: 12 + i * 4 }, () => specHTML(side.specs[pool[(Math.random() * pool.length) | 0]], { mini: true }));
+        await Promise.all(spinCols.map((col, i) => (cols[i] ? FX.reel(col, fill(i), i, () => S.tick(), (k) => S.stop(k)) : null)));
+        return;
+      }
       const t0 = performance.now();
       spinCols.forEach((c, i) => { if (cols[i]) c.classList.add("spin"); });
       await new Promise((res) => {
@@ -202,48 +208,58 @@ export function runDuel(run, uid, ui) {
       const coreBefore = f.core;
       const p = E.lock(run);
       draw(p, true); el.read.innerHTML = ""; fangs(null);
-      // the bonds, one at a time, the total climbing
+      const coreBar = $("#dCore").parentElement, bodyBar = $("#dBody").parentElement;
+      const cellEl = (c, r) => el.me.querySelectorAll(".col")[c]?.querySelectorAll(":scope > .sp")[r];
+      const abs = (c, r) => { const x = cellEl(c, r); return x ? FX.centreOf(x) : null; };
+      // the bonds, one at a time: the line draws, the specimens throb, the
+      // sparks fly up into the Core and it drains as they land
       const w = el.wrap.getBoundingClientRect();
       el.lines.setAttribute("viewBox", `0 0 ${w.width} ${w.height}`);
-      let shown = 0;
-      const total = (v) => { el.read.innerHTML = `<div class="tot big"><b>${n(v)}</b></div>`; };
+      let shown = 0, core = coreBefore;
+      const scale = p.score ? Math.max(0, p.score - (p.firewall || 0)) / p.score : 0;
+      const total = (v) => { const t = el.read.querySelector(".tot b"); if (t) t.textContent = n(v); else el.read.innerHTML = `<div class="tot big"><b>${n(v)}</b></div>`; };
+      const drain = (by, ms = 420) => { const from = core; core -= by; return FX.count(from, core, ms, (v) => { shownCore = v; bars(v); }); };
       for (const [i, st] of p.me.steps.entries()) {
         const pts = st.rows.map((r, c) => centre(c, r)).filter(Boolean);
         el.lines.insertAdjacentHTML("beforeend", `<polyline class="k-${st.kind}" points="${pts.map((q) => q.join(",")).join(" ")}"/>`);
         S.line(i);
+        FX.throb(st.rows.map((r, c) => cellEl(c, r)).filter(Boolean));
         pop(pts[0], `${BONDS[st.kind].name} ×${st.len}`, "tag");
-        await wait(240);
+        await wait(200);
         pop(pts[Math.floor(pts.length / 2)], `<span class="pl">${n(st.pulse)}</span> × <span class="sr">${st.surge}</span>`);
         S.mult();
-        await countUp(shown, shown + st.out, 360, total);
+        const midCell = abs(Math.floor(st.rows.length / 2), st.rows[Math.floor(st.rows.length / 2)]);
+        const col = getComputedStyle(el.lines.lastElementChild).stroke || "#ffc94a";
+        const counting = FX.count(shown, shown + st.out, 380, total).then(() => FX.kick(el.read.querySelector(".tot b")));
+        await FX.fly(midCell, coreBar, Math.min(14, 3 + Math.round(st.out / 60)), col, () => { FX.hit(coreBar, col); S.coin(); });
+        await Promise.all([counting, drain(st.out * scale)]);
         shown += st.out;
-        await wait(120);
       }
-      if (!p.me.steps.length) { total(p.score); S.zero(); await wait(300); }
-      else if (p.score !== shown) await countUp(shown, p.score, 300, total);
+      if (!p.me.steps.length) { total(p.score); S.zero(); if (p.score) await drain(p.score * scale); await wait(300); }
       if (p.firewall) { say(`Firewall: ${n(p.firewall)} soaked up.`, "warn"); await wait(400); }
       S.power(p.score > 1000);
-      if (p.score >= 1000) { ui.shake?.(Math.min(0.08, p.score / 40000)); el.read.querySelector(".tot")?.classList.add("huge"); }
-      // the Core drains
-      $(".d-bot").classList.add("hit"); setTimeout(() => $(".d-bot")?.classList.remove("hit"), 500); S.coin();
-      await countUp(coreBefore, f.core, 650, (v) => { shownCore = v; bars(v); });
-      shownCore = f.core;
-      await wait(250);
-      // then it bites
-      if (f.st !== "won") {
-        for (const h of p.bites.hits) {
-          const xy = centre(h.t, 1);
-          if (h.thru) { pop(xy, `−${h.thru}`, "bite"); S.lose(); } else pop(xy, h.why.includes("ink") ? "ink" : h.why.includes("carapace") || h.why.includes("molt") ? "shrugged" : `🛡${h.block}`, "block");
-          if (h.back) pop(xy && [xy[0], xy[1] + 26], `bites back −${h.back}`, "block");
-          if (h.why.includes("barbed")) pop(xy && [xy[0], xy[1] - 30], "barbed!", "tag");
-          await wait(260);
-        }
-        if (p.toMe) { document.body.classList.add("hurt"); setTimeout(() => document.body.classList.remove("hurt"), 500); ui.shake?.(0.05); }
+      if (p.score >= 1000) { ui.shake?.(Math.min(0.08, p.score / 40000)); el.read.querySelector(".tot")?.classList.add("huge"); FX.kick(el.read.querySelector(".tot b"), 1.8); }
+      $(".d-bot").classList.add("hit"); setTimeout(() => $(".d-bot")?.classList.remove("hit"), 500);
+      await wait(200);
+      // then it bites, unless it's already dead
+      if (!p.bitten && p.score) say(`${def.name} never got to bite.`, "good");
+      for (const h of p.bites.hits) {
+        const fang = el.fangs.children[h.c], cell = cellEl(h.t, 1), at = abs(h.t, 1), xy = centre(h.t, 1);
+        await FX.chomp(fang, cell, h.thru > 0);
+        if (h.thru) { pop(xy, `−${h.thru}`, "bite"); S.lose(); FX.burst(at, "#e8213f", 10 + h.thru * 2); FX.hit(bodyBar, "#e8213f"); }
+        else { pop(xy, h.why.includes("ink") ? "ink" : h.why.includes("carapace") || h.why.includes("molt") ? "shrugged" : `🛡${h.block}`, "block"); FX.burst(at, h.why.includes("ink") ? "#222" : "#5cf0a0", 6, 160); }
+        if (h.back) { pop(xy && [xy[0], xy[1] + 26], `bites back −${h.back}`, "block"); await FX.fly(at, coreBar, 3, "#5cf0a0", () => FX.hit(coreBar, "#5cf0a0")); await drain(h.back, 250); }
+        if (h.why.includes("barbed")) pop(xy && [xy[0], xy[1] - 30], "barbed!", "tag");
+        await wait(120);
       }
+      if (core !== f.core) await drain(core - f.core, 250);
+      shownCore = f.core;
+      if (p.toMe) { document.body.classList.add("hurt"); setTimeout(() => document.body.classList.remove("hurt"), 500); ui.shake?.(0.05); }
       const parts = [`<span class="good dmg">−${n(p.toBot)} <small>CORE</small></span>`];
       if (p.toMe) parts.push(`<span class="bad dmg">−${p.toMe} <small>BODY</small></span>`);
       if (p.heal) parts.push(`<span class="good dmg">+${p.heal} <small>BODY</small></span>`);
       el.clash.innerHTML = parts.join(" ");
+      FX.kick(el.clash, 1.4);
       bars();
       anim = false;
       ui.save?.();
@@ -259,10 +275,13 @@ export function runDuel(run, uid, ui) {
       if (res === "won") {
         say(lines.win, "good"); S.blow();
         const over = Math.max(0, -f.core), spare = f.pulls - f.pull;
-        el.clash.innerHTML = `<span class="tag big">UNIT DOWN</span>${over >= 150 ? ` <span class="good dmg">overkill ${n(over)}</span>` : ""}${spare >= 1 ? ` <span class="good dmg">${spare} pull${spare > 1 ? "s" : ""} to spare</span>` : ""}`;
+        const extra = [over >= 150 ? `overkill ${n(over)}` : "", spare >= 1 ? `${spare} pull${spare > 1 ? "s" : ""} to spare` : ""].filter(Boolean).join(" · ");
+        el.clash.innerHTML = `<span class="tag big">UNIT DOWN</span>${extra ? `<br><span class="good dmg sm">${extra}</span>` : ""}`;
       } else { say(lines.lose, "bad"); el.clash.innerHTML = `<span class="tag big bad">FLATLINE</span>`; }
       el.go.disabled = false; el.go.textContent = res === "won" ? "Take what's in it" : "…";
       el.go.dataset.end = res;
+      FX.stamp(el.clash.querySelector(".tag.big"));
+      if (res === "won") { FX.burst(FX.centreOf($("#dCore").parentElement), "#ffc94a", 40, 420); ui.shake?.(0.08); }
       if (res === "lost") setTimeout(() => close(res), 1800);
     }
     let closed = false;
@@ -289,7 +308,7 @@ export function runDuel(run, uid, ui) {
       if (b?.id === "dRe") { S.click(); return respinAnim(); }
       if (b?.id === "dBleed") { if (E.bleed(run)) { S.lose(); document.body.classList.add("hurt"); setTimeout(() => document.body.classList.remove("hurt"), 400); live(); } return; }
       if (b?.id === "dFlee") { if (await ui.confirm(`Unplug from ${def.name}? It costs you 4 Body, and it's back to full next time.`, "Unplug", "Stay")) { E.flee(run); close("fled"); } return; }
-      if (b?.dataset.nudge != null) { if (E.nudge(run, +b.dataset.nudge, +b.dataset.d)) { S.nudge(); live(); } return; }
+      if (b?.dataset.nudge != null) { if (E.nudge(run, +b.dataset.nudge, +b.dataset.d)) { S.nudge(); live(); FX.slide(el.me.querySelectorAll(".col")[+b.dataset.nudge], +b.dataset.d); } return; }
       if (b?.dataset.hold != null) { if (E.toggleHold(run, +b.dataset.hold)) { S.hold(); live(); } return; }
       if (b?.dataset.it != null) {
         const i = +b.dataset.it, it = SERUMS[run.serums[i]];

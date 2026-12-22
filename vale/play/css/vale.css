@@ -279,3 +279,22 @@ body.hurt::after { content: ""; position: fixed; inset: 0; background: radial-gr
 .d-read .tot.big.huge b { font-size: 34px; color: #fff; text-shadow: 0 0 14px var(--gold), 0 0 4px var(--gold); }
 .odds-line { font-size: 12px; background: #00000055; border-left: 3px solid var(--gold); padding: 5px 9px; margin: 4px 0 8px; line-height: 1.45; }
 .odds-line small { font-size: 11px; color: var(--muted); } .odds-line small span { color: var(--k, var(--ink)); }
+.slot-lab { border-top-color: var(--violet); } .slot-organ { border-top-color: var(--red); }
+.slot .dl { margin-top: auto; padding-top: 6px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--ink); }
+.slot .dl span { color: var(--muted); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; display: block; }
+.slot .dl b { font-size: 16px; } .slot .dl em { font-style: normal; font-weight: 900; margin-left: 4px; }
+.slot .dl.up em { color: var(--good); } .slot .dl.down em { color: var(--red2); } .slot .dl.same em { color: var(--muted); font-weight: 400; }
+.slot .dk { font-size: 10px; display: flex; flex-wrap: wrap; gap: 6px; } .slot .dk span { color: var(--k); }
+.prev { margin-top: 8px; padding: 6px 8px; background: #00000044; border-left: 3px solid var(--gold); font-size: 12px; }
+.prev .dl span { color: var(--muted); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; margin-right: 4px; }
+.prev .dl b { font-size: 15px; } .prev .dl em { font-style: normal; font-weight: 900; margin-left: 4px; }
+.prev .dl.up em { color: var(--good); } .prev .dl.down em { color: var(--red2); } .prev .dk { font-size: 10px; display: flex; gap: 6px; flex-wrap: wrap; } .prev .dk span { color: var(--k); }
+/* ---- fx (GSAP) ---- */
+.fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.fx-layer .spark { position: absolute; width: 9px; height: 9px; margin: -4px 0 0 -4px; border-radius: 50%; }
+.fx-layer .drop { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50% 50% 50% 0; }
+.d-grid .col.reeling { overflow: hidden; }
+.d-grid .col .strip { display: flex; flex-direction: column; gap: 3px; will-change: transform, filter; }
+.d-grid.me .col .strip .sp { flex: none; }
+.fang { will-change: transform; transform-origin: 50% 0; }
+.dmg.sm { font-size: 16px; }
