@@ -3,14 +3,15 @@
 //    and the subscription, the chosen hour and the time zone go to push_subs via
 //    push_subscribe(). The daily-reminders Edge Function sends one nudge a day at
 //    that hour, skipped if this device has already played today's daily.
-//  · Calendar: a recurring daily event (/reminders/spindecks-daily-HH.ics), for
-//    browsers without push (iPhone Safari unless SpinDecks is on the Home Screen).
+//  · Calendar: a recurring daily event, as a file (/reminders/spindecks-daily-HH.ics)
+//    for Apple and Outlook, or a ready-filled Google Calendar event. For browsers
+//    without push (iPhone Safari unless SpinDecks is on the Home Screen).
 // Nothing is sent or stored until the player chooses one.
-import { el, escapeHtml } from "./quizkit.js?v=20261216p";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216p";
-import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261216p";
-import { ico } from "./art.js?v=20261216p";
-import { track } from "./track.js?v=20261216p";
+import { el, escapeHtml } from "./quizkit.js?v=20261216q";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216q";
+import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261216q";
+import { ico } from "./art.js?v=20261216q";
+import { track } from "./track.js?v=20261216q";
 
 export const VAPID_PUBLIC = "BFPov7zfGERfUY9JyaRXsFZuaRigfgguSEiQ3SnW02Je2YHOmagr-9Ot6xaQ3HctMNQWmQzeio5v6SMbKLbJ4RA";
 const KEY = "spindeck.reminder";
@@ -23,6 +24,18 @@ const isIOS = () => /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.pla
 const standalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
 export const canPush = () => SUPABASE_ENABLED && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const icsHref = (h) => `/reminders/spindecks-daily-${pad(h)}.ics`;
+// Google Calendar: a ready-filled daily event, starting tomorrow at that hour in
+// the player's own time zone. School Chromebooks and Android phones live here.
+const googleFirst = () => /Android|CrOS/.test(navigator.userAgent);
+function gcalHref(h) {
+  const d = new Date(); d.setDate(d.getDate() + 1);
+  const ymd = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  const p = new URLSearchParams({
+    action: "TEMPLATE", text: "SpinDecks daily five", dates: `${ymd}T${pad(h)}0000/${ymd}T${pad(h)}1500`, ctz: zone(),
+    recur: "RRULE:FREQ=DAILY", details: "Deep Dive, Shoal, Connections, Angle and Percentile: https://spindecks.app/daily/?r=2",
+  });
+  return "https://calendar.google.com/calendar/render?" + p.toString();
+}
 const unb64u = (s) => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const b = atob(s), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; };
 const defaultHour = () => { const h = new Date().getHours(); return Math.min(21, Math.max(7, h)); };
 
@@ -111,11 +124,16 @@ export function renderReminder(mount, { source = "" } = {}) {
     lab.appendChild(document.createTextNode(" each day, your time"));
     box.appendChild(lab);
     const row = el("div", "rm-btns");
-    const cal = el("a", "btn " + (canPush() ? "ghost" : "primary") + " rm-cal", `${ico("calendar", "rm-ico")} Add to my calendar`);
+    const gFirst = googleFirst();
+    const cal = el("a", "btn " + (canPush() || gFirst ? "ghost" : "primary") + " rm-cal", `${ico("calendar", "rm-ico")} ${gFirst ? "Other calendar" : "Apple / Outlook calendar"}`);
     cal.href = icsHref(cur);
     cal.setAttribute("download", `spindecks-daily-${pad(cur)}.ics`);
-    sel.addEventListener("change", () => { cal.href = icsHref(+sel.value); cal.setAttribute("download", `spindecks-daily-${pad(+sel.value)}.ics`); });
-    cal.addEventListener("click", () => { write({ on: "calendar", hour: +sel.value, t: Date.now() }); track("reminder_on", { method: "calendar", hour: +sel.value, source }); open = false; setTimeout(draw, 300); });
+    const gcal = el("a", "btn " + (gFirst && !canPush() ? "primary" : "ghost") + " rm-gcal", `${ico("calendar", "rm-ico")} Google Calendar`);
+    gcal.href = gcalHref(cur); gcal.target = "_blank"; gcal.rel = "noopener";
+    sel.addEventListener("change", () => { cal.href = icsHref(+sel.value); cal.setAttribute("download", `spindecks-daily-${pad(+sel.value)}.ics`); gcal.href = gcalHref(+sel.value); });
+    const picked = (method) => () => { write({ on: "calendar", hour: +sel.value, t: Date.now() }); track("reminder_on", { method, hour: +sel.value, source }); open = false; setTimeout(draw, 300); };
+    cal.addEventListener("click", picked("calendar"));
+    gcal.addEventListener("click", picked("google"));
     const note = el("p", "rm-msg muted");
     if (canPush()) {
       const on = el("button", "btn primary rm-push", `${ico("bell", "rm-ico")} Turn on notifications`);
@@ -134,9 +152,9 @@ export function renderReminder(mount, { source = "" } = {}) {
     } else if (isIOS() && !standalone()) {
       note.innerHTML = "On iPhone and iPad, notifications work once SpinDecks is on your Home Screen (Share, then <b>Add to Home Screen</b>). Or add a daily event to your calendar.";
     } else {
-      note.textContent = "Adds a daily event with an alert to your calendar app.";
+      note.textContent = "Adds a daily event with an alert to your calendar.";
     }
-    row.appendChild(cal);
+    if (gFirst) row.append(gcal, cal); else row.append(cal, gcal);
     const cancel = el("button", "btn ghost rm-small", "Not now");
     cancel.type = "button"; cancel.addEventListener("click", () => { open = false; draw(); });
     row.appendChild(cancel);

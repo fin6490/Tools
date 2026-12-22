@@ -9,13 +9,13 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261216p";
-import { ico, medal, gameIcon } from "./art.js?v=20261216p";
+import { el, escapeHtml } from "./quizkit.js?v=20261216q";
+import { ico, medal, gameIcon } from "./art.js?v=20261216q";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216p";
-import { track, shareLink } from "./track.js?v=20261216p";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216q";
+import { track, shareLink } from "./track.js?v=20261216q";
 
 // The daily line-up. The first five ("the daily five") are the main games,
 // played in this order: each one's results point to the next. The other five
@@ -70,6 +70,21 @@ if (typeof document !== "undefined" && !window.__sdNextTrack) {
 }
 
 // Puzzle number: days since 2026-01-01 (UTC) — the same `day` the boards use.
+// Christmas and New Year: festive prompts in the core five on these puzzle days,
+// and the Christmas Quiz linked from the dailies through the season.
+const FESTIVE_DAYS = {
+  358: "🎄 Christmas Eve: festive prompts in today's dailies.",
+  359: "🎄 Happy Christmas! Festive prompts in today's dailies.",
+  360: "🎄 Boxing Day: festive prompts in today's dailies.",
+  365: "🎆 New Year's Eve: festive prompts in today's dailies.",
+  366: "🎆 Happy New Year! New Year prompts in today's dailies.",
+};
+export function festiveNote(day = dayNumber()) {
+  const d = new Date(Date.UTC(2026, 0, 1) + (day - 1) * 86400000), m = d.getUTCMonth(), dd = d.getUTCDate();
+  const season = (m === 11 && dd >= 1) || (m === 0 && dd <= 6);
+  if (!season) return null;
+  return { today: FESTIVE_DAYS[day] || "", quiz: true };
+}
 export const dayNumber = () => Math.max(1, Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 86400000) + 1);
 
 const DONE_KEY = "spindeck.dailies";
@@ -245,7 +260,7 @@ export async function renderDailyTeaser(mount, currentId) {
   const kicker = `Next up${pos ? ` · daily five ${pos}` : " · more dailies"}`;
   if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216p");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216q");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
@@ -428,6 +443,8 @@ export function renderDailyStrip(mount, currentId, { nextButton = true } = {}) {
       strip.appendChild(el("p", "dl-alldone", ico("sparkle", "ico-sparkle") + " All of today's dailies done — see where you rank on the champion board."));
     }
     mount.appendChild(strip);
+    const fn = festiveNote();
+    if (fn && fn.today) mount.appendChild(el("p", "dl-festive-line", `${escapeHtml(fn.today)}${fn.quiz ? ` <a href="/christmas-quiz/">Christmas Quiz →</a>` : ""}`));
   };
   draw();
   if (!mount._dlListen) {

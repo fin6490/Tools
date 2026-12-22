@@ -3,6 +3,8 @@
 //   /maths-quiz-questions/   1% Club-style maths questions with answers
 //   /emoji-maths-puzzles/    printable fruit-picture puzzles with answers
 //   /teachers/               daily maths starters + classroom tools
+//   /games-like-pointless/   rarest-answer-wins games → Deep Dive
+//   /family-fortunes-game-online/  most-common-answer games → Shoal
 import { FRUITS, LEVELS, puzzlesFor } from "../js/emojialgebra-data.js";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -249,8 +251,120 @@ ${tools}
 ${faqHtml(TEACH_FAQ)}`;
 }
 
+/* ======================= Games like Pointless → Deep Dive ======================= */
+
+// Our own sample prompts (not from the daily bank, so nothing is given away):
+// [prompt, answers most people give, rarer answers that dive deeper].
+const RARE_SAMPLES = [
+  ["Name a country whose name has exactly five letters", "Spain, Italy, China, Japan", "Nauru, Tonga, Yemen, Gabon, Benin"],
+  ["Name a shape with more than four sides", "Pentagon, hexagon, octagon", "Hendecagon, icosagon, enneagon"],
+  ["Name a sport played with eleven people a side", "Football, cricket", "Bandy, field hockey, American football"],
+  ["Name a two-digit number that reads the same backwards", "11, 22, 99", "77, 66, 44"],
+  ["Name a London Underground line", "Central, Northern, Victoria", "Waterloo & City, Bakerloo"],
+  ["Name a year in the 1960s", "1966, 1969, 1960", "1963, 1967, 1961"],
+];
+const POINTLESS_FAQ = [
+  ["Is Deep Dive the official Pointless game?", "No. Deep Dive is our own game. It isn't connected to, or endorsed by, the Pointless TV show or its makers. It just shares the idea that the rarer your right answer, the better."],
+  ["How is rarity worked out?", "By what other players really answer. Every prompt starts from a list of likely answers, and once enough people have played, the crowd's own answers decide what counts as rare. An answer nobody listed is checked automatically."],
+  ["Is it free? Do I need an account?", "It's free, and there's nothing to sign up for. It runs in the browser on phones, tablets, laptops and school Chromebooks."],
+  ["Is there a new game every day?", "Yes. The daily dive is seven new prompts, the same for everyone, with a daily leaderboard. Random dives are there for extra practice any time."],
+  ["Can I play it with a class?", "Yes. Tap <b>For teachers</b> in Deep Dive and start in class mode: no timer and bigger text, so the class can debate each prompt and agree the rarest answer together."],
+  ["What's \"maths Krillion\"?", "It's what a lot of people search for to find Deep Dive. The prompts are numbers, shapes and counting in films, songs, places, sport and history, so it's general knowledge with a maths twist."],
+];
+export const POINTLESS_PAGE = {
+  slug: "games-like-pointless",
+  title: "Games Like Pointless to Play Online (Free & Daily) | SpinDecks",
+  description: "Love it when the most obscure right answer wins? Deep Dive is a free daily game like Pointless: name something that fits, and the rarer your answer, the deeper you dive.",
+  h1: "Games like Pointless you can play online",
+  jsonld: [faqLd(POINTLESS_FAQ)],
+};
+export function pointlessBody() {
+  const samples = RARE_SAMPLES.map(([q, common, rare], i) => `    <li class="lp-qi"><p class="lp-q"><span class="lp-qn">${i + 1}.</span> ${esc(q)}</p><details class="lp-ans"><summary>Show obvious and rare answers</summary><p><b>Most people say:</b> ${esc(common)}.<br><b>Dives deeper:</b> ${esc(rare)}.</p></details></li>`).join("\n");
+  return `  <p class="lede">The best bit of a Pointless-style quiz is when the answer nobody else thought of wins. <b>Deep Dive</b> is a free daily game built on that idea: name something that fits the prompt, and the rarer your answer, the deeper your submarine sinks. Seven prompts a day, the same for everyone, with a leaderboard.</p>
+  <div class="lp-cta"><a class="btn primary" href="/deep-dive/">Play today's Deep Dive</a> <a class="btn ghost" href="/maths-hivemind/">Try the opposite game</a></div>
+  <h2>How Deep Dive works</h2>
+  <ul>
+    <li>Each prompt asks you to name something: a film with a number in its title, something there are seven of, a shape you'd see on a road sign.</li>
+    <li>Any right answer counts. Common answers keep you near the surface; rare ones send you down through the twilight zone, past the wreck and into the trench.</li>
+    <li>Rarity comes from what other players really said, so the scores sharpen as more people play.</li>
+    <li>Rare answers in a row build a chain that multiplies your depth.</li>
+    <li>After the dive, see what everyone else answered, then challenge a friend to go deeper.</li>
+  </ul>
+  <h2>Try a few</h2>
+  <p>Six of our own prompts to warm up with (they aren't from the daily game, so nothing's spoiled). Think of the answer nobody else will give.</p>
+  <ol class="lp-qs">
+${samples}
+  </ol>
+  <div class="lp-cta"><a class="btn primary" href="/deep-dive/">Play today's seven prompts</a></div>
+  <h2>More games in the same spirit</h2>
+  <ul>
+    <li><a href="/maths-hivemind/">Shoal</a> turns it round: the <i>most common</i> answer wins, so you have to think like the crowd.</li>
+    <li><a href="/maths-1-percent-quiz/">Percentile</a> is a daily ladder of eleven questions from the ones most people get to the ones almost nobody does.</li>
+    <li><a href="/maths-connections/">Maths Connections</a> asks you to sort sixteen tiles into four hidden groups.</li>
+    <li><a href="/christmas-quiz/">The Christmas Quiz</a> is a ready-made round for the family or the classroom.</li>
+  </ul>
+  <h2>Playing at home or in class</h2>
+  <p>Deep Dive works well on a big screen. At home, take turns or shout answers and agree on the rarest one. In class, start it in class mode (no timer, bigger text) from the <b>For teachers</b> button, or put the daily on the board as a starter. More ideas on the <a href="/teachers/">teachers' page</a>.</p>
+${faqHtml(POINTLESS_FAQ)}
+  <p class="muted lp-note">Pointless is a trademark of its owners. SpinDecks and Deep Dive aren't affiliated with or endorsed by the show.</p>
+  <p class="muted lp-more">More: <a href="/family-fortunes-game-online/">a Family Fortunes-style game online</a> · <a href="/maths-quiz-questions/">1% Club-style maths questions</a> · <a href="/daily/">all daily puzzles</a></p>`;
+}
+
+/* ======================= Family Fortunes-style → Shoal ======================= */
+
+// Our own prompts (not from the daily bank): [prompt, likely top answers].
+const CROWD_SAMPLES = [
+  ["Name a number between 1 and 10", "7, then 3 and 5"],
+  ["Name a shape", "Circle, square, triangle"],
+  ["Name something people count", "Sheep, money, calories, steps"],
+  ["Name something with wheels", "Car, bike, bus"],
+  ["Name a fruit", "Apple, banana, orange"],
+  ["Name something you'd find in a kitchen", "Fridge, oven, kettle"],
+];
+const FORTUNES_FAQ = [
+  ["Is Shoal the official Family Fortunes game?", "No. Shoal is our own game. It isn't connected to, or endorsed by, Family Fortunes, Family Feud or their makers. It shares the idea that you score by guessing what most people would say."],
+  ["Where do the top answers come from?", "From the players. Each prompt starts with a list of likely answers, and once enough people have played, the most common answers really are the ones most players gave. After each game you can see how today's players answered."],
+  ["Is it free? Do I need an account?", "It's free, with nothing to sign up for. It runs in the browser on phones, tablets, laptops and school Chromebooks."],
+  ["Can we play it as a family?", "Yes. Put it on the TV or a laptop and agree each answer together, or take turns and compare scores. There's a new daily game every day, and random games whenever you want another round."],
+  ["What's \"maths Noillirk\"?", "It's what some people search for to find Shoal: Deep Dive in reverse, where the most common answer wins instead of the rarest."],
+];
+export const FORTUNES_PAGE = {
+  slug: "family-fortunes-game-online",
+  title: "Family Fortunes-Style Game Online: Guess What Most People Say | SpinDecks",
+  description: "A free daily game like Family Fortunes: name the answer most people would give. Seven prompts, a new game every day, great on the TV with the family.",
+  h1: "A Family Fortunes-style game to play online",
+  jsonld: [faqLd(FORTUNES_FAQ)],
+};
+export function fortunesBody() {
+  const samples = CROWD_SAMPLES.map(([q, top], i) => `    <li class="lp-qi"><p class="lp-q"><span class="lp-qn">${i + 1}.</span> ${esc(q)}</p><details class="lp-ans"><summary>Show likely top answers</summary><p><b>${esc(top)}</b></p></details></li>`).join("\n");
+  return `  <p class="lede">In a Family Fortunes-style game you don't win by being clever: you win by guessing what everyone else would say. <b>Shoal</b> is a free daily game built on that idea. Seven prompts, and the more players who gave your answer, the bigger your shoal of fish grows.</p>
+  <div class="lp-cta"><a class="btn primary" href="/maths-hivemind/">Play today's Shoal</a> <a class="btn ghost" href="/deep-dive/">Try the opposite game</a></div>
+  <h2>How Shoal works</h2>
+  <ul>
+    <li>Each prompt asks you to name something, like a shape, a sport or something there are twelve of.</li>
+    <li>The most common answer scores the most fish. Clever, unusual answers score less.</li>
+    <li>The scores come from how real players answered, and after each game you can see the split for every prompt.</li>
+    <li>Common answers in a row build a chain that multiplies your catch.</li>
+  </ul>
+  <h2>Try a few</h2>
+  <p>Six of our own prompts (they aren't from the daily game). Go with your gut: what would most people say?</p>
+  <ol class="lp-qs">
+${samples}
+  </ol>
+  <div class="lp-cta"><a class="btn primary" href="/maths-hivemind/">Play today's seven prompts</a></div>
+  <h2>Playing as a family</h2>
+  <p>Shoal is made for the sofa. Put it on the TV or a laptop, read each prompt out and agree an answer together, or play on your own phones and compare who caught the most fish. Over Christmas and New Year the dailies get festive prompts, and there's a <a href="/christmas-quiz/">Christmas Quiz</a> for a ready-made round.</p>
+  <h2>If you like the opposite</h2>
+  <p><a href="/deep-dive/">Deep Dive</a> flips it: the rarest right answer wins, like the end of a Pointless-style round. Play both and see whether you think like the crowd or against it. More on that on our <a href="/games-like-pointless/">games like Pointless</a> page.</p>
+${faqHtml(FORTUNES_FAQ)}
+  <p class="muted lp-note">Family Fortunes and Family Feud are trademarks of their owners. SpinDecks and Shoal aren't affiliated with or endorsed by either show.</p>
+  <p class="muted lp-more">More: <a href="/daily/">all daily puzzles</a> · <a href="/teachers/">maths starters for teachers</a></p>`;
+}
+
 export const LANDING = [
   [QUIZ_PAGE, quizBody],
   [EMOJI_PAGE, emojiBody],
   [TEACH_PAGE, teachBody],
+  [POINTLESS_PAGE, pointlessBody],
+  [FORTUNES_PAGE, fortunesBody],
 ];

@@ -6,12 +6,12 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261216p";
-import { getState, save } from "./storage.js?v=20261216p";
-import * as sound from "./sound.js?v=20261216p";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216p";
-import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261216p";
-import { track, shareLink } from "./track.js?v=20261216p";
+import { el, escapeHtml } from "./quizkit.js?v=20261216q";
+import { getState, save } from "./storage.js?v=20261216q";
+import * as sound from "./sound.js?v=20261216q";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216q";
+import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261216q";
+import { track, shareLink } from "./track.js?v=20261216q";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, and a small time penalty (−1 per 2s, capped). A failed
@@ -288,11 +288,11 @@ function pickCats(rng, family, avoid) {
   // Mixed: two number families + two "worth N" groups, where "6²" vs "36" is the trap.
   return [...fresh(NUM2, 2), ...fresh(WHOLE, 2)];
 }
-function buildPuzzle2(seed, fam, avoid) {
+function buildPuzzle2(seed, fam, avoid, must) {
   const rng = mulberry32((seed ^ 0x2c0ffee) >>> 0);
   const family = fam || pickFamily(rng);
   for (let attempt = 0; attempt < 600; attempt++) {
-    const chosen = pickCats(rng, family, avoid);
+    const chosen = must ? [must, ...pickCats(rng, family, avoid).filter((c) => c.id !== must.id).slice(0, 3)] : pickCats(rng, family, avoid);
     const kinds = {};
     if (chosen.some((c) => c.kind && (kinds[c.kind] = (kinds[c.kind] || 0) + 1) > KIND_MAX[c.kind])) continue;
     const groups = [];
@@ -330,11 +330,21 @@ const FAMILY_INFO = {
   value: { icon: "⚖️", name: "Equal values", blurb: "fractions, decimals, percentages, powers & roots" },
   algebra: { icon: "✖️", name: "Algebra day", blurb: "expressions that simplify to the same thing" },
   mixed: { icon: "🎲", name: "Mixed day", blurb: "number properties meet equal values" },
+  festive: { icon: "🎄", name: "Festive day", blurb: "a festive group hides among the maths words" },
+};
+// Festive days: a Christmas or New Year group hides among three maths-word groups.
+const FEST_CONN = {
+  20261224: wordCat("x_reindeer", "Santa's reindeer", 0, ["Dasher", "Dancer", "Prancer", "Vixen", "Comet", "Cupid", "Donner", "Blitzen"]),
+  20261225: wordCat("x_twelve", "Gifts in The Twelve Days of Christmas", 1, ["Partridge", "Turtle doves", "French hens", "Calling birds", "Gold rings", "Swans", "Drummers", "Pipers"]),
+  20261226: wordCat("x_dinner", "Christmas dinner", 0, ["Turkey", "Sprouts", "Stuffing", "Gravy", "Parsnips", "Pigs in blankets", "Cranberry sauce", "Roast potatoes"]),
+  20261231: wordCat("x_nye", "New Year's Eve", 0, ["Countdown", "Fireworks", "Midnight", "Resolution", "Auld Lang Syne", "Hogmanay", "Confetti", "Party poppers"]),
+  20270101: wordCat("x_cal", "The calendar", 1, ["January", "Leap year", "Weekday", "Solstice", "Equinox", "Leap day", "Calendar", "Weekend"]),
 };
 const dailyMemo = new Map();
 function buildDaily(seed, avoid) {
-  const family = DAY_FAMILY[new Date(seedDays(seed) * 86400000).getUTCDay()];
-  for (let k = 0; k < 40; k++) { const p = buildPuzzle2(seed + k * 7919, family, k < 20 ? avoid : null); if (p) return { ...p, seed }; }
+  const must = FEST_CONN[seed];
+  const family = must ? "words" : DAY_FAMILY[new Date(seedDays(seed) * 86400000).getUTCDay()];
+  for (let k = 0; k < 40; k++) { const p = buildPuzzle2(seed + k * 7919, family, k < 20 ? avoid : null, must); if (p) return { ...p, seed, ...(must ? { family: "festive" } : {}) }; }
   return { ...buildPuzzle2(1234567), seed };
 }
 function dailyPuzzle(seed) {

@@ -2,9 +2,9 @@
 // the dailies you've finished today, shows today's progress, and (on /daily/)
 // draws the combined Daily Champion leaderboard, syncing ticks from the server
 // so games played in their own app (Lobster Pots) count too.
-import { DAILIES, dailyDone, renderComboBoard, syncDoneFromBoard, renderSetCard } from "./dailies.js?v=20261216p";
-import { renderCabinet } from "./trophies.js?v=20261216p";
-import { renderReminder } from "./remind.js?v=20261216p";
+import { DAILIES, dailyDone, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261216q";
+import { renderCabinet } from "./trophies.js?v=20261216q";
+import { renderReminder } from "./remind.js?v=20261216q";
 
 function paintTicks() {
   const done = dailyDone();
@@ -25,6 +25,15 @@ paintTicks();
 document.addEventListener("spindeck:daily-done", paintTicks);
 renderSetCard(document.getElementById("dailySetCard"));
 renderReminder(document.getElementById("dailyReminder"), { source: "daily-page" });
+// Through December and the first week of January: the festive days and the Christmas Quiz.
+{
+  const fm = document.getElementById("dailyFestive"), fn = festiveNote();
+  if (fm && fn) {
+    fm.innerHTML = `<section class="dl-festive"><p class="dl-festive-ttl">${fn.today || "🎄 Festive dailies"}</p>`
+      + `<p class="dl-festive-txt">On Christmas Eve, Christmas Day, Boxing Day, New Year's Eve and New Year's Day, Deep Dive, Shoal, Connections and Percentile get festive prompts.</p>`
+      + `<a class="btn ghost dl-festive-go" href="/christmas-quiz/">Warm up with the Christmas Quiz →</a></section>`;
+  }
+}
 const mount = document.getElementById("dailyComboBoard");
 if (mount) renderComboBoard(mount).then(({ me }) => { syncDoneFromBoard(me); paintTicks(); }).catch(() => {});
 renderCabinet(document.getElementById("dailyTrophies"));

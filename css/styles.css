@@ -4354,3 +4354,42 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .sh-moon .ds-art { opacity: .85; }
 .sh-sea-scene .sea-decor.sea-gull { font-size: inherit; }
 @media (prefers-reduced-motion: reduce) { .sh-hero-caustics, .sh-causticband .ds-caustics, .sh-hero-gull, .sh-hero-turtle, .sh-hero-tangs { animation: none !important; } }
+
+/* ---------- Tomorrow's topics + "Fancy another?" (Deep Dive and Shoal results) ---------- */
+.tm-topics:empty { display: none; }
+.tm-topics { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(143, 220, 255, .18); }
+.tm-kick { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #8fdcff; }
+.tm-kick .ico { width: 15px; height: 15px; vertical-align: -2px; color: #ffd34d; }
+.tm-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 0; }
+.tm-chip { padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #eaf4ff; background: rgba(143, 220, 255, .12); border: 1px solid rgba(143, 220, 255, .28); }
+.tm-chip.fest { color: #2a1300; background: linear-gradient(180deg, #ffe27a, #ffb83d); border-color: #ffcf5a; }
+.sh-tomorrow { max-width: 520px; margin: 14px auto 0; padding: 4px 16px 14px; border-radius: 16px; text-align: center; color: #eaf4ff;
+  background: linear-gradient(165deg, #1c8fae 0%, #136a85 55%, #0d4a5e 100%); border: 1px solid #2aa3c2; box-shadow: 0 10px 28px rgba(5, 40, 50, .3); }
+.sh-tomorrow .tm-topics { border-top: 0; }
+.sh-tomorrow .tm-kick { color: #c9f3f7; }
+.sh-tomorrow .rm-mount { margin-top: 10px; }
+.sh-tomorrow .rm, .sh-tomorrow .rm-line, .sh-tomorrow .rm-when { color: #eaf4ff; }
+.sh-tomorrow .rm-msg.muted { color: #c9f3f7; }
+.sh-tomorrow:not(:has(.tm-topics:not(:empty))) { padding-top: 14px; }
+.dd-again { display: flex; align-items: center; gap: 14px; max-width: 520px; margin: 14px auto 0; padding: 12px 14px; text-align: left; border-radius: 16px;
+  background: color-mix(in srgb, #4f96e6 10%, var(--panel)); border: 1px solid color-mix(in srgb, #4f96e6 45%, var(--line)); }
+.dd-again-art { flex: 0 0 auto; width: 78px; }
+.dd-again-art .dd-sub-beam { display: none; }
+.dd-again-body { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.dd-again-body b { font-size: 16px; }
+.dd-again-body span { font-size: 14px; color: var(--ink-dim); }
+.dd-again-go { margin-top: 6px; }
+.sh-again { background: color-mix(in srgb, #1c8fae 10%, var(--panel)); border-color: color-mix(in srgb, #1c8fae 45%, var(--line)); }
+.sh-again .dd-again-art { position: relative; height: 56px; border-radius: 12px; overflow: hidden; background: linear-gradient(180deg, #3cb4cf, #136a85); }
+.sh-again .sh-school { position: absolute; inset: 0; }
+@media (max-width: 380px) { .dd-again-art { width: 60px; } }
+/* Festive days: a line under the daily strip, and a seasonal card on /daily/ */
+.dl-festive-line { max-width: 560px; margin: 6px auto 0; font-size: 13px; text-align: center; color: var(--ink-dim); }
+.dl-festive-line a { font-weight: 700; white-space: nowrap; }
+.dl-festive-mount { max-width: 560px; margin: 12px auto 0; }
+.dl-festive { padding: 14px 16px; border-radius: 16px; text-align: center; color: #fff4dc;
+  background: radial-gradient(circle at 12% 20%, rgba(255, 255, 255, .14) 0 2px, transparent 3px), radial-gradient(circle at 78% 30%, rgba(255, 255, 255, .12) 0 2px, transparent 3px), linear-gradient(160deg, #1d6b3f, #0f3d24); border: 1px solid #2f8a55; }
+.dl-festive-ttl { margin: 0; font-weight: 800; font-size: 16px; }
+.dl-festive-txt { margin: 6px 0 10px; font-size: 14px; color: #d9f0dc; }
+.dl-festive .btn.ghost { color: #fff4dc; border-color: rgba(255, 244, 220, .5); text-decoration: none; }
+.sh-again .sh-school { left: 16%; right: -10%; }
