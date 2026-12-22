@@ -3,8 +3,8 @@
 //   index.html (hub), <slug>/index.html per tool, privacy/terms/about pages,
 //   404.html, sitemap.xml, robots.txt. Commit the output — the Pages deploy
 //   uploads static files as-is, so there is no build step in CI.
-import { writeFileSync, mkdirSync, existsSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { writeFileSync, mkdirSync, existsSync, readFileSync } from "node:fs";
+import { dirname, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SITE, TOOLS, HUB, PAGES } from "./content.mjs";
 import { VIEW_FILES } from "../js/views.js";
@@ -12,7 +12,7 @@ import { VIEW_FILES } from "../js/views.js";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216l" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216m" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -28,7 +28,9 @@ const FAVICON =
 
 // Runs before CSS paints so the saved theme applies with no flash. No app.js needed.
 // Grow (grow.me) by Mediavine: the site's "faves" initializer, on every generated page.
-const GROW = `<script data-grow-initializer="">!(function(){window.growMe||((window.growMe=function(e){window.growMe._.push(e);}),(window.growMe._=[]));var e=document.createElement("script");(e.type="text/javascript"),(e.src="https://faves.grow.me/main.js"),(e.defer=!0),e.setAttribute("data-grow-faves-site-id","U2l0ZToxNTUxYWFjNi1jZWUwLTQ0YjYtOTc3OC03YTMyYjhhMzk1MDE=");var t=document.getElementsByTagName("script")[0];t.parentNode.insertBefore(e,t);})();</script>`;
+// Its script is added once the page has loaded (when the browser is idle), so it
+// never competes with the game for the network or shifts the page as it loads.
+const GROW = `<script data-grow-initializer="">!(function(){window.growMe||((window.growMe=function(e){window.growMe._.push(e);}),(window.growMe._=[]));var go=function(){var e=document.createElement("script");(e.type="text/javascript"),(e.src="https://faves.grow.me/main.js"),(e.defer=!0),e.setAttribute("data-grow-faves-site-id","U2l0ZToxNTUxYWFjNi1jZWUwLTQ0YjYtOTc3OC03YTMyYjhhMzk1MDE=");document.head.appendChild(e);};var later=function(){"requestIdleCallback" in window?requestIdleCallback(go,{timeout:4000}):setTimeout(go,1500);};document.readyState==="complete"?later():window.addEventListener("load",later,{once:true});})();</script>`;
 // Google Analytics 4: js/consent.js asks once and loads it only after Allow.
 const CONSENT = `<script src="/js/consent.js?v=${SITE.token}" defer></script>`;
 const THEME_INIT =
@@ -927,12 +929,31 @@ function write(path, html) {
   console.log("wrote", path);
 }
 
+// Every module a script pulls in through static imports (its whole import
+// tree). Browsers only find these one level at a time, so on a phone the game
+// appears after several round trips; listing them as modulepreloads fetches
+// the lot in parallel.
+const DEP_CACHE = new Map();
+function moduleTree(file, out = new Set()) {
+  if (out.has(file)) return out;
+  out.add(file);
+  if (!DEP_CACHE.has(file)) {
+    const src = existsSync(join(ROOT, "js", file)) ? readFileSync(join(ROOT, "js", file), "utf8") : "";
+    const deps = [...src.matchAll(/(?:^|\n)\s*import\s(?:[^;]*?from\s*)?["']\.\/([\w.-]+\.js)/g)].map((m) => m[1]);
+    DEP_CACHE.set(file, deps);
+  }
+  DEP_CACHE.get(file).forEach((d) => moduleTree(d, out));
+  return out;
+}
+
 function toolPage(t) {
   const h = head({ title: t.title, description: t.description, canonicalPath: "/" + t.slug + "/", jsonld: toolJsonLd(t), noindex: !!t.hidden });
-  // app.js loads each tool's module on demand; preload this page's own one so
-  // it downloads alongside app.js instead of after it.
+  // app.js loads each tool's module on demand; preload that module and both
+  // import trees so they download alongside app.js instead of after it.
   const mod = VIEW_FILES[t.view];
-  const preload = mod ? `\n<link rel="modulepreload" href="/js/${mod}?v=${T}" />` : "";
+  const files = new Set([...(mod ? moduleTree(mod) : []), ...moduleTree("app.js")]);
+  files.delete("app.js");
+  const preload = [...files].map((f) => `\n<link rel="modulepreload" href="/js/${f}?v=${T}" />`).join("");
   return `<!doctype html>
 <html lang="en">
 <head>
