@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=n0i";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0i";
-import { drawIcon } from "./font.js?v=n0i";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0i";
-import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0i";
+import * as E from "./engine.js?v=n0j";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0j";
+import { drawIcon } from "./font.js?v=n0j";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0j";
+import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0j";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -20,19 +20,19 @@ function setKeeper(podKey) {
   TB.setLensColour(k && k.name !== "MOTHER" ? k.col : null);
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=n0i";
-import * as R from "./run.js?v=n0i";
-import * as CH from "./chart.js?v=n0i";
-import * as A from "./audio.js?v=n0i";
-import { checkAccess } from "./access.js?v=n0i";
-import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0i";
-import * as TB from "./table.js?v=n0i";
-import { setMood } from "./mood.js?v=n0i";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0i";
-import { buildRoom17 } from "./room17.js?v=n0i";
-import * as CO from "./corridor.js?v=n0i";
-import * as PR from "./podrooms.js?v=n0i";
-import * as PP from "./podpuzzles.js?v=n0i";
+import * as PZ from "./puzzles.js?v=n0j";
+import * as R from "./run.js?v=n0j";
+import * as CH from "./chart.js?v=n0j";
+import * as A from "./audio.js?v=n0j";
+import { checkAccess } from "./access.js?v=n0j";
+import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0j";
+import * as TB from "./table.js?v=n0j";
+import { setMood } from "./mood.js?v=n0j";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0j";
+import { buildRoom17 } from "./room17.js?v=n0j";
+import * as CO from "./corridor.js?v=n0j";
+import * as PR from "./podrooms.js?v=n0j";
+import * as PP from "./podpuzzles.js?v=n0j";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -1445,7 +1445,7 @@ async function stationBench(node) {
   let chosen = null;
   for (;;) {
     const rc = chosen && pod.recipes[-chosen - 1];
-    if (rc) ui.detail.innerHTML = `<b>${CARDS[rc.out].name}.</b> ${rc.text} It's made out of them: it takes half their Power and Health, and their sigils.`;
+    if (rc) ui.detail.innerHTML = `<b>${CARDS[rc.out].name}.</b> ${rc.text} It's made out of them: it takes all their Power and Health, and their sigils.`;
     const res = await waitFor({ card: (uid) => uid < 0, buttons: chosen ? [{ id: "make", label: "Make it", primary: true }, { id: "leave", label: "Make nothing" }] : [{ id: "leave", label: "Make nothing" }], hint: chosen ? "Tap it again, or Make it." : "Choose something to make. Hold a card to read it." });
     if (res.type === "card") { if (chosen === res.uid) break; if (chosen) CH.lift(chosen, false); chosen = res.uid; CH.lift(chosen, true); A.sfx.slide(); continue; }
     if (res.id === "make") break;
@@ -1460,7 +1460,7 @@ async function stationBench(node) {
   const give = new Set();
   for (;;) {
     const pv = R.benchPreview(run, rc.out, [...give]), nm = CARDS[rc.out].name;
-    const sofar = give.size ? ` So far: a ${pv.power}/${pv.hp} ${nm}${pv.sigils.length ? ` with ${pv.sigils.map((k) => SIGILS[k]?.name || k).join(", ")}` : ""}.` : "";
+    const sofar = give.size ? ` So far: a ${pv.power}/${pv.hp} ${nm} costing ${pv.cost}${pv.sigils.length ? ` with ${pv.sigils.map((k) => SIGILS[k]?.name || k).join(", ")}` : ""}.` : "";
     const res = await pickFromDeck({ hint: `Choose ${rc.cost} to give up (${give.size}/${rc.cost}). ${rc.text}${sofar}`, ok: (sp) => fits(sp), buttons: [...(give.size === rc.cost ? [{ id: "ok", label: `Make the ${CARDS[rc.out].name}`, primary: true }] : []), { id: "leave", label: "Make nothing" }] });
     if (res.type === "card") { if (give.has(res.uid)) { give.delete(res.uid); CH.lift(res.uid, false); } else if (give.size < rc.cost) { give.add(res.uid); CH.lift(res.uid, true); } A.sfx.slide(); continue; }
     if (res.id === "leave") return leaveStation(RUN_LINES.left);
@@ -2043,11 +2043,14 @@ async function stationEcho(node) {
   } else if (ev.key === "trade" && yes && run.deck.length > R.MIN_DECK) {
     const cards = deckCards();
     await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.52, zBottom: 0.47 }));
-    const p = await pickFromDeck({ hint: "Choose a creature to give her." });
-    R.removeCard(run, p.uid); A.sfx.creak();
-    await CH.destroy(p.uid, "drop");
-    run.lives++; TB.setLives(run.lives);
-    speak("Thank you. I'll take good care of it. Here's your tank.");
+    const p = await pickFromDeck({ hint: "Choose a creature to give her.", buttons: [{ id: "keep", label: "Keep them all" }] });
+    if (p.type === "button") speak("Oh. Never mind, then. I'll ask again.");
+    else {
+      R.removeCard(run, p.uid); A.sfx.creak();
+      await CH.destroy(p.uid, "drop");
+      run.lives++; TB.setLives(run.lives);
+      speak("Thank you. I'll take good care of it. Here's your tank.");
+    }
     await CH.clearSpread();
   } else if (ev.key === "krill" && yes) {
     R.takeCard(run, "krill"); R.takeCard(run, "krill");
