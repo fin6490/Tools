@@ -7,14 +7,15 @@
 // so an in-progress game from those days still resumes. A wrong move costs a
 // point but you can try again. Spoiler-free share and a daily leaderboard
 // (fewest wrong tries + fastest wins). Resumes on refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261216d";
-import { getState, save } from "./storage.js?v=20261216d";
-import * as sound from "./sound.js?v=20261216d";
-import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261216d";
-import { PUZZLES } from "./chesspuzzles.js?v=20261216d";
-import { WEEK } from "./chesspuzzles2.js?v=20261216d";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216d";
-import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261216d";
+import { el, escapeHtml } from "./quizkit.js?v=20261216e";
+import { getState, save } from "./storage.js?v=20261216e";
+import * as sound from "./sound.js?v=20261216e";
+import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261216e";
+import { PUZZLES } from "./chesspuzzles.js?v=20261216e";
+import { WEEK } from "./chesspuzzles2.js?v=20261216e";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216e";
+import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261216e";
+import { track, shareLink } from "./track.js?v=20261216e";
 
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const SQ = CHESS_TEST.SQNAME;
@@ -301,11 +302,11 @@ export function initChessPuzzle(root) {
 
       const emo = won ? (wrong === 0 ? "✅ clean" : "✅") : "❌";
       const title = "Daily Chess Puzzle #" + dayNumber();
-      const shareText = `${title}\n♟ Mate in ${puz.mate} ${emo}${won ? ` · ${wrong} wrong` : ""}\nspindecks.app/chess-puzzle`;
+      const shareText = `${title}\n♟ Mate in ${puz.mate} ${emo}${won ? ` · ${wrong} wrong` : ""}\n${shareLink("chess-puzzle")}`;
       const btns = el("div", "conn-res-btns");
       const share = el("button", "btn primary", "Share result");
       share.addEventListener("click", async () => {
-        try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
+        track("share", { game: "chess-puzzle" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
         try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
       });
       const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
@@ -485,10 +486,10 @@ export function initChessPuzzle(root) {
       const btns = el("div", "conn-res-btns");
       const emo = won ? (wrong === 0 ? "✅ clean" : "✅") : "❌";
       if (!g2.practice) {
-        const shareText = `Daily Chess Puzzle #${g2.day}\n♟ ${DAY_NAMES[weekdayOf(g2.day)]} · rated ${p2.rating} ${emo}${won ? ` · ${wrong} wrong` : ""}\nspindecks.app/chess-puzzle`;
+        const shareText = `Daily Chess Puzzle #${g2.day}\n♟ ${DAY_NAMES[weekdayOf(g2.day)]} · rated ${p2.rating} ${emo}${won ? ` · ${wrong} wrong` : ""}\n${shareLink("chess-puzzle")}`;
         const share = el("button", "btn primary", "Share result");
         share.addEventListener("click", async () => {
-          try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
+          track("share", { game: "chess-puzzle" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
           try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
         });
         btns.appendChild(share);

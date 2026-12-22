@@ -7,8 +7,8 @@
 // seabed to the sunlit surface as it gathers fish. Every scoring answer pans the
 // world, so each one visibly moves you.
 
-import { el, escapeHtml } from "./quizkit.js?v=20261216d";
-import { SEA } from "./art.js?v=20261216d";
+import { el, escapeHtml } from "./quizkit.js?v=20261216e";
+import { SEA } from "./art.js?v=20261216e";
 
 const reduced = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
 

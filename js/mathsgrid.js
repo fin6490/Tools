@@ -4,13 +4,14 @@
 // (all nine, no wrong guesses). After a daily, the grid shows how rare each answer
 // was among today's players (from the answers posted with each score) and the
 // crowd's favourite for every square. Rules and the daily grid: mathsgrid-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261216d";
-import { getState, save } from "./storage.js?v=20261216d";
-import * as sound from "./sound.js?v=20261216d";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216d";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261216d";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261216d";
-import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261216d";
+import { el, escapeHtml } from "./quizkit.js?v=20261216e";
+import { getState, save } from "./storage.js?v=20261216e";
+import * as sound from "./sound.js?v=20261216e";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216e";
+import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261216e";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261216e";
+import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261216e";
+import { track, shareLink } from "./track.js?v=20261216e";
 
 const GAME = "maths-grid";
 const GUESSES = 12;
@@ -272,7 +273,7 @@ export function initMathsGrid(root) {
     const rows = [0, 1, 2].map((r) => [0, 1, 2].map((c) => { const i = r * 3 + c, n = g.picks[i]; return n ? (crowd ? rarityEmoji(pctSame(crowd, i, n)) : "🟩") : "⬛"; }).join("")).join("\n");
     const og = originality(crowd, g.picks);
     const title = g.mode === "daily" ? `Maths Grid #${g.day}` : "Maths Grid (practice)";
-    return `${title} · ${filled}/9 · ${g.score} pts\n${rows}${og != null && crowd.players >= 3 ? `\nOriginality ${og}/100` : ""}\nspindecks.app/maths-grid`;
+    return `${title} · ${filled}/9 · ${g.score} pts\n${rows}${og != null && crowd.players >= 3 ? `\nOriginality ${og}/100` : ""}\n${shareLink("maths-grid")}`;
   }
 
   function renderResults() {
@@ -291,7 +292,7 @@ export function initMathsGrid(root) {
     const share = el("button", "btn primary", "Share result");
     share.addEventListener("click", async () => {
       const text = shareText();
-      try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
+      track("share", { game: "maths-grid" }); try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
       try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
     });
     const again = el("button", "btn ghost", "Random practice grid");

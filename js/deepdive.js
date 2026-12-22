@@ -9,18 +9,19 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216d";
-import { getState, save } from "./storage.js?v=20261216d";
-import * as sound from "./sound.js?v=20261216d";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216d";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216d";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216d";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216d";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216d";
-import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261216d";
-import { GK_BANK } from "./divebank.js?v=20261216d";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216e";
+import { getState, save } from "./storage.js?v=20261216e";
+import * as sound from "./sound.js?v=20261216e";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216e";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216e";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216e";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216e";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216e";
+import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261216e";
+import { GK_BANK } from "./divebank.js?v=20261216e";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216d";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216e";
+import { track, shareLink } from "./track.js?v=20261216e";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1286,6 +1287,7 @@ function createDive(root, CFG) {
         const name = (q.get("n") || "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 24) || "A friend";
         const day = Math.max(0, parseInt(q.get("d"), 10) || 0);
         sessionStorage.setItem(CH_KEY, JSON.stringify({ depth, name, day }));
+        track("challenge_open", { game: "deep-dive" });
         ["c", "n", "d"].forEach((k) => q.delete(k));
         tidy = true;
       }
@@ -2047,9 +2049,10 @@ function createDive(root, CFG) {
     const shareLabel = g.ai ? `${CFG.shareName} · ${g.theme}` : g.daily ? (g.theme ? `${CFG.shareName} · ${g.theme}` : `${CFG.shareName} #` + g.seed) : CFG.shareName;
     const shareText = () => isChallenge
       ? `${shareLabel} — ${fmtM(chDepth)}\n${dailyReplay ? "" : g.results.map((r) => sq(r.tier)).join("") + "\n"}I dived to ${fmtM(chDepth)}. Can you go deeper?\n${challengeUrl(chDepth)}`
-      : `${shareLabel} — ${m} m\n${g.results.map((r) => sq(r.tier)).join("")}\nHow deep can you go? ${CFG.shareUrl}`;
+      : `${shareLabel} — ${m} m\n${g.results.map((r) => sq(r.tier)).join("")}\nHow deep can you go? ${CFG.shareUrl}/?s=1`;
     share.addEventListener("click", async () => {
       const text = shareText();
+      track("share", { game: "deep-dive", kind: isChallenge ? "challenge" : "result" });
       try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
       try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => (share.innerHTML = shareIdle), 1600); } catch { share.textContent = "Copy failed"; }
     });
@@ -2074,7 +2077,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216d" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216e" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);

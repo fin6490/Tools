@@ -7,12 +7,13 @@
 // answer and graded so it needs the right amount of thinking. Score: 1000,
 // less 50 a slip, 100 a hint and 1 per 2 seconds after the first 30 (never
 // below 50). Random practice puzzles at any level.
-import { el, escapeHtml } from "./quizkit.js?v=20261216d";
-import { getState, save } from "./storage.js?v=20261216d";
-import * as sound from "./sound.js?v=20261216d";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216d";
-import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini } from "./dailies.js?v=20261216d";
-import { enabled as supaEnabled } from "./supa.js?v=20261216d";
+import { el, escapeHtml } from "./quizkit.js?v=20261216e";
+import { getState, save } from "./storage.js?v=20261216e";
+import * as sound from "./sound.js?v=20261216e";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216e";
+import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini } from "./dailies.js?v=20261216e";
+import { enabled as supaEnabled } from "./supa.js?v=20261216e";
+import { track, shareLink } from "./track.js?v=20261216e";
 
 const GAME = "axiom-daily";
 const COLS = 7, ROWS = 9;
@@ -554,7 +555,7 @@ export function initAxiomDaily(root) {
     }
     const title = g.mode === "daily" ? `Axiom Daily #${g.day}` : "Axiom Daily (practice)";
     const line = g.solved ? `${fmtTime(g.secs)} · ${g.slips} slip${g.slips === 1 ? "" : "s"}${g.hints ? ` · ${g.hints} hint${g.hints === 1 ? "" : "s"}` : ""} · ${g.score} pts` : "not solved";
-    return `${title} · ${levelsFor(g.p)[g.p.level].name}\n${line}\n${rows.join("\n")}\nspindecks.app/maths-daily-quiz`;
+    return `${title} · ${levelsFor(g.p)[g.p.level].name}\n${line}\n${rows.join("\n")}\n${shareLink("maths-daily-quiz")}`;
   }
 
   function renderResults() {
@@ -573,7 +574,7 @@ export function initAxiomDaily(root) {
     const share = el("button", "btn primary", "Share result");
     share.addEventListener("click", async () => {
       const text = shareText();
-      try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
+      track("share", { game: "axiom-daily" }); try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
       try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
     });
     const again = el("button", "btn ghost", "Practice grid");

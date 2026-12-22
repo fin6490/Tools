@@ -6,11 +6,12 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261216d";
-import { getState, save } from "./storage.js?v=20261216d";
-import * as sound from "./sound.js?v=20261216d";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216d";
-import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261216d";
+import { el, escapeHtml } from "./quizkit.js?v=20261216e";
+import { getState, save } from "./storage.js?v=20261216e";
+import * as sound from "./sound.js?v=20261216e";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216e";
+import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261216e";
+import { track, shareLink } from "./track.js?v=20261216e";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, and a small time penalty (−1 per 2s, capped). A failed
@@ -612,12 +613,12 @@ export function initConnections(root) {
     const EMO = { yellow: "🟨", green: "🟩", blue: "🟦", purple: "🟪" };
     const grid = state.history.map((guess) => guess.map((gi) => EMO[puzzle.groups[gi].color]).join("")).join("\n");
     const title = state.practice ? "Maths Connections (practice)" : "Maths Connections #" + dayNumber();
-    const shareText = `${title}\n${won ? (state.mistakes === 0 ? "Flawless! " : "") + "✅" : "❌"}\n${grid}\nspindecks.app/maths-connections`;
+    const shareText = `${title}\n${won ? (state.mistakes === 0 ? "Flawless! " : "") + "✅" : "❌"}\n${grid}\n${shareLink("maths-connections")}`;
 
     const btns = el("div", "conn-res-btns");
     const share = el("button", "btn primary", "Share result");
     share.addEventListener("click", async () => {
-      try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
+      track("share", { game: "connections" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
       try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
     });
     const practice = el("button", "btn ghost", "Practice puzzle");

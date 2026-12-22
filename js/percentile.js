@@ -4,13 +4,14 @@
 // answer you see what share of today's players got it right (from the results
 // posted with each score), and the results show the whole ladder. Questions:
 // percentile-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261216d";
-import { getState, save } from "./storage.js?v=20261216d";
-import * as sound from "./sound.js?v=20261216d";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216d";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261216d";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261216d";
-import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261216d";
+import { el, escapeHtml } from "./quizkit.js?v=20261216e";
+import { getState, save } from "./storage.js?v=20261216e";
+import * as sound from "./sound.js?v=20261216e";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216e";
+import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261216e";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261216e";
+import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261216e";
+import { track, shareLink } from "./track.js?v=20261216e";
 
 const GAME = "percentile";
 const N = RUNGS.length;
@@ -216,7 +217,7 @@ export function initPercentile(root) {
   function shareText() {
     const c = g.results.filter((x) => x === 1).length, club = clubOf(c);
     const sq = RUNGS.map((_, i) => (g.results[i] === 1 ? "🟩" : g.results[i] === 0 ? "🟥" : "⬛")).join("");
-    return `${g.mode === "daily" ? `Percentile #${g.day}` : "Percentile (practice)"} · ${c}/${N}${club ? ` · ${club} club` : ""}\n${sq}\nspindecks.app/maths-1-percent-quiz`;
+    return `${g.mode === "daily" ? `Percentile #${g.day}` : "Percentile (practice)"} · ${c}/${N}${club ? ` · ${club} club` : ""}\n${sq}\n${shareLink("maths-1-percent-quiz")}`;
   }
 
   function renderResults(note) {
@@ -249,7 +250,7 @@ export function initPercentile(root) {
     const share = el("button", "btn primary", "Share result");
     share.addEventListener("click", async () => {
       const text = shareText();
-      try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
+      track("share", { game: "percentile" }); try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
       try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
     });
     const again = el("button", "btn ghost", "Random practice ladder");

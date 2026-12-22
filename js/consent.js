@@ -9,6 +9,20 @@
   var KEY = "spindeck.consent";
   var live = /(^|\.)spindecks\.app$/.test(location.hostname);
 
+  // Where this visit came from, read before the page tidies its URL: "?s=1" on
+  // a shared result link, "?c=" on a Deep Dive challenge link. Sent to GA as a
+  // campaign (source share/challenge) so shares show up in Traffic acquisition.
+  var ARRIVAL = (function () {
+    try {
+      var q = new URLSearchParams(location.search);
+      if (q.has("utm_source")) return "";
+      var src = q.has("c") && /^\/deep-dive\//.test(location.pathname) ? "challenge" : q.get("s") === "1" ? "share" : "";
+      if (!src) return "";
+      var camp = location.pathname.split("/")[1] || "home";
+      return location.origin + location.pathname + "?utm_source=" + src + "&utm_medium=share&utm_campaign=" + encodeURIComponent(camp);
+    } catch (e) { return ""; }
+  })();
+
   function read() {
     try { return localStorage.getItem(KEY) || ""; } catch (e) { return ""; }
   }
@@ -28,7 +42,13 @@
       ad_user_data: "denied", ad_personalization: "denied",
     });
     window.gtag("js", new Date());
-    window.gtag("config", GA_ID, { allow_google_signals: false, allow_ad_personalization_signals: false });
+    var cfg = { allow_google_signals: false, allow_ad_personalization_signals: false };
+    if (ARRIVAL) cfg.page_location = ARRIVAL;
+    window.gtag("config", GA_ID, cfg);
+    // Game events (js/track.js) queued while GA was loading.
+    var q = window.__sdQ || [];
+    window.__sdQ = [];
+    q.forEach(function (e) { window.gtag("event", e[0], e[1]); });
     var s = document.createElement("script");
     s.async = true;
     s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;

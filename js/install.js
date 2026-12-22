@@ -4,6 +4,7 @@
 // iPhone/iPad Safari has no prompt to trigger, so callers show the Share →
 // Add to Home Screen steps instead. Imported early via support.js (app.js), so the
 // event is caught even when the game module loads later.
+import { track } from "./track.js?v=20261216e";
 let deferred = null;
 const subs = new Set();
 const notify = () => subs.forEach((f) => { try { f(); } catch { /* ignore */ } });
@@ -40,9 +41,12 @@ export async function promptInstall() {
   deferred = null;
   try {
     ev.prompt();
+    track("install_prompt");
     const choice = await ev.userChoice;
     notify();
-    return (choice && choice.outcome) || "dismissed";
+    const outcome = (choice && choice.outcome) || "dismissed";
+    track("install_result", { outcome });
+    return outcome;
   } catch {
     notify();
     return "dismissed";

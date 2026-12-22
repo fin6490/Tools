@@ -3,12 +3,13 @@
 // amber (in the word, wrong spot) or grey (not in the word). A daily word the
 // same for everyone, a practice mode, or a custom word a teacher sets for the
 // class. Zero deps.
-import { el } from "./quizkit.js?v=20261216d";
-import { getState, save } from "./storage.js?v=20261216d";
-import * as sound from "./sound.js?v=20261216d";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216d";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261216d";
-import { ANSWERS, MATHS, DAILY_MATHS, VALID } from "./lexiconwords.js?v=20261216d";
+import { el } from "./quizkit.js?v=20261216e";
+import { getState, save } from "./storage.js?v=20261216e";
+import * as sound from "./sound.js?v=20261216e";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216e";
+import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261216e";
+import { ANSWERS, MATHS, DAILY_MATHS, VALID } from "./lexiconwords.js?v=20261216e";
+import { track, shareLink } from "./track.js?v=20261216e";
 
 // Points for today's word: 1000 for a first-guess solve, −120 per extra guess, a
 // small time penalty (−1 per 3s, capped at 300), never below 200 for a solve. A
@@ -259,11 +260,11 @@ export function initLexicon(root) {
       res.appendChild(mw);
     }
     const title = daily ? `Lexicon #${dayNumber()}` : mode === "maths" ? "Lexicon (maths word)" : "Lexicon (practice)";
-    const shareText = `${title} ${won ? guesses.length : "X"}/${ROWS}\n${grid}\nspindecks.app/lexicon`;
+    const shareText = `${title} ${won ? guesses.length : "X"}/${ROWS}\n${grid}\n${shareLink("lexicon")}`;
     const btns = el("div", "conn-res-btns");
     const share = el("button", "btn primary", "Share result");
     share.addEventListener("click", async () => {
-      try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
+      track("share", { game: "lexicon" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
       try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
     });
     const again = el("button", "btn ghost", mode === "maths" ? "Another maths word" : "Practice word");
