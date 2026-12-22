@@ -2,10 +2,10 @@
 // hosts on the whiteboard and students join from their own devices with a PIN.
 // Everything runs through the live-game Edge Function (polling, no sign-in).
 // Reuses the shared question packs (GCSE maths and any topic). Zero deps.
-import { el, shuffle, mathHtml, escapeHtml, norm, answersOf, allSets } from "./quizkit.js?v=20261216i";
-import { getState, save } from "./storage.js?v=20261216i";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supa-config.js?v=20261216i";
-import * as sound from "./sound.js?v=20261216i";
+import { el, shuffle, mathHtml, escapeHtml, norm, answersOf, allSets } from "./quizkit.js?v=20261216j";
+import { getState, save } from "./storage.js?v=20261216j";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supa-config.js?v=20261216j";
+import * as sound from "./sound.js?v=20261216j";
 
 const FN = `${SUPABASE_URL}/functions/v1/live-game`;
 const SHAPES = ["▲", "◆", "●", "■", "★", "✚"];

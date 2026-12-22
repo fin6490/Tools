@@ -9,21 +9,21 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216i";
-import { getState, save } from "./storage.js?v=20261216i";
-import * as sound from "./sound.js?v=20261216i";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216i";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216i";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216i";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216i";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216i";
-import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261216i";
-import { GK_BANK } from "./divebank.js?v=20261216i";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216j";
+import { getState, save } from "./storage.js?v=20261216j";
+import * as sound from "./sound.js?v=20261216j";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216j";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216j";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216j";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216j";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216j";
+import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261216j";
+import { GK_BANK } from "./divebank.js?v=20261216j";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216i";
-import { track, shareLink } from "./track.js?v=20261216i";
-import { renderYesterday } from "./yesterday.js?v=20261216i";
-import { renderReminder } from "./remind.js?v=20261216i";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216j";
+import { track, shareLink } from "./track.js?v=20261216j";
+import { renderYesterday } from "./yesterday.js?v=20261216j";
+import { renderReminder } from "./remind.js?v=20261216j";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -601,26 +601,26 @@ const FACTORIES = [
     deep: `${BULB} You could've said a primitive like <b>5, 12, 13</b> — Prize catch`,
     score(raw) { const parts = String(raw).split(/[\s,]+/).map(Number).filter((x) => Number.isInteger(x) && x > 0); if (parts.length !== 3) return -1; const s = parts.slice().sort((x, y) => x - y); const [a, b, c] = s; if (a * a + b * b !== c * c) return -1; const g = gcdN(a, gcdN(b, c)); if (a / g === 3 && b / g === 4 && c / g === 5) return g === 1 ? 0 : 1; return Math.min(5, 2 + Math.round(Math.min(1, (c / g - 13) / 30) * 3)); } })),
   F("num", () => { const m = new Map([[4, 0], [16, 1], [36, 2], [64, 4]]);
-    return { text: "Name a number that is both square and even (under 100)", example: "e.g. 4, 16…", deep: deepFromMap(m),
+    return { text: "Name a number that is both square and even (under 100)", example: "e.g. 4, 16…", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[1, 1], [64, 3], [729, 5]]);
-    return { text: "Name a number that is both a square and a cube (under 1000)", example: "trickier than it looks — e.g. 1, 64…", deep: deepFromMap(m),
+    return { text: "Name a number that is both a square and a cube (under 1000)", example: "trickier than it looks — e.g. 1, 64…", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[12, 0], [24, 1], [36, 2], [48, 2], [60, 3], [72, 3], [84, 4], [96, 5]]);
-    return { text: "Name a number that is a multiple of both 3 and 4 (under 100)", example: "e.g. 12, 24…", deep: deepFromMap(m),
+    return { text: "Name a number that is a multiple of both 3 and 4 (under 100)", example: "e.g. 12, 24…", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[4, 0], [9, 1], [25, 2], [49, 3], [121, 4], [169, 5]]);
-    return { text: "Name a number with exactly three factors", example: "they're the squares of primes — e.g. 4, 9…", deep: deepFromMap(m),
+    return { text: "Name a number with exactly three factors", example: "they're the squares of primes — e.g. 4, 9…", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[1, 0], [3, 0], [6, 1], [10, 1], [15, 2], [21, 2], [28, 3], [36, 3], [45, 4], [55, 5], [66, 5]]);
-    return { text: "Name a triangular number", example: "1, 3, 6, 10… (dots that stack into a triangle)", deep: deepFromMap(m),
+    return { text: "Name a triangular number", example: "1, 3, 6, 10… (dots that stack into a triangle)", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", (rng) => { const K = pick(rng, [6, 8, 12, 18]); const vals = []; for (let n = 10; n <= 99; n++) { const t = Math.floor(n / 10), u = n % 10; if (t * u === K) vals.push(n); }
     const m = new Map(vals.map((v, i) => [v, Math.min(5, 1 + Math.round((i / Math.max(1, vals.length - 1)) * 4))]));
-    return { text: `Name a 2-digit number whose digits multiply to ${K}`, example: `e.g. for 6: 16, 23, 32…`, deep: deepFromMap(m),
+    return { text: `Name a 2-digit number whose digits multiply to ${K}`, example: `e.g. for 6: 16, 23, 32…`, deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[2, 0], [3, 0], [5, 0], [7, 1], [11, 1], [13, 2], [17, 2], [19, 2], [23, 3], [29, 3], [31, 3], [37, 4], [41, 4], [43, 4], [47, 4], [53, 5], [59, 5], [61, 5], [67, 5], [71, 5], [73, 5], [79, 5], [83, 5], [89, 5], [97, 5]]);
-    return { text: "Name a two-digit prime number", example: "11, 13, 17… the awkward ones go deeper", deep: deepFromMap(m),
+    return { text: "Name a two-digit prime number", example: "11, 13, 17… the awkward ones go deeper", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); if (!isPrime(n) || n < 10 || n > 99) return -1; return m.has(n) ? m.get(n) : 5; } }; }),
   // ===== More breadth — part of the open rarity pool =====
   F("know", L("Name a part of a circle", "e.g. radius, diameter, circumference…", [
@@ -745,35 +745,35 @@ const FACTORIES = [
   ])),
   // ===== More insight numbers — part of the open rarity pool =====
   F("num", () => { const m = new Map([[1, 0], [4, 0], [9, 0], [16, 0], [25, 1], [36, 1], [49, 1], [64, 2], [81, 2], [100, 2], [121, 3], [144, 3], [169, 4], [196, 5]]);
-    return { text: "Name a square number (under 200)", example: "1, 4, 9, 16… the bigger ones go deeper", deep: deepFromMap(m),
+    return { text: "Name a square number (under 200)", example: "1, 4, 9, 16… the bigger ones go deeper", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[1, 0], [8, 0], [27, 1], [64, 2], [125, 3], [216, 3], [343, 4], [512, 4], [729, 5]]);
-    return { text: "Name a cube number (under 1000)", example: "1, 8, 27, 64…", deep: deepFromMap(m),
+    return { text: "Name a cube number (under 1000)", example: "1, 8, 27, 64…", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[2, 0], [4, 0], [8, 0], [16, 1], [32, 1], [64, 2], [128, 3], [256, 3], [512, 4], [1024, 5]]);
-    return { text: "Name a power of 2", example: "2, 4, 8, 16… doubling each time", deep: deepFromMap(m),
+    return { text: "Name a power of 2", example: "2, 4, 8, 16… doubling each time", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const vals = [9, 18, 27, 36, 45, 54, 63, 72, 81, 90, 99]; const m = new Map(vals.map((v, i) => [v, Math.min(5, Math.round(i / (vals.length - 1) * 5))]));
-    return { text: "Name a multiple of 9 (under 100)", example: "9, 18, 27…", deep: deepFromMap(m),
+    return { text: "Name a multiple of 9 (under 100)", example: "9, 18, 27…", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return n % 9 === 0 && n >= 9 && n < 100 ? (m.has(n) ? m.get(n) : 3) : -1; } }; }),
   F("num", () => { const m = new Map([[1, 0], [2, 0], [3, 0], [5, 1], [8, 1], [13, 2], [21, 2], [34, 3], [55, 3], [89, 4], [144, 4], [233, 5], [377, 5]]);
-    return { text: "Name a Fibonacci number", example: "1, 2, 3, 5, 8, 13… add the last two", deep: deepFromMap(m),
+    return { text: "Name a Fibonacci number", example: "1, 2, 3, 5, 8, 13… add the last two", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[6, 0], [28, 1], [496, 3], [8128, 5]]);
-    return { text: "Name a perfect number — it equals the sum of its factors", example: "6 = 1 + 2 + 3…", deep: deepFromMap(m),
+    return { text: "Name a perfect number — it equals the sum of its factors", example: "6 = 1 + 2 + 3…", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[1, 0], [2, 0], [6, 1], [24, 2], [120, 3], [720, 4], [5040, 5]]);
-    return { text: "Name a factorial (1, 2, 6, 24…)", example: "1×2×3×… — 3! = 6", deep: deepFromMap(m),
+    return { text: "Name a factorial (1, 2, 6, 24…)", example: "1×2×3×… — 3! = 6", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const primes = [53, 59, 61, 67, 71, 73, 79, 83, 89, 97]; const m = new Map(primes.map((v, i) => [v, Math.min(5, 1 + Math.round(i / (primes.length - 1) * 4))]));
-    return { text: "Name a prime number between 50 and 100", example: "53, 59, 61…", deep: deepFromMap(m),
+    return { text: "Name a prime number between 50 and 100", example: "53, 59, 61…", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return isPrime(n) && n > 50 && n < 100 ? (m.has(n) ? m.get(n) : 3) : -1; } }; }),
   // ===== Maths facts — one guess, no second try =====
   F("fact", (rng) => { const [q, ans, reveal] = pick(rng, TF);
     return { text: q, example: "Type true or false — one shot, so think it through", oneShot: true, reveal,
       score(raw) { const s = normA(raw); const t = s === "true" || s === "t" || s === "yes"; const f = s === "false" || s === "f" || s === "no"; if (!t && !f) return -2; return ((t && ans) || (f && !ans)) ? 2 : -1; } }; }),
   F("fact", (rng) => { const [q, ans, reveal, tier] = pick(rng, RECALL);
-    return { text: q, example: "One answer — there's no second try", oneShot: true, reveal,
+    return { text: q, example: "One answer — there's no second try", oneShot: true, reveal, numeric: ans.some((a) => /^\d+$/.test(a)),
       score(raw) { const s = normA(raw).replace(/[°\s]/g, ""); if (!s) return -1; return ans.some((a) => { const k = normA(a).replace(/[°\s]/g, ""); return k === s || (/^[a-z][a-z'-]*$/.test(k) && closeWord(s, k)); }) ? tier : -1; } }; }),
   // ===== Drawn diagrams (SVG) — read the picture, one guess =====
   F("img", (rng) => {
@@ -800,7 +800,7 @@ const FACTORIES = [
   F("img", (rng) => {
     const a = 3 + rint(rng, 8), b = 2 + rint(rng, 7), area = a * b, perim = 2 * (a + b); const ask = rint(rng, 2);
     const tier = (a * b > 40 || ask === 1) ? 3 : 2;
-    return { text: ask ? "What is the perimeter of this rectangle?" : "What is the area of this rectangle?", example: ask ? "add up all four sides" : "length × width", svg: svgRect(a, b), oneShot: true, tier,
+    return { text: ask ? "What is the perimeter of this rectangle?" : "What is the area of this rectangle?", example: ask ? "add up all four sides" : "length × width", svg: svgRect(a, b), oneShot: true, numeric: true, tier,
       reveal: ask ? `Perimeter = 2 × (${a} + ${b}) = ${perim}.` : `Area = ${a} × ${b} = ${area}.`,
       score(r) { return numOf(r) === (ask ? perim : area) ? tier : -1; } }; }),
   F("img", (rng) => {
@@ -828,7 +828,8 @@ const FACTORIES = [
 // Dealt into the dailies from puzzle day NEW_BANK_DAY, so earlier days' puzzles
 // never change; random (practice) dives use them straight away.
 const NEW_BANK_DAY = 354;
-const mapScore = (m, ok = () => true) => (raw) => { const n = numOf(raw); if (!Number.isInteger(n) || !ok(n)) return -1; return m.has(n) ? m.get(n) : 5; };
+// Tagged numeric so the answer box can ask phones for the number keypad.
+const mapScore = (m, ok = () => true) => Object.assign((raw) => { const n = numOf(raw); if (!Number.isInteger(n) || !ok(n)) return -1; return m.has(n) ? m.get(n) : 5; }, { numeric: true });
 const FACTORIES_V2 = [
   F("know", L("Name a unit of mass or weight", "e.g. gram, kilogram, pound…", [
     [0, "gram, kilogram, kg, g"],
@@ -983,26 +984,26 @@ const FACTORIES_V2 = [
     [5, "solid angle, genus, midradius, schlafli symbol, schläfli symbol"],
   ])),
   F("num", () => { const vals = [7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77, 84, 91, 98]; const m = new Map(vals.map((v, i) => [v, Math.min(5, Math.round(i / (vals.length - 1) * 5))]));
-    return { text: "Name a multiple of 7 (under 100)", example: "7, 14, 21…", deep: deepFromMap(m), score: mapScore(m, (n) => n % 7 === 0 && n >= 7 && n < 100) }; }),
+    return { text: "Name a multiple of 7 (under 100)", example: "7, 14, 21…", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => n % 7 === 0 && n >= 7 && n < 100) }; }),
   F("num", () => { const m = new Map([[2, 0], [3, 0], [5, 0], [7, 0], [11, 1], [13, 1], [17, 2], [19, 2], [23, 3], [29, 3], [31, 3], [37, 4], [41, 4], [43, 4], [47, 5]]);
-    return { text: "Name a prime number less than 50", example: "2, 3, 5, 7… (1 isn't prime)", deep: deepFromMap(m), score: mapScore(m, (n) => isPrime(n) && n < 50) }; }),
+    return { text: "Name a prime number less than 50", example: "2, 3, 5, 7… (1 isn't prime)", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => isPrime(n) && n < 50) }; }),
   F("num", () => { const m = new Map([[6, 0], [8, 0], [10, 1], [14, 1], [15, 1], [21, 2], [22, 2], [26, 3], [27, 3], [33, 3], [34, 4], [35, 4], [38, 4], [39, 5], [46, 5]]);
-    return { text: "Name a number with exactly four factors (under 50)", example: "6 works: 1, 2, 3 and 6", deep: deepFromMap(m), score: mapScore(m, (n) => n > 0 && n < 50 && factorsOf(n).length === 4) }; }),
+    return { text: "Name a number with exactly four factors (under 50)", example: "6 works: 1, 2, 3 and 6", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => n > 0 && n < 50 && factorsOf(n).length === 4) }; }),
   F("num", () => { const m = new Map([[60, 0], [90, 0], [120, 1], [108, 2], [135, 2], [140, 3], [144, 3], [150, 4]]);
-    return { text: "Name the interior angle of a regular polygon, in degrees", example: "a square's is 90°; more sides, bigger angle", deep: deepFromMap(m),
+    return { text: "Name the interior angle of a regular polygon, in degrees", example: "a square's is 90°; more sides, bigger angle", deep: deepFromMap(m), numeric: true,
       score: mapScore(m, (n) => n >= 60 && n < 180 && 360 % (180 - n) === 0) }; }),
   F("num", () => { const m = new Map([[12, 0], [18, 1], [20, 1], [28, 2], [32, 2], [44, 3], [45, 3], [50, 3], [52, 4], [63, 4], [68, 4], [75, 4]]);
-    return { text: "Name a number with exactly six factors (under 100)", example: "12 works: 1, 2, 3, 4, 6 and 12", deep: deepFromMap(m), score: mapScore(m, (n) => n > 0 && n < 100 && factorsOf(n).length === 6) }; }),
+    return { text: "Name a number with exactly six factors (under 100)", example: "12 works: 1, 2, 3, 4, 6 and 12", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => n > 0 && n < 100 && factorsOf(n).length === 6) }; }),
   F("num", () => { const m = new Map([[24, 0], [48, 1], [72, 2], [96, 2], [120, 3], [144, 3], [168, 4], [192, 5]]);
-    return { text: "Name a common multiple of 6 and 8 (under 200)", example: "it's in both times tables", deep: deepFromMap(m), score: mapScore(m, (n) => n > 0 && n < 200 && n % 24 === 0) }; }),
+    return { text: "Name a common multiple of 6 and 8 (under 200)", example: "it's in both times tables", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => n > 0 && n < 200 && n % 24 === 0) }; }),
   F("num", () => { const m = new Map([[19, 0], [55, 0], [28, 1], [91, 1], [37, 2], [46, 2], [64, 3], [73, 3], [82, 4]]);
-    return { text: "Name a two-digit number whose digits add up to 10", example: "e.g. 19, because 1 + 9 = 10", deep: deepFromMap(m), score: mapScore(m, (n) => n >= 10 && n <= 99 && Math.floor(n / 10) + (n % 10) === 10) }; }),
+    return { text: "Name a two-digit number whose digits add up to 10", example: "e.g. 19, because 1 + 9 = 10", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => n >= 10 && n <= 99 && Math.floor(n / 10) + (n % 10) === 10) }; }),
   F("num", () => { const pal = (n) => String(n) === String(n).split("").reverse().join("");
     const tierOf = (n) => { const a = Math.floor(n / 100), b = Math.floor(n / 10) % 10; if (n === 101 || n === 111) return 0; if (n === 121 || n === 555 || n === 999) return 1; if (a === b || a === 1) return 2; if (b === 0) return 3; return a + b < 10 ? 4 : 5; };
     return { text: "Name a three-digit palindromic number", example: "it reads the same both ways, like 101", deep: `${BULB} You could've said <b>868</b> — Sunken treasure`,
       score(raw) { const n = numOf(raw); if (!Number.isInteger(n) || n < 100 || n > 999 || !pal(n)) return -1; return tierOf(n); } }; }),
   F("num", () => { const m = new Map([[2, 0], [5, 0], [10, 1], [17, 2], [26, 2], [37, 3], [50, 3], [65, 4], [82, 5], [1, 5]]);
-    return { text: "Name a number that is one more than a square number (under 100)", example: "e.g. 5, because 4 + 1 = 5", deep: deepFromMap(m), score: mapScore(m, (n) => n >= 1 && n < 100 && Number.isInteger(Math.sqrt(n - 1))) }; }),
+    return { text: "Name a number that is one more than a square number (under 100)", example: "e.g. 5, because 4 + 1 = 5", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => n >= 1 && n < 100 && Number.isInteger(Math.sqrt(n - 1))) }; }),
 ];
 const ALL_FACTORIES = [...FACTORIES, ...FACTORIES_V2];
 const factoriesForDay = (day) => (day >= NEW_BANK_DAY ? ALL_FACTORIES : FACTORIES);
@@ -1509,7 +1510,7 @@ function createDive(root, CFG) {
 
   /* ---------- lobby ---------- */
   function renderLobby(flash) {
-    stopTimer(); game = null;
+    stopTimer(); game = null; panel.classList.remove("dd-classmode");
     panel.innerHTML = "";
     const card = el("div", "dd-lobby");
     const hero = el("div", "dd-hero");
@@ -1565,6 +1566,30 @@ function createDive(root, CFG) {
     });
     card.appendChild(go);
     card.appendChild(streakNote());
+    // For teachers: play on a projector with no clock, or print the prompts.
+    {
+      const tp = el("details", "dd-teach");
+      tp.innerHTML = `<summary>For teachers: class mode and printable prompts</summary>`;
+      const body = el("div", "dd-teach-body");
+      body.appendChild(el("p", "dd-teach-txt", "Class mode plays the dive with no timer and bigger text, so a class can debate each prompt and agree the rarest answer. It uses the mode above (today's daily or a random dive), and class scores aren't posted. Playing today's daily in class mode uses up this device's own daily for today."));
+      const btns = el("div", "dd-teach-btns");
+      const cm = el("button", "btn primary", "Start in class mode");
+      cm.addEventListener("click", async () => {
+        if (cm.disabled) return;
+        fx(sound.beep);
+        if (cfg().daily) { cm.disabled = true; try { game = await buildDailyDive(); } finally { cm.disabled = false; } }
+        else game = buildDive(false);
+        game.classMode = true;
+        track("class_start", { game: "deep-dive", daily: !!game.daily });
+        renderIntro(renderPrompt);
+      });
+      btns.appendChild(cm);
+      if (todaysPrompts()) { const pr = el("button", "btn ghost", "Print today's prompts"); pr.addEventListener("click", printPrompts); btns.appendChild(pr); }
+      body.appendChild(btns);
+      tp.appendChild(body);
+      card.appendChild(tp);
+      if (/[?&]class=1\b/.test(location.search)) tp.open = true;
+    }
     card.appendChild(brief);
     // Yesterday's daily, with what everyone said (and what you said).
     if (KS3 && CFG.deal && SUPABASE_ENABLED) {
@@ -1706,11 +1731,16 @@ function createDive(root, CFG) {
       </span>`));
     wrap.appendChild(el("p", "dd-count", `Prompt ${g.i + 1} of ${N_PROMPTS} · ${zoneFor(g.depth).name}`));
     const bar = el("div", "dd-timer"); const fill = el("div", "dd-timer-fill"); bar.appendChild(fill); wrap.appendChild(bar);
+    // Class mode (projector): no clock, bigger text, so a class can talk it over.
+    panel.classList.toggle("dd-classmode", !!g.classMode);
+    if (g.classMode) { bar.hidden = true; wrap.appendChild(el("p", "dd-classnote", "Class mode · no timer. Agree an answer, then type it in.")); }
     if (p.svg) { const fig = el("div", "dd-figure"); fig.innerHTML = p.svg; wrap.appendChild(fig); }
     wrap.appendChild(el("div", "dd-prompt", mathHtml(p.text)));
 
     const form = el("div", "dd-inputrow");
     const input = el("input", "dojo-input dd-input"); input.type = "text"; input.autocomplete = "off"; input.placeholder = "Type your answer…"; input.setAttribute("autocapitalize", "off"); input.spellcheck = false;
+    // Number-only prompts bring up the phone's number keypad.
+    if (p.numeric || (p.score && p.score.numeric)) { input.inputMode = "numeric"; input.setAttribute("pattern", "[0-9]*"); }
     const dive = el("button", "btn primary", "Dive");
     const pass = el("button", "btn ghost", "Pass");
     form.append(input, dive, pass);
@@ -1736,7 +1766,7 @@ function createDive(root, CFG) {
       // Save the answer (anonymously) so rarity can come from what people really say.
       if (crowdOn && res.tier >= 0 && res.answer) {
         res.canon = canonAnswer(p, res.answer);
-        if (res.canon && !g.replay && SUPABASE_ENABLED) logDiveAnswer({ day: puzzleDay(), mode: g.daily ? "daily" : "random", pk: p.pk, ans: res.canon.ans, disp: res.canon.disp, tier: res.tier }).catch(() => {});
+        if (res.canon && !g.replay && !g.classMode && SUPABASE_ENABLED) logDiveAnswer({ day: puzzleDay(), mode: g.daily ? "daily" : "random", pk: p.pk, ans: res.canon.ans, disp: res.canon.disp, tier: res.tier }).catch(() => {});
       }
       fb.className = "dd-feedback"; fb.textContent = "";
       input.disabled = dive.disabled = pass.disabled = true;
@@ -1845,7 +1875,8 @@ function createDive(root, CFG) {
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
     pass.addEventListener("click", () => { breakChain(); finish({ answer: null, tier: -1, gain: 0, prompt: p.text, why: "pass" }); });
 
-    // 25-second clock
+    // 25-second clock (none in class mode)
+    if (g.classMode) return;
     const start = Date.now();
     timer = setInterval(() => {
       if (pauseAt) return;
@@ -1857,8 +1888,68 @@ function createDive(root, CFG) {
   }
 
   /* ---------- results ---------- */
+  // Today's daily prompts, for the printable sheet (null before the fixed bank).
+  function todaysPrompts() {
+    const seed = dateSeed();
+    try { return (CFG.deal && CFG.deal(mulberry32(seed), dayOfSeed(seed))) || null; } catch { return null; }
+  }
+  // A printable "Do Now" sheet of today's seven prompts with answer lines. The
+  // answers aren't on it: play it together in class mode afterwards for the reveal.
+  function printPrompts() {
+    const ps = todaysPrompts(); if (!ps) return;
+    const date = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const sheet = el("div", "dd-printsheet");
+    sheet.innerHTML = `<h1>${escapeHtml(CFG.shareName)} #${puzzleDay()} · Do Now</h1>
+      <p class="dd-ps-sub">${escapeHtml(date)}. Seven prompts. Rarer correct answers dive deeper, so aim for an answer few people would think of.</p>
+      <ol>${ps.map((p) => `<li><p class="dd-ps-q">${mathHtml(p.text)}</p>${p.svg ? `<div class="dd-ps-fig">${p.svg}</div>` : ""}<p class="dd-ps-eg">${escapeHtml(p.example || "")}</p><div class="dd-ps-line"></div></li>`).join("")}</ol>
+      <p class="dd-ps-foot">Then play it together on the board: spindecks.app/deep-dive/ → For teachers → Class mode.</p>`;
+    document.body.appendChild(sheet);
+    document.documentElement.classList.add("dd-printing");
+    const done = () => { document.documentElement.classList.remove("dd-printing"); sheet.remove(); window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done);
+    track("print_prompts", { game: "deep-dive" });
+    try { window.print(); } catch {}
+    setTimeout(() => { if (!window.matchMedia || !window.matchMedia("print").matches) done(); }, 1500);
+  }
+  // Class mode results: the class's depth, each answer, and the deepest answers
+  // to talk about. Nothing is posted, and answers aren't added to the crowd's.
+  function renderClassResults() {
+    const g = game;
+    // Seeing today's answers uses up this device's own daily for today.
+    if (g.daily && !g.ai) { const c = cfg(); if (c.dailyDone !== dateSeed()) { c.dailyDone = dateSeed(); save(); } }
+    panel.classList.remove("dd-classmode");
+    panel.innerHTML = "";
+    const wrap = el("div", "dd-classres");
+    wrap.appendChild(el("p", "dojo-eyebrow", "Class mode"));
+    wrap.appendChild(el("h2", "dojo-title", `Your class dived to ${g.depth.toLocaleString("en-GB")} m`));
+    wrap.appendChild(el("p", "dd-classsub", `${zoneFor(g.depth).name}. Class dives aren't posted to the leaderboard.`));
+    const ol = el("ol", "dd-classlist");
+    g.prompts.forEach((p, i) => {
+      const r = g.results[i] || { tier: -1 };
+      const t = r.tier >= 0 ? TIERS[r.tier] : null;
+      let deep = "";
+      if (p.top && p.top.length) deep = p.top.join(" · ");
+      else if (p.reveal) deep = String(p.reveal).replace(/<[^>]+>/g, "");
+      else if (p.deep) deep = String(p.deep).replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/^\s*You could've said\s*/, "").replace(/<[^>]+>/g, "").trim();
+      const li = el("li", "dd-classrow");
+      li.innerHTML = `<p class="dd-classq">${mathHtml(p.text)}</p>`
+        + `<p class="dd-classa">${r.answer ? `“${escapeHtml(String(r.answer))}” · ` : ""}<b>${t ? escapeHtml(t.name) + (r.gain ? " · +" + Math.round(r.gain).toLocaleString("en-GB") + " m" : "") : r.why === "pass" ? "Passed" : "No catch"}</b></p>`
+        + (deep ? `<p class="dd-classdeep">Deepest answers: ${escapeHtml(deep)}</p>` : "");
+      ol.appendChild(li);
+    });
+    wrap.appendChild(ol);
+    const row = el("div", "dd-classbtns");
+    const back = el("button", "btn primary", "Back to the lobby"); back.addEventListener("click", () => renderLobby());
+    row.appendChild(back);
+    if (g.daily && todaysPrompts()) { const pr = el("button", "btn ghost", "Print today's prompts"); pr.addEventListener("click", printPrompts); row.appendChild(pr); }
+    wrap.appendChild(row);
+    panel.appendChild(wrap);
+    track("class_finish", { game: "deep-dive", daily: !!g.daily, depth: g.depth });
+  }
+
   function renderResults() {
     stopTimer();
+    if (game && game.classMode) { renderClassResults(); return; }
     const g = game, m = g.depth, zone = zoneFor(m);
     const c = cfg(); const best = c.best, isBest = !g.ai && m > best;
     if (isBest) c.best = m;
@@ -2109,7 +2200,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216i" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216j" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
