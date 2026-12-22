@@ -3,7 +3,7 @@
 // capture-only quiescence search so it doesn't hang pieces. Three strengths:
 // Easy (depth 1, often plays a random move), Medium (depth 2 + quiescence),
 // Hard (depth 3 + quiescence). A node cap keeps the worst case responsive.
-import { legalMoves, makeMove, inCheck } from "./chesslib.js?v=20261216x";
+import { legalMoves, makeMove, inCheck } from "./chesslib.js?v=20261216y";
 
 const PV = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
 

@@ -7,15 +7,15 @@
 // so an in-progress game from those days still resumes. A wrong move costs a
 // point but you can try again. Spoiler-free share and a daily leaderboard
 // (fewest wrong tries + fastest wins). Resumes on refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261216x";
-import { getState, save } from "./storage.js?v=20261216x";
-import * as sound from "./sound.js?v=20261216x";
-import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261216x";
-import { PUZZLES } from "./chesspuzzles.js?v=20261216x";
-import { WEEK } from "./chesspuzzles2.js?v=20261216x";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216x";
-import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261216x";
-import { track, shareLink } from "./track.js?v=20261216x";
+import { el, escapeHtml } from "./quizkit.js?v=20261216y";
+import { getState, save } from "./storage.js?v=20261216y";
+import * as sound from "./sound.js?v=20261216y";
+import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261216y";
+import { PUZZLES } from "./chesspuzzles.js?v=20261216y";
+import { WEEK } from "./chesspuzzles2.js?v=20261216y";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216y";
+import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261216y";
+import { track, shareLink } from "./track.js?v=20261216y";
 
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const SQ = CHESS_TEST.SQNAME;

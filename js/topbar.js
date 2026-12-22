@@ -19,3 +19,20 @@ if (bar) {
   if (mq.addEventListener) mq.addEventListener("change", () => set(false));
   bar.addEventListener("focusin", () => set(false));
 }
+
+// The header's dropdown menus (Pick, Score, Quiz, Games…): one open at a time,
+// a tap or click anywhere else closes them, and Escape closes the open one.
+// This runs on every page; app.js (game pages) only adds closing on soft
+// navigation. Without it, content pages left every menu open, stacked on top
+// of each other on phones.
+const groups = [...document.querySelectorAll(".navgroup")];
+if (groups.length) {
+  const closeAll = (except) => groups.forEach((d) => { if (d !== except && d.open) d.open = false; });
+  groups.forEach((d) => d.addEventListener("toggle", () => { if (d.open) closeAll(d); }));
+  document.addEventListener("click", (e) => { if (!(e.target instanceof Element) || !e.target.closest(".navgroup")) closeAll(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const open = groups.find((d) => d.open);
+    if (open) { open.open = false; const s = open.querySelector("summary"); if (s) s.focus(); }
+  });
+}
