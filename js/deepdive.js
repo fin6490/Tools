@@ -9,19 +9,20 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216f";
-import { getState, save } from "./storage.js?v=20261216f";
-import * as sound from "./sound.js?v=20261216f";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216f";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216f";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216f";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216f";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216f";
-import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261216f";
-import { GK_BANK } from "./divebank.js?v=20261216f";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216g";
+import { getState, save } from "./storage.js?v=20261216g";
+import * as sound from "./sound.js?v=20261216g";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216g";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216g";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216g";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216g";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216g";
+import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261216g";
+import { GK_BANK } from "./divebank.js?v=20261216g";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216f";
-import { track, shareLink } from "./track.js?v=20261216f";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216g";
+import { track, shareLink } from "./track.js?v=20261216g";
+import { renderYesterday } from "./yesterday.js?v=20261216g";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1271,6 +1272,17 @@ function createDive(root, CFG) {
   };
   // Is the daily streak still alive (dived today or yesterday)?
   const liveStreak = () => { const c = cfg(); return c.lastDaily === dateSeed() || c.lastDaily === yesterdaySeed() ? c.streak || 0 : 0; };
+  // The streak, up front in the lobby: what today's dive is worth to it.
+  const streakNote = () => {
+    const c = cfg(), s = liveStreak(), doneToday = c.lastDaily === dateSeed();
+    const txt = !KS3 ? "" : doneToday
+      ? `${FLAME} <b>${s}-day streak.</b> Come back tomorrow to make it ${s + 1}.`
+      : s ? `${FLAME} <b>${s}-day streak.</b> Play today's daily dive to make it ${s + 1}.`
+      : (c.best || c.dives) ? `${FLAME} Play today's daily dive to start a new streak.` : "";
+    const p = el("p", "dd-lobbystreak" + (s && !doneToday ? " at-stake" : ""), txt);
+    p.hidden = !txt;
+    return p;
+  };
   const nextStreakBadge = (n) => [[3, "the Three-day streak badge", "streak3"], [7, "the Weekly diver badge", "streak7"], [14, "the Fortnight diver badge", "fortnight"]].find(([k, , id]) => n < k && !cfg().achievements.includes(id));
 
   // Challenge links: /deep-dive/?c=<depth>&n=<name>&d=<day>. Read once, kept for
@@ -1550,7 +1562,20 @@ function createDive(root, CFG) {
       renderIntro(renderPrompt);
     });
     card.appendChild(go);
+    card.appendChild(streakNote());
     card.appendChild(brief);
+    // Yesterday's daily, with what everyone said (and what you said).
+    if (KS3 && CFG.deal && SUPABASE_ENABLED) {
+      const ys = yesterdaySeed(), yday = dayOfSeed(ys);
+      let yp = null;
+      if (yday >= GK_DAY) { try { yp = CFG.deal(mulberry32(ys), yday); } catch { yp = null; } }
+      if (yp && yp.length) {
+        const c0 = cfg(), mine = c0.ydAns && c0.ydAns.seed === ys ? c0.ydAns.a : null;
+        const list = yp.map((p, i) => ({ p, me: mine ? mine[i] || null : null })).filter(({ p }) => !p.oneShot && !p.noCrowd);
+        const ym = el("div", "yd-mount"); card.appendChild(ym);
+        renderYesterday(ym, { game: "deep-dive", day: yday, label: "dive", prompts: list.map(({ p }) => ({ text: p.text, pk: pkOf(p.text) })), mine: mine ? list.map((x) => x.me) : null });
+      }
+    }
     if (SUPABASE_ENABLED) card.appendChild(makeBoard());
     // Lock the daily once it's been completed today: the Begin button can't start
     // another daily (Random stays open), so answers can't be farmed and replayed.
@@ -1841,7 +1866,12 @@ function createDive(root, CFG) {
     // be farming known answers. Only the first daily each day posts to the board.
     const todaySeed = dateSeed();
     const dailyReplay = g.daily && c.dailyDone === todaySeed;
-    if (g.daily && !dailyReplay) { c.dailyDone = todaySeed; save(); }
+    if (g.daily && !dailyReplay) {
+      c.dailyDone = todaySeed;
+      // Kept for tomorrow's lobby ("Yesterday's dive: you said …").
+      if (KS3 && !g.ai) c.ydAns = { seed: todaySeed, a: g.prompts.map((p, i) => { const r = g.results[i], cn = r && r.answer ? canonAnswer(p, r.answer) : null; return r && r.answer ? { d: String(r.answer).slice(0, 40), k: cn ? cn.ans : "" } : null; }) };
+      save();
+    }
     // Daily streak: continues if you last played the daily yesterday, else resets.
     if (g.daily) {
       const today = dateSeed();
@@ -2077,7 +2107,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216f" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216g" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
