@@ -240,6 +240,9 @@ ${week}
   <h2>Deep Dive in class mode</h2>
   <p>Open <a href="/deep-dive/">Deep Dive</a> and tap <b>For teachers</b>, then <b>Start in class mode</b>. There's no timer and the text is bigger, so the class can debate each prompt and agree the rarest answer they can think of. Class scores aren't posted to the leaderboard. You can also <b>print today's prompts</b> for a lesson without a screen.</p>
   <p>For maths only, at the right level, use <a href="/ks3-maths-krillion/">KS3 Deep Dive</a> (Years 7 to 9), <a href="/gcse-maths-krillion/">GCSE Deep Dive</a> or <a href="/a-level-maths-krillion/">A-level Deep Dive</a>. Each deals a fresh set of seven maths prompts every time and has the same class mode.</p>
+  <h2>A class leaderboard for the dailies</h2>
+  <p>Make a <a href="/class-leaderboard/">class leaderboard</a> in a minute: type a class name, give pupils the 6-character code, and they join with a first name or a nickname. Every daily they play then counts on your class's own board for today and this week, alongside each pupil's deepest KS3, GCSE and A-level practice dive. There's nothing for you or the pupils to sign up for, and you can remove names or delete the class whenever you like.</p>
+  <div class="lp-cta"><a class="btn primary" href="/class-leaderboard/">Make a class leaderboard</a></div>
   <h2>Thermostat: a number guessing starter</h2>
   <p>Open the <a href="/random-number-generator/?game=thermostat">Thermostat game</a> on the board. One pupil turns their back, the board shows a secret number, and the class guides them to it using only the clues the rule allows: factors and multiples, calculations that equal it, or properties like odd, prime and square. It runs against a 30, 60 or 90 second clock, and keeps a tally of rounds.</p>
   <h2>Printable puzzles</h2>
