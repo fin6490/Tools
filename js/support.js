@@ -3,7 +3,7 @@
 // and the tip jar just links out to Ko-fi / Buy Me a Coffee / PayPal. Fill in the
 // three values below to switch each feature on — until then the UI stays tidy
 // (unconfigured actions simply show a friendly "coming soon" instead of breaking).
-import { canPrompt, isStandalone, onInstallChange, promptInstall } from "./install.js?v=20261216y";
+import { canPrompt, isStandalone, onInstallChange, promptInstall } from "./install.js?v=20261216z";
 
 export const SUPPORT = {
   // Tip jar: paste a Ko-fi / Buy Me a Coffee / PayPal.me link to enable the button.

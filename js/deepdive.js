@@ -9,26 +9,26 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216y";
-import { getState, save } from "./storage.js?v=20261216y";
-import * as sound from "./sound.js?v=20261216y";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216y";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216y";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216y";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261216y";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216y";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216y";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216y";
-import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216y";
-import { readT, currentPal, palSvg } from "./pals.js?v=20261216y";
-import { GK_BANK } from "./divebank.js?v=20261216y";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261216y";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261216y";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216z";
+import { getState, save } from "./storage.js?v=20261216z";
+import * as sound from "./sound.js?v=20261216z";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216z";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216z";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216z";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261216z";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216z";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216z";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216z";
+import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216z";
+import { readT, currentPal, palSvg } from "./pals.js?v=20261216z";
+import { GK_BANK } from "./divebank.js?v=20261216z";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261216z";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261216z";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216y";
-import { track, shareLink } from "./track.js?v=20261216y";
-import { renderYesterday } from "./yesterday.js?v=20261216y";
-import { renderReminder } from "./remind.js?v=20261216y";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216z";
+import { track, shareLink } from "./track.js?v=20261216z";
+import { renderYesterday } from "./yesterday.js?v=20261216z";
+import { renderReminder } from "./remind.js?v=20261216z";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -227,7 +227,7 @@ function tierScorer(groups) { const m = bankMatcher(groups); return (raw) => m(r
 const prettyAns = (s) => { s = String(s).trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
 // A compact distribution of this week's dive depths, with the player's own bucket
 // highlighted — the "where do I sit?" bell-curve-style comparison on the results.
-function depthHistogram(depths, me) {
+function depthHistogram(depths, me, title = "This week's dives") {
   const N = 9;
   const max = Math.max(me, ...depths, 1);
   const buckets = new Array(N).fill(0);
@@ -236,7 +236,7 @@ function depthHistogram(depths, me) {
   const peak = Math.max(1, ...buckets);
   const bars = buckets.map((cnt, i) =>
     `<div class="dd-distbar${i === meB ? " me" : ""}" style="height:${Math.max(6, Math.round(cnt / peak * 100))}%" title="${cnt} dive${cnt === 1 ? "" : "s"}">${i === meB ? '<span class="dd-distyou">You</span>' : ""}</div>`).join("");
-  return `<p class="dd-dist-ttl">This week's dives — your depth is the highlighted bar</p><div class="dd-distbars">${bars}</div><div class="dd-distaxis"><span>shallow</span><span>deep</span></div>`;
+  return `<p class="dd-dist-ttl">${title} — your depth is the highlighted bar</p><div class="dd-distbars">${bars}</div><div class="dd-distaxis"><span>shallow</span><span>deep</span></div>`;
 }
 // A representative deep answer to reveal when a prompt is missed — teaches the
 // player a rare answer they could have given. Prefers a "Prize catch"/"Rare catch" tier
@@ -1369,6 +1369,13 @@ function buildPrompts(rng, factories) { return dealFactories(rng, factories).map
 // the two dailies never share a prompt): the old seven-prompt deal before GK_DAY,
 // then just the two maths slots (the general-knowledge bank is Deep Dive's own).
 const ymdOfDay = (day) => { const d = new Date(Date.UTC(2026, 0, 1) + (day - 1) * 86400000); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+// The archive: past daily dives, replayable. It starts at #355, the first daily
+// that rebuilds exactly (checked against the answers players gave that day);
+// before it, the prompt banks and theme packs changed under the same day numbers.
+const ARCHIVE_FROM = 355;
+// The AI "twist" theme a pre-GK_DAY daily used: themeForDay() as it ran on that date.
+const themeOnDay = (day) => DAILY_THEMES[(Date.UTC(2026, 0, 1) / 86400000 + day - 1) % DAILY_THEMES.length];
+const dayLabel = (day) => new Date(Date.UTC(2026, 0, 1) + (day - 1) * 86400000).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const diveDailyFactories = (day) => (day >= GK_DAY ? gkPlanForDay(day).filter((f) => f.cat !== "gk") : dealFactories(mulberry32(ymdOfDay(day)), factoriesForDay(day)));
 // Shoal deals the same general-knowledge line-up (most common answer wins),
 // skipping whatever Deep Dive has that day.
@@ -1722,12 +1729,13 @@ function createDive(root, CFG) {
   // daily so it never feels repetitive), blended with a drawn diagram and a
   // numeric puzzle for variety. All deterministic by the date; falls back to the
   // built-in local dive if the AI is off or offline.
-  async function buildDailyDive() {
-    const seed = dateSeed();
+  async function buildDailyDive(day) {
+    // `day` rebuilds a past daily for the archive (default: today's).
+    const seed = day ? ymdOfDay(day) : dateSeed();
     const rng = mulberry32(seed);
     // From GK_DAY the daily is a fixed line-up (no AI theme prompts).
     if (CFG.deal) { const fixed = CFG.deal(rng, dayOfSeed(seed)); if (fixed) return { daily: true, seed, theme: null, prompts: fixed, i: 0, results: [], depth: 0, chain: 0, bestChain: 0 }; }
-    const theme = CFG.themeForDay();
+    const theme = day ? themeOnDay(day) : CFG.themeForDay();
     let pack = null;
     if (SUPABASE_ENABLED) { try { pack = await divePack(CFG.aiPrefix ? CFG.aiPrefix + theme : theme); } catch { pack = null; } }
     // Always base the daily on a VARIED local dive (mathematicians, shapes,
@@ -1735,12 +1743,21 @@ function createDive(root, CFG) {
     // sprinkle in up to two fresh AI "theme of the day" prompts for daily novelty.
     const base = buildPrompts(rng, CFG.factoriesFor(dayOfSeed(seed)));
     if (!pack || pack.length < 3) {
+      // A past day without its theme pack wouldn't be that day's dive.
+      if (day) throw new Error("no pack");
       return { daily: true, seed, theme: null, prompts: base, i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
     }
     const aiP = shuffleR(rng, pack.map(aiPrompt)).slice(0, 2);
     const keep = base.slice(0, Math.max(0, N_PROMPTS - aiP.length));
     const prompts = shuffleR(rng, [...keep, ...aiP]).slice(0, N_PROMPTS);
     return { daily: true, seed, theme, prompts, i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
+  }
+
+  // A past daily from the archive: the same seven prompts as on the day, played
+  // as practice (no streak, no answers logged), ranked against that day's divers.
+  async function buildArchiveDive(day) {
+    const g = await buildDailyDive(day);
+    return { ...g, daily: false, archive: day };
   }
 
   // An AI theme dive: prompts come from the dive-pack Edge Function, scored locally.
@@ -1750,6 +1767,99 @@ function createDive(root, CFG) {
     const rng = mulberry32((Math.floor(Math.random() * 2 ** 32) >>> 0) || 1);
     const prompts = shuffleR(rng, packPrompts.map(aiPrompt)).slice(0, N_PROMPTS);
     return { daily: false, ai: true, theme, pack: packPrompts, seed: 0, prompts, i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
+  }
+
+  /* ---------- the archive: past daily dives ----------
+     Every daily from ARCHIVE_FROM to yesterday, newest first. Your first go at
+     each is kept (depth + squares) and ranked against that day's divers; later
+     goes are practice. Main Deep Dive only (the level dives have no daily). */
+  const ARCHIVE_ON = KS3 && !!CFG.deal && !CFG.practiceOnly;
+  const archiveDays = () => { const out = []; if (!ARCHIVE_ON) return out; for (let d = puzzleDay() - 1; d >= ARCHIVE_FROM; d--) out.push(d); return out; };
+  const archMine = () => { const a = cfg().arch; return a && typeof a === "object" ? a : {}; };
+  const archTopics = (day) => (day >= GK_DAY ? diveTopics(day).slice(0, 3).join(" · ") : "Maths · " + themeOnDay(day));
+  function archiveEntry() {
+    const days = archiveDays();
+    if (!days.length) return null;
+    const left = days.filter((d) => !archMine()[d]).length;
+    const b = el("button", "dd-archentry");
+    b.type = "button";
+    b.innerHTML = `<span class="dd-archentry-ico" aria-hidden="true">${ico("calendar")}</span><span class="dd-archentry-body"><b>Past dives</b><span>${left ? `${left} to play` : `All ${days.length} played`} · see where you'd have ranked</span></span><span class="dd-archentry-go" aria-hidden="true">→</span>`;
+    b.addEventListener("click", () => { fx(sound.beep); renderArchive(); });
+    return b;
+  }
+  async function startArchive(day, btn) {
+    const idle = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; btn.textContent = "Loading…"; }
+    try { game = await buildArchiveDive(day); }
+    catch { if (btn) { btn.disabled = false; btn.textContent = "Try again"; } return; }
+    if (btn) { btn.disabled = false; btn.textContent = idle; }
+    track("archive_start", { game: "deep-dive", day, replay: !!archMine()[day] });
+    fx(sound.beep);
+    renderIntro(renderPrompt);
+  }
+  function renderArchive(focusDay) {
+    stopTimer(); game = null; panel.classList.remove("dd-classmode");
+    panel.innerHTML = "";
+    track("archive_open", { game: "deep-dive" });
+    const wrap = el("div", "dd-arch");
+    wrap.appendChild(el("p", "dojo-eyebrow", "Deep Dive archive"));
+    wrap.appendChild(el("h2", "dojo-title dd-arch-ttl", "Past dives"));
+    wrap.appendChild(el("p", "dojo-lede", `Every daily dive since #${ARCHIVE_FROM}, the same seven prompts as on the day. Your first go at each one shows where you'd have ranked that day.`));
+    const mine = archMine(), today = puzzleDay();
+    const list = el("div", "dd-arch-list");
+    let focusRow = null;
+    archiveDays().forEach((day) => {
+      const me = mine[day];
+      const row = el("div", "dd-arch-row" + (me ? " is-done" : "") + (day === focusDay ? " is-focus" : ""));
+      row.innerHTML = `<span class="dd-arch-num">#${day}</span><span class="dd-arch-body"><span class="dd-arch-date">${dayLabel(day)}${day === today - 1 ? " · yesterday" : ""}</span><span class="dd-arch-topics muted">${escapeHtml(archTopics(day))}</span></span>`
+        + (me ? `<span class="dd-arch-mine"><b>${fmtM(me.m)}</b><span class="dd-arch-sq" aria-hidden="true">${escapeHtml(String(me.sq || ""))}</span></span>` : "");
+      const btn = el("button", "btn " + (me ? "ghost" : "primary") + " dd-arch-go", me ? "Replay" : "Dive ▼");
+      btn.addEventListener("click", () => startArchive(day, btn));
+      row.appendChild(btn);
+      list.appendChild(row);
+      if (day === focusDay) focusRow = row;
+    });
+    wrap.appendChild(list);
+    wrap.appendChild(el("p", "dd-arch-note muted", "Archive dives are practice: they don't touch your streak or today's leaderboard. A new dive joins the archive each day."));
+    const row = el("div", "dojo-editbtns");
+    if (!divedToday()) { const td = el("button", "btn primary", `Today's daily (#${today}) ▼`); td.addEventListener("click", () => startDaily(td)); row.appendChild(td); }
+    const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
+    row.appendChild(back);
+    wrap.appendChild(row);
+    panel.appendChild(wrap);
+    if (focusRow) requestAnimationFrame(() => { try { focusRow.scrollIntoView({ block: "center" }); } catch {} });
+  }
+  // Results: how this depth would have ranked among everyone who dived that day.
+  function archiveRankBox(g, m, first) {
+    const box = el("div", "dd-archrank");
+    const when = dayLabel(g.archive);
+    const line = el("p", "dd-archrank-line muted", `Checking how divers did on ${escapeHtml(when)}…`);
+    box.appendChild(line);
+    if (!first) {
+      const prev = archMine()[g.archive];
+      box.appendChild(el("p", "dd-archrank-note muted", prev ? `A replay: your first go (${fmtM(prev.m)}) is the one on your archive list.` : "A replay, just for practice."));
+    }
+    if (!SUPABASE_ENABLED) { line.textContent = "Leaderboards are offline."; return box; }
+    diveDayBoard(g.archive).then((rows) => {
+      if (!box.isConnected) return;
+      if (!rows.length) { line.textContent = `No divers posted on ${when}.`; return; }
+      // Ranked as if you'd dived that day: one more diver in the field.
+      const deeper = rows.filter((r) => r.depth > m).length, total = rows.length + 1;
+      const pct = Math.round((100 * rows.filter((r) => r.depth < m).length) / rows.length);
+      line.classList.remove("muted");
+      line.innerHTML = `<span class="dd-rankhero-n">#${deeper + 1}</span><span class="dd-rankhero-t">of ${total.toLocaleString("en-GB")} on ${escapeHtml(when)}</span>`;
+      line.className = "dd-rankhero dd-archrank-line";
+      const sub = el("p", "dd-rank muted");
+      sub.innerHTML = deeper === 0 ? `${ico("wave", "ico-wave")} Deeper than everyone who dived it on the day.`
+        : `${ico(pct >= 50 ? "wave" : "bubble", "ico-wave")} ${pct > 0 ? `${pct >= 50 ? "Deeper than" : "Ahead of"} <b>${pct}%</b> of that day's divers. ` : ""}The deepest went to ${fmtM(rows[0].depth)}.`;
+      box.appendChild(sub);
+      const top = el("ol", "dd-archrank-top");
+      rows.slice(0, 3).forEach((r) => { const li = el("li", ""); li.innerHTML = `<span>${escapeHtml(String(r.name || "Diver"))}</span><b>${fmtM(r.depth)}</b>`; top.appendChild(li); });
+      box.appendChild(el("p", "dd-archrank-toph", `Deepest on ${escapeHtml(when)}`));
+      box.appendChild(top);
+      if (rows.length >= 5) { const dist = el("div", "dd-dist"); dist.innerHTML = depthHistogram(rows.map((r) => r.depth), m, `Dives on ${escapeHtml(when)}`); box.appendChild(dist); }
+    }).catch(() => { line.textContent = "Couldn't load that day's board."; });
+    return box;
   }
 
   /* ---------- class code box ----------
@@ -1855,6 +1965,7 @@ function createDive(root, CFG) {
     });
     card.appendChild(go);
     card.appendChild(streakNote());
+    { const ae = archiveEntry(); if (ae) card.appendChild(ae); }
     if (SUPABASE_ENABLED) card.appendChild(classBox());
     // For teachers: play on a projector with no clock, or print the prompts.
     {
@@ -2013,7 +2124,7 @@ function createDive(root, CFG) {
     g.slot.innerHTML = "";
     const wrap = el("div", "dd-dive");
     wrap.appendChild(el("div", "dojo-toprow", `
-      <span class="dojo-set">${g.daily ? "Daily dive #" + dayOfSeed(g.seed) : CFG.shareName}</span>
+      <span class="dojo-set">${g.archive ? "Dive #" + g.archive + " · archive" : g.daily ? "Daily dive #" + dayOfSeed(g.seed) : CFG.shareName}</span>
       <span class="dojo-topbtns">
         ${g.chain >= 2 ? `<span class="dd-chain">${FLAME} ×${chainMult(g.chain).toFixed(1)}</span>` : ""}
         <span class="dd-depth" id="ddDepth">${g.depth.toLocaleString("en-GB")} m</span>
@@ -2056,7 +2167,7 @@ function createDive(root, CFG) {
       // Save the answer (anonymously) so rarity can come from what people really say.
       if (crowdOn && res.tier >= 0 && res.answer) {
         res.canon = canonAnswer(p, res.answer);
-        if (res.canon && !g.replay && !g.classMode && SUPABASE_ENABLED) logDiveAnswer({ day: puzzleDay(), mode: g.daily ? "daily" : "random", pk: p.pk, ans: res.canon.ans, disp: res.canon.disp, tier: res.tier }).catch(() => {});
+        if (res.canon && !g.replay && !g.classMode && !g.archive && SUPABASE_ENABLED) logDiveAnswer({ day: puzzleDay(), mode: g.daily ? "daily" : "random", pk: p.pk, ans: res.canon.ans, disp: res.canon.disp, tier: res.tier }).catch(() => {});
       }
       fb.className = "dd-feedback"; fb.textContent = "";
       input.disabled = dive.disabled = pass.disabled = true;
@@ -2249,6 +2360,14 @@ function createDive(root, CFG) {
     // be farming known answers. Only the first daily each day posts to the board.
     const todaySeed = dateSeed();
     const dailyReplay = g.daily && c.dailyDone === todaySeed;
+    // Archive: the first go at a past daily is kept for the archive list; later
+    // goes are practice.
+    const archFirst = !!(g.archive && !archMine()[g.archive]);
+    if (archFirst) {
+      if (!c.arch || typeof c.arch !== "object") c.arch = {};
+      c.arch[g.archive] = { m, sq: g.results.map((r) => (r.tier < 0 ? "⬜" : ["🟩", "🟦", "🟦", "🟪", "🟪", "🟨"][r.tier] || "🟩")).join("") };
+    }
+    if (g.archive) track("archive_finish", { game: "deep-dive", day: g.archive, depth: m, first: archFirst });
     if (g.daily && !dailyReplay) {
       c.dailyDone = todaySeed;
       // Kept for tomorrow's lobby ("Yesterday's dive: you said …").
@@ -2280,7 +2399,7 @@ function createDive(root, CFG) {
     pushStats();
     panel.innerHTML = "";
     const wrap = el("div", "dd-results");
-    wrap.appendChild(el("p", "dd-count", g.ai ? ico("sparkle", "ico-sparkle") + " AI theme dive · " + escapeHtml(g.theme || "custom") : g.daily ? (g.theme ? "Daily dive · " + g.theme : "Daily dive #" + dayOfSeed(g.seed)) : CFG.shareName));
+    wrap.appendChild(el("p", "dd-count", g.ai ? ico("sparkle", "ico-sparkle") + " AI theme dive · " + escapeHtml(g.theme || "custom") : g.archive ? `Dive #${g.archive} · ${escapeHtml(dayLabel(g.archive))}` : g.daily ? (g.theme ? "Daily dive · " + g.theme : "Daily dive #" + dayOfSeed(g.seed)) : CFG.shareName));
     const finalEl = el("p", "dd-final", "0 m"); wrap.appendChild(finalEl);
     wrap.appendChild(el("p", "dd-zone", `${zone.name}${isBest ? " · new personal best!" : ""}${g.bestChain >= 3 ? ` · best chain ×${chainMult(g.bestChain).toFixed(1)}` : ""}`));
     if (g.daily && c.streak >= 1) wrap.appendChild(el("p", "dd-streakline", `${FLAME} ${c.streak}-day daily streak`));
@@ -2367,7 +2486,8 @@ function createDive(root, CFG) {
     const champ = CFG.board === "ks3" && g.daily && !g.ai && SUPABASE_ENABLED ? el("div", "dl-champ-mount") : null;
     const fillChamp = () => { if (champ) renderChampionMini(champ, { currentId: "deep-dive" }).catch(() => {}); };
     let subEl = null;
-    if (SUPABASE_ENABLED && !g.ai && (dailyReplay || m > 0)) {
+    if (g.archive) subEl = archiveRankBox(g, m, archFirst);
+    else if (SUPABASE_ENABLED && !g.ai && (dailyReplay || m > 0)) {
       const sub = el("div", "dd-submit"); subEl = sub;
       if (dailyReplay) {
         sub.appendChild(el("p", "dd-substatus ok", "✓ You've already taken today's daily — this run was just for practice, so it won't post. Come back tomorrow for a new daily dive."));
@@ -2450,7 +2570,7 @@ function createDive(root, CFG) {
     // Coming back: tomorrow's countdown + streak + install, then today's other
     // dailies (the Angle teaser first), so nobody leaves without seeing them.
     let tomorrow = null, nextUp = null, others = null;
-    if (KS3 && !g.ai) {
+    if (KS3 && !g.ai && !g.archive) {
       tomorrow = tomorrowCard(g);
       nextUp = el("div", "dd-nextup");
       const tz = el("div", "dl-teaser-mount"); nextUp.appendChild(tz); renderDailyTeaser(tz, "deep-dive");
@@ -2458,9 +2578,23 @@ function createDive(root, CFG) {
       const gm = el("div", "dl-grid-mount"); others.appendChild(gm); renderDailyGrid(gm, "deep-dive");
     }
     const row = el("div", "dojo-editbtns");
-    const again = el("button", "btn " + (KS3 && g.daily && !g.ai ? "ghost" : "primary"), g.ai ? "Dive this theme again" : g.daily ? "Random dive" : "Dive again");
+    const again = el("button", "btn " + (KS3 && g.daily && !g.ai ? "ghost" : "primary"), g.ai ? "Dive this theme again" : g.archive ? "More past dives" : g.daily ? "Random dive" : "Dive again");
     const goAgain = () => { game = g.ai && g.pack ? buildAiDive(g.pack, g.theme) : buildDive(false); fx(sound.beep); renderIntro(renderPrompt); };
-    again.addEventListener("click", goAgain);
+    again.addEventListener("click", g.archive ? () => renderArchive() : goAgain);
+    // After an archive dive: the next unplayed past day, or today's daily.
+    if (g.archive) {
+      nextUp = el("div", "dd-archnext");
+      const nextDay = archiveDays().find((d) => !archMine()[d]);
+      if (!divedToday()) { const td = el("button", "btn primary", `Play today's daily (#${puzzleDay()}) ▼`); td.addEventListener("click", () => startDaily(td)); nextUp.appendChild(td); }
+      if (nextDay) { const nx = el("button", "btn " + (divedToday() ? "primary" : "ghost"), `Next past dive: #${nextDay} ▼`); nx.addEventListener("click", () => startArchive(nextDay, nx)); nextUp.appendChild(nx); }
+      if (!nextUp.children.length) nextUp = null;
+      // What everyone said on each of that day's prompts (and what you said).
+      const ym = el("div", "yd-mount");
+      const said = g.prompts.map((p, i) => { const r = g.results[i], cn = r && r.answer ? canonAnswer(p, r.answer) : null; return r && r.answer ? { d: String(r.answer).slice(0, 40), k: cn ? cn.ans : "" } : null; });
+      const list2 = g.prompts.map((p, i) => ({ p, me: said[i] })).filter(({ p }) => !p.oneShot && !p.noCrowd);
+      others = ym;
+      renderYesterday(ym, { game: "deep-dive", day: g.archive, label: "dive", kick: `Dive #${g.archive} · ${dayLabel(g.archive)}`, foot: "The answers most people gave were the shallow ones.", prompts: list2.map(({ p }) => ({ text: p.text, pk: pkOf(p.text) })), mine: list2.map((x) => x.me) });
+    }
     // After the daily: a proper invitation to keep playing, not just a button.
     let nudge = null;
     if (KS3 && g.daily && !g.ai) {
@@ -2479,10 +2613,10 @@ function createDive(root, CFG) {
     const chDepth = dailyReplay ? (todaysDepth() ?? m) : m;
     const share = el("button", "btn " + (isChallenge ? "primary" : "ghost"), shareIdle);
     const sq = (t) => (t < 0 ? "⬜" : ["🟩", "🟦", "🟦", "🟪", "🟪", "🟨"][t]);
-    const shareLabel = g.ai ? `${CFG.shareName} · ${g.theme}` : g.daily ? (g.theme ? `${CFG.shareName} · ${g.theme}` : `${CFG.shareName} #` + dayOfSeed(g.seed)) : CFG.shareName;
+    const shareLabel = g.ai ? `${CFG.shareName} · ${g.theme}` : g.archive ? `${CFG.shareName} #${g.archive} (archive)` : g.daily ? (g.theme ? `${CFG.shareName} · ${g.theme}` : `${CFG.shareName} #` + dayOfSeed(g.seed)) : CFG.shareName;
     const shareText = () => isChallenge
       ? `${shareLabel} — ${fmtM(chDepth)}\n${dailyReplay ? "" : g.results.map((r) => sq(r.tier)).join("") + "\n"}I dived to ${fmtM(chDepth)}. Can you go deeper?\n${challengeUrl(chDepth)}`
-      : `${shareLabel} — ${m} m\n${g.results.map((r) => sq(r.tier)).join("")}\nHow deep can you go? ${CFG.shareUrl}/?s=1`;
+      : `${shareLabel} — ${m} m\n${g.results.map((r) => sq(r.tier)).join("")}\nHow deep can you go? ${CFG.shareUrl}/?${g.archive ? "day=" + g.archive + "&" : ""}s=1`;
     share.addEventListener("click", async () => {
       const text = shareText();
       track("share", { game: "deep-dive", kind: isChallenge ? "challenge" : "result" });
@@ -2510,7 +2644,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216y" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216z" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
@@ -2531,7 +2665,9 @@ function createDive(root, CFG) {
     fx(sound.fanfare);
   }
 
-  renderLobby();
+  // /deep-dive/?day=355 (an archive share link) opens the archive at that dive.
+  const qDay = ARCHIVE_ON ? parseInt(new URLSearchParams(location.search).get("day"), 10) : NaN;
+  if (archiveDays().includes(qDay)) renderArchive(qDay); else renderLobby();
   syncStats();
 }
 
