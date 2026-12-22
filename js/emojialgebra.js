@@ -2,13 +2,13 @@
 // Three puzzles a day (warm-up, main, brain-buster). Work out what each fruit
 // is worth from the picture sums, then answer the last line. Three tries each.
 
-import { el, escapeHtml } from "./quizkit.js?v=20261216x";
-import { getState, save } from "./storage.js?v=20261216x";
-import * as sound from "./sound.js?v=20261216x";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216x";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261216x";
-import { track, shareLink } from "./track.js?v=20261216x";
-import { FRUITS, LEVELS, TRIES, puzzlesForDay, puzzlesFor, puzzlePoints } from "./emojialgebra-data.js?v=20261216x";
+import { el, escapeHtml } from "./quizkit.js?v=20261216y";
+import { getState, save } from "./storage.js?v=20261216y";
+import * as sound from "./sound.js?v=20261216y";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216y";
+import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261216y";
+import { track, shareLink } from "./track.js?v=20261216y";
+import { FRUITS, LEVELS, TRIES, puzzlesForDay, puzzlesFor, puzzlePoints } from "./emojialgebra-data.js?v=20261216y";
 
 const GAME = "emoji-algebra";
 const fruitSvg = (f, cls = "ea-fruit") => `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true">${FRUITS[f].svg}</svg>`;

@@ -6,14 +6,14 @@
 // diagram so you can see your estimates, with a short note on the angle type.
 // Practice mode deals endless random angles and has a protractor overlay for
 // learning. Seeded by date, resumes on refresh, one go a day, shared daily board.
-import { el, escapeHtml } from "./quizkit.js?v=20261216x";
-import { getState, save } from "./storage.js?v=20261216x";
-import * as sound from "./sound.js?v=20261216x";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216x";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261216x";
-import { enabled as supaEnabled, puzzleDayRows, myDeviceId } from "./supa.js?v=20261216x";
-import { renderAngle2, ANGLE2_DAY, ANGLE_SPOT_DAY } from "./angle2.js?v=20261216x";
-import { track, shareLink } from "./track.js?v=20261216x";
+import { el, escapeHtml } from "./quizkit.js?v=20261216y";
+import { getState, save } from "./storage.js?v=20261216y";
+import * as sound from "./sound.js?v=20261216y";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216y";
+import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261216y";
+import { enabled as supaEnabled, puzzleDayRows, myDeviceId } from "./supa.js?v=20261216y";
+import { renderAngle2, ANGLE2_DAY, ANGLE_SPOT_DAY } from "./angle2.js?v=20261216y";
+import { track, shareLink } from "./track.js?v=20261216y";
 
 const MAX_GUESSES = 6;
 

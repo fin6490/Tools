@@ -1,15 +1,15 @@
 // app.js — wires the UI to storage, wheel, timer and counters.
-import * as store from "./storage.js?v=20261216x";
-import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261216x";
-import * as sound from "./sound.js?v=20261216x";
-import { burst } from "./confetti.js?v=20261216x";
-import { initCounters } from "./counter.js?v=20261216x";
-import { initImages } from "./images.js?v=20261216x";
-import { initSupport } from "./support.js?v=20261216x";
-import { initAccount, isPremium, upsell } from "./account.js?v=20261216x";
-import { ROUTES } from "./routes.js?v=20261216x";
-import { VIEW_FILES } from "./views.js?v=20261216x";
-import { track } from "./track.js?v=20261216x";
+import * as store from "./storage.js?v=20261216y";
+import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261216y";
+import * as sound from "./sound.js?v=20261216y";
+import { burst } from "./confetti.js?v=20261216y";
+import { initCounters } from "./counter.js?v=20261216y";
+import { initImages } from "./images.js?v=20261216y";
+import { initSupport } from "./support.js?v=20261216y";
+import { initAccount, isPremium, upsell } from "./account.js?v=20261216y";
+import { ROUTES } from "./routes.js?v=20261216y";
+import { VIEW_FILES } from "./views.js?v=20261216y";
+import { track } from "./track.js?v=20261216y";
 
 const $ = (sel) => document.querySelector(sel);
 const app = $("#app");
@@ -48,7 +48,7 @@ function applyHead(view) {
    A tool's code is fetched the first time its view is shown, so a page only
    downloads the game being played (plus any tool you soft-navigate to). The
    generator preloads the page's own module so there's no extra round trip. */
-const MOD_TOKEN = "?v=20261216x";
+const MOD_TOKEN = "?v=20261216y";
 const groupsOpts = () => ({
   getWheelText: () => store.activeWheel().text,
   onSendTeams: (teams) => {
@@ -184,21 +184,11 @@ document.querySelectorAll("a[data-view-btn]").forEach((a) => {
   });
 });
 
-/* ---------- dropdown nav groups ---------- */
+/* ---------- dropdown nav groups ----------
+   One-at-a-time, click-outside and Escape live in topbar.js (every page loads
+   it). Here: close any open menu when a soft navigation changes the tool. */
 const navGroups = [...document.querySelectorAll(".navgroup")];
 function closeNavGroups(except) { navGroups.forEach((d) => { if (d !== except) d.open = false; }); }
-navGroups.forEach((d) => {
-  // Only one menu open at a time.
-  d.addEventListener("toggle", () => { if (d.open) closeNavGroups(d); });
-});
-// Click / tap outside the nav closes any open menu.
-document.addEventListener("click", (e) => { if (!e.target.closest(".navgroup")) closeNavGroups(); });
-// Escape closes menus and returns focus to the summary.
-document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape") return;
-  const open = navGroups.find((d) => d.open);
-  if (open) { open.open = false; const s = open.querySelector("summary"); if (s) s.focus(); }
-});
 // Mark the group that holds the current tool.
 function syncNavGroups(view) {
   navGroups.forEach((d) => {
