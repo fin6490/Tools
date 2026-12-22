@@ -1,10 +1,10 @@
 // site.js — lightweight bootstrap for the hub and legal pages (which don't load
 // the full app.js). Wires the theme toggle and mounts the optional Account UI so
 // people can sign in and go premium from the landing page.
-import { getState, save } from "./storage.js?v=20261216c";
-import { initAccount } from "./account.js?v=20261216c";
-import { isSiteOwner } from "./supa.js?v=20261216c";
-import { promoActive, PROMO_LABEL } from "./supa-config.js?v=20261216c";
+import { getState, save } from "./storage.js?v=20261216d";
+import { initAccount } from "./account.js?v=20261216d";
+import { isSiteOwner } from "./supa.js?v=20261216d";
+import { promoActive, PROMO_LABEL } from "./supa-config.js?v=20261216d";
 
 const state = getState();
 const applyTheme = () => { document.documentElement.dataset.theme = state.theme || "dark"; };
