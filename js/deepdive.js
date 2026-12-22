@@ -9,24 +9,25 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216r";
-import { getState, save } from "./storage.js?v=20261216r";
-import * as sound from "./sound.js?v=20261216r";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216r";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216r";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216r";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216r";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216r";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216r";
-import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216r";
-import { readT, currentPal, palSvg } from "./pals.js?v=20261216r";
-import { GK_BANK } from "./divebank.js?v=20261216r";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261216r";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216s";
+import { getState, save } from "./storage.js?v=20261216s";
+import * as sound from "./sound.js?v=20261216s";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216s";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216s";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216s";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216s";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216s";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216s";
+import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216s";
+import { readT, currentPal, palSvg } from "./pals.js?v=20261216s";
+import { GK_BANK } from "./divebank.js?v=20261216s";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261216s";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261216s";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216r";
-import { track, shareLink } from "./track.js?v=20261216r";
-import { renderYesterday } from "./yesterday.js?v=20261216r";
-import { renderReminder } from "./remind.js?v=20261216r";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216s";
+import { track, shareLink } from "./track.js?v=20261216s";
+import { renderYesterday } from "./yesterday.js?v=20261216s";
+import { renderReminder } from "./remind.js?v=20261216s";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1119,6 +1120,59 @@ function dealGcseDive(rng) {
   return out;
 }
 
+// A-level maths dive (the /a-level-maths-krillion/ page): the open prompts in
+// js/alevelbank.js plus a few number prompts, a fresh set every dive (practice
+// only, no daily): two pure, one calculus, one statistics, one mechanics, one
+// number and one wildcard.
+const ALEVEL_NUM = [
+  F("num", () => { const m = new Map([[1, 0], [2, 0], [6, 1], [24, 2], [120, 3], [720, 4], [5040, 5], [40320, 5], [362880, 5], [3628800, 5]]);
+    return { text: "Name a factorial (n! for a whole number n)", example: "1, 2, 6, 24… (n! = n × (n − 1) × … × 1)", deep: deepFromMap(m),
+      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+  F("num", () => { const m = new Map([[0, 0], [180, 1], [360, 2], [540, 3], [-180, 4], [1080, 5]]);
+    return { text: "Name an angle x, in degrees, where sin x = 0", example: "0, 180… negative and bigger angles sink deeper", deep: deepFromMap(m),
+      score(raw) { const n = numOf(String(raw).replace(/°|degrees?/gi, "")); if (!Number.isInteger(n) || n % 180 !== 0) return -1;
+        return m.has(n) ? m.get(n) : Math.abs(n) > 720 ? 5 : n < 0 ? 4 : 3; } }; }),
+  F("num", () => { const m = new Map(); for (let k = 1; k <= 20; k++) m.set(2 ** k - 1, k <= 2 ? 0 : k === 3 ? 1 : k === 4 ? 2 : k === 5 ? 3 : k <= 7 ? 4 : 5);
+    return { text: "Name a term of the sequence u₁ = 1, uₙ₊₁ = 2uₙ + 1", example: "1, 3, 7… later terms sink deeper", deep: deepFromMap(m),
+      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+  F("num", () => { const m = new Map(); for (let v = 7; v < 200; v += 4) m.set(v, v <= 15 ? 0 : v < 40 ? 1 : v < 80 ? 2 : v < 120 ? 3 : v < 160 ? 4 : 5);
+    return { text: "Name a term of the arithmetic sequence 7, 11, 15, … (under 200)", example: "uₙ = 4n + 3: terms further along sink deeper", deep: deepFromMap(m),
+      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+];
+const ALEVEL_SLOTS = ["pure", "calc", "stats", "pure", "mech", "num", "extra"];
+let alevelPools = null;
+function getAlevelPools() {
+  if (alevelPools) return alevelPools;
+  alevelPools = { num: ALEVEL_NUM };
+  for (const e of ALEVEL_BANK) (alevelPools[e.area] = alevelPools[e.area] || []).push(F("know", L(e.text, e.example, e.g)));
+  return alevelPools;
+}
+function dealAlevelDive(rng) {
+  const pools = getAlevelPools(), used = new Set(), out = [];
+  for (const area of ALEVEL_SLOTS) {
+    const f = shuffleR(rng, (pools[area] || []).filter((x) => !used.has(x)))[0] || shuffleR(rng, pools.pure.filter((x) => !used.has(x)))[0];
+    if (!f) continue;
+    used.add(f); out.push(f.make(rng));
+  }
+  return out;
+}
+const ALEVEL_FACTS = [
+  "The derivative of eˣ is eˣ: it is the only function (up to a constant multiple) that is its own derivative.",
+  "Euler's identity, e^(iπ) + 1 = 0, links five of the most important numbers in maths in a single line.",
+  "The fundamental theorem of calculus says differentiation and integration are inverse operations. Newton and Leibniz found it independently.",
+  "A radian is the angle that cuts off an arc equal in length to the radius. A full circle is exactly 2π radians.",
+  "e ≈ 2.71828 is the base of natural logarithms, and the limit of (1 + 1/n)ⁿ as n grows without bound.",
+  "The binomial theorem expands (a + b)ⁿ using the numbers in Pascal's triangle as coefficients.",
+  "In a normal distribution, about 68% of data lies within one standard deviation of the mean, and 95% within two.",
+  "Proof by induction works like dominoes: show the first case, then show each case forces the next.",
+  "The discriminant, b² − 4ac, tells you how many real roots a quadratic has without solving it.",
+  "i, the imaginary unit, satisfies i² = −1. It extends the real numbers to the complex plane.",
+  "The SUVAT equations describe motion under constant acceleration: the backbone of A-level mechanics.",
+  "sin²θ + cos²θ = 1 for every angle θ: the Pythagorean identity, straight from the unit circle.",
+  "A geometric series with |r| < 1 sums to a/(1 − r), even though it has infinitely many terms.",
+  "ln x is the area under the curve y = 1/t from t = 1 to t = x.",
+];
+
 // A day's line-up: [easy, easy, easy maths, medium, medium maths, medium, hard].
 // Dailies rotate least-recently-used, so a prompt doesn't come back until most of
 // its pool has had a turn, and two of one family (two "shaped like…", two
@@ -1161,7 +1215,7 @@ function dealGkDive(rng, day) {
 }
 
 // Exposed for unit tests (scoring correctness).
-export const DD_TEST = { dealGcseDive, getGcsePools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
+export const DD_TEST = { dealGcseDive, getGcsePools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
 
 // Build a dive of N open "name one — rarer answers score more" prompts. Only the
 // open rarity factories (know/num) are dealt: every prompt takes any valid answer
@@ -2275,7 +2329,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216r" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216s" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
@@ -2327,3 +2381,15 @@ const GCSE_CFG = {
   boardTitle: "Deepest GCSE dives", shareName: "GCSE Deep Dive", shareUrl: "spindecks.app/gcse-maths-krillion",
 };
 export function initGcseDive(root) { createDive(root, GCSE_CFG); }
+
+// A-level Deep Dive: the same game with A-level maths prompts (pure, calculus,
+// statistics, mechanics), a fresh set every dive and its own leaderboard.
+const ALEVEL_CFG = {
+  panelSel: ".aleveldive-panel", storeKey: "alevelDive", board: "alevel", cloudStats: false, practiceOnly: true,
+  factoriesFor: () => ALL_FACTORIES, facts: ALEVEL_FACTS, themeForDay, aiPrefix: "A-level maths ",
+  deal: (rng) => dealAlevelDive(rng),
+  eyebrow: "A-level maths · the rarest answer wins", title: "A-level Deep Dive", titleSub: "(A-level maths Krillion)",
+  lede: "Seven A-level maths prompts across pure, calculus, statistics and mechanics. Name one of each: any right answer scores, rarer ones sink deeper. A new set every dive.",
+  boardTitle: "Deepest A-level dives", shareName: "A-level Deep Dive", shareUrl: "spindecks.app/a-level-maths-krillion",
+};
+export function initALevelDive(root) { createDive(root, ALEVEL_CFG); }

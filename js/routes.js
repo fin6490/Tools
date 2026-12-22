@@ -80,6 +80,11 @@ export const ROUTES = {
     "title": "GCSE Maths Krillion — Free GCSE Revision Game | SpinDecks",
     "description": "A free Krillion-style GCSE maths game: seven prompts across number, algebra, geometry and statistics, 25 seconds each. Name a prime, a type of quadrilateral, a measure of spread. Any right answer scores, and the rarer it is, the deeper you dive."
   },
+  "aleveldive": {
+    "slug": "a-level-maths-krillion",
+    "title": "A-level Maths Krillion — Free A-level Revision Game | SpinDecks",
+    "description": "A free Krillion-style A-level maths game: seven prompts across pure, calculus, statistics and mechanics, 25 seconds each. Name a method of integration, a distribution, a force. Any right answer scores, and the rarer it is, the deeper you dive."
+  },
   "shoal": {
     "slug": "maths-hivemind",
     "title": "Shoal (maths Noillirk) — Daily Maths Hivemind | SpinDecks",
