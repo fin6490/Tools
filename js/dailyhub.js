@@ -2,10 +2,11 @@
 // the dailies you've finished today, shows today's progress, and (on /daily/)
 // draws the combined Daily Champion leaderboard, syncing ticks from the server
 // so games played in their own app (Lobster Pots) count too.
-import { DAILIES, dailyDone, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261216z";
-import { renderCabinet } from "./trophies.js?v=20261216z";
-import { renderReminder } from "./remind.js?v=20261216z";
-import { myClass, classUrl } from "./classes.js?v=20261216z";
+import { DAILIES, dailyDone, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261217a";
+import { renderCabinet } from "./trophies.js?v=20261217a";
+import { renderReminder } from "./remind.js?v=20261217a";
+import { myClass, classUrl } from "./classes.js?v=20261217a";
+import { myLeagues, leagueUrl } from "./leagues.js?v=20261217a";
 
 function paintTicks() {
   const done = dailyDone();
@@ -42,4 +43,9 @@ renderCabinet(document.getElementById("dailyTrophies"));
 {
   const a = document.getElementById("dailyClass"), c = myClass();
   if (a && c) { a.href = classUrl(c.code); a.textContent = `Your class board: ${c.name} →`; }
+}
+// Players in a league get a link to it in place of "make a league".
+{
+  const a = document.getElementById("dailyLeague"), ls = myLeagues();
+  if (a && ls.length) { a.href = ls.length === 1 ? leagueUrl(ls[0].code) : "/league/"; a.textContent = ls.length === 1 ? `Your league: ${ls[0].name} →` : `Your leagues (${ls.length}) →`; }
 }

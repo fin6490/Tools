@@ -13,7 +13,7 @@ import { LANDING } from "./landing.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216z" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217a" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -101,7 +101,7 @@ ${ld}`;
 // group is the display order; the TOOLS array order still drives page/sitemap
 // generation. Slugs must match content.mjs.
 const TAB_GROUPS = [
-  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, { href: "/class-leaderboard/", nav: "Class leaderboard" }, "deep-dive", "maths-hivemind", "maths-connections", "daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-pips", "chess-puzzle", "emoji-algebra"] },
+  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, { href: "/league/", nav: "Friend leagues" }, { href: "/class-leaderboard/", nav: "Class leaderboard" }, "deep-dive", "maths-hivemind", "maths-connections", "daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-pips", "chess-puzzle", "emoji-algebra"] },
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", short: "Score", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Quiz games", short: "Quiz", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
@@ -1206,7 +1206,7 @@ ${simpleHeader()}
 ${five}
   </div>
   <div id="dailyComboBoard" class="dl-board-mount"></div>
-  <p class="dl-class-mount"><a id="dailyClass" class="dl-class-link" href="/class-leaderboard/">Teachers: make a class leaderboard for these dailies →</a></p>
+  <p class="dl-class-mount"><a id="dailyLeague" class="dl-class-link" href="/league/?new=1">Make a league for your group chat →</a><span class="dl-class-sep" aria-hidden="true"> · </span><a id="dailyClass" class="dl-class-link" href="/class-leaderboard/">Teachers: make a class leaderboard →</a></p>
   <h2 class="dl-grid-ttl dl-section-ttl">More dailies</h2>
   <div class="hub-grid dl-grid">
 ${more}
@@ -1270,6 +1270,59 @@ ${faq}
 ${footer()}
 ${SITE_JS}
 <script type="module" src="/js/classboard.js?v=${T}"></script>
+${SW_REG}
+</body>
+</html>`;
+}
+
+// /league/ — friend leagues for group chats (js/leagueboard.js runs it): make a
+// league, share the link, and friends' daily dives land on one table.
+const LEAGUE_FAQ = [
+  ["Does anyone need an account?", "No. You make a league by typing a name, and friends join from the link with whatever name they like. Scores post from each person's own browser, as they do on the main daily boards."],
+  ["What counts on the league table?", "The daily Deep Dive: today's table shows everyone's depth, and the weekly table adds up each person's daily dives from Monday to Sunday. The deepest total on Sunday night wins the week. Below that, the Daily Champion points cover all five dailies."],
+  ["Can I be in more than one league?", "Yes. Join your family league, your friends' league and the office one, up to eight. Your dives count in all of them."],
+  ["Who can see a league?", "Anyone with the link or code can see the names and scores, so use first names or nicknames. The browser that made the league can remove names or delete it."],
+  ["Does it work on more than one device?", "Each league place belongs to the browser you joined on. Play on the same phone or computer each day so your dives count."],
+  ["When do the tables reset?", "Today's table starts again at midnight UK time (when the new daily arrives), and the weekly table on Monday. Last week's winner stays at the top until the next week ends."],
+];
+function leaguePage() {
+  const title = "Friend League — A Daily Deep Dive League for Your Group Chat | SpinDecks";
+  const description = "Make a free league for your friends, family or office. Share the link in your group chat, everyone plays the daily Deep Dive, and the deepest diver this week wins. No sign-up, no emails.";
+  const ld = [
+    { "@context": "https://schema.org", "@type": "WebPage", name: "Friend leagues", url: SITE.origin + "/league/", description },
+    { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: LEAGUE_FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+  ];
+  const h = head({ title, description, canonicalPath: "/league/", jsonld: ld });
+  const faq = LEAGUE_FAQ.map(([q, a]) => `      <details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("\n");
+  return `<!doctype html>
+<html lang="en">
+<head>
+${h}
+</head>
+<body class="page-static">
+${simpleHeader()}
+<main class="static-main hub-main class-main league-main">
+  <h1>Friend leagues</h1>
+  <p class="lede">Your group chat's own table for the daily <a href="/deep-dive/">Deep Dive</a>. Make a league, share the link, and see who dives deepest today and this week.</p>
+  <div id="leagueApp" class="cl-app lg-app"><noscript><p>Leagues need JavaScript.</p></noscript></div>
+  <section class="prose cl-about">
+    <h2>How it works</h2>
+    <ol>
+      <li><b>Make a league.</b> Give it a name, like “The Smiths” or “Office quiz team”, and add your own name.</li>
+      <li><b>Share the link.</b> Drop it in the group chat. Friends tap it, type a name and they're in.</li>
+      <li><b>Dive every day.</b> Everyone plays the same seven <a href="/deep-dive/">Deep Dive</a> prompts each day: name a right answer, and the rarer it is, the deeper you go.</li>
+      <li><b>Win the week.</b> Today's table settles the day's arguments; the weekly table adds up everyone's dives, and the deepest total on Sunday night wins.</li>
+    </ol>
+    <p>Missed a day? The <a href="/deep-dive/?day=355">Deep Dive archive</a> has every past daily to play for fun, and the <a href="/daily/">other dailies</a> count towards the Daily Champion table.</p>
+    <h2>Questions</h2>
+    <div class="tool-faq">
+${faq}
+    </div>
+  </section>
+</main>
+${footer()}
+${SITE_JS}
+<script type="module" src="/js/leagueboard.js?v=${T}"></script>
 ${SW_REG}
 </body>
 </html>`;
@@ -1452,7 +1505,7 @@ ${SW_REG}
 const DAILY_SLUGS = new Set(["daily", "daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-hivemind", "deep-dive", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "emoji-algebra"]);
 function sitemap() {
   const lastmod = new Date().toISOString().slice(0, 10);
-  const urls = ["/", "/daily/", "/class-leaderboard/", "/the-meridian/", "/hadal/", ...TOOLS.filter((t) => !t.hidden).flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), ...LANDING.map(([p]) => "/" + p.slug + "/"), "/about/", "/privacy/", "/terms/"];
+  const urls = ["/", "/daily/", "/league/", "/class-leaderboard/", "/the-meridian/", "/hadal/", ...TOOLS.filter((t) => !t.hidden).flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), ...LANDING.map(([p]) => "/" + p.slug + "/"), "/about/", "/privacy/", "/terms/"];
   const body = urls
     .map((u) => {
       const slug = u.replace(/^\/|\/$/g, "");
@@ -1479,6 +1532,7 @@ function routesJs() {
 write("index.html", hubPage());
 write("daily/index.html", dailyPage());
 write("class-leaderboard/index.html", classPage());
+write("league/index.html", leaguePage());
 write("the-meridian/index.html", highRollerPage());
 write("hadal/index.html", hadalPage());
 write("js/routes.js", routesJs());
