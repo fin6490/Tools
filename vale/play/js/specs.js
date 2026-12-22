@@ -1,7 +1,7 @@
 // specs.js — a specimen drawn as a little card: HADAL's sprite (two halves of
 // two sprites for a chimera), its family colours, Pulse, Bite/Hide, sigils.
 import { sprite } from "../../../hadal/play/js/sprites.js";
-import { SIG, RES, resOf, FAM_HUE } from "./data.js?v=vd1";
+import { SIG, RES, resOf, FAM_HUE } from "./data.js?v=vd2";
 
 const urls = new Map();
 export function spriteURL(id) {
