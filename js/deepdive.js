@@ -9,18 +9,18 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216b";
-import { getState, save } from "./storage.js?v=20261216b";
-import * as sound from "./sound.js?v=20261216b";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216b";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216b";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216b";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216b";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216b";
-import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261216b";
-import { GK_BANK } from "./divebank.js?v=20261216b";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216c";
+import { getState, save } from "./storage.js?v=20261216c";
+import * as sound from "./sound.js?v=20261216c";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216c";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216c";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216c";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216c";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216c";
+import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261216c";
+import { GK_BANK } from "./divebank.js?v=20261216c";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216b";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216c";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -2074,7 +2074,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216b" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216c" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
