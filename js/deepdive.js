@@ -9,26 +9,26 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216w";
-import { getState, save } from "./storage.js?v=20261216w";
-import * as sound from "./sound.js?v=20261216w";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216w";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216w";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216w";
-import { renderClassDiveLine, BOARD_MODE } from "./classes.js?v=20261216w";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216w";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216w";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216w";
-import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216w";
-import { readT, currentPal, palSvg } from "./pals.js?v=20261216w";
-import { GK_BANK } from "./divebank.js?v=20261216w";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261216w";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261216w";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216x";
+import { getState, save } from "./storage.js?v=20261216x";
+import * as sound from "./sound.js?v=20261216x";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216x";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216x";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216x";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261216x";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216x";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216x";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216x";
+import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216x";
+import { readT, currentPal, palSvg } from "./pals.js?v=20261216x";
+import { GK_BANK } from "./divebank.js?v=20261216x";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261216x";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261216x";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216w";
-import { track, shareLink } from "./track.js?v=20261216w";
-import { renderYesterday } from "./yesterday.js?v=20261216w";
-import { renderReminder } from "./remind.js?v=20261216w";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216x";
+import { track, shareLink } from "./track.js?v=20261216x";
+import { renderYesterday } from "./yesterday.js?v=20261216x";
+import { renderReminder } from "./remind.js?v=20261216x";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1196,6 +1196,118 @@ const ALEVEL_FACTS = [
   "ln x is the area under the curve y = 1/t from t = 1 to t = x.",
 ];
 
+// New Year Dive (the /new-year-maths-quiz/ page): prompts about 2027, the new
+// year's number. A fresh set of seven every dive (two easy, three medium, two
+// hard), practice only, with its own leaderboard. Every number answer is worked
+// out here, so the lists are complete; the "turns 30 / turns 50" prompts take
+// any right answer, and an unlisted one is checked automatically.
+const NY = 2027;
+const nyMap = (vals, tierOf) => new Map(vals.map((v) => [v, tierOf(v)]));
+const nyNum = (text, example, m) => F("num", () => ({ text, example, deep: deepFromMap(m),
+  score(raw) { const n = numOf(String(raw).replace(/^(?:year|the year)\s*/i, "")); return m.has(n) ? m.get(n) : -1; } }));
+const nyYears = (a, b, test) => { const out = []; for (let y = a; y <= b; y++) if (test(y)) out.push(y); return out; };
+const byGap = (cuts) => (v) => { const d = Math.abs(v - NY); const i = cuts.findIndex((c) => d <= c); return i < 0 ? 5 : i; };
+const digitSum = (n) => String(n).split("").reduce((a, c) => a + Number(c), 0);
+const ROMAN_NY = [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
+const romanOf = (n) => { let s = ""; for (const [v, c] of ROMAN_NY) while (n >= v) { s += c; n -= v; } return s; };
+// "Another way to write 2027": words, Roman numerals, standard form, other bases,
+// or a calculation that comes to 2027 (the fancier the sum, the deeper).
+function nyWaysScore(raw) {
+  const w = String(raw).trim().toLowerCase().replace(/-/g, " ").replace(/\band\b/g, " ").replace(/\s+/g, " ").trim();
+  if (w === "two thousand twenty seven" || w === "twenty twenty seven") return 0;
+  const t = String(raw).toLowerCase().replace(/[\s,]/g, "").replace(/[−–]/g, "-");
+  if (t === "2027") return -2; // that's just 2027: try another way
+  // An optional label after the answer: "(binary)", "in hex", "base 12"…
+  const lm = t.match(/\(?(?:in)?(binary|base2|hexadecimal|hex|base16|octal|base8|base12|standardform|romannumerals)\)?$/);
+  const label = lm ? lm[1] : "", core = lm ? t.slice(0, lm.index) : t;
+  if (core === "mmxxvii") return 1;
+  if (/^2\.027(x|×|\*)10(\^|\*\*)?(3|³)$/.test(core) || core === "2.027e3") return 2;
+  if (/^(0b)?11111101011(₂|\(2\))?$/.test(core)) return 3;
+  if (/^(0x)?7eb(₁₆|\(16\))?$/.test(core)) return 4;
+  // 3753 is 2027 only in base 8, so it needs saying; 120B can't be anything else.
+  if (/^0o3753$/.test(core) || /^3753(₈|\(8\))$/.test(core) || (core === "3753" && /octal|base8/.test(label))) return 5;
+  if (/^120b(₁₂|\(12\))?$/.test(core)) return 5;
+  if (label) return -1;
+  // A calculation: digits and + − × ÷ ^ ² ³ ( ) only, so it's safe to work out.
+  const ex = t.replace(/[x×]/g, "*").replace(/÷/g, "/").replace(/\^/g, "**").replace(/²/g, "**2").replace(/³/g, "**3");
+  if (!/^[\d.+\-*/()]+$/.test(ex) || !/[+\-*/]/.test(ex.replace(/^-/, ""))) return -1;
+  let v; try { v = Function(`"use strict";return (${ex});`)(); } catch { return -1; }
+  if (typeof v !== "number" || Math.abs(v - NY) > 1e-9) return -1;
+  return /\*\*/.test(ex) ? 3 : /[*/]/.test(ex) ? 2 : 1;
+}
+const NY_POOLS = {
+  easy: [
+    nyNum("Name a four-digit number you can make by rearranging the digits of 2027", "use 2, 0, 2 and 7 once each (no zero at the front)",
+      new Map([[2027, 0], [7220, 1], [2072, 1], [2207, 2], [2720, 2], [2270, 3], [2702, 3], [7202, 4], [7022, 5]])),
+    nyNum("2027 is just below 2048, which is 2¹¹. Name a power of 2", "1, 2, 4, 8… bigger powers sink deeper",
+      (() => { const m = new Map(); for (let k = 0; k <= 40; k++) m.set(2 ** k, k <= 4 ? 0 : k <= 7 ? 1 : k <= 10 ? 2 : k <= 13 ? 3 : k <= 16 ? 4 : 5); m.set(2048, 0); return m; })()),
+    nyNum("2027 ends in 27, which is 3 × 3 × 3. Name a cube number", "1, 8, 27… bigger cubes sink deeper",
+      (() => { const m = new Map(); for (let k = 1; k <= 30; k++) m.set(k ** 3, k <= 3 ? 0 : k <= 5 ? 1 : k <= 10 ? 2 : k <= 15 ? 3 : k <= 20 ? 4 : 5); return m; })()),
+    F("know", () => {
+      const groups = [[0, "two thousand and twenty-seven, twenty twenty-seven"], [1, "MMXXVII, 2000 + 27"], [2, "2.027 × 10³ (standard form), 2028 − 1, 1000 × 2 + 27"],
+        [3, "11111101011 (binary), 45² + 2"], [4, "7EB (hexadecimal)"], [5, "120B (base 12), 3753 (octal)"]];
+      return { text: "Name another way to write or make 2027", example: "in words, Roman numerals, a calculation, another base…", tiers: tiersOf(groups),
+        score: nyWaysScore, deep: deepFromGroups(groups), top: topFromGroups(groups) };
+    }),
+  ],
+  mid: [
+    nyNum("2027 is a prime number. Name a prime-numbered year from 1900 to 2100", "2027 counts; years further away sink deeper",
+      nyMap(nyYears(1900, 2100, isPrime), byGap([0, 12, 35, 60, 90]))),
+    nyNum("2027's only factors are 1 and itself, but 2028 has 18. Name a factor of 2028", "1, 2, 3, 4… the less obvious ones sink deeper",
+      new Map([[1, 0], [2, 0], [2028, 0], [4, 1], [3, 1], [1014, 1], [6, 2], [12, 2], [507, 2], [676, 2], [13, 3], [169, 3], [338, 3], [156, 3], [26, 4], [39, 4], [52, 4], [78, 5]])),
+    nyNum("2025 was a square year (45 × 45). Name a square number between 2000 and 3000", "the next square year is 2116",
+      new Map([[2025, 0], [2500, 1], [2116, 1], [2401, 2], [2209, 3], [2304, 3], [2601, 4], [2704, 4], [2809, 5], [2916, 5]])),
+    F("num", () => {
+      const m = nyMap(nyYears(1901, 2099, (y) => y % 4 === 0), (y) => (y === 2028 || y === 2024 ? 0 : y === 2000 ? 2 : byGap([0, 9, 30, 55, 80])(y)));
+      return { text: "2027 isn't a leap year, but 2028 is. Name a leap year from 1900 to 2100", example: "careful: 1900 and 2100 aren't leap years, though 2000 was", deep: deepFromMap(m),
+        score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } };
+    }),
+    F("gk", () => gkFactory({ text: "Name something that turns 30 in 2027 (it first came out in 1997)", example: "a book, film, song, game, TV show or event from 1997", g: [
+      "Harry Potter and the Philosopher's Stone, Harry Potter, Philosopher's Stone, Titanic",
+      "Teletubbies, Men in Black, Spice World, Barbie Girl, Hercules, Austin Powers",
+      "GoldenEye 007, GoldenEye, Tomorrow Never Dies, The Lost World: Jurassic Park, The Lost World, South Park, Netflix, Final Fantasy VII, Buffy the Vampire Slayer, MMMBop, the Pokémon cartoon, Pokémon anime",
+      "Anastasia, Good Will Hunting, The Fifth Element, Liar Liar, Face/Off, Bitter Sweet Symphony, OK Computer, Gran Turismo, Deep Blue beating Kasparov, Hong Kong handover, Tony Blair becoming Prime Minister",
+      "Princess Mononoke, Starship Troopers, Contact, Con Air, The Full Monty, Wag the Dog, Cassini, Scottish devolution referendum, Tubthumping, Candle in the Wind 1997, Spiceworld",
+      "Jackie Brown, Gattaca, Boogie Nights, L.A. Confidential, Kyoto Protocol, Fallout, Diddy Kong Racing, Star Fox 64, Castlevania: Symphony of the Night",
+    ] }).make()),
+  ],
+  hard: [
+    nyNum("2 + 0 + 2 + 7 = 11. Name another year from 1900 to 2100 whose digits add up to 11", "not 2027: try nearby years first",
+      nyMap(nyYears(1900, 2100, (y) => y !== NY && digitSum(y) === 11), byGap([9, 18, 27, 45, 63]))),
+    nyNum("2027 is MMXXVII: seven Roman numerals. Name another year from 2001 to 2099 written with exactly seven", "not 2027: work out a few nearby years",
+      nyMap(nyYears(2001, 2099, (y) => y !== NY && romanOf(y).length === 7), byGap([5, 10, 20, 35, 50]))),
+    F("gk", () => gkFactory({ text: "Name something that turns 50 in 2027 (it first came out in 1977)", example: "a film, song, game, gadget or event from 1977", g: [
+      "Star Wars, Star Wars: A New Hope, A New Hope",
+      "Queen's Silver Jubilee, Silver Jubilee, Voyager 1, Voyager 2, Voyager, We Will Rock You, We Are the Champions, Apple II",
+      "Atari 2600, Close Encounters of the Third Kind, Saturday Night Fever, Stayin' Alive, The Spy Who Loved Me, Rumours, Annie Hall, Smokey and the Bandit",
+      "Heroes, Mull of Kintyre, Dreams, Don't Stop, I Feel Love, Bat Out of Hell, The Rescuers, Pete's Dragon",
+      "The Many Adventures of Winnie the Pooh, A Bridge Too Far, Eraserhead, Commodore PET, TRS-80, Apple Computer incorporated",
+      "Wow! signal, Centre Pompidou, Trans-Alaska Pipeline, Concorde to New York",
+    ] }).make()),
+  ],
+};
+const NY_SLOTS = ["easy", "easy", "mid", "mid", "mid", "hard", "hard"];
+function dealNewYearDive(rng) {
+  const out = [], used = new Set();
+  for (const lv of NY_SLOTS) {
+    const f = shuffleR(rng, NY_POOLS[lv].filter((x) => !used.has(x)))[0];
+    if (!f) continue;
+    used.add(f); out.push(f.make(rng));
+  }
+  return out;
+}
+const NY_FACTS = [
+  "2027 is a prime number: nothing divides it except 1 and 2027.",
+  "2027 and 2029 are twin primes: two primes with just one number between them.",
+  "In Roman numerals, 2027 is MMXXVII.",
+  "2027 in binary is 11111101011: eleven digits, nine of them 1s.",
+  "1 January 2027 is a Friday, and the only Friday the 13th of 2027 is in August.",
+  "2027 has 365 days. 2028 is a leap year, with 366.",
+  "2025 was a square year (45²). The next one is 2116 (46²).",
+  "2027 = 45² + 2. It can't be made by adding two square numbers, because it leaves 3 when divided by 4.",
+  "The digits of 2027 add up to 11, and 2027 is the 307th prime number.",
+];
+
 // A day's line-up: [easy, easy, easy maths, medium, medium maths, medium, hard].
 // Dailies rotate least-recently-used, so a prompt doesn't come back until most of
 // its pool has had a turn, and two of one family (two "shaped like…", two
@@ -1238,7 +1350,7 @@ function dealGkDive(rng, day) {
 }
 
 // Exposed for unit tests (scoring correctness).
-export const DD_TEST = { dealGcseDive, getGcsePools, dealKs3Dive, getKs3Pools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
+export const DD_TEST = { dealNewYearDive, NY_POOLS, nyWaysScore, dealGcseDive, getGcsePools, dealKs3Dive, getKs3Pools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
 
 // Build a dive of N open "name one — rarer answers score more" prompts. Only the
 // open rarity factories (know/num) are dealt: every prompt takes any valid answer
@@ -1640,6 +1752,49 @@ function createDive(root, CFG) {
     return { daily: false, ai: true, theme, pack: packPrompts, seed: 0, prompts, i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
   }
 
+  /* ---------- class code box ----------
+     Most players arrive from school, so the lobby offers the class board up
+     front: pupils type their teacher's code (and pick a name on the class
+     page), teachers get a link to make a class. Members just see their class. */
+  function classBox() {
+    const box = el("div", "dd-classbox");
+    const mine = myClass();
+    if (mine) {
+      box.classList.add("is-member");
+      box.innerHTML = `<p class="dd-classbox-ttl">${ico("crowd")} <span>Your class: <b>${escapeHtml(mine.name || mine.code)}</b></span></p>`
+        + `<a class="dd-classbox-link" href="${classUrl(mine.code)}">See the class board →</a>`;
+      return box;
+    }
+    box.appendChild(el("p", "dd-classbox-ttl", `${ico("crowd")} <span>Playing with your class?</span>`));
+    const form = el("form", "dd-classbox-row");
+    const inp = el("input", "dojo-input dd-classbox-in");
+    inp.placeholder = "Class code"; inp.maxLength = 9; inp.autocomplete = "off"; inp.spellcheck = false;
+    inp.setAttribute("autocapitalize", "characters"); inp.setAttribute("aria-label", "Class code");
+    const join = el("button", "btn dd-classbox-go", "Join"); join.type = "submit";
+    form.append(inp, join);
+    const msg = el("p", "dd-classbox-msg"); msg.hidden = true; msg.setAttribute("role", "status");
+    const say = (t) => { msg.hidden = false; msg.textContent = t; };
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (join.disabled) return;
+      const code = normCode(inp.value);
+      if (!CODE_RE.test(code)) { say("A class code is 6 letters and numbers, like K7M2QX."); inp.focus(); return; }
+      join.disabled = true; say("Finding your class…");
+      try {
+        const info = await classInfo(code);
+        if (!info) { say("No class has that code. Check it with your teacher."); join.disabled = false; inp.select(); return; }
+        track("class_code_box", { from: CFG.board });
+        location.href = classUrl(code);
+      } catch (err) { say((err && err.message) || "Couldn't check that code. Try again."); join.disabled = false; }
+    });
+    const owned = Object.keys(ownedClasses()).length;
+    const teach = el("p", "dd-classbox-teach", owned
+      ? `<a href="${CLASS_PAGE}">Your class boards →</a>`
+      : `Teaching? <a href="${CLASS_PAGE}?new=1">Make a free class leaderboard</a> and give your class the code.`);
+    box.append(form, msg, teach);
+    return box;
+  }
+
   /* ---------- lobby ---------- */
   function renderLobby(flash) {
     stopTimer(); game = null; panel.classList.remove("dd-classmode");
@@ -1700,6 +1855,7 @@ function createDive(root, CFG) {
     });
     card.appendChild(go);
     card.appendChild(streakNote());
+    if (SUPABASE_ENABLED) card.appendChild(classBox());
     // For teachers: play on a projector with no clock, or print the prompts.
     {
       const tp = el("details", "dd-teach");
@@ -2354,7 +2510,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216w" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216x" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
@@ -2430,3 +2586,15 @@ const ALEVEL_CFG = {
   boardTitle: "Deepest A-level dives", shareName: "A-level Deep Dive", shareUrl: "spindecks.app/a-level-maths-krillion",
 };
 export function initALevelDive(root) { createDive(root, ALEVEL_CFG); }
+
+// New Year Dive: seven prompts about 2027 (primes, powers, Roman numerals,
+// leap years, what turns 30 and 50), a fresh set every dive and its own board.
+const NEWYEAR_CFG = {
+  panelSel: ".newyeardive-panel", storeKey: "newyearDive", board: "newyear", cloudStats: false, practiceOnly: true,
+  factoriesFor: () => ALL_FACTORIES, facts: NY_FACTS, themeForDay, aiPrefix: "",
+  deal: (rng) => dealNewYearDive(rng),
+  eyebrow: "New Year 2027 · the rarest answer wins", title: "New Year Dive 2027", titleSub: "(a 2027 maths quiz)",
+  lede: "Seven prompts about 2027, the new year's number: primes, powers, Roman numerals, leap years and what turns 30 and 50 this year. Any right answer scores, and rarer ones sink deeper. A new set every dive.",
+  boardTitle: "Deepest New Year dives", shareName: "New Year Dive 2027", shareUrl: "spindecks.app/new-year-maths-quiz",
+};
+export function initNewYearDive(root) { createDive(root, NEWYEAR_CFG); }

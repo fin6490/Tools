@@ -4507,3 +4507,17 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .pc-yest-ttl { display: block; font: 800 .72rem/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--gold, #f0b429); margin-bottom: 2px; }
 .pc-yest-q { font-weight: 600; }
 .pc-yest-a { margin: 8px 0 0; color: var(--ink-dim); line-height: 1.45; }
+/* Deep Dive lobby: the class code box (pupils join, teachers make a class). */
+.dd-classbox { max-width: 420px; margin: 14px auto 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); text-align: left; }
+.dd-classbox-ttl { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+.dd-classbox-ttl .ico { width: 20px; height: 20px; flex: none; }
+.dd-classbox-row { display: flex; gap: 8px; }
+.dd-classbox-in { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: .12em; font-family: var(--mono); }
+.dd-classbox-in::placeholder { text-transform: none; letter-spacing: normal; font-family: inherit; }
+.dd-classbox-go { flex: none; }
+.dd-classbox-msg { margin: 8px 0 0; font-size: 13px; color: var(--ink-dim); }
+.dd-classbox-teach { margin: 8px 0 0; font-size: 13px; color: var(--ink-dim); line-height: 1.45; }
+.dd-classbox a { color: var(--accent); }
+.dd-classbox.is-member { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.dd-classbox.is-member .dd-classbox-ttl { margin: 0; font-weight: 600; }
+.dd-classbox-link { font-weight: 700; font-size: 14px; }

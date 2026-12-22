@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261216w";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261216x";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -288,13 +288,14 @@ export async function submitDashScore({ name, score, topic, level, difficulty })
 
 // Deepest dives, deepest first. scope "all" = all-time; "today" = today's daily
 // dives only (UTC), for the daily board. Returns [] on any error so the UI shrugs.
-// Each board's dive_scores modes: Deep Dive, and the KS3, GCSE and A-level dives
+// Each board's dive_scores modes: Deep Dive, and the KS3, GCSE, A-level and New Year dives
 // (practice only, so their "today" boards are all of today's dives).
 const DIVE_BOARDS = {
   ks3: { daily: "daily", random: "random", all: ["daily", "random"] },
   alevel: { daily: null, random: "alevel-random", all: ["alevel-random"] },
   gcse: { daily: null, random: "gcse-random", all: ["gcse-random"] },
   ks3prac: { daily: null, random: "ks3-random", all: ["ks3-random"] },
+  newyear: { daily: null, random: "newyear-random", all: ["newyear-random"] },
 };
 const boardOf = (b) => DIVE_BOARDS[b] || DIVE_BOARDS.ks3;
 export async function topDiveScores({ limit = 12, scope = "all", board = "ks3" } = {}) {
