@@ -6,12 +6,15 @@
 //  · Calendar: a recurring daily event, as a file (/reminders/spindecks-daily-HH.ics)
 //    for Apple and Outlook, or a ready-filled Google Calendar event. For browsers
 //    without push (iPhone Safari unless SpinDecks is on the Home Screen).
+// The card offers one tap, picked for the browser: notifications where they work
+// (Android, desktop, iPhone Home Screen app), the Calendar app on iPhone Safari,
+// Google Calendar on Android and Chromebooks. Other options sit one tap behind.
 // Nothing is sent or stored until the player chooses one.
-import { el, escapeHtml } from "./quizkit.js?v=20261217b";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217b";
-import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261217b";
-import { ico } from "./art.js?v=20261217b";
-import { track } from "./track.js?v=20261217b";
+import { el, escapeHtml } from "./quizkit.js?v=20261217c";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217c";
+import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261217c";
+import { ico } from "./art.js?v=20261217c";
+import { track } from "./track.js?v=20261217c";
 
 export const VAPID_PUBLIC = "BFPov7zfGERfUY9JyaRXsFZuaRigfgguSEiQ3SnW02Je2YHOmagr-9Ot6xaQ3HctMNQWmQzeio5v6SMbKLbJ4RA";
 const KEY = "spindeck.reminder";
@@ -38,6 +41,15 @@ function gcalHref(h) {
 }
 const unb64u = (s) => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const b = atob(s), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; };
 const defaultHour = () => { const h = new Date().getHours(); return Math.min(21, Math.max(7, h)); };
+function hourSelect(cur) {
+  const sel = el("select", "dojo-input rm-sel");
+  sel.setAttribute("aria-label", "Reminder time");
+  HOURS.forEach((h) => { const o = document.createElement("option"); o.value = String(h); o.textContent = `${pad(h)}:00`; if (h === cur) o.selected = true; sel.appendChild(o); });
+  return sel;
+}
+// iPhone Safari opens a calendar file in the Calendar app's "add" sheet; with a
+// download attribute it would save it to Files instead.
+const calLink = (a, h) => { a.href = icsHref(h); if (isIOS()) a.removeAttribute("download"); else a.setAttribute("download", `spindecks-daily-${pad(h)}.ics`); };
 
 async function swReg() {
   let reg = await navigator.serviceWorker.getRegistration();
@@ -106,31 +118,69 @@ export function renderReminder(mount, { source = "" } = {}) {
       return;
     }
     if (!open) {
-      const b = el("button", "btn ghost rm-open", `${ico("bell", "rm-ico")} Remind me each day`);
-      b.type = "button";
-      b.addEventListener("click", () => { open = true; track("reminder_open", { source }); draw(); });
-      box.appendChild(b);
-      if (msg) box.appendChild(el("p", "rm-msg muted", escapeHtml(msg)));
+      // One tap, the best way for this browser, at about the time they play now.
+      box.classList.add("rm-quick");
+      const how = canPush() ? "push" : isIOS() ? "ios" : googleFirst() ? "google" : "ics";
+      const line = el("p", "rm-quickline", `${ico("bell", "rm-ico")} <b>Never miss a dive.</b> A nudge each day at `);
+      const sel = hourSelect((st && st.hour) ?? defaultHour());
+      line.appendChild(sel);
+      box.appendChild(line);
+      const row = el("div", "rm-btns");
+      const note = el("p", "rm-msg muted");
+      const picked = (method) => () => { write({ on: "calendar", hour: +sel.value, t: Date.now() }); track("reminder_on", { method, hour: +sel.value, source, quick: 1 }); setTimeout(draw, 400); };
+      const calA = (cls, label) => { const a = el("a", "btn " + cls + " rm-cal", `${ico("calendar", "rm-ico")} ${label}`); calLink(a, +sel.value); a.addEventListener("click", picked("calendar")); return a; };
+      const gcalA = (cls, label) => { const a = el("a", "btn " + cls + " rm-gcal", `${ico("calendar", "rm-ico")} ${label}`); a.href = gcalHref(+sel.value); a.target = "_blank"; a.rel = "noopener"; a.addEventListener("click", picked("google")); return a; };
+      let links = [];
+      if (how === "push") {
+        const on = el("button", "btn primary rm-push", `${ico("bell", "rm-ico")} Turn on reminders`);
+        on.type = "button";
+        on.addEventListener("click", async () => {
+          on.disabled = true; on.textContent = "Asking your browser…";
+          track("reminder_open", { source, quick: 1 });
+          const r = await turnOnPush(+sel.value);
+          if (r.ok) { track("reminder_on", { method: "push", hour: +sel.value, source, quick: 1 }); msg = ""; draw(); return; }
+          on.disabled = false; on.innerHTML = `${ico("bell", "rm-ico")} Turn on reminders`;
+          note.textContent = r.why === "blocked" ? "Notifications are blocked for SpinDecks in your browser settings. Allow them there, or use your calendar instead."
+            : r.why === "dismissed" ? "No problem. You can use your calendar instead."
+            : "Couldn't turn on notifications just now. Try again, or use your calendar.";
+        });
+        const alt = el("button", "btn ghost rm-small", "Use my calendar");
+        alt.type = "button"; alt.addEventListener("click", () => { open = true; track("reminder_open", { source }); draw(); });
+        row.append(on, alt);
+        note.textContent = "One nudge a day, skipped if you've already played. Turn it off here any time.";
+      } else if (how === "ios") {
+        const a = calA("primary", "Add to Calendar"), g = gcalA("ghost rm-small", "Google Calendar");
+        links = [a, g]; row.append(a, g);
+        note.textContent = "Opens your Calendar app with a daily alert, ready to add.";
+      } else if (how === "google") {
+        const g = gcalA("primary", "Add to Google Calendar"), a = calA("ghost rm-small", "Other calendar");
+        links = [g, a]; row.append(g, a);
+      } else {
+        const a = calA("primary", "Add to my calendar"), g = gcalA("ghost rm-small", "Google Calendar");
+        links = [a, g]; row.append(a, g);
+      }
+      sel.addEventListener("change", () => links.forEach((a) => { if (a.classList.contains("rm-gcal")) a.href = gcalHref(+sel.value); else calLink(a, +sel.value); }));
+      box.appendChild(row);
+      if (msg) note.textContent = msg;
+      box.appendChild(note);
       mount.appendChild(box);
       return;
     }
     box.classList.add("open");
     box.appendChild(el("p", "rm-ttl", `${ico("bell", "rm-ico")} A daily reminder for the daily five`));
     const lab = el("label", "rm-when", "At ");
-    const sel = el("select", "dojo-input rm-sel");
     const cur = (st && st.hour) ?? defaultHour();
-    HOURS.forEach((h) => { const o = document.createElement("option"); o.value = String(h); o.textContent = `${pad(h)}:00`; if (h === cur) o.selected = true; sel.appendChild(o); });
+    const sel = hourSelect(cur);
     lab.appendChild(sel);
     lab.appendChild(document.createTextNode(" each day, your time"));
     box.appendChild(lab);
     const row = el("div", "rm-btns");
     const gFirst = googleFirst();
     const cal = el("a", "btn " + (canPush() || gFirst ? "ghost" : "primary") + " rm-cal", `${ico("calendar", "rm-ico")} ${gFirst ? "Other calendar" : "Apple / Outlook calendar"}`);
-    cal.href = icsHref(cur);
-    cal.setAttribute("download", `spindecks-daily-${pad(cur)}.ics`);
+    calLink(cal, cur);
     const gcal = el("a", "btn " + (gFirst && !canPush() ? "primary" : "ghost") + " rm-gcal", `${ico("calendar", "rm-ico")} Google Calendar`);
     gcal.href = gcalHref(cur); gcal.target = "_blank"; gcal.rel = "noopener";
-    sel.addEventListener("change", () => { cal.href = icsHref(+sel.value); cal.setAttribute("download", `spindecks-daily-${pad(+sel.value)}.ics`); gcal.href = gcalHref(+sel.value); });
+    sel.addEventListener("change", () => { calLink(cal, +sel.value); gcal.href = gcalHref(+sel.value); });
     const picked = (method) => () => { write({ on: "calendar", hour: +sel.value, t: Date.now() }); track("reminder_on", { method, hour: +sel.value, source }); open = false; setTimeout(draw, 300); };
     cal.addEventListener("click", picked("calendar"));
     gcal.addEventListener("click", picked("google"));

@@ -8,21 +8,21 @@
 // (deepdive.js, divebank.js) and flips the points. The daily is the same for
 // everyone, ramps from easy to hard, never shares a prompt with today's Deep
 // Dive, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217b";
-import { getState, save } from "./storage.js?v=20261217b";
-import * as sound from "./sound.js?v=20261217b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217b";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261217b";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261217b";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261217b";
-import { DIVE_CORE } from "./deepdive.js?v=20261217b";
-import { ico, badge, lockedBadge } from "./art.js?v=20261217b";
-import { REEF_FISH, DS, reefSvg, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261217b";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217c";
+import { getState, save } from "./storage.js?v=20261217c";
+import * as sound from "./sound.js?v=20261217c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217c";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261217c";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261217c";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261217c";
+import { DIVE_CORE } from "./deepdive.js?v=20261217c";
+import { ico, badge, lockedBadge } from "./art.js?v=20261217c";
+import { REEF_FISH, DS, reefSvg, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261217c";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217b";
-import { track, shareLink } from "./track.js?v=20261217b";
-import { renderYesterday } from "./yesterday.js?v=20261217b";
-import { renderReminder } from "./remind.js?v=20261217b";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217c";
+import { track, shareLink } from "./track.js?v=20261217c";
+import { renderYesterday } from "./yesterday.js?v=20261217c";
+import { renderReminder } from "./remind.js?v=20261217c";
 
 const { ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -753,18 +753,10 @@ export function initShoal(root) {
     if (g.daily) { const strip = el("div", "dl-strip-mount"); wrap.appendChild(strip); renderDailyStrip(strip, GAME, { nextButton: false }); }
 
     const row = el("div", "dojo-editbtns");
-    const again = el("button", "btn primary", g.daily ? "Random shoal" : "Play again");
+    const again = el("button", "btn " + (g.daily ? "ghost" : "primary"), g.daily ? "Random shoal" : "Play again");
     const goAgain = () => { game = newGame(false); fx(sound.beep); renderIntro(renderPrompt); };
-    again.addEventListener("click", goAgain);
-    // After the daily: a proper invitation to keep playing, not just a button.
-    let nudge = null;
-    if (g.daily) {
-      nudge = el("section", "dd-again sh-again");
-      nudge.innerHTML = `<span class="dd-again-art" aria-hidden="true"><span class="sh-school">${schoolHtml(5)}</span></span><span class="dd-again-body"><b>Fancy another shoal?</b><span>Seven new prompts in a random shoal. It's practice, so your daily score stays as it is.</span></span>`;
-      const go = el("button", "btn primary dd-again-go", "Random shoal");
-      go.addEventListener("click", () => { track("again_click", { game: "shoal", from: "nudge" }); goAgain(); });
-      nudge.querySelector(".dd-again-body").appendChild(go);
-    }
+    again.addEventListener("click", () => { if (g.daily) track("again_click", { game: "shoal", from: "row" }); goAgain(); });
+    const nudge = null;
     const share = el("button", "btn ghost", "Share");
     const shareText = `${g.daily ? "Shoal #" + g.day : "Shoal"} — ${fmt(n)} fish 🐟\n${tiers.map(fishEmoji).join("")}\nCan you think like the crowd? ${shareLink("maths-hivemind")}`;
     share.addEventListener("click", async () => {
@@ -773,26 +765,8 @@ export function initShoal(root) {
     });
     const back = el("button", "btn ghost", "Back");
     back.addEventListener("click", () => renderLobby());
-    if (nudge) row.append(share, back); else row.append(again, share, back);
+    if (g.daily) { share.className = "btn primary"; row.append(share, again, back); } else row.append(again, share, back);
     wrap.appendChild(row);
-
-    const more = el("div", "dd-more");
-    more.appendChild(el("p", "dd-more-ttl", "More games to play"));
-    const grid = el("div", "dd-more-grid");
-    [
-      ["deep-dive", "Deep Dive (maths Krillion)", "The opposite game: the rarest answer wins.", "/deep-dive/"],
-      ["maths-grid", "Maths Grid", "Fill today's 3×3 number grid.", "/maths-grid/"],
-      ["daily-angle", "Daily Angle", "Guess today's angle in four rounds.", "/daily-angle/"],
-      ["quiz-dash", "Quiz Dash", "Run, jump and answer — beat your distance.", "/quiz-dash/"],
-      ["lobster-pots", "Lobster Pots", "Our mascot's own fishing game.", "/lobster-pots/play/"],
-      ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
-    ].forEach(([shot, name, desc, href]) => {
-      const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261217b" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
-      grid.appendChild(a);
-    });
-    more.appendChild(grid);
-    wrap.appendChild(more);
 
     // The daily's results lead with what to do next, as Deep Dive's do: the
     // next daily, Share, another shoal, then tomorrow's topics and reminder.
