@@ -13,7 +13,7 @@ import { LANDING } from "./landing.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216w" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216x" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -105,7 +105,7 @@ const TAB_GROUPS = [
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", short: "Score", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Quiz games", short: "Quiz", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
-  { label: "Games", slugs: ["chess", "countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion"] },
+  { label: "Games", slugs: ["chess", "countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion", "new-year-maths-quiz"] },
   { label: "Premium", slugs: [{ href: "/the-meridian/", nav: "The Meridian", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
@@ -223,6 +223,7 @@ function footer() {
     "ks3-maths-krillion": "KS3 Deep Dive",
     "gcse-maths-krillion": "GCSE Deep Dive",
     "a-level-maths-krillion": "A-level Deep Dive",
+    "new-year-maths-quiz": "New Year Dive 2027",
     "maths-connections": "Maths Connections",
     "maths-pips": "Maths Pips",
     "chess": "Chess",
@@ -750,6 +751,10 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <main class="view view-gcsedive" data-view-panel="gcsedive" hidden>
     <section class="panel gcsedive-panel" aria-label="GCSE Deep Dive maths rarity game"></section>
   </main>
+  <!-- NEW YEAR DIVE (same engine, prompts about the new year's number, practice only; deepdive.js builds the screens) -->
+  <main class="view view-newyeardive" data-view-panel="newyeardive" hidden>
+    <section class="panel newyeardive-panel" aria-label="New Year Dive 2027 maths quiz"></section>
+  </main>
   <!-- A-LEVEL DEEP DIVE (same engine, A-level maths prompts, practice only; deepdive.js builds the screens) -->
   <main class="view view-aleveldive" data-view-panel="aleveldive" hidden>
     <section class="panel aleveldive-panel" aria-label="A-level Deep Dive maths rarity game"></section>
@@ -1010,7 +1015,7 @@ ${SW_REG}
 const HUB_CATS = [
   { label: "Daily puzzles", short: "Dailies", slugs: ["deep-dive", "maths-hivemind", "maths-connections", "daily-angle", "maths-1-percent-quiz"] },
   { label: "More daily puzzles", slugs: ["maths-daily-quiz", "maths-grid", "emoji-algebra", "maths-pips", "chess-puzzle"] },
-  { label: "Maths games", slugs: ["ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion", "numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "axiom"] },
+  { label: "Maths games", slugs: ["new-year-maths-quiz", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion", "numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "axiom"] },
   { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
   { label: "Word & puzzle games", slugs: ["chess", "lexicon", "hangman", "countdown", "noughts-and-crosses"] },
   { label: "Classroom pickers", slugs: ["wheel-of-names", "random-team-generator", "first-player-picker", "slot-machine", "dice-roller", "random-number-generator", "tournament-bracket"] },
@@ -1043,6 +1048,7 @@ const HUB_BLURB = {
   "ks3-maths-krillion": "KS3 maths Krillion for Years 7–9: seven prompts, rarer answers dive deeper. A new set every dive.",
   "gcse-maths-krillion": "GCSE maths Krillion: seven GCSE prompts, rarer answers dive deeper. A new set every dive.",
   "a-level-maths-krillion": "A-level maths Krillion: pure, calculus, stats and mechanics prompts, rarer answers dive deeper.",
+  "new-year-maths-quiz": "A New Year maths quiz about 2027: primes, powers, Roman numerals and leap years. Rarer answers dive deeper.",
   "lobster-pots": "Run a lobster business for 14 days against four rivals. Daily Catch with its own worldwide board.",
   "maths-connections": "Daily grouping puzzle — sort 16 tiles into 4 hidden maths groups in 4 mistakes.",
   "maths-pips": "Daily domino puzzle — fill the board so each region hits its sum, product or inequality.",

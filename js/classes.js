@@ -7,8 +7,8 @@
 // the browser's random device id and a hash of a random per-browser secret
 // (so only that browser can rename itself or leave). The teacher's browser
 // keeps the key that manages the class; the server only has its hash.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261216w";
-import { myDeviceId } from "./supa.js?v=20261216w";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261216x";
+import { myDeviceId } from "./supa.js?v=20261216x";
 
 const MY_KEY = "spindeck.class";          // { code, name, me } — the class this browser is in
 const OWN_KEY = "spindeck.classOwn";      // { CODE: { key, name } } — classes this browser made
@@ -134,9 +134,9 @@ export async function classDives(roster, fromIso) {
 }
 
 export const DIVE_LEVELS = [
-  ["daily", "Daily dive"], ["ks3-random", "KS3"], ["gcse-random", "GCSE"], ["alevel-random", "A-level"], ["random", "Random dive"],
+  ["daily", "Daily dive"], ["ks3-random", "KS3"], ["gcse-random", "GCSE"], ["alevel-random", "A-level"], ["newyear-random", "New Year"], ["random", "Random dive"],
 ];
-export const BOARD_MODE = { ks3prac: "ks3-random", gcse: "gcse-random", alevel: "alevel-random" };
+export const BOARD_MODE = { ks3prac: "ks3-random", gcse: "gcse-random", alevel: "alevel-random", newyear: "newyear-random" };
 
 // Drop this browser's class without telling the server (it was deleted, or the teacher removed us).
 export function forgetMyClass() { write(MY_KEY, null); }

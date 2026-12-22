@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261216w",
+  token: "20261216x",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -554,6 +554,38 @@ export const TOOLS = [
       ["How is rarity decided?", "By the other players. Answers are saved anonymously, and once enough people have answered a prompt, your tier comes from how many gave the same answer. Until then, a built-in list ranks answers from obvious to obscure."],
       ["Are there GCSE and KS3 versions?", "Yes: <a href=\"/gcse-maths-krillion/\">GCSE Deep Dive</a> plays the same way with GCSE prompts on number, algebra, geometry and statistics, and <a href=\"/ks3-maths-krillion/\">KS3 Deep Dive</a> does the same for Years 7 to 9."],
       ["Is it free?", "Yes, free with nothing to sign up for. It works on phones, tablets, laptops and school Chromebooks. (Inspired by the game Krillion; this is an independent A-level maths version.)"],
+    ],
+  },
+  {
+    slug: "new-year-maths-quiz",
+    view: "newyeardive",
+    nav: "New Year Dive 2027 (New Year maths quiz)",
+    title: "New Year Maths Quiz 2027 — Free 2027 Maths Starter | SpinDecks",
+    description:
+      "A free New Year maths quiz about 2027: seven prompts on primes, powers, Roman numerals, leap years and what turns 30 and 50 this year. Any right answer scores, and the rarer it is, the deeper you dive. A ready-made starter for the first lesson back.",
+    h1: "New Year Dive 2027: a maths quiz about the new year",
+    hubDesc: "A New Year maths quiz about 2027: primes, powers, Roman numerals and leap years, where the rarer your right answer, the deeper you dive.",
+    intro:
+      "A New Year maths quiz built around 2027, the new year's number. 2027 is a prime number, it's MMXXVII in Roman numerals, and it sits just below 2048 = 2¹¹, so the seven prompts start there: “Name a prime-numbered year from 1900 to 2100”, “Name a factor of 2028”, “Name a leap year from 1900 to 2100”, “Name another year written with exactly seven Roman numerals”. Any correct answer scores, and the rarer it is, the deeper you dive. Every dive deals a new set, so a class can play it more than once in the first week back.",
+    steps: [
+      "Press Begin descent. Every New Year dive is a fresh set of seven prompts about 2027: two warm-ups, three middling ones and two tough ones.",
+      "Type one answer for each prompt within 25 seconds. A wrong answer isn't punished: the clock keeps running, so try another. Number answers are checked exactly; for “what turns 30 this year”, a real answer our list doesn't have is checked automatically.",
+      "The rarer your correct answer, the deeper you sink. Naming 1949 as a prime year beats naming 2027; naming 78 as a factor of 2028 beats naming 2. Rare answers in a row build a chain multiplier.",
+      "After seven prompts, see what everyone else said, then post your depth to the New Year leaderboard and try to beat it.",
+    ],
+    whoFor: [
+      ["Teachers", "a ready-made starter for the first maths lesson of 2027. Open <b>For teachers</b> for class mode: no timer and bigger text, so the class can argue over the rarest right answer. With a <a href=\"/class-leaderboard/\">class leaderboard</a>, pupils' best New Year dives show on the class board."],
+      ["Students", "a quick way back into maths after the holidays: primes, factors, squares, powers and Roman numerals, all about the new year."],
+      ["Families", "a New Year's Day quiz with no sign-up: take turns on one phone and see who dives deepest."],
+    ],
+    faq: [
+      ["What's special about the number 2027?", "2027 is a prime number (the 307th), and 2027 and 2029 are twin primes. It's MMXXVII in Roman numerals and 11111101011 in binary. Its digits add up to 11. 2027 = 45² + 2, but it can't be made by adding two square numbers, because it leaves 3 when divided by 4. It has 365 days, and 1 January 2027 is a Friday; the only Friday the 13th of 2027 is in August."],
+      ["Is 2027 a leap year?", "No. 2027 has 365 days. The next leap year is 2028. Century years are only leap years when they divide by 400, so 2000 was a leap year but 1900 and 2100 aren't."],
+      ["What do the prompts cover?", "Primes and prime years, factors (2027 has only two, 2028 has eighteen), square and cube numbers, powers of 2, rearranging the digits of 2027, digit sums, Roman numerals, leap years, other ways to write 2027 (words, binary, standard form, calculations) and things that turn 30 or 50 in 2027."],
+      ["Can I use it in class?", "Yes. Open <b>For teachers</b> in the game and start in class mode: no timer and bigger text. Pupils who've joined your <a href=\"/class-leaderboard/\">class leaderboard</a> appear on its New Year board. There's more on the <a href=\"/teachers/\">teachers' page</a>."],
+      ["How is rarity decided?", "By the other players. Answers are saved anonymously, and once enough people have answered a prompt, your tier comes from how many gave the same answer. Until then, a built-in list ranks answers from obvious to obscure."],
+      ["Is there a daily version?", "Yes: <a href=\"/deep-dive/\">Deep Dive</a> is the daily game, seven prompts about numbers that are the same for everyone each day. For maths only, try <a href=\"/ks3-maths-krillion/\">KS3</a>, <a href=\"/gcse-maths-krillion/\">GCSE</a> or <a href=\"/a-level-maths-krillion/\">A-level Deep Dive</a>."],
+      ["Is it free?", "Yes, free with nothing to sign up for. It works on phones, tablets, laptops and school Chromebooks."],
     ],
   },
   {

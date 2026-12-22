@@ -2,20 +2,20 @@
 // get a code; pupils join with the code and a first name or nickname; the page
 // then shows that class's boards: today's and this week's Daily Champion points,
 // and each player's deepest Deep Dive this week at each level (KS3, GCSE, A-level).
-import { el, escapeHtml } from "./quizkit.js?v=20261216w";
-import { ico, medal } from "./art.js?v=20261216w";
-import { renderComboBoard } from "./dailies.js?v=20261216w";
-import { myDeviceId } from "./supa.js?v=20261216w";
-import { track } from "./track.js?v=20261216w";
+import { el, escapeHtml } from "./quizkit.js?v=20261216x";
+import { ico, medal } from "./art.js?v=20261216x";
+import { renderComboBoard } from "./dailies.js?v=20261216x";
+import { myDeviceId } from "./supa.js?v=20261216x";
+import { track } from "./track.js?v=20261216x";
 import {
   enabled, CODE_RE, normCode, PAGE, classUrl, myClass, forgetMyClass, ownedClasses, ownsClass, forgetOwned,
   classInfo, createClass, joinClass, leaveClass, classRoster, rosterMap, removeMember, deleteClass,
   classDives, bestDives, weekStartIso, DIVE_LEVELS,
-} from "./classes.js?v=20261216w";
+} from "./classes.js?v=20261216x";
 
 const app = document.getElementById("classApp");
 const esc = (s) => escapeHtml(String(s ?? "")).replace(/"/g, "&quot;");
-const LEVEL_HREF = { daily: "/deep-dive/", "ks3-random": "/ks3-maths-krillion/", "gcse-random": "/gcse-maths-krillion/", "alevel-random": "/a-level-maths-krillion/", random: "/deep-dive/" };
+const LEVEL_HREF = { daily: "/deep-dive/", "ks3-random": "/ks3-maths-krillion/", "gcse-random": "/gcse-maths-krillion/", "alevel-random": "/a-level-maths-krillion/", "newyear-random": "/new-year-maths-quiz/", random: "/deep-dive/" };
 const LEVEL_KEY = "spindeck.clDiveLevel";
 
 function input({ ph = "", max = 24, value = "", cls = "" } = {}) {

@@ -90,6 +90,11 @@ export const ROUTES = {
     "title": "A-level Maths Krillion — Free A-level Revision Game | SpinDecks",
     "description": "A free Krillion-style A-level maths game: seven prompts across pure, calculus, statistics and mechanics, 25 seconds each. Name a method of integration, a distribution, a force. Any right answer scores, and the rarer it is, the deeper you dive."
   },
+  "newyeardive": {
+    "slug": "new-year-maths-quiz",
+    "title": "New Year Maths Quiz 2027 — Free 2027 Maths Starter | SpinDecks",
+    "description": "A free New Year maths quiz about 2027: seven prompts on primes, powers, Roman numerals, leap years and what turns 30 and 50 this year. Any right answer scores, and the rarer it is, the deeper you dive. A ready-made starter for the first lesson back."
+  },
   "shoal": {
     "slug": "maths-hivemind",
     "title": "Shoal (maths Noillirk) — Daily Maths Hivemind | SpinDecks",
