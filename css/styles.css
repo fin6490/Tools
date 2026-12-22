@@ -4559,3 +4559,34 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
   .dd-arch-mine { margin-left: 3.6em; align-items: flex-start; flex: 1; }
   .dd-arch-go { margin-left: auto; }
 }
+
+/* ---------- friend leagues ---------- */
+.dd-leagueentry { text-decoration: none; margin-top: 8px; background: color-mix(in srgb, #3fb68b 9%, var(--panel)); border-color: color-mix(in srgb, #3fb68b 40%, var(--line)); }
+.dd-leagueentry:hover { border-color: color-mix(in srgb, #3fb68b 70%, var(--line)); }
+.dd-leagueentry .dd-archentry-ico .ico { color: #3fb68b; }
+.dd-leagueline { margin: 8px auto 0; font-size: 14px; max-width: 460px; }
+.dd-leagueline a { color: var(--accent); font-weight: 700; }
+.dl-class-sep { color: var(--ink-dim); }
+.lg-app { max-width: 720px; margin: 0 auto; }
+.lg-yours { margin-bottom: 14px; }
+.lg-joinbar { flex-direction: column; align-items: stretch; }
+.lg-invite { margin: 12px 0; padding: 10px 14px; border: 1px solid color-mix(in srgb, #3fb68b 45%, var(--line)); border-radius: 14px; background: color-mix(in srgb, #3fb68b 7%, var(--panel)); }
+.lg-invite summary { cursor: pointer; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.lg-invite summary .ico { width: 20px; height: 20px; }
+.lg-invite-body p { margin: 8px 0; font-size: 14px; }
+.lg-invite .btn .ico { width: 18px; height: 18px; vertical-align: -3px; }
+.lg-winner { display: flex; align-items: center; gap: 10px; margin: 12px 0; padding: 10px 14px; border-radius: 14px; font-size: 15px;
+  border: 1px solid color-mix(in srgb, var(--gold, #f0b429) 55%, var(--line)); background: color-mix(in srgb, var(--gold, #f0b429) 10%, var(--panel)); }
+.lg-winner .ico { width: 26px; height: 26px; flex: none; color: var(--gold, #f0b429); }
+.lg-tables { display: grid; gap: 12px; margin-top: 12px; }
+.lg-table .lb-ttl .ico, .lg-h .ico { width: 18px; height: 18px; vertical-align: -3px; }
+.lg-day { font-weight: 600; font-size: 13px; }
+.lg-extra { font-size: 12px; font-weight: 600; }
+.lg-waiting { font-size: 13px; margin: 8px 0 0; }
+.lg-cta { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0 0; }
+.lg-combo { margin-top: 18px; }
+.lg-h { margin: 0 0 4px; font-size: 1.05rem; }
+.lg-sub { margin: 0 0 8px; font-size: 13px; }
+.lg-maker { margin-top: 16px; }
+.league-main .lede a { color: var(--accent); }
+.lg-cta a.btn { text-decoration: none; }

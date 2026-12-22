@@ -9,26 +9,27 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216z";
-import { getState, save } from "./storage.js?v=20261216z";
-import * as sound from "./sound.js?v=20261216z";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216z";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216z";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216z";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261216z";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216z";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216z";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216z";
-import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216z";
-import { readT, currentPal, palSvg } from "./pals.js?v=20261216z";
-import { GK_BANK } from "./divebank.js?v=20261216z";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261216z";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261216z";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217a";
+import { getState, save } from "./storage.js?v=20261217a";
+import * as sound from "./sound.js?v=20261217a";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217a";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217a";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217a";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217a";
+import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217a";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217a";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261217a";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217a";
+import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217a";
+import { readT, currentPal, palSvg } from "./pals.js?v=20261217a";
+import { GK_BANK } from "./divebank.js?v=20261217a";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217a";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261217a";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216z";
-import { track, shareLink } from "./track.js?v=20261216z";
-import { renderYesterday } from "./yesterday.js?v=20261216z";
-import { renderReminder } from "./remind.js?v=20261216z";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217a";
+import { track, shareLink } from "./track.js?v=20261217a";
+import { renderYesterday } from "./yesterday.js?v=20261217a";
+import { renderReminder } from "./remind.js?v=20261217a";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1787,6 +1788,18 @@ function createDive(root, CFG) {
     b.addEventListener("click", () => { fx(sound.beep); renderArchive(); });
     return b;
   }
+  // Friend leagues: members see theirs; everyone else gets the invitation.
+  function leagueEntry() {
+    if (!ARCHIVE_ON || !SUPABASE_ENABLED) return null;
+    const ls = myLeagues();
+    const a = el("a", "dd-archentry dd-leagueentry");
+    a.href = ls.length === 1 ? leagueUrl(ls[0].code) : ls.length ? "/league/" : "/league/?new=1";
+    const ttl = ls.length === 1 ? `Your league: ${escapeHtml(ls[0].name)}` : ls.length ? `Your leagues (${ls.length})` : "Play with friends";
+    const sub = ls.length ? "See who's dived today and this week's table" : "Make a league for your group chat: the deepest diver this week wins";
+    a.innerHTML = `<span class="dd-archentry-ico" aria-hidden="true">${ico("crowd")}</span><span class="dd-archentry-body"><b>${ttl}</b><span>${sub}</span></span><span class="dd-archentry-go" aria-hidden="true">→</span>`;
+    a.addEventListener("click", () => track("league_entry", { game: "deep-dive", member: ls.length ? 1 : 0 }));
+    return a;
+  }
   async function startArchive(day, btn) {
     const idle = btn ? btn.textContent : "";
     if (btn) { btn.disabled = true; btn.textContent = "Loading…"; }
@@ -1966,6 +1979,7 @@ function createDive(root, CFG) {
     card.appendChild(go);
     card.appendChild(streakNote());
     { const ae = archiveEntry(); if (ae) card.appendChild(ae); }
+    { const le = leagueEntry(); if (le) card.appendChild(le); }
     if (SUPABASE_ENABLED) card.appendChild(classBox());
     // For teachers: play on a projector with no clock, or print the prompts.
     {
@@ -2553,6 +2567,8 @@ function createDive(root, CFG) {
             fillChamp();
             // Players in a class: where this dive puts them in the class this week (the daily's is on the Champion card).
             if (!g.daily) renderClassDiveLine(sub, BOARD_MODE[CFG.board] || "random").catch(() => {});
+            // Players in friend leagues: their place in each league today.
+            if (g.daily && KS3) renderLeagueLines(sub).catch(() => {});
           } catch (e) { status.textContent = "Couldn't post — tap to try again."; fillChamp(); }
           send.disabled = false; nameIn.disabled = false;
         };
@@ -2644,7 +2660,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216z" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261217a" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
