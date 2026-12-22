@@ -7,11 +7,11 @@
 //    for Apple and Outlook, or a ready-filled Google Calendar event. For browsers
 //    without push (iPhone Safari unless SpinDecks is on the Home Screen).
 // Nothing is sent or stored until the player chooses one.
-import { el, escapeHtml } from "./quizkit.js?v=20261216v";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216v";
-import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261216v";
-import { ico } from "./art.js?v=20261216v";
-import { track } from "./track.js?v=20261216v";
+import { el, escapeHtml } from "./quizkit.js?v=20261216w";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216w";
+import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261216w";
+import { ico } from "./art.js?v=20261216w";
+import { track } from "./track.js?v=20261216w";
 
 export const VAPID_PUBLIC = "BFPov7zfGERfUY9JyaRXsFZuaRigfgguSEiQ3SnW02Je2YHOmagr-9Ot6xaQ3HctMNQWmQzeio5v6SMbKLbJ4RA";
 const KEY = "spindeck.reminder";

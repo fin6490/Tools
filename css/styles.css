@@ -4499,3 +4499,11 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .dl-champ-class .ico { width: 1.1em; height: 1.1em; vertical-align: -0.2em; color: var(--gold, #f0b429); }
 .dd-classline { margin: 8px auto 0; max-width: 460px; text-align: center; line-height: 1.45; }
 .cl-app a:not(.btn), .dl-class-link, .dl-champ-class a, .dd-classline a { color: var(--accent); }
+.pc-yest { max-width: 520px; margin: 12px auto 4px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); text-align: left; }
+.pc-yest > summary { cursor: pointer; line-height: 1.45; list-style: none; }
+.pc-yest > summary::-webkit-details-marker { display: none; }
+.pc-yest > summary::after { content: " Show answer"; color: var(--accent); font-weight: 700; font-size: .88rem; white-space: nowrap; }
+.pc-yest[open] > summary::after { content: ""; }
+.pc-yest-ttl { display: block; font: 800 .72rem/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--gold, #f0b429); margin-bottom: 2px; }
+.pc-yest-q { font-weight: 600; }
+.pc-yest-a { margin: 8px 0 0; color: var(--ink-dim); line-height: 1.45; }

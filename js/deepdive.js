@@ -9,26 +9,26 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216v";
-import { getState, save } from "./storage.js?v=20261216v";
-import * as sound from "./sound.js?v=20261216v";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216v";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216v";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216v";
-import { renderClassDiveLine, BOARD_MODE } from "./classes.js?v=20261216v";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216v";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216v";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216v";
-import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216v";
-import { readT, currentPal, palSvg } from "./pals.js?v=20261216v";
-import { GK_BANK } from "./divebank.js?v=20261216v";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261216v";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261216v";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216w";
+import { getState, save } from "./storage.js?v=20261216w";
+import * as sound from "./sound.js?v=20261216w";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216w";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216w";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216w";
+import { renderClassDiveLine, BOARD_MODE } from "./classes.js?v=20261216w";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216w";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216w";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216w";
+import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216w";
+import { readT, currentPal, palSvg } from "./pals.js?v=20261216w";
+import { GK_BANK } from "./divebank.js?v=20261216w";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261216w";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261216w";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216v";
-import { track, shareLink } from "./track.js?v=20261216v";
-import { renderYesterday } from "./yesterday.js?v=20261216v";
-import { renderReminder } from "./remind.js?v=20261216v";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216w";
+import { track, shareLink } from "./track.js?v=20261216w";
+import { renderYesterday } from "./yesterday.js?v=20261216w";
+import { renderReminder } from "./remind.js?v=20261216w";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -2354,7 +2354,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216v" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216w" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);

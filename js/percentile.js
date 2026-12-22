@@ -4,14 +4,14 @@
 // answer you see what share of today's players got it right (from the results
 // posted with each score), and the results show the whole ladder. Questions:
 // percentile-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261216v";
-import { getState, save } from "./storage.js?v=20261216v";
-import * as sound from "./sound.js?v=20261216v";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216v";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261216v";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261216v";
-import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261216v";
-import { track, shareLink } from "./track.js?v=20261216v";
+import { el, escapeHtml } from "./quizkit.js?v=20261216w";
+import { getState, save } from "./storage.js?v=20261216w";
+import * as sound from "./sound.js?v=20261216w";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216w";
+import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261216w";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261216w";
+import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261216w";
+import { track, shareLink } from "./track.js?v=20261216w";
 
 const GAME = "percentile";
 const N = RUNGS.length;
@@ -89,6 +89,14 @@ export function initPercentile(root) {
     prac.addEventListener("click", () => startPractice());
     btns.append(go, prac);
     card.appendChild(btns);
+    // Yesterday's 1% question, answer folded away: something to come back for.
+    try {
+      const yq = ladderForDay(dayNumber() - 1)[N - 1];
+      const y = el("details", "pc-yest");
+      y.innerHTML = `<summary><span class="pc-yest-ttl">Yesterday's 1% question</span> <span class="pc-yest-q">${escapeHtml(yq.text)}</span></summary>`
+        + `<p class="pc-yest-a">Answer: <b>${escapeHtml(String(yq.say ?? yq.answer))}</b>. ${escapeHtml(yq.explain)}</p>`;
+      card.appendChild(y);
+    } catch { /* no ladder for that day */ }
     panel.appendChild(card);
   }
 
@@ -189,7 +197,7 @@ export function initPercentile(root) {
       fx(sound.buzz);
       fb.className = "pc-fb bad";
       const yours = raw == null ? "Out of time!" : `<b>✗ Not quite.</b> You said ${escapeHtml(String(raw))}.`;
-      fb.innerHTML = `${yours} The answer is <b>${escapeHtml(String(q.answer))}</b>. ${escapeHtml(q.explain)}${crowd}`;
+      fb.innerHTML = `${yours} The answer is <b>${escapeHtml(String(q.say ?? q.answer))}</b>. ${escapeHtml(q.explain)}${crowd}`;
       const nx = el("button", "btn primary pc-next", "See your result");
       nx.type = "button";
       nx.addEventListener("click", () => finish());
@@ -238,7 +246,7 @@ export function initPercentile(root) {
         const r = g.results[i], q = g.qs[i];
         const real = realPct(stats, i);
         const row = el("details", "pc-row" + (r === 1 ? " ok" : r === 0 ? " out" : " unseen"));
-        row.innerHTML = `<summary><span class="pc-row-pc">${pc}%</span><span class="pc-row-q">${escapeHtml(q.text)}</span><span class="pc-row-r">${r === 1 ? "✓" : r === 0 ? "✗" : "·"}</span>${real != null ? `<span class="pc-row-real" title="Today's players who reached it and got it right">${real}% today</span>` : ""}</summary><p class="pc-row-a">Answer: <b>${escapeHtml(String(q.answer))}</b>. ${escapeHtml(q.explain)}</p>`;
+        row.innerHTML = `<summary><span class="pc-row-pc">${pc}%</span><span class="pc-row-q">${escapeHtml(q.text)}</span><span class="pc-row-r">${r === 1 ? "✓" : r === 0 ? "✗" : "·"}</span>${real != null ? `<span class="pc-row-real" title="Today's players who reached it and got it right">${real}% today</span>` : ""}</summary><p class="pc-row-a">Answer: <b>${escapeHtml(String(q.say ?? q.answer))}</b>. ${escapeHtml(q.explain)}</p>`;
         recap.appendChild(row);
       });
     };
