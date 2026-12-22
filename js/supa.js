@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261216g";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261216h";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -796,6 +796,32 @@ export async function putDiveStats(s) {
         achievements: Array.isArray(s.achievements) ? s.achievements.slice(0, 100) : [],
         updated_at: new Date().toISOString(),
       },
+    });
+    return res.ok;
+  } catch { return false; }
+}
+
+/* ---------- daily reminders (Web Push) ----------
+   push_subscribe() checks the endpoint is a real push service and keeps one
+   subscription per device; push_unsubscribe() deletes it. Neither can read. */
+export async function pushSubscribe({ endpoint, p256dh, auth, hour, tz, device }) {
+  if (!SUPABASE_ENABLED || !endpoint || !p256dh || !auth) return false;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/push_subscribe`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_hour: hour | 0, p_tz: String(tz || "").slice(0, 64), p_device: String(device || "").slice(0, 64) }),
+    });
+    return res.ok && (await res.json()) === true;
+  } catch { return false; }
+}
+export async function pushUnsubscribe(endpoint) {
+  if (!SUPABASE_ENABLED || !endpoint) return false;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/push_unsubscribe`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_endpoint: endpoint }), keepalive: true,
     });
     return res.ok;
   } catch { return false; }

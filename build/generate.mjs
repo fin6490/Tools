@@ -12,7 +12,7 @@ import { VIEW_FILES } from "../js/views.js";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216g" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216h" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -1129,6 +1129,7 @@ ${simpleHeader()}
   <h1>Daily puzzles</h1>
   <p class="lede">New puzzles every day, the same for everyone. Start with the daily five: Deep Dive, Shoal, Connections, Angle and Percentile, about fifteen minutes in all, each one pointing to the next. Five more dailies and a Lobster Pots bonus are here when you want more. Everything counts towards the Daily Champion board, and every daily changes at midnight UK time.</p>
   <div id="dailySetCard" class="dl-setcard"></div>
+  <div id="dailyReminder" class="rm-mount"></div>
   <h2 class="dl-grid-ttl dl-section-ttl">The daily five</h2>
   <p class="dl-section-sub">Play them in order: each one's results point you to the next.</p>
   <div class="hub-grid dl-grid">
@@ -1255,6 +1256,8 @@ const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you 
   <h2>Counting visits (Google Analytics)</h2>
   <p>On your first visit we ask whether we can count your visit. <strong>Only if you tap Allow</strong> do we load Google Analytics 4, which tells us how many people visit and which pages and games they use: the pages you view, roughly where you are (country and city), your device and browser type, and how you arrived (for example from a search or a link someone shared). It also counts simple game events, such as starting, finishing or sharing a daily puzzle, with no answers, names or scores attached. It sets two first-party cookies (<code>_ga</code> and <code>_ga_M654FHMPRG</code>) that last up to two years. Google Analytics 4 doesn't log or store IP addresses, and we've turned off Google signals and ad personalisation, so nothing is used for advertising. If you tap No thanks, Google Analytics isn't loaded at all. We may share overall visit figures (never anything that identifies you) with partners such as Mediavine. Google's own explanation is at <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">How Google uses information from sites that use its services</a>.</p>
   <p><span id="consentStatus" class="muted"></span> <button type="button" class="btn" id="consentReset">Change my choice</button></p>
+  <h2>Daily reminders</h2>
+  <p>If you turn on a daily reminder and choose <strong>notifications</strong>, your browser gives us a push address (a long web address at your browser's push service, run by Google, Mozilla, Apple or Microsoft) and two encryption keys. We store those with the hour you picked, your time zone and your device's random ID, so we can send one reminder a day at that time, and skip it on days this device has already played. The message is encrypted so only your browser can read it. Tap <em>Turn off</em> where you set it up, or block notifications for SpinDecks in your browser, and the subscription is deleted (we also delete it when the push service tells us it no longer exists). If you choose <strong>Add to my calendar</strong> instead, a calendar file is downloaded to your device and we store nothing.</p>
   <h2>Save and share buttons (Grow)</h2>
   <p>The heart and share buttons in the corner of the screen come from Grow, run by Mediavine. Grow loads on every page so the buttons work. It checks roughly where you are to apply the right privacy rules, and it records basic visit and button use. If you use it to save pages, you can create a Grow account; that account and the data Grow collects are covered by <a href="https://www.mediavine.com/legal-and-privacy-center/" target="_blank" rel="noopener">Mediavine's privacy policy</a>, not this one.</p>
   <h2>The one thing we do collect</h2>
@@ -1359,4 +1362,21 @@ write("404.html", notFoundPage());
 write("sitemap.xml", sitemap());
 write("robots.txt", ROBOTS);
 write(".nojekyll", "");
+// Daily calendar reminders (js/remind.js), one file per hour. Floating local
+// time (no zone), so the event lands at that hour wherever the player is.
+for (let h = 6; h <= 22; h++) {
+  const hh = String(h).padStart(2, "0");
+  const ics = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SpinDecks//Daily reminder//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VEVENT", `UID:spindecks-daily-${hh}@spindecks.app`, "DTSTAMP:20261222T000000Z", `DTSTART:20261223T${hh}0000`, "DURATION:PT15M", "RRULE:FREQ=DAILY",
+    "SUMMARY:SpinDecks daily five",
+    "DESCRIPTION:Deep Dive\\, Shoal\\, Connections\\, Angle and Percentile.",
+    "URL:https://spindecks.app/daily/?r=2",
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:SpinDecks daily five", "TRIGGER:PT0M", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR",
+  ].join("\r\n") + "\r\n";
+  const full = resolve(ROOT, `reminders/spindecks-daily-${hh}.ics`);
+  mkdirSync(dirname(full), { recursive: true });
+  writeFileSync(full, ics);
+}
 console.log("\nDone. Regenerate with: node build/generate.mjs");
