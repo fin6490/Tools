@@ -8,18 +8,19 @@
 // (deepdive.js, divebank.js) and flips the points. The daily is the same for
 // everyone, ramps from easy to hard, never shares a prompt with today's Deep
 // Dive, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216f";
-import { getState, save } from "./storage.js?v=20261216f";
-import * as sound from "./sound.js?v=20261216f";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216f";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261216f";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261216f";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216f";
-import { DIVE_CORE } from "./deepdive.js?v=20261216f";
-import { SEA, ico, badge, lockedBadge } from "./art.js?v=20261216f";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216g";
+import { getState, save } from "./storage.js?v=20261216g";
+import * as sound from "./sound.js?v=20261216g";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216g";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261216g";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261216g";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216g";
+import { DIVE_CORE } from "./deepdive.js?v=20261216g";
+import { SEA, ico, badge, lockedBadge } from "./art.js?v=20261216g";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216f";
-import { track, shareLink } from "./track.js?v=20261216f";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216g";
+import { track, shareLink } from "./track.js?v=20261216g";
+import { renderYesterday } from "./yesterday.js?v=20261216g";
 
 const { ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -382,6 +383,25 @@ export function initShoal(root) {
       go.innerHTML = done ? "✓ Today's Shoal is done" : `${FISHI} Join the shoal`;
     };
     syncDone();
+    // The streak, up front: what today's Shoal is worth to it.
+    {
+      const live = s.lastDaily === today || s.lastDaily === today - 1 ? s.streak || 0 : 0, doneToday = s.lastDaily === today;
+      const txt = doneToday ? `${FLAMEI} <b>${live}-day streak.</b> Come back tomorrow to make it ${live + 1}.`
+        : live ? `${FLAMEI} <b>${live}-day streak.</b> Play today's Shoal to make it ${live + 1}.`
+        : s.games ? `${FLAMEI} Play today's Shoal to start a new streak.` : "";
+      if (txt) card.appendChild(el("p", "dd-lobbystreak" + (live && !doneToday ? " at-stake" : ""), txt));
+    }
+    // Yesterday's daily, with what the shoal said (and what you said).
+    if (today - 1 >= SHOAL_GK_DAY) {
+      let yp = null;
+      try { yp = dailyPrompts(today - 1); } catch { yp = null; }
+      if (yp && yp.length) {
+        const mine = s.ydAns && s.ydAns.day === today - 1 ? s.ydAns.a : null;
+        const list = yp.map((p, i) => ({ p, me: mine ? mine[i] || null : null })).filter(({ p }) => !p.oneShot && !p.noCrowd);
+        const ym = el("div", "yd-mount"); card.appendChild(ym);
+        renderYesterday(ym, { game: GAME, day: today - 1, label: "shoal", prompts: list.map(({ p }) => ({ text: p.text, pk: shoalKey(p) })), mine: mine ? list.map((x) => x.me) : null });
+      }
+    }
 
     const statRow = el("div", "dd-stats");
     const tile = (val, lbl) => `<div class="dd-stat"><span class="dd-stat-val sh-stat-val">${val}</span><span class="dd-stat-lbl">${lbl}</span></div>`;
@@ -610,6 +630,8 @@ export function initShoal(root) {
       c.streak = c.lastDaily === g.day - 1 ? (c.streak || 0) + 1 : 1;
       c.lastDaily = g.day;
       c.lastResult = { day: g.day, fish: n, scale: g.scale };
+      // Kept for tomorrow's lobby ("Yesterday's Shoal: you said …").
+      c.ydAns = { day: g.day, a: g.prompts.map((p, i) => { const r = g.results[i], cn = r && r.answer ? canonAnswer(p, r.answer) : null; return r && r.answer ? { d: String(r.answer).slice(0, 40), k: cn ? cn.ans : "" } : null; }) };
     }
     const tiers = g.results.map((r) => r.tier);
     const actx = { fish: n / g.scale, tiers, chain: g.bestChain, games: c.games, streak: c.streak };
@@ -737,7 +759,7 @@ export function initShoal(root) {
       ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
     ].forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216f" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216g" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);

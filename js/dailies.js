@@ -9,13 +9,13 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261216f";
-import { ico, medal, gameIcon } from "./art.js?v=20261216f";
+import { el, escapeHtml } from "./quizkit.js?v=20261216g";
+import { ico, medal, gameIcon } from "./art.js?v=20261216g";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216f";
-import { track, shareLink } from "./track.js?v=20261216f";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216g";
+import { track, shareLink } from "./track.js?v=20261216g";
 
 // The daily line-up. The first five ("the daily five") are the main games,
 // played in this order: each one's results point to the next. The other five
@@ -236,7 +236,7 @@ export async function renderDailyTeaser(mount, currentId) {
   const kicker = `Next up${pos ? ` · daily five ${pos}` : " · more dailies"}`;
   if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216f");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216g");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
@@ -341,7 +341,8 @@ export function renderDailyStrip(mount, currentId, { nextButton = true } = {}) {
     tog.setAttribute("aria-expanded", open ? "true" : "false");
     const dot = (d) => `<span class="dl-mini${done[d.id] ? " on" : ""}${d.id === currentId ? " cur" : ""}${d.core ? "" : " more"}"></span>`;
     const dots = CORE.map(dot).join("") + '<span class="dl-mini-gap"></span>' + MORE.map(dot).join("");
-    tog.innerHTML = `<span class="dl-strip-ttl">Daily five <b>${k}/${CORE.length}</b>${n > k ? `<span class="dl-strip-plus"> +${n - k}</span>` : ""}</span><span class="dl-minis" aria-hidden="true">${dots}${done[BONUS.id] ? '<span class="dl-mini-bonus">' + gameIcon(BONUS.id) + "</span>" : ""}</span><span class="dl-strip-caret" aria-hidden="true">▾</span>`;
+    const sst = dailySet().streak;
+    tog.innerHTML = `<span class="dl-strip-ttl">Daily five <b>${k}/${CORE.length}</b>${n > k ? `<span class="dl-strip-plus"> +${n - k}</span>` : ""}</span>${sst ? `<span class="dl-strip-fire" title="${sst}-day daily-set streak: finish ${DAILY_SET} dailies a day to keep it">${FLAME}${sst}</span>` : ""}<span class="dl-minis" aria-hidden="true">${dots}${done[BONUS.id] ? '<span class="dl-mini-bonus">' + gameIcon(BONUS.id) + "</span>" : ""}</span><span class="dl-strip-caret" aria-hidden="true">▾</span>`;
     tog.title = open ? "Hide today's dailies" : "Show all of today's dailies";
     line.appendChild(tog);
     let go;
