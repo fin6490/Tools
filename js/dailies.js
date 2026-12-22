@@ -9,13 +9,13 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261216n";
-import { ico, medal, gameIcon } from "./art.js?v=20261216n";
+import { el, escapeHtml } from "./quizkit.js?v=20261216o";
+import { ico, medal, gameIcon } from "./art.js?v=20261216o";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216n";
-import { track, shareLink } from "./track.js?v=20261216n";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216o";
+import { track, shareLink } from "./track.js?v=20261216o";
 
 // The daily line-up. The first five ("the daily five") are the main games,
 // played in this order: each one's results point to the next. The other five
@@ -159,17 +159,27 @@ async function shareOrCopy(btn, text, idle) {
   track("share", { game: "daily-set" }); try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
   try { await navigator.clipboard.writeText(text); btn.textContent = "Copied ✓"; setTimeout(() => (btn.textContent = idle), 1600); } catch { btn.textContent = "Copy failed"; }
 }
+// The streak is kept by finishing any DAILY_SET (3) dailies in a day. It is a
+// different target from the daily five, so the copy always says "streak".
+function streakPhrase(n, streak, doneToday) {
+  if (doneToday) return `${FLAME} <b>${streak}-day streak</b> · kept for today`;
+  const left = DAILY_SET - Math.min(n, DAILY_SET);
+  const more = n ? `${left} more` : `any ${left}`;
+  const what = left === 1 ? "daily" : "dailies";
+  return streak
+    ? `${FLAME} <b>${streak}-day streak</b> · play ${more} ${what} today to keep it`
+    : `Play ${more} ${what} today to start a ${FLAME} streak`;
+}
+
 // The streak line + combined share button (used in the strip).
 function setLine(n) {
   const { streak, doneToday } = dailySet();
   const box = el("div", "dl-set");
   const pips = Array.from({ length: DAILY_SET }, (_, i) => `<span class="dl-set-pip${i < n ? " on" : ""}"></span>`).join("");
-  const txt = doneToday
-    ? `<b>Daily set done</b> · ${FLAME} ${streak}-day streak`
-    : `Finish <b>${DAILY_SET - Math.min(n, DAILY_SET)} more</b> for today's daily set${streak ? ` — keep your ${FLAME} ${streak}-day streak` : ""}`;
+  const txt = streakPhrase(n, streak, doneToday);
   box.innerHTML = `<span class="dl-set-pips" aria-hidden="true">${pips}</span><span class="dl-set-txt">${txt}</span>`;
   if (n >= 2) {
-    const idle = "Share today's set";
+    const idle = "Share today's results";
     const b = el("button", "btn ghost dl-set-share", idle);
     b.type = "button";
     b.addEventListener("click", () => shareOrCopy(b, dailySetShareText(), idle));
@@ -189,8 +199,7 @@ export function renderSetCard(mount) {
     const card = el("section", "dl-today");
     card.setAttribute("aria-label", "Today's results");
     const all = n === DAILIES.length;
-    const left = DAILY_SET - Math.min(n, DAILY_SET);
-    const streakTxt = doneToday ? `${FLAME} ${streak}-day streak` : left > 0 ? `${left} more for today's set${streak ? ` · ${FLAME} ${streak}` : ""}` : "";
+    const streakTxt = streakPhrase(n, streak, doneToday);
     card.innerHTML = `<div class="dl-today-head"><span class="dl-today-ttl">Today <span class="muted">#${dayNumber()}</span></span>`
       + `<span class="dl-today-prog${all ? " all" : ""}" title="${n} of all ${DAILIES.length} dailies done">Daily five ${CORE.filter((d) => done[d.id]).length}/${CORE.length}${n > CORE.filter((d) => done[d.id]).length ? ` · +${n - CORE.filter((d) => done[d.id]).length}` : ""}${all ? " ✓" : ""}</span></div>`
       + (streakTxt ? `<p class="dl-today-streak">${streakTxt}</p>` : "");
@@ -236,7 +245,7 @@ export async function renderDailyTeaser(mount, currentId) {
   const kicker = `Next up${pos ? ` · daily five ${pos}` : " · more dailies"}`;
   if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216n");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216o");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
@@ -348,7 +357,7 @@ export function renderDailyStrip(mount, currentId, { nextButton = true } = {}) {
     const dot = (d) => `<span class="dl-mini${done[d.id] ? " on" : ""}${d.id === currentId ? " cur" : ""}${d.core ? "" : " more"}"></span>`;
     const dots = CORE.map(dot).join("") + '<span class="dl-mini-gap"></span>' + MORE.map(dot).join("");
     const sst = dailySet().streak;
-    tog.innerHTML = `<span class="dl-strip-ttl">Daily five <b>${k}/${CORE.length}</b>${n > k ? `<span class="dl-strip-plus"> +${n - k}</span>` : ""}</span>${sst ? `<span class="dl-strip-fire" title="${sst}-day daily-set streak: finish ${DAILY_SET} dailies a day to keep it">${FLAME}${sst}</span>` : ""}<span class="dl-minis" aria-hidden="true">${dots}${done[BONUS.id] ? '<span class="dl-mini-bonus">' + gameIcon(BONUS.id) + "</span>" : ""}</span><span class="dl-strip-caret" aria-hidden="true">▾</span>`;
+    tog.innerHTML = `<span class="dl-strip-ttl">Daily five <b>${k}/${CORE.length}</b>${n > k ? `<span class="dl-strip-plus"> +${n - k}</span>` : ""}</span>${sst ? `<span class="dl-strip-fire" title="${sst}-day streak: play any ${DAILY_SET} dailies a day to keep it">${FLAME}${sst}</span>` : ""}<span class="dl-minis" aria-hidden="true">${dots}${done[BONUS.id] ? '<span class="dl-mini-bonus">' + gameIcon(BONUS.id) + "</span>" : ""}</span><span class="dl-strip-caret" aria-hidden="true">▾</span>`;
     tog.title = open ? "Hide today's dailies" : "Show all of today's dailies";
     line.appendChild(tog);
     let go;

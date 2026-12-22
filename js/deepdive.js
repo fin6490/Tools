@@ -9,64 +9,31 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216n";
-import { getState, save } from "./storage.js?v=20261216n";
-import * as sound from "./sound.js?v=20261216n";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216n";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216n";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216n";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216n";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216n";
-import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261216n";
-import { GK_BANK } from "./divebank.js?v=20261216n";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216o";
+import { getState, save } from "./storage.js?v=20261216o";
+import * as sound from "./sound.js?v=20261216o";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216o";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216o";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216o";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216o";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216o";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216o";
+import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216o";
+import { readT, currentPal, palSvg } from "./pals.js?v=20261216o";
+import { GK_BANK } from "./divebank.js?v=20261216o";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216n";
-import { track, shareLink } from "./track.js?v=20261216n";
-import { renderYesterday } from "./yesterday.js?v=20261216n";
-import { renderReminder } from "./remind.js?v=20261216n";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216o";
+import { track, shareLink } from "./track.js?v=20261216o";
+import { renderYesterday } from "./yesterday.js?v=20261216o";
+import { renderReminder } from "./remind.js?v=20261216o";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
 const DEPTH_CAP = 15000; // leaderboard clamp (matches the dive_scores migration)
 
-// Our Lobster Pots mascot — a friendly, front-facing lobster in a little top hat,
-// matching the Lobster Pots game art. Inline SVG so we can animate and tint it,
-// and transparent so it composites onto the ocean.
-const LOBSTER = `<svg viewBox="0 0 100 116" class="dd-lob-svg" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-  <path d="M44 32 C34 18 29 12 22 7" fill="none" stroke="#c0392b" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M56 32 C66 18 71 12 78 7" fill="none" stroke="#c0392b" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M30 60 C22 56 17 50 16 44" fill="none" stroke="#c0392b" stroke-width="4" stroke-linecap="round"/>
-  <path d="M70 60 C78 56 83 50 84 44" fill="none" stroke="#c0392b" stroke-width="4" stroke-linecap="round"/>
-  <g stroke="#c0392b" stroke-width="2.4" stroke-linejoin="round">
-    <ellipse cx="14" cy="40" rx="12" ry="14.5" fill="#e86a60" transform="rotate(-14 14 40)"/>
-    <ellipse cx="86" cy="40" rx="12" ry="14.5" fill="#e86a60" transform="rotate(14 86 40)"/>
-  </g>
-  <g fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round" opacity=".85">
-    <path d="M8 47 C12 44 17 45 19 49"/><path d="M92 47 C88 44 83 45 81 49"/>
-  </g>
-  <ellipse cx="10" cy="34" rx="3.6" ry="5.5" fill="#fff" opacity=".3" transform="rotate(-14 10 34)"/>
-  <ellipse cx="90" cy="34" rx="3.6" ry="5.5" fill="#fff" opacity=".3" transform="rotate(14 90 34)"/>
-  <g stroke="#c0392b" stroke-width="2" stroke-linecap="round"><path d="M28 70 l-7 4 M30 78 l-7 3 M72 70 l7 4 M70 78 l7 3"/></g>
-  <g stroke="#a52f22" stroke-width="1.4">
-    <ellipse cx="50" cy="97" rx="12" ry="6.5" fill="#c0392b"/>
-    <ellipse cx="50" cy="104" rx="9" ry="5.5" fill="#b5352a"/>
-  </g>
-  <path d="M43 108 C38 115 45 117 50 111 C55 117 62 115 57 108 Z" fill="#e2574c" stroke="#c0392b" stroke-width="1.6"/>
-  <path d="M50 30 C65 30 75 43 75 61 C75 81 64 93 50 93 C36 93 25 81 25 61 C25 43 35 30 50 30 Z" fill="#e2574c" stroke="#c0392b" stroke-width="2.6"/>
-  <g fill="none" stroke="#c0392b" stroke-width="1.5" opacity=".38" stroke-linecap="round">
-    <path d="M37 70 Q50 76 63 70"/><path d="M39 78 Q50 83 61 78"/><path d="M42 85 Q50 89 58 85"/>
-  </g>
-  <ellipse cx="50" cy="31" rx="21" ry="5.5" fill="#1b2233"/>
-  <path d="M40 14 h20 a3 3 0 0 1 3 3 v14 h-26 v-14 a3 3 0 0 1 3 -3 Z" fill="#1b2233"/>
-  <rect x="47" y="26" width="6" height="5.5" rx="1" fill="#ffcf4d" stroke="#d9a62a" stroke-width=".6"/>
-  <circle cx="42" cy="52" r="7.5" fill="#fff" stroke="#c0392b" stroke-width="1"/>
-  <circle cx="58" cy="52" r="7.5" fill="#fff" stroke="#c0392b" stroke-width="1"/>
-  <circle cx="43.5" cy="53" r="3.4" fill="#2a2330"/><circle cx="56.5" cy="53" r="3.4" fill="#2a2330"/>
-  <circle cx="44.6" cy="51.8" r="1.1" fill="#fff"/><circle cx="57.6" cy="51.8" r="1.1" fill="#fff"/>
-  <ellipse cx="34" cy="63" rx="4.6" ry="3.2" fill="#ff8f80" opacity=".55"/>
-  <ellipse cx="66" cy="63" rx="4.6" ry="3.2" fill="#ff8f80" opacity=".55"/>
-  <path d="M44 63 Q50 70 56 63" fill="none" stroke="#7a1f16" stroke-width="2.2" stroke-linecap="round"/>
-</svg>`;
+// The diver: a little submersible with your pal at the porthole (Pinch the
+// Lobster until you've earned one), drawn fresh each time for unique ids.
+const SUB = (cls = "") => { let id = "lobster"; try { id = currentPal(readT()) || "lobster"; } catch {} return subSvg(palSvg(id), cls); };
 
 // Maths facts & history — the surprising, the niche and the famous. Shown while
 // you dive and on the results screen.
@@ -1150,27 +1117,33 @@ const diveDailyFactories = (day) => (day >= GK_DAY ? gkPlanForDay(day).filter((f
 // skipping whatever Deep Dive has that day.
 export const DIVE_CORE = { FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS };
 
-// The sea a dive sinks through: zones, creatures, a wreck and the abyss.
-const WRECK = `<svg viewBox="0 0 130 64" width="130" height="64" aria-hidden="true"><path d="M4 36 L126 27 L110 55 L20 60 Z" fill="#3a2a22"/><path d="M20 60 L110 55 L106 60 L24 63Z" fill="#241913"/><path d="M44 33 L47 3 L51 3 L54 32Z" fill="#2c201a"/><path d="M51 7 L77 17 L52 23Z" fill="#6a5340" opacity=".75"/><path d="M80 30 L82 14 L85 14 L86 29Z" fill="#2c201a"/><circle cx="32" cy="45" r="3.4" fill="#120c09"/><circle cx="56" cy="43.5" r="3.4" fill="#120c09"/><circle cx="80" cy="42" r="3.4" fill="#120c09"/></svg>`;
-const ROCKS = `<svg viewBox="0 0 120 40" width="120" height="40" aria-hidden="true"><path d="M0 40 C8 18 22 12 34 22 C42 6 60 4 70 20 C80 10 96 12 104 26 C110 20 118 24 120 40Z" fill="#0d1022"/></svg>`;
+// The sea a dive sinks through: sunlight shafts and shoals near the surface,
+// silhouettes in the twilight, glowing life in the dark, then canyon walls
+// that close into a trench, with the wreck, the vents and the abyss below.
 function diveScene() {
+  const D = (at, x, html, cls = "") => ({ at, x, html, cls });
   const decor = [
-    { at: "sky", top: 60, x: 74, html: SEA.boat, cls: "sea-boat" }, { at: "sky", top: 14, x: 16, html: SEA.gull, cls: "sea-gull" },
-    { at: 70, x: 16, html: SEA.clown }, { at: 210, x: 80, html: SEA.blue, cls: "sea-flip" }, { at: 340, x: 28, html: SEA.puffer },
-    { at: 490, x: 76, html: SEA.turtle, cls: "sea-flip" }, { at: 600, x: 14, html: SEA.dolphin }, { at: 770, x: 72, html: SEA.shark, cls: "sea-flip" }, { at: 920, x: 22, html: SEA.jelly, cls: "sea-glowy" },
-    { at: 1130, x: 78, html: SEA.squid }, { at: 1330, x: 16, html: SEA.jelly, cls: "sea-glowy" }, { at: 1580, x: 70, html: SEA.octopus },
-    { at: 1980, x: 16, html: SEA.anchor, cls: "sea-still" }, { at: 2230, x: 66, html: WRECK, cls: "sea-wreck" }, { at: 2610, x: 22, html: SEA.chest, cls: "sea-glowy sea-still" },
-    { at: 3300, x: 76, html: SEA.pale, cls: "sea-pale sea-flip" }, { at: 3980, x: 18, html: SEA.jelly, cls: "sea-glowy" },
-    { at: 4900, x: 74, html: SEA.crab, cls: "sea-pale" }, { at: 5900, x: 22, html: ROCKS, cls: "sea-rocks" },
-    { at: 7430, x: 74, html: SEA.eyes, cls: "sea-eyes" }, { at: 8720, x: 20, html: '<span class="sea-lure"></span>' },
+    { at: "sky", top: 58, x: 74, html: DS.ship(), cls: "sea-boat" },
+    D(55, 24, DS.school(11)), D(150, 76, DS.turtle(), "sea-flip"), D(270, 30, DS.school(7, "#fff6d6"), "sea-flip"), D(370, 72, DS.manta("#14468e")),
+    D(520, 66, DS.whale("#0f3374"), "ds-far"), D(700, 26, DS.shark("#0d2b62")), D(830, 74, DS.lantern(), "sea-flip"), D(960, 28, DS.squid("#0b2052")),
+    D(1110, 74, DS.jelly()), D(1290, 30, DS.siphon()), D(1470, 70, DS.angler(), "sea-flip"), D(1640, 30, DS.jelly("violet")), D(1760, 64, DS.lantern()),
+    D(1960, 72, DS.anchor(), "sea-still"), D(2280, 19, DS.wreck(), "sea-still ds-wreckwrap"), D(2640, 66, DS.chest(), "sea-still"), D(2860, 60, DS.jelly()),
+    D(3250, 60, DS.snail(), "sea-flip"), D(3620, 30, DS.isopod(), "sea-still"), D(3920, 56, DS.siphon()), D(4280, 40, DS.eyes(), "sea-eyes"),
+    D(4820, 18, DS.vents(), "sea-still ds-ventwrap"), D(5320, 40, DS.angler()), D(5820, 60, DS.snail()), D(6220, 44, DS.jelly("violet")),
+    D(7100, 58, DS.eyes(), "sea-eyes"), D(7800, 42, DS.angler()), D(8500, 56, DS.siphon()), D(9200, 44, DS.eyes(), "sea-eyes"), D(9700, 56, DS.snail()),
   ];
-  for (let i = 0; i < 22; i++) decor.push({ at: 1100 + i * 400 + ((i * 137) % 220), x: 8 + ((i * 47) % 84), html: '<span class="sea-dot"></span>', cls: "sea-dotwrap" });
+  for (let i = 0; i < 18; i++) decor.push({ at: 1050 + i * 480 + ((i * 137) % 220), x: 24 + ((i * 47) % 52), html: '<span class="sea-dot"></span>', cls: "sea-dotwrap" });
   return createSeaScene({
     dir: "down", max: MAPMAX, pxPer: 0.34,
     stops: [...ZONES.map((z, i) => [z.m, ZONE_COLS[i]]), [MAPMAX, "#020210"]],
     marks: ZONES.map((z) => ({ at: z.m, label: z.name, sub: z.m ? z.m.toLocaleString("en-GB") + " m" : "" })),
     ticks: { every: 1000, fmt: (v) => v.toLocaleString("en-GB") + " m" },
-    decor, actorHtml: LOBSTER, cls: "dd-sea",
+    bands: [
+      { at: 0, to: 520, cls: "ds-rayband", html: raysHtml() },
+      { at: 1650, to: MAPMAX + 300, cls: "ds-wallband l", html: (h) => wallSvg(h, 11, "l") },
+      { at: 1650, to: MAPMAX + 300, cls: "ds-wallband r", html: (h) => wallSvg(h, 29, "r") },
+    ],
+    decor, actorHtml: SUB(), cls: "dd-sea",
   });
 }
 
@@ -1515,7 +1488,7 @@ function createDive(root, CFG) {
     const card = el("div", "dd-lobby");
     const hero = el("div", "dd-hero");
     hero.innerHTML = `
-      <div class="dd-hero-sea"><div class="dd-hero-bubbles">${"<span></span>".repeat(6)}</div><div class="dd-hero-lob">${LOBSTER}</div></div>
+      ${heroHtml(SUB())}
       <p class="dojo-eyebrow">${escapeHtml(CFG.eyebrow)}</p>
       <h2 class="dojo-title dd-hero-ttl">${escapeHtml(CFG.title)}${CFG.titleSub ? ` <span class="dojo-title-sub">${escapeHtml(CFG.titleSub)}</span>` : ""}</h2>`;
     card.appendChild(hero);
@@ -1699,7 +1672,7 @@ function createDive(root, CFG) {
       <div class="dd-intro-sea">
         <div class="dd-sealayer dd-sea1"></div><div class="dd-sealayer dd-sea2"></div>
         <div class="dd-bubbles">${"<span></span>".repeat(10)}</div>
-        <div class="dd-intro-lob">${LOBSTER}</div>
+        <div class="dd-intro-lob">${SUB()}</div>
       </div>
       <p class="dd-intro-ttl">Down we go…</p>`;
     const skip = el("button", "btn ghost dd-skip", "Start diving ▸");
@@ -2011,7 +1984,7 @@ function createDive(root, CFG) {
     // depth map — the lobster sinks to your depth
     const map = el("div", "dd-map");
     const target = Math.max(2, Math.min(100, mapPos(m)));
-    map.innerHTML = `<div class="dd-map-fill"></div><div class="dd-map-bubbles">${"<span></span>".repeat(6)}</div><div class="dd-diver">${LOBSTER}</div>`;
+    map.innerHTML = `<div class="dd-map-fill"></div><div class="dd-map-bubbles">${"<span></span>".repeat(6)}</div><div class="dd-diver">${SUB()}</div>`;
     ZONES.forEach((z) => { const tick = el("div", "dd-map-tick"); tick.style.top = mapPos(z.m) + "%"; tick.innerHTML = `<span>${z.m.toLocaleString("en-GB")} m</span>`; map.appendChild(tick); });
     const mapWrap = el("div", "dd-mapwrap"); mapWrap.appendChild(map); wrap.appendChild(mapWrap);
     const fill = map.querySelector(".dd-map-fill"), diver = map.querySelector(".dd-diver");
@@ -2208,7 +2181,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216n" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216o" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);

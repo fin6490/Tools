@@ -2887,13 +2887,7 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 
 /* ----- Deep Dive v3: hero, stat tiles, achievements, streak, share gateway ----- */
 .dd-hero { max-width: 460px; margin: 0 auto; }
-.dd-hero-sea { position: relative; height: 118px; border-radius: 14px; overflow: hidden; background: linear-gradient(#bfe9ff, #4f96e6 42%, #244a9e 100%); border: 1px solid var(--line, #3a2e49); }
-.dd-hero-lob { position: absolute; left: 50%; bottom: -8px; width: 90px; margin-left: -45px; animation: ddBob 3.4s ease-in-out infinite; }
 @keyframes ddBob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-7px) rotate(3deg); } }
-.dd-hero-bubbles span { position: absolute; bottom: -10px; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.4); animation: ddBubble 3s linear infinite; }
-.dd-hero-bubbles span:nth-child(1){ left: 22%; animation-delay: 0s; } .dd-hero-bubbles span:nth-child(2){ left: 38%; width: 6px; height: 6px; animation-delay: 1.1s; }
-.dd-hero-bubbles span:nth-child(3){ left: 54%; animation-delay: .5s; } .dd-hero-bubbles span:nth-child(4){ left: 68%; width: 5px; height: 5px; animation-delay: 1.7s; }
-.dd-hero-bubbles span:nth-child(5){ left: 30%; width: 5px; height: 5px; animation-delay: 2.1s; } .dd-hero-bubbles span:nth-child(6){ left: 62%; animation-delay: .9s; }
 .dd-hero-ttl { margin-top: 8px; }
 
 .dd-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 420px; margin: 14px auto 0; }
@@ -2922,8 +2916,6 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .dd-unlocked-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 
 @media (prefers-reduced-motion: reduce) {
-  .dd-hero-lob { animation: none; }
-  .dd-hero-bubbles span { animation: none; display: none; }
   .dd-badge.is-new { animation: none; }
 }
 
@@ -4248,3 +4240,84 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 }
 .prose a.btn { text-decoration: none; color: var(--ink); }
 .prose a.btn.primary { color: var(--accent-ink); }
+
+/* ---------- Deep Dive's illustrated ocean (deepsea-art.js) ---------- */
+.dd-sub { display: block; width: 100%; height: auto; overflow: visible; }
+.dd-sub-prop { transform-box: fill-box; transform-origin: center; animation: ddProp .32s linear infinite; }
+@keyframes ddProp { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.25); } }
+.dd-sub-lamp { animation: ddLamp 2.6s ease-in-out infinite; }
+@keyframes ddLamp { 0%, 100% { opacity: 1; } 50% { opacity: .82; } }
+.dd-sub-beam { opacity: .3; }
+.ds-art { display: block; overflow: visible; }
+.sea-flip .ds-art { scale: -1 1; }
+.ds-glow, .ds-lure { animation: seaPulse 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.ds-glowbody { filter: drop-shadow(0 0 7px rgba(120, 220, 255, .55)); }
+.ds-tent { animation: dsTent 2.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 0; }
+@keyframes dsTent { from { transform: skewX(-5deg); } to { transform: skewX(5deg); } }
+.ds-smoke { animation: dsSmoke 3.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes dsSmoke { from { transform: translateY(2px) scale(.96); opacity: .6; } to { transform: translateY(-3px) scale(1.04); opacity: .85; } }
+.ds-weed { animation: dsTent 3s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+
+/* the scene: light near the top, walls and darkness below, a lamp on the sub */
+.dd-sea .sea-actor { width: 104px; }
+.dd-sea .sea-actor.sea-moving > * { animation: ddSubDive .7s ease-in-out infinite alternate; }
+@keyframes ddSubDive { from { rotate: 5deg; translate: 0 -1px; } to { rotate: 11deg; translate: 0 3px; } }
+.dd-sea .sea-actor.sea-shrug > * { animation: ddshake .55s ease; }
+.dd-sea .dd-sub-beam { opacity: calc(.18 + var(--k, 0) * 7); transition: opacity 1.4s; }
+.dd-sea::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(120% 70% at 50% calc(100% - var(--actor-b)), transparent 30%, rgba(1, 2, 10, .7) 100%); opacity: min(1, calc(var(--k, 0) * 5)); transition: opacity 1.4s; }
+.dd-sea .sea-decor { font-size: inherit; }
+.dd-sea .sea-mark-name { text-shadow: 0 1px 6px rgba(0, 0, 20, .8); }
+.sea-band { position: absolute; left: 0; right: 0; pointer-events: none; }
+.ds-rays { position: absolute; inset: 0; overflow: hidden; -webkit-mask: linear-gradient(#000 0 30%, transparent); mask: linear-gradient(#000 0 30%, transparent); }
+.ds-rays i { position: absolute; top: -10px; bottom: 0; left: calc(var(--i) * 17% - 4%); width: calc(24px + var(--i) * 5px); background: linear-gradient(rgba(255, 255, 255, .42), rgba(255, 255, 255, .1) 60%, transparent); transform: skewX(-16deg); transform-origin: 0 0; animation: dsRay calc(5s + var(--i) * .9s) ease-in-out calc(var(--i) * -1.3s) infinite alternate; }
+@keyframes dsRay { from { opacity: .35; translate: -10px 0; } to { opacity: 1; translate: 10px 0; } }
+.ds-wallband { width: 30%; }
+.ds-wallband.l { left: 0; right: auto; }
+.ds-wallband.r { left: auto; right: 0; }
+.ds-wall { display: block; width: 100%; height: 100%; }
+@media (min-width: 700px) { .ds-wallband { width: 24%; } }
+.ds-far { opacity: .75; }
+.ds-far .ds-art { width: 160px; height: auto; }
+.ds-wreckwrap .ds-art { width: 124px; height: auto; }
+.ds-ventwrap .ds-art { width: 100px; height: auto; }
+@media (min-width: 700px) { .ds-wreckwrap .ds-art { width: 170px; } .ds-ventwrap .ds-art { width: 130px; } }
+.dd-sea .sea-dot { width: 3px; height: 3px; }
+.dd-sea .sea-eyes { filter: drop-shadow(0 0 6px rgba(255, 240, 160, .6)); }
+
+/* the lobby banner */
+.ds-hero { position: relative; height: 150px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line, #3a2e49); background: linear-gradient(#cfeeff, #a9dcff); isolation: isolate; }
+.ds-hero-sky { position: absolute; left: 0; right: 0; top: 0; height: 24px; }
+.ds-hero-sun { position: absolute; top: -26px; right: 14%; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(#fff9d8, #ffe48a 55%, rgba(255, 228, 138, 0) 72%); }
+.ds-hero-water { position: absolute; left: 0; right: 0; top: 22px; bottom: 0; background: linear-gradient(#7fd2ff, #3d8fe0 30%, #1d3f93 70%, #0c1c52); }
+.ds-hero-water::before { content: ""; position: absolute; left: 0; right: 0; top: -5px; height: 9px; background: radial-gradient(circle at 12px 0, transparent 7px, rgba(255, 255, 255, .85) 8px) 0 0 / 24px 9px repeat-x; animation: seaWave 4s linear infinite; }
+.ds-hero .ds-rays { -webkit-mask: linear-gradient(#000, transparent 85%); mask: linear-gradient(#000, transparent 85%); }
+.ds-hero-water > span { position: absolute; }
+.ds-hero-kelp { bottom: -6px; transform-origin: 50% 100%; animation: seaSway 3.6s ease-in-out infinite alternate; }
+.ds-hero-kelp .ds-art { width: 40px; height: auto; }
+.ds-hero-kelp.l { left: 4%; } .ds-hero-kelp.r { right: 6%; animation-delay: -1.6s; }
+.ds-hero-school { left: 8%; top: 12px; opacity: .85; animation: dsSwim 16s linear infinite; }
+.ds-hero-school .ds-art { width: 74px; height: auto; }
+.ds-hero-manta { right: -30%; top: 62px; opacity: .8; animation: dsGlide 22s linear infinite; }
+.ds-hero-manta .ds-art { width: 78px; height: auto; }
+.ds-hero-jelly { right: 18%; top: 34px; animation: dsBob 5s ease-in-out infinite alternate; }
+.ds-hero-jelly .ds-art { width: 24px; height: auto; }
+.ds-hero-sub { left: 50%; top: 30px; width: 128px; margin-left: -64px; animation: ddBob 3.4s ease-in-out infinite; }
+.ds-hero-bubbles i { position: absolute; bottom: 0; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .7); animation: ddBubble 3.2s linear infinite; }
+.ds-hero-bubbles { left: 50%; top: 0; width: 24px; height: 78px; margin-left: -70px; }
+.ds-hero-bubbles i:nth-child(2) { left: 10px; width: 4px; height: 4px; animation-delay: .5s; } .ds-hero-bubbles i:nth-child(3) { left: 4px; animation-delay: 1.1s; }
+.ds-hero-bubbles i:nth-child(4) { left: 14px; width: 5px; height: 5px; animation-delay: 1.7s; } .ds-hero-bubbles i:nth-child(5) { left: 2px; width: 3px; height: 3px; animation-delay: 2.2s; }
+.ds-hero-bubbles i:nth-child(6) { left: 9px; animation-delay: 2.7s; } .ds-hero-bubbles i:nth-child(7) { left: 16px; width: 3px; height: 3px; animation-delay: .2s; }
+@keyframes dsSwim { from { translate: 0 0; } 50% { translate: -40px 6px; } to { translate: 0 0; } }
+@keyframes dsGlide { from { translate: 0 0; } to { translate: calc(-100vw - 200px) -10px; } }
+@keyframes dsBob { from { translate: 0 0; } to { translate: 0 -10px; } }
+@media (min-width: 560px) { .ds-hero { height: 170px; } .ds-hero-sub { width: 146px; margin-left: -73px; } }
+
+/* intro and the results gauge */
+.dd-intro-lob { width: 112px; margin-left: -56px; }
+.dd-diver { width: 46px; }
+.dd-diver .dd-sub-beam { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dd-sub-prop, .dd-sub-lamp, .ds-glow, .ds-lure, .ds-tent, .ds-smoke, .ds-weed, .ds-rays i, .ds-hero *, .ds-hero-water::before { animation: none !important; }
+  .ds-hero-bubbles { display: none; }
+}

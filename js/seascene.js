@@ -7,17 +7,19 @@
 // seabed to the sunlit surface as it gathers fish. Every scoring answer pans the
 // world, so each one visibly moves you.
 
-import { el, escapeHtml } from "./quizkit.js?v=20261216n";
-import { SEA } from "./art.js?v=20261216n";
+import { el, escapeHtml } from "./quizkit.js?v=20261216o";
+import { SEA } from "./art.js?v=20261216o";
 
 const reduced = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
 
 // opts: dir "down" (value grows downward) or "up"; max value; px per unit;
 // stops [[value, colour]]; marks [{ at, label, sub }]; ticks { every, fmt };
 // decor [{ at, x, html, cls, off }] (off = px offset from the value line);
-// actorHtml; cls (extra class on the scene).
+// bands [{ at, to, cls, html }] (full-width layers from one value to another;
+// html may be a function of the band's height in px); actorHtml; cls (extra
+// class on the scene).
 export function createSeaScene(o) {
-  const { dir = "down", max, pxPer, stops = [], marks = [], ticks = null, decor = [], actorHtml = "", cls = "" } = o;
+  const { dir = "down", max, pxPer, stops = [], marks = [], ticks = null, decor = [], bands = [], actorHtml = "", cls = "" } = o;
   const SKY = 96, TOPGAP = dir === "down" ? 46 : 64, BOTTOM = 160;
   const H = Math.round(SKY + TOPGAP + max * pxPer + BOTTOM);
   // y(v): px from the world's top for a value.
@@ -37,6 +39,10 @@ export function createSeaScene(o) {
   let html = `<div class="sea-water"></div>`
     + `<div class="sea-sky" style="height:${SKY}px"><span class="sea-cloud c1">${SEA.cloud}</span><span class="sea-cloud c2">${SEA.cloud}</span></div>`
     + `<div class="sea-surface" style="top:${SKY - 4}px"></div>`;
+  bands.forEach((b) => {
+    const top = Math.min(y(b.at), y(b.to)), h = Math.abs(y(b.to) - y(b.at));
+    html += `<div class="sea-band ${b.cls || ""}" style="top:${top.toFixed(1)}px;height:${h.toFixed(1)}px">${typeof b.html === "function" ? b.html(h) : b.html}</div>`;
+  });
   if (ticks) {
     for (let v = ticks.every; v <= max; v += ticks.every) html += `<div class="sea-tick" style="top:${y(v)}px"><span>${escapeHtml(ticks.fmt(v))}</span></div>`;
   }
@@ -60,10 +66,12 @@ export function createSeaScene(o) {
   const place = (v, secs) => {
     world.style.transitionDuration = secs ? secs + "s" : "0s";
     world.style.transform = `translate3d(0, ${-y(v).toFixed(1)}px, 0)`;
+    scene.style.setProperty("--k", Math.min(1, Math.max(0, v / max)).toFixed(3));   // 0 at the top, 1 at max
   };
   place(0, 0);
 
   const pop = (text, kind) => {
+    fx.querySelectorAll(".sea-pop").forEach((o) => o.remove());   // one at a time, never stacked
     const p = el("span", "sea-pop " + (kind || ""), escapeHtml(text));
     fx.appendChild(p);
     setTimeout(() => p.remove(), 1900);
