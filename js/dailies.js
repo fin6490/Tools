@@ -9,27 +9,44 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261216e";
-import { ico, medal, gameIcon } from "./art.js?v=20261216e";
+import { el, escapeHtml } from "./quizkit.js?v=20261216f";
+import { ico, medal, gameIcon } from "./art.js?v=20261216f";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216e";
-import { track, shareLink } from "./track.js?v=20261216e";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216f";
+import { track, shareLink } from "./track.js?v=20261216f";
 
+// The daily line-up. The first five ("the daily five") are the main games,
+// played in this order: each one's results point to the next. The other five
+// are "more dailies": still daily, still on the Champion board, just not pushed.
 export const DAILIES = [
-  { id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Four rounds: guess, draw, compare, spot it." },
-  { id: "percentile", name: "Percentile (maths 1% Club)", short: "Percentile", href: "/maths-1-percent-quiz/", icon: "💯", blurb: "The daily maths ladder: one wrong and you're out." },
+  { core: true, id: "deep-dive", name: "Deep Dive (maths Krillion)", short: "Deep Dive", href: "/deep-dive/", icon: "🤿", blurb: "Rarer maths answers dive deeper." },
+  { core: true, id: "shoal", name: "Shoal (maths Noillirk)", short: "Shoal", href: "/maths-hivemind/", icon: "🐟", blurb: "The most common answer wins." },
+  { core: true, id: "connections", name: "Maths Connections", short: "Connections", href: "/maths-connections/", icon: "🟪", blurb: "Sort 16 tiles into 4 hidden groups." },
+  { core: true, id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Four rounds: guess, draw, compare, spot it." },
+  { core: true, id: "percentile", name: "Percentile (maths 1% Club)", short: "Percentile", href: "/maths-1-percent-quiz/", icon: "💯", blurb: "The daily maths ladder: one wrong and you're out." },
+  // More dailies
   { id: "axiom-daily", name: "Axiom Daily (maths daily quiz)", short: "Axiom", href: "/maths-daily-quiz/", icon: "➗", blurb: "Finish the equation crossword from your tile tray." },
   { id: "maths-grid", name: "Maths Grid", short: "Grid", href: "/maths-grid/", icon: "🔢", blurb: "Fill the 3×3 grid: every number fits its row and its column." },
-  { id: "shoal", name: "Shoal (maths Noillirk)", short: "Shoal", href: "/maths-hivemind/", icon: "🐟", blurb: "The most common answer wins." },
-  { id: "connections", name: "Maths Connections", short: "Connections", href: "/maths-connections/", icon: "🟪", blurb: "Sort 16 tiles into 4 hidden groups." },
   { id: "pips", name: "Maths Pips", short: "Pips", href: "/maths-pips/", icon: "🎲", blurb: "Place the dominoes so every region's rule holds." },
   { id: "chess-puzzle", name: "Daily Chess Puzzle", short: "Chess", href: "/chess-puzzle/", icon: "♞", blurb: "A real tactic every day: easy Monday, tough Saturday." },
   { id: "lexicon", name: "Lexicon", short: "Lexicon", href: "/lexicon/", icon: "🔤", blurb: "Guess the five-letter word." },
-  { id: "deep-dive", name: "Deep Dive (maths Krillion)", short: "Deep Dive", href: "/deep-dive/", icon: "🤿", blurb: "Rarer maths answers dive deeper." },
 ];
 const BY_ID = Object.fromEntries(DAILIES.map((d) => [d.id, d]));
+export const CORE = DAILIES.filter((d) => d.core);
+export const MORE = DAILIES.filter((d) => !d.core);
+
+// The one daily to play next after `currentId`: the next unplayed game of the
+// daily five in play order (wrapping round to any skipped earlier), then the
+// first unplayed of the more dailies. Null when everything's done.
+export function nextDaily(currentId, done = dailyDone()) {
+  const i = CORE.findIndex((d) => d.id === currentId);
+  const ring = i < 0 ? CORE : [...CORE.slice(i + 1), ...CORE.slice(0, i)];
+  return ring.find((d) => !done[d.id]) || MORE.find((d) => d.id !== currentId && !done[d.id]) || null;
+}
+// "2 of 5" for a game of the daily five, "" otherwise.
+const corePos = (id) => { const i = CORE.findIndex((d) => d.id === id); return i < 0 ? "" : `${i + 1} of ${CORE.length}`; };
 // The bonus daily: Lobster Pots' Daily Catch is a longer game, so it's optional.
 // It adds up to BONUS_MAX to the Champion board but doesn't count towards "10/10"
 // or the daily set. The game ticks itself off (same origin) when a trip ends.
@@ -175,7 +192,7 @@ export function renderSetCard(mount) {
     const left = DAILY_SET - Math.min(n, DAILY_SET);
     const streakTxt = doneToday ? `${FLAME} ${streak}-day streak` : left > 0 ? `${left} more for today's set${streak ? ` · ${FLAME} ${streak}` : ""}` : "";
     card.innerHTML = `<div class="dl-today-head"><span class="dl-today-ttl">Today <span class="muted">#${dayNumber()}</span></span>`
-      + `<span class="dl-today-prog${all ? " all" : ""}">${n}/${DAILIES.length}${all ? " ✓" : ""}</span></div>`
+      + `<span class="dl-today-prog${all ? " all" : ""}" title="${n} of all ${DAILIES.length} dailies done">Daily five ${CORE.filter((d) => done[d.id]).length}/${CORE.length}${n > CORE.filter((d) => done[d.id]).length ? ` · +${n - CORE.filter((d) => done[d.id]).length}` : ""}${all ? " ✓" : ""}</span></div>`
       + (streakTxt ? `<p class="dl-today-streak">${streakTxt}</p>` : "");
     const grid = el("div", "dl-today-grid");
     const cell = (d, bonus) => {
@@ -187,9 +204,13 @@ export function renderSetCard(mount) {
         + `<span class="dl-res-val">${e ? escapeHtml(uiLabel(e, d)) : bonus ? `+${BONUS_MAX} →` : "Play →"}</span>`;
       return a;
     };
-    DAILIES.forEach((d) => grid.appendChild(cell(d, false)));
-    grid.appendChild(cell(BONUS, true));
+    CORE.forEach((d) => grid.appendChild(cell(d, false)));
     card.appendChild(grid);
+    card.appendChild(el("p", "dl-today-sub", "More dailies"));
+    const grid2 = el("div", "dl-today-grid");
+    MORE.forEach((d) => grid2.appendChild(cell(d, false)));
+    grid2.appendChild(cell(BONUS, true));
+    card.appendChild(grid2);
     if (n >= 1) {
       const idle = all ? "Share today's results" : `Share today's ${n}/${DAILIES.length}`;
       const b = el("button", "btn primary dl-today-share", idle);
@@ -203,69 +224,82 @@ export function renderSetCard(mount) {
   document.addEventListener("spindeck:daily-done", () => { if (mount.isConnected) draw(); });
 }
 
-/* ---------- "try today's Angle" teaser ---------- */
-// A small card with today's angle drawn (no number) and a link to guess it.
-// Shown on Deep Dive's results, where most of the daily traffic lands.
+/* ---------- "Next up" card ---------- */
+// One clear card pointing at the next daily in the chain (Deep Dive → Shoal →
+// Connections → Angle → Percentile, then the more dailies). The Angle gets its
+// drawn angle as a hook. Shown on Deep Dive's and Shoal's results.
 export async function renderDailyTeaser(mount, currentId) {
   if (!mount) return;
-  const done = dailyDone();
-  if (currentId !== "angle" && !done.angle) {
+  const next = nextDaily(currentId);
+  if (!next) return;
+  const pos = corePos(next.id);
+  const kicker = `Next up${pos ? ` · daily five ${pos}` : " · more dailies"}`;
+  if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216e");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216f");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
       a.href = "/daily-angle/";
       tagNext(a, "angle", currentId, "teaser");
-      a.innerHTML = `<span class="dl-teaser-fig" aria-hidden="true">${ANGLE_TEST.angleSvg(pz)}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">${gameIcon("angle")} Today's Daily Angle</span><span class="dl-teaser-q">How big is this angle?</span><span class="dl-teaser-sub">Guess it in six tries, then draw angles by eye, pick the bigger one and spot the right angle from four lookalikes.</span><span class="btn primary dl-teaser-go">Play the angles →</span></span>`;
+      a.innerHTML = `<span class="dl-teaser-fig" aria-hidden="true">${ANGLE_TEST.angleSvg(pz)}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">${gameIcon("angle")} ${kicker}</span><span class="dl-teaser-q">How big is this angle?</span><span class="dl-teaser-sub">Today's Daily Angle: guess it in six tries, then draw angles by eye, pick the bigger one and spot the right angle.</span><span class="btn primary dl-teaser-go">Play the Angle →</span></span>`;
       mount.appendChild(a);
       return;
     } catch {}
   }
-  const next = DAILIES.find((d) => d.id !== currentId && !done[d.id]);
-  if (!next) return;
   const a = el("a", "dl-teaser dl-teaser-plain");
   a.href = next.href;
   tagNext(a, next.id, currentId, "teaser");
-  a.innerHTML = `<span class="dl-teaser-ico" aria-hidden="true">${gameIcon(next.id)}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">Next daily</span><span class="dl-teaser-q">${escapeHtml(next.name)}</span><span class="dl-teaser-sub">${escapeHtml(next.blurb)}</span><span class="btn primary dl-teaser-go">Play →</span></span>`;
+  a.innerHTML = `<span class="dl-teaser-ico" aria-hidden="true">${gameIcon(next.id)}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">${kicker}</span><span class="dl-teaser-q">${escapeHtml(next.name)}</span><span class="dl-teaser-sub">${escapeHtml(next.blurb)}</span><span class="btn primary dl-teaser-go">Play ${escapeHtml(next.short)} →</span></span>`;
   mount.appendChild(a);
 }
 // { id: { score } } for the dailies finished today on this device.
 export const dailyDone = () => readDone().done;
 
-/* ---------- "today's other dailies" grid ---------- */
-// A full, tappable grid of the rest of today's dailies, unplayed first, for the
-// end of a game (Deep Dive's results especially: most players arrive there and
-// never see the others). Re-draws itself when another daily is marked done.
+/* ---------- today's dailies, after a game ---------- */
+// Under the "Next up" card: the daily five as a compact row (ticks for the ones
+// done), and the more dailies tucked behind a toggle. Re-draws itself when
+// another daily is marked done.
+const MORE_OPEN_KEY = "spindeck.dlMoreOpen";
 export function renderDailyGrid(mount, currentId) {
   if (!mount) return;
   const draw = () => {
     const done = dailyDone();
     const n = DAILIES.filter((d) => done[d.id]).length;
-    const others = DAILIES.filter((d) => d.id !== currentId);
-    const order = [...others.filter((d) => !done[d.id]), ...others.filter((d) => done[d.id])];
+    const k = CORE.filter((d) => done[d.id]).length;
     mount.innerHTML = "";
     const box = el("section", "dl-grid");
-    box.setAttribute("aria-label", "Today's other daily puzzles");
-    const left = others.filter((d) => !done[d.id]).length;
-    box.innerHTML = `<div class="dl-grid-head"><h3 class="dl-grid-ttl">${left ? `${left} more ${left === 1 ? "daily" : "dailies"} today` : `Every daily done today ${ico("sparkle", "ico-sparkle")}`}</h3>`
-      + `<span class="dl-grid-prog">${n}/${DAILIES.length} done</span></div>`
-      + `<p class="dl-grid-sub">New puzzles every day, the same for everyone. Each one adds to your Daily Champion score.</p>`;
-    const cards = el("div", "dl-grid-cards");
-    const card = (d, bonus) => {
+    box.setAttribute("aria-label", "Today's daily puzzles");
+    box.innerHTML = `<div class="dl-grid-head"><h3 class="dl-grid-ttl">${k === CORE.length ? `Daily five done ${ico("sparkle", "ico-sparkle")}` : "Today's daily five"}</h3>`
+      + `<span class="dl-grid-prog">${k}/${CORE.length}</span></div>`;
+    const card = (d, bonus, i) => {
       const e = done[d.id];
-      const a = el("a", "dl-gcard" + (e ? " done" : "") + (bonus ? " bonus" : ""));
+      const a = el("a", "dl-gcard" + (e ? " done" : "") + (bonus ? " bonus" : "") + (d.id === currentId ? " cur" : ""));
       a.href = d.href;
       tagNext(a, d.id, currentId, "grid");
       a.innerHTML = `<span class="dl-gcard-ico" aria-hidden="true">${gameIcon(d.id)}</span>`
-        + `<span class="dl-gcard-body"><span class="dl-gcard-name">${bonus ? "Bonus: " : ""}${escapeHtml(d.short)}</span>`
+        + `<span class="dl-gcard-body"><span class="dl-gcard-name">${i ? `<span class="dl-gcard-n">${i}</span>` : ""}${bonus ? "Bonus: " : ""}${escapeHtml(d.short)}</span>`
         + `<span class="dl-gcard-blurb">${escapeHtml(d.blurb)}</span></span>`
         + `<span class="dl-gcard-go">${e ? "✓ " + escapeHtml(uiLabel(e, d)) : "Play →"}</span>`;
       return a;
     };
-    order.forEach((d) => cards.appendChild(card(d, false)));
-    cards.appendChild(card(BONUS, true));
-    box.appendChild(cards);
+    const five = el("div", "dl-grid-cards dl-five");
+    CORE.forEach((d, i) => five.appendChild(card(d, false, i + 1)));
+    box.appendChild(five);
+    // More dailies: open by default once the daily five are done.
+    let open = k === CORE.length;
+    try { const v = localStorage.getItem(MORE_OPEN_KEY); if (v) open = v === "1" || open; } catch {}
+    const det = document.createElement("details");
+    det.className = "dl-more";
+    det.open = open;
+    const leftMore = MORE.filter((d) => !done[d.id]).length;
+    det.innerHTML = `<summary class="dl-more-sum">More dailies <span class="muted">${leftMore ? `${leftMore} to play` : "all done"} · plus a Lobster Pots bonus</span></summary>`;
+    const cards = el("div", "dl-grid-cards");
+    MORE.forEach((d) => cards.appendChild(card(d, false, 0)));
+    cards.appendChild(card(BONUS, true, 0));
+    det.appendChild(cards);
+    det.addEventListener("toggle", () => { try { localStorage.setItem(MORE_OPEN_KEY, det.open ? "1" : "0"); } catch {} });
+    box.appendChild(det);
     box.appendChild(setLine(n));
     const board = el("a", "dl-grid-board", `${TROPHY} Today's Daily Champion board →`);
     board.href = BOARD_HREF;
@@ -286,13 +320,14 @@ export function renderDailyGrid(mount, currentId) {
 const STRIP_OPEN_KEY = "spindeck.dlStripOpen";
 const BOARD_HREF = "/daily/#dailyComboBoard";
 
-export function renderDailyStrip(mount, currentId) {
+export function renderDailyStrip(mount, currentId, { nextButton = true } = {}) {
   if (!mount) return;
   const draw = () => {
     const done = dailyDone();
     const n = DAILIES.filter((d) => done[d.id]).length;
-    const next = DAILIES.find((d) => d.id !== currentId && !done[d.id]);
-    const bigNext = !!(done[currentId] && next);
+    const k = CORE.filter((d) => done[d.id]).length;
+    const next = nextDaily(currentId, done);
+    const bigNext = !!(done[currentId] && next && nextButton);
     let open = false;
     try { open = localStorage.getItem(STRIP_OPEN_KEY) === "1"; } catch { /* private mode */ }
     mount.innerHTML = "";
@@ -304,12 +339,13 @@ export function renderDailyStrip(mount, currentId) {
     const tog = el("button", "dl-strip-toggle");
     tog.type = "button";
     tog.setAttribute("aria-expanded", open ? "true" : "false");
-    const dots = DAILIES.map((d) => `<span class="dl-mini${done[d.id] ? " on" : ""}${d.id === currentId ? " cur" : ""}"></span>`).join("");
-    tog.innerHTML = `<span class="dl-strip-ttl">Dailies <b>${n}/${DAILIES.length}</b></span><span class="dl-minis" aria-hidden="true">${dots}${done[BONUS.id] ? '<span class="dl-mini-bonus">' + gameIcon(BONUS.id) + "</span>" : ""}</span><span class="dl-strip-caret" aria-hidden="true">▾</span>`;
+    const dot = (d) => `<span class="dl-mini${done[d.id] ? " on" : ""}${d.id === currentId ? " cur" : ""}${d.core ? "" : " more"}"></span>`;
+    const dots = CORE.map(dot).join("") + '<span class="dl-mini-gap"></span>' + MORE.map(dot).join("");
+    tog.innerHTML = `<span class="dl-strip-ttl">Daily five <b>${k}/${CORE.length}</b>${n > k ? `<span class="dl-strip-plus"> +${n - k}</span>` : ""}</span><span class="dl-minis" aria-hidden="true">${dots}${done[BONUS.id] ? '<span class="dl-mini-bonus">' + gameIcon(BONUS.id) + "</span>" : ""}</span><span class="dl-strip-caret" aria-hidden="true">▾</span>`;
     tog.title = open ? "Hide today's dailies" : "Show all of today's dailies";
     line.appendChild(tog);
     let go;
-    if (next && !bigNext) {
+    if (next && !done[currentId]) {
       go = el("a", "dl-strip-go", `<span class="dl-go-lbl">Next:</span> ${gameIcon(next.id)} ${escapeHtml(next.short)} →`);
       go.href = next.href;
       tagNext(go, next.id, currentId, "strip");
@@ -328,6 +364,7 @@ export function renderDailyStrip(mount, currentId) {
     const more = el("div", "dl-strip-more");
     more.hidden = !open;
     const chips = el("div", "dl-chips");
+    const chipsMore = el("div", "dl-chips dl-chips-more");
     DAILIES.forEach((d) => {
       const isDone = !!done[d.id];
       const a = el("a", "dl-chip" + (isDone ? " done" : "") + (d.id === currentId ? " current" : ""));
@@ -335,7 +372,8 @@ export function renderDailyStrip(mount, currentId) {
       a.title = d.name + (isDone ? " — done today" : "");
       a.innerHTML = `<span class="dl-chip-ico" aria-hidden="true">${gameIcon(d.id)}</span><span class="dl-chip-name">${escapeHtml(d.short)}</span>${isDone ? '<span class="dl-chip-tick" aria-label="done">✓</span>' : ""}`;
       if (d.id === currentId) a.setAttribute("aria-current", "page");
-      chips.appendChild(a);
+      tagNext(a, d.id, currentId, "chips");
+      (d.core ? chips : chipsMore).appendChild(a);
     });
     {
       const isDone = !!done[BONUS.id];
@@ -343,9 +381,12 @@ export function renderDailyStrip(mount, currentId) {
       a.href = BONUS.href;
       a.title = `Bonus: ${BONUS.name}${isDone ? " — done today" : ` (up to +${BONUS_MAX} on the Champion board)`}`;
       a.innerHTML = `<span class="dl-chip-ico" aria-hidden="true">${gameIcon(BONUS.id)}</span><span class="dl-chip-name">Bonus</span>${isDone ? '<span class="dl-chip-tick" aria-label="done">✓</span>' : ""}`;
-      chips.appendChild(a);
+      chipsMore.appendChild(a);
     }
+    more.appendChild(el("p", "dl-chips-lbl", "The daily five"));
     more.appendChild(chips);
+    more.appendChild(el("p", "dl-chips-lbl", "More dailies"));
+    more.appendChild(chipsMore);
     more.appendChild(setLine(n));
     if (go.classList.contains("board") === false) {
       const board = el("a", "dl-strip-board", `${TROPHY} Champion board`);
@@ -362,8 +403,10 @@ export function renderDailyStrip(mount, currentId) {
       try { localStorage.setItem(STRIP_OPEN_KEY, isOpen ? "1" : "0"); } catch { /* private mode */ }
     });
     if (bigNext) {
-      const nx = el("a", "btn primary dl-next", `Next daily: ${gameIcon(next.id)} ${escapeHtml(next.short)} →`);
+      const pos = corePos(next.id);
+      const nx = el("a", "btn primary dl-next", `Next up: ${gameIcon(next.id)} ${escapeHtml(next.short)}${pos ? ` <span class="dl-next-pos">${pos}</span>` : ""} →`);
       nx.href = next.href;
+      tagNext(nx, next.id, currentId, "next");
       strip.appendChild(nx);
     } else if (done[currentId] && !next) {
       strip.appendChild(el("p", "dl-alldone", ico("sparkle", "ico-sparkle") + " All of today's dailies done — see where you rank on the champion board."));

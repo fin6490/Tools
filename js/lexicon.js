@@ -3,13 +3,13 @@
 // amber (in the word, wrong spot) or grey (not in the word). A daily word the
 // same for everyone, a practice mode, or a custom word a teacher sets for the
 // class. Zero deps.
-import { el } from "./quizkit.js?v=20261216e";
-import { getState, save } from "./storage.js?v=20261216e";
-import * as sound from "./sound.js?v=20261216e";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216e";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261216e";
-import { ANSWERS, MATHS, DAILY_MATHS, VALID } from "./lexiconwords.js?v=20261216e";
-import { track, shareLink } from "./track.js?v=20261216e";
+import { el } from "./quizkit.js?v=20261216f";
+import { getState, save } from "./storage.js?v=20261216f";
+import * as sound from "./sound.js?v=20261216f";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216f";
+import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261216f";
+import { ANSWERS, MATHS, DAILY_MATHS, VALID } from "./lexiconwords.js?v=20261216f";
+import { track, shareLink } from "./track.js?v=20261216f";
 
 // Points for today's word: 1000 for a first-guess solve, −120 per extra guess, a
 // small time penalty (−1 per 3s, capped at 300), never below 200 for a solve. A

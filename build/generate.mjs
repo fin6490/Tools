@@ -12,7 +12,7 @@ import { VIEW_FILES } from "../js/views.js";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216e" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216f" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -94,7 +94,7 @@ ${ld}`;
 // group is the display order; the TOOLS array order still drives page/sitemap
 // generation. Slugs must match content.mjs.
 const TAB_GROUPS = [
-  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, "daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-hivemind", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "deep-dive"] },
+  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, "deep-dive", "maths-hivemind", "maths-connections", "daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-pips", "chess-puzzle", "lexicon"] },
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", short: "Score", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Quiz games", short: "Quiz", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
@@ -869,6 +869,8 @@ function toolCopy(t) {
 function relatedFor(slug) {
   const grp = HUB_CATS.find((c) => c.slugs.includes(slug));
   let sl = grp ? grp.slugs.filter((s) => s !== slug) : [];
+  // Dailies link to the rest of the daily five first, then the more dailies.
+  if (grp && /daily puzzles/i.test(grp.label)) sl = HUB_CATS.filter((c) => /daily puzzles/i.test(c.label)).flatMap((c) => c.slugs).filter((s) => s !== slug);
   if (sl.length < 4) sl = sl.concat(HUB_CATS[0].slugs.filter((s) => s !== slug && !sl.includes(s)));
   return sl.filter((s) => TOOL_BY_SLUG[s] && !TOOL_BY_SLUG[s].hidden).slice(0, 6);
 }
@@ -947,7 +949,8 @@ ${SW_REG}
 // Hub layout: tools grouped into clear categories with a short one-line blurb
 // each (kept here so the cards stay tight without touching every tool's content).
 const HUB_CATS = [
-  { label: "Daily puzzles", short: "Dailies", slugs: ["daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-hivemind", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "deep-dive"] },
+  { label: "Daily puzzles", short: "Dailies", slugs: ["deep-dive", "maths-hivemind", "maths-connections", "daily-angle", "maths-1-percent-quiz"] },
+  { label: "More daily puzzles", slugs: ["maths-daily-quiz", "maths-grid", "maths-pips", "chess-puzzle", "lexicon"] },
   { label: "Maths games", slugs: ["numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "axiom"] },
   { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
   { label: "Word & puzzle games", slugs: ["chess", "hangman", "countdown", "noughts-and-crosses"] },
@@ -958,17 +961,18 @@ const HUB_CATS = [
 // Daily-section cards that should open somewhere other than the tool page.
 const HUB_HREF = { "lobster-pots": "/lobster-pots/play/" };
 // The daily line-up for the /daily/ page (keep in sync with DAILIES in js/dailies.js).
+// The first five are the daily five (the main games, in play order).
 const DAILY_PAGE = [
+  ["deep-dive", "deep-dive", "/deep-dive/", "Deep Dive (maths Krillion)", "Seven prompts where the rarest answer wins."],
+  ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal (maths Noillirk)", "Seven prompts where the most common answer wins."],
+  ["connections", "maths-connections", "/maths-connections/", "Maths Connections", "Sort 16 tiles into 4 hidden maths groups."],
   ["angle", "daily-angle", "/daily-angle/", "Daily Angle", "Four rounds: guess, draw, compare, spot it."],
   ["percentile", "maths-1-percent-quiz", "/maths-1-percent-quiz/", "Percentile (maths 1% Club)", "The daily maths ladder: 11 questions, one wrong and you're out."],
   ["axiom-daily", "maths-daily-quiz", "/maths-daily-quiz/", "Axiom Daily (maths daily quiz)", "Finish the equation crossword with the tiles in your tray."],
   ["maths-grid", "maths-grid", "/maths-grid/", "Maths Grid", "Fill the 3×3 grid: every number fits its row and its column."],
-  ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal (maths Noillirk)", "Seven prompts where the most common answer wins."],
-  ["connections", "maths-connections", "/maths-connections/", "Maths Connections", "Sort 16 tiles into 4 hidden maths groups."],
   ["pips", "maths-pips", "/maths-pips/", "Maths Pips", "Place the dominoes so every region's rule holds."],
   ["chess-puzzle", "chess-puzzle", "/chess-puzzle/", "Daily Chess Puzzle", "A real tactic every day: easy Monday, tough Saturday."],
   ["lexicon", "lexicon", "/lexicon/", "Lexicon", "Guess the five-letter word."],
-  ["deep-dive", "deep-dive", "/deep-dive/", "Deep Dive (maths Krillion)", "Seven prompts where the rarest answer wins."],
 ];
 const HUB_BLURB = {
   "maths-1-percent-quiz": "A daily maths ladder: 11 questions from the 90% question to the 1% question. One wrong answer and you're out.",
@@ -1055,7 +1059,7 @@ ${simpleHeader()}
   <a class="hub-card hr-feature dl-feature" href="/daily/">
     <span class="hr-badge dl-badge">Daily · new every day</span>
     <span class="hub-card-title">Today's daily puzzles</span>
-    <span class="hub-card-desc">Ten quick puzzles: Angle, Percentile, Axiom Daily, Maths Grid, Shoal, Connections, Pips, Chess, Lexicon and Deep Dive, plus a Lobster Pots bonus. Play them all to top the Daily Champion board. <b class="dl-feature-prog" data-daily-progress></b></span>
+    <span class="hub-card-desc">The daily five, played in order: Deep Dive, Shoal, Connections, Angle and Percentile. Five more dailies and a Lobster Pots bonus if you want more, and a Daily Champion board for everyone. <b class="dl-feature-prog" data-daily-progress></b></span>
   </a>
   <a class="hub-card hr-feature starter-feature" href="/reveal-cards/?starter=1">
     <span class="hr-badge starter-badge">Starter</span>
@@ -1097,17 +1101,19 @@ ${SW_REG}
 // /daily/ — the Daily Puzzles home: today's line-up with done ticks, and the
 // combined "Daily Champion" leaderboard (js/dailyhub.js fills both in).
 function dailyPage() {
-  const title = "Daily Puzzles — 10 Free Maths & Word Games | SpinDecks";
-  const description = "Ten free daily puzzles, new every day and the same for everyone: Daily Angle, Percentile (maths 1% Club), Axiom Daily (a maths daily quiz), Maths Grid, Shoal (maths Noillirk), Maths Connections, Maths Pips, a chess puzzle, Lexicon and Deep Dive (maths Krillion), plus a Lobster Pots bonus. Play them all to top the combined Daily Champion leaderboard.";
+  const title = "Daily Puzzles — Free Daily Maths & Word Games | SpinDecks";
+  const description = "Free daily puzzles, new every day and the same for everyone. The daily five: Deep Dive (maths Krillion), Shoal (maths Noillirk), Maths Connections, Daily Angle and Percentile (maths 1% Club). Plus Axiom Daily, Maths Grid, Maths Pips, a chess puzzle, Lexicon and a Lobster Pots bonus, and a combined Daily Champion leaderboard.";
   const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: "SpinDecks daily puzzles", url: SITE.origin + "/daily/", description };
   const h = head({ title, description, canonicalPath: "/daily/", jsonld: [ld] });
-  const cards = DAILY_PAGE.map(([id, slug, href, name, blurb]) => {
+  const card = ([id, slug, href, name, blurb], n) => {
     const shot = shotImg(slug);
     return `      <a class="hub-card dl-card${shot ? " has-shot" : ""}" href="${href}" data-daily-id="${id}">
-        ${shot}<span class="hub-card-body"><span class="hub-card-title">${esc(name)}</span>
+        ${n ? `<span class="dl-card-n" aria-label="Number ${n}">${n}</span>` : ""}${shot}<span class="hub-card-body"><span class="hub-card-title">${esc(name)}</span>
         <span class="hub-card-desc">${esc(blurb)}</span></span>
       </a>`;
-  }).join("\n") + `
+  };
+  const five = DAILY_PAGE.slice(0, 5).map((d, i) => card(d, i + 1)).join("\n");
+  const more = DAILY_PAGE.slice(5).map((d) => card(d, 0)).join("\n") + `
       <a class="hub-card dl-card dl-bonus-card${shotImg("lobster-pots") ? " has-shot" : ""}" href="/lobster-pots/play/" data-daily-id="lobster-pots">
         ${shotImg("lobster-pots")}<span class="dl-bonus-tag">Bonus</span><span class="hub-card-body"><span class="hub-card-title">🦞 Lobster Pots — Daily Catch</span>
         <span class="hub-card-desc">A longer bonus round: one fishing trip a day, the same weather for everyone. Adds up to 50 to your Champion score.</span></span>
@@ -1121,14 +1127,19 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main daily-main">
   <h1>Daily puzzles</h1>
-  <p class="lede">Ten quick puzzles, new every day and the same for everyone, plus a Lobster Pots bonus. Play them all to top the Daily Champion board, and come back each day to climb the weekly league. Every daily changes at midnight UK time.</p>
+  <p class="lede">New puzzles every day, the same for everyone. Start with the daily five: Deep Dive, Shoal, Connections, Angle and Percentile, about fifteen minutes in all, each one pointing to the next. Five more dailies and a Lobster Pots bonus are here when you want more. Everything counts towards the Daily Champion board, and every daily changes at midnight UK time.</p>
   <div id="dailySetCard" class="dl-setcard"></div>
-  <div id="dailyComboBoard" class="dl-board-mount"></div>
-  <section id="dailyTrophies" class="dl-trophies-mount" aria-label="Trophies and pals"></section>
-  <h2 class="dl-grid-ttl">Today's puzzles</h2>
+  <h2 class="dl-grid-ttl dl-section-ttl">The daily five</h2>
+  <p class="dl-section-sub">Play them in order: each one's results point you to the next.</p>
   <div class="hub-grid dl-grid">
-${cards}
+${five}
   </div>
+  <div id="dailyComboBoard" class="dl-board-mount"></div>
+  <h2 class="dl-grid-ttl dl-section-ttl">More dailies</h2>
+  <div class="hub-grid dl-grid">
+${more}
+  </div>
+  <section id="dailyTrophies" class="dl-trophies-mount" aria-label="Trophies and pals"></section>
 </main>
 ${footer()}
 ${SITE_JS}
