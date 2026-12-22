@@ -179,3 +179,17 @@ export const TRICKS = {
 };
 export const FLOOR_UNITS = ["orderly", "scrubber", "sentry", "custodian"];
 export const BODY0 = 24, CHARGE0 = 2, CAP0 = 4, PULLS0 = 4;
+
+// ---- what outlives a copy ----
+// Residue: what the grid keeps of each copy. Every unit a copy kills leaves
+// some; dying leaves a little more. Spend it at the cradle, on every copy after.
+export const RESIDUE = { orderly: 1, scrubber: 2, sentry: 2, custodian: 3, curator: 6, death: 1 };
+export const PERKS = {
+  skin: { name: "Thicker skin", text: (l) => `Every copy wakes with +${3 * l} max Body.`, cost: [3, 5, 8] },
+  fat: { name: "Fat reserves", text: (l) => `Every copy starts with +${3 * l} Biomass.`, cost: [2, 4, 6] },
+  spark: { name: "Live wire", text: (l) => `+${l} Charge on the first pull of every fight.`, cost: [5, 9] },
+  look: { name: "Second look", text: () => "After a win, the unit's chest offers four things instead of three.", cost: [10] },
+  heir: { name: "Deep memory", text: (l) => `Your heirloom wakes ${l === 1 ? "stronger: +1 Pulse and +1 Hide" : "much stronger: +2 Pulse and +2 Hide"}.`, cost: [4, 8] },
+};
+export const KNOWN_CUT = 0.1; // a unit some copy has already killed starts with this much less Core
+

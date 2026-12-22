@@ -3,12 +3,12 @@
 // shows you where it'll bite; you spin, then nudge, hold and re-pull, sacrifice
 // and bleed, use your serums; then cash in. The bonds score straight off its
 // Core, then it bites, and your front row blocks with its Hide.
-import * as E from "./engine.js?v=vd2";
-import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vd2";
-import { specHTML, specInfo, famHue } from "./specs.js?v=vd2";
-import { BOT } from "./story.js?v=vd2";
-import { S } from "./sfx.js?v=vd2";
-import * as FX from "./fx.js?v=vd2";
+import * as E from "./engine.js?v=vd3";
+import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vd3";
+import { specHTML, specInfo, famHue } from "./specs.js?v=vd3";
+import { BOT } from "./story.js?v=vd3";
+import { S } from "./sfx.js?v=vd3";
+import * as FX from "./fx.js?v=vd3";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -26,7 +26,7 @@ export function runDuel(run, uid, ui) {
       <div class="d-bot">
         <div class="d-head"><b>${def.name}</b><span>${def.title}</span><em class="d-pulls" id="dPulls"></em></div>
         <div class="bar core"><i id="dCore"></i><span id="dCoreT"></span></div>
-        <div class="d-trick">${def.trick ? `<b>${TRICKS[def.trick].name}.</b> ${TRICKS[def.trick].text}` : "No tricks. It just bites."}</div>
+        <div class="d-trick">${f.known ? `<span class="known">KNOWN −10% CORE</span> ` : ""}${def.trick ? `<b>${TRICKS[def.trick].name}.</b> ${TRICKS[def.trick].text}` : "No tricks. It just bites."}</div>
       </div>
       <div class="d-say" id="dSay"></div>
       <div class="d-clash" id="dClash"></div>

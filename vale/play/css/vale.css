@@ -298,3 +298,10 @@ body.hurt::after { content: ""; position: fixed; inset: 0; background: radial-gr
 .d-grid.me .col .strip .sp { flex: none; }
 .fang { will-change: transform; transform-origin: 50% 0; }
 .dmg.sm { font-size: 16px; }
+/* ---- the cradle remembers ---- */
+.perks { display: flex; flex-direction: column; gap: 6px; }
+.perk { display: flex; gap: 10px; align-items: center; justify-content: space-between; background: var(--panel2); border: 1px solid var(--line); border-left: 3px solid var(--violet); padding: 8px 10px; }
+.perk p { margin: 2px 0 0; font-size: 12px; } .perk .lv { color: var(--violet); letter-spacing: .1em; }
+.perk .btn { flex: none; min-width: 64px; }
+.slot.heir { cursor: default; border-top-color: var(--violet); }
+.d-trick .known { font-size: 10px; font-weight: 900; letter-spacing: .1em; color: #fff; background: var(--violet); padding: 1px 6px; margin-right: 4px; }

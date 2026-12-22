@@ -66,7 +66,7 @@ export const ENDING = (copy) => [
   { k: "THE CURATOR", t: ["THE CURATOR goes over backwards. The tanks in its chest crack and empty across the lobby floor, and the things that were in them flop and gasp and go still.", "Its visor keeps scrolling one line: <i>FLOOR 40 · FLOOR 40 · FLOOR 40</i>."] },
   { k: "THE LIFT", t: ["The lamp over the lift goes green. The seal lets go with a clang. Inside, one button is lit.", `<b>FLOOR 2 · GENETICS</b>. Copy ${n(copy)} gets in.`] },
 ];
-export const DEATH = (copy) => [
-  { k: "FLATLINE", t: ["The Symbiont drinks the last of you. The strands slow. The lights go long, then go.", "Up the cables, the grid takes it."] },
+export const DEATH = (copy, residue = 0) => [
+  { k: "FLATLINE", t: ["The Symbiont drinks the last of you. The strands slow. The lights go long, then go.", `Up the cables, the grid takes it. Not all of it. <b>✦ ${residue} residue</b> waits at the cradle.`] },
   { k: "SOMEWHERE ELSE", t: ["A door in a white corridor. Behind it, a bedsit. In the chair, someone opens their eyes.", `<b>COPY ${n(copy + 1)}</b>`] },
 ];
