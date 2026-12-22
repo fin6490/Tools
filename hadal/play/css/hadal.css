@@ -20,7 +20,14 @@ body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-in
 
 .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: max(8px, env(safe-area-inset-top)) 12px 4px; font-size: 12px; pointer-events: none; }
 .topbar > * { pointer-events: auto; }
-.home { color: var(--muted); text-decoration: none; }
+.home { color: var(--muted); text-decoration: none; white-space: nowrap; }
+.toggles { display: flex; gap: 6px; white-space: nowrap; }
+@media (max-width: 420px) {
+  .home .lbl { display: none; }
+  .title { letter-spacing: .25em; }
+  .toggles { gap: 4px; }
+  .tbtn { padding: 3px 6px; font-size: 10px; }
+}
 .home:hover { color: var(--ink); }
 .title { letter-spacing: .4em; font-weight: 700; color: var(--amber); }
 .tbtn { background: rgba(2, 8, 9, .5); border: 1px solid var(--line); color: var(--muted); border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 11px; }
@@ -133,7 +140,7 @@ body[data-scene="corridor"] .run-only { display: none; }
 @media (max-width: 640px) and (min-height: 521px) {
   .hud { top: auto; left: auto; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); transform: none; flex-direction: column; padding: 6px 10px; gap: 4px; }
   .hud .gauge.small { display: none; }
-  .bottom { padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 56px); }
+  .bottom { padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 66px); }
   body[data-mode="seated"][data-scene="battle"] .hint { display: none; }
   .choices .btn { font-size: 12px; padding: 6px 10px; }
   .detail { top: 17%; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: 92vw; }
