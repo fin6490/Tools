@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261216m",
+  token: "20261216n",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -565,7 +565,7 @@ export const TOOLS = [
     h1: "Emoji Algebra — the daily fruit maths puzzle",
     hubDesc: "Daily fruit-picture puzzles: work out what each fruit is worth, then crack the last line. Simultaneous equations without the letters.",
     intro:
-      "Emoji Algebra is a free daily maths puzzle, the same for everyone. Each fruit stands for a number. The picture sums tell you how they add up (<b>🍎 + 🍎 = 10</b>, so an apple is worth 5), and you use them to work out the value of every fruit and then answer the last line. There are <b>three puzzles a day</b>: a warm-up, a main puzzle where you'll need to combine two lines, and a brain-buster where you have to count the fruit in every picture and remember that × comes before +.",
+      "Emoji Algebra is a free daily maths puzzle, the same for everyone. Each fruit stands for a number. The picture sums tell you how they add up (<b>🍎 + 🍎 = 10</b>, so an apple is worth 5), and you use them to work out the value of every fruit and then answer the last line. There are <b>three puzzles a day</b>: a warm-up, a main puzzle where you'll need to combine two lines, and a brain-buster where you have to count the fruit in every picture and remember that × comes before +. For printable practice, see our <a href='/emoji-maths-puzzles/'>emoji maths puzzles with answers</a>.",
     steps: [
       "Press “Start today's puzzles”. Read the picture sums from the top: the first line usually has only one kind of fruit.",
       "Work out what each fruit is worth. Jot your values in the notes boxes under the puzzle if it helps (they aren't marked).",
@@ -596,7 +596,7 @@ export const TOOLS = [
     h1: "Percentile (maths 1% Club) — the daily maths ladder",
     hubDesc: "A 1% Club-style daily maths quiz: 11 questions from the 90% question to the 1% question. One wrong answer and you're out.",
     intro:
-      "Percentile is a free daily maths quiz in the style of <b>The 1% Club</b>. You climb a ladder of eleven questions that get steadily harder: the first is one about <b>90%</b> of people get right, then 80%, 70% and on down to 10%, 5% and finally the <b>1% question</b>. Get one wrong, or run out of time, and you're out. You don't need a calculator or any specialist knowledge, just logic, patterns and number sense: the hard ones reward a clear head rather than hard sums. After every answer you see <b>what percentage of today's players got it right</b>, so you know exactly how you compare. Everyone gets the same ladder each day, so it's perfect for 1% Club-style maths questions in class, at home or with friends, and you can share your result without spoilers.",
+      "Percentile is a free daily maths quiz in the style of <b>The 1% Club</b>. You climb a ladder of eleven questions that get steadily harder: the first is one about <b>90%</b> of people get right, then 80%, 70% and on down to 10%, 5% and finally the <b>1% question</b>. Get one wrong, or run out of time, and you're out. You don't need a calculator or any specialist knowledge, just logic, patterns and number sense: the hard ones reward a clear head rather than hard sums. After every answer you see <b>what percentage of today's players got it right</b>, so you know exactly how you compare. Everyone gets the same ladder each day, so it's perfect for 1% Club-style maths questions in class, at home or with friends, and you can share your result without spoilers. Want more? Try our <a href='/maths-quiz-questions/'>33 1% Club-style maths questions with answers</a>.",
     steps: [
       "Press “Start today's ladder”. Question 1 is the 90% question; the badge shows which rung you're on.",
       "Type your answer (or tap an option) and lock it in before the timer runs out: 30 seconds a question, rising to 60 for the 1% question. There are no second tries.",
