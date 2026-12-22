@@ -8,20 +8,20 @@
 // (deepdive.js, divebank.js) and flips the points. The daily is the same for
 // everyone, ramps from easy to hard, never shares a prompt with today's Deep
 // Dive, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216i";
-import { getState, save } from "./storage.js?v=20261216i";
-import * as sound from "./sound.js?v=20261216i";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216i";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261216i";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261216i";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216i";
-import { DIVE_CORE } from "./deepdive.js?v=20261216i";
-import { SEA, ico, badge, lockedBadge } from "./art.js?v=20261216i";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216j";
+import { getState, save } from "./storage.js?v=20261216j";
+import * as sound from "./sound.js?v=20261216j";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261216j";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261216j";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261216j";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216j";
+import { DIVE_CORE } from "./deepdive.js?v=20261216j";
+import { SEA, ico, badge, lockedBadge } from "./art.js?v=20261216j";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216i";
-import { track, shareLink } from "./track.js?v=20261216i";
-import { renderYesterday } from "./yesterday.js?v=20261216i";
-import { renderReminder } from "./remind.js?v=20261216i";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216j";
+import { track, shareLink } from "./track.js?v=20261216j";
+import { renderYesterday } from "./yesterday.js?v=20261216j";
+import { renderReminder } from "./remind.js?v=20261216j";
 
 const { ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -761,7 +761,7 @@ export function initShoal(root) {
       ["numberwang", "Numberwang", "A daft, fast maths game show.", "/numberwang/"],
     ].forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216i" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216j" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);

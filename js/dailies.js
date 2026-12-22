@@ -9,13 +9,13 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261216i";
-import { ico, medal, gameIcon } from "./art.js?v=20261216i";
+import { el, escapeHtml } from "./quizkit.js?v=20261216j";
+import { ico, medal, gameIcon } from "./art.js?v=20261216j";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216i";
-import { track, shareLink } from "./track.js?v=20261216i";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216j";
+import { track, shareLink } from "./track.js?v=20261216j";
 
 // The daily line-up. The first five ("the daily five") are the main games,
 // played in this order: each one's results point to the next. The other five
@@ -236,7 +236,7 @@ export async function renderDailyTeaser(mount, currentId) {
   const kicker = `Next up${pos ? ` · daily five ${pos}` : " · more dailies"}`;
   if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216i");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216j");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
@@ -250,9 +250,15 @@ export async function renderDailyTeaser(mount, currentId) {
   const a = el("a", "dl-teaser dl-teaser-plain");
   a.href = next.href;
   tagNext(a, next.id, currentId, "teaser");
-  a.innerHTML = `<span class="dl-teaser-ico" aria-hidden="true">${gameIcon(next.id)}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">${kicker}</span><span class="dl-teaser-q">${escapeHtml(next.name)}</span><span class="dl-teaser-sub">${escapeHtml(next.blurb)}</span><span class="btn primary dl-teaser-go">Play ${escapeHtml(next.short)} →</span></span>`;
+  // Deep Dive and Shoal are opposites: say so when one leads to the other.
+  const pair = PAIRS[currentId + ">" + next.id];
+  a.innerHTML = `<span class="dl-teaser-ico" aria-hidden="true">${gameIcon(next.id)}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">${kicker}</span><span class="dl-teaser-q">${escapeHtml(pair ? pair[0] : next.name)}</span><span class="dl-teaser-sub">${escapeHtml(pair ? pair[1] : next.blurb)}</span><span class="btn primary dl-teaser-go">Play ${escapeHtml(next.short)} →</span></span>`;
   mount.appendChild(a);
 }
+const PAIRS = {
+  "deep-dive>shoal": ["Too deep? Head for the shallows", "Shoal flips it: the most common answer wins. Same kind of prompts, opposite goal."],
+  "shoal>deep-dive": ["Played it safe? Now go deep", "In Deep Dive the rarer your right answer, the deeper you dive."],
+};
 // { id: { score } } for the dailies finished today on this device.
 export const dailyDone = () => readDone().done;
 
@@ -589,7 +595,7 @@ export async function renderChampionMini(mount, { currentId } = {}) {
   box.append(meLine, list, foot);
   mount.appendChild(box);
   const done = dailyDone();
-  const next = DAILIES.find((d) => d.id !== currentId && !done[d.id]);
+  const next = nextDaily(currentId, done);
   if (next) { const a = el("a", "btn primary dl-champ-next", `Next: ${gameIcon(next.id)} ${escapeHtml(next.short)} →`); a.href = next.href; foot.appendChild(a); }
   const full = el("a", "btn ghost dl-champ-full", "Full board →"); full.href = BOARD_HREF; foot.appendChild(full);
   let rows = [];
@@ -601,6 +607,9 @@ export async function renderChampionMini(mount, { currentId } = {}) {
     const left = DAILIES.length - me.played;
     meLine.innerHTML = `You're <b>#${idx + 1}</b> of ${rows.length} with <b>${fmtPts(me.total)}</b> pts from ${me.played} of ${DAILIES.length} dailies.`
       + (left > 0 ? ` Each daily you add is worth up to 100 more.` : " Every daily done!");
+    // How many places the next daily could lift you (each is worth up to 100).
+    const reach = next && idx > 0 ? rows.slice(0, idx).filter((r) => r.total < me.total + 100).length : 0;
+    if (reach > 0) meLine.innerHTML += ` <span class="dl-champ-climb">Play ${escapeHtml(next.short)} to climb up to ${reach} place${reach === 1 ? "" : "s"}.</span>`;
   } else {
     meLine.textContent = rows.length ? `${rows.length} ${rows.length === 1 ? "player" : "players"} on today's board. Your score is on its way.` : "Be the first on today's board.";
   }
