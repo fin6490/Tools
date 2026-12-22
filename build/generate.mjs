@@ -57,7 +57,11 @@ function appHead(path) {
 
 function head({ title, description, canonicalPath, jsonld = [], noindex = false }) {
   const url = SITE.origin + canonicalPath;
-  const img = SITE.origin + "/assets/og-image.png?v=5";
+  // Pages with their own share picture (assets/og/<slug>.jpg) use it; the rest
+  // share the site-wide card.
+  const slug = canonicalPath.replace(/^\/|\/$/g, "");
+  const own = slug && existsSync(join(ROOT, "assets", "og", slug + ".jpg"));
+  const img = own ? `${SITE.origin}/assets/og/${slug}.jpg?v=1` : SITE.origin + "/assets/og-image.png?v=5";
   const ld = jsonld.map((o) => `<script type="application/ld+json">\n${JSON.stringify(o, null, 2)}\n</script>`).join("\n");
   return `<meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
