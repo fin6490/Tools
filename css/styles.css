@@ -4168,3 +4168,15 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
   .ea-line { gap: 4px; }
   .ea-board { padding: 12px 6px; }
 }
+
+/* Deep Dive results: the answer-by-answer breakdown folds behind a tap, and the
+   board is a short scroll (about ten rows) centred on your row. */
+.dd-breakfold { margin: 2px 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.dd-breakfold > summary { cursor: pointer; font-weight: 800; padding: 10px 14px; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dd-breakfold > summary::-webkit-details-marker { display: none; }
+.dd-breakfold > summary > span:first-child::before { content: "+ "; color: var(--muted); }
+.dd-breakfold[open] > summary > span:first-child::before { content: "– "; }
+.dd-breaksq { letter-spacing: 1px; font-size: 14px; }
+.dd-breakfold > .dd-breakdown { padding: 0 10px 10px; }
+.dd-nextup { margin: 10px 0 12px; }
+.dd-board-hero .dd-boardlist { max-height: 300px; }

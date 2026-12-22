@@ -9,21 +9,21 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216k";
-import { getState, save } from "./storage.js?v=20261216k";
-import * as sound from "./sound.js?v=20261216k";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216k";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216k";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216k";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216k";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216k";
-import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261216k";
-import { GK_BANK } from "./divebank.js?v=20261216k";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216l";
+import { getState, save } from "./storage.js?v=20261216l";
+import * as sound from "./sound.js?v=20261216l";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216l";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216l";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216l";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216l";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216l";
+import { SEA, ico, badge, lockedBadge, medal } from "./art.js?v=20261216l";
+import { GK_BANK } from "./divebank.js?v=20261216l";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216k";
-import { track, shareLink } from "./track.js?v=20261216k";
-import { renderYesterday } from "./yesterday.js?v=20261216k";
-import { renderReminder } from "./remind.js?v=20261216k";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216l";
+import { track, shareLink } from "./track.js?v=20261216l";
+import { renderYesterday } from "./yesterday.js?v=20261216l";
+import { renderReminder } from "./remind.js?v=20261216l";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1723,7 +1723,7 @@ function createDive(root, CFG) {
     g.slot.innerHTML = "";
     const wrap = el("div", "dd-dive");
     wrap.appendChild(el("div", "dojo-toprow", `
-      <span class="dojo-set">${g.daily ? "Daily dive #" + g.seed : CFG.shareName}</span>
+      <span class="dojo-set">${g.daily ? "Daily dive #" + dayOfSeed(g.seed) : CFG.shareName}</span>
       <span class="dojo-topbtns">
         ${g.chain >= 2 ? `<span class="dd-chain">${FLAME} ×${chainMult(g.chain).toFixed(1)}</span>` : ""}
         <span class="dd-depth" id="ddDepth">${g.depth.toLocaleString("en-GB")} m</span>
@@ -1990,7 +1990,7 @@ function createDive(root, CFG) {
     pushStats();
     panel.innerHTML = "";
     const wrap = el("div", "dd-results");
-    wrap.appendChild(el("p", "dd-count", g.ai ? ico("sparkle", "ico-sparkle") + " AI theme dive · " + escapeHtml(g.theme || "custom") : g.daily ? (g.theme ? "Daily dive · " + g.theme : "Daily dive #" + g.seed) : CFG.shareName));
+    wrap.appendChild(el("p", "dd-count", g.ai ? ico("sparkle", "ico-sparkle") + " AI theme dive · " + escapeHtml(g.theme || "custom") : g.daily ? (g.theme ? "Daily dive · " + g.theme : "Daily dive #" + dayOfSeed(g.seed)) : CFG.shareName));
     const finalEl = el("p", "dd-final", "0 m"); wrap.appendChild(finalEl);
     wrap.appendChild(el("p", "dd-zone", `${zone.name}${isBest ? " · new personal best!" : ""}${g.bestChain >= 3 ? ` · best chain ×${chainMult(g.bestChain).toFixed(1)}` : ""}`));
     if (g.daily && c.streak >= 1) wrap.appendChild(el("p", "dd-streakline", `${FLAME} ${c.streak}-day daily streak`));
@@ -2037,7 +2037,14 @@ function createDive(root, CFG) {
       }
       list.appendChild(row);
     });
-    wrap.appendChild(list);
+    // Folded behind a tap so the next daily and the board stay near the top.
+    {
+      const fold = el("details", "dd-breakfold");
+      const said = g.results.map((r) => (r.tier < 0 ? "⬜" : ["🟩", "🟦", "🟦", "🟪", "🟪", "🟨"][r.tier] || "🟩")).join("");
+      fold.innerHTML = `<summary><span>Your 7 answers and what others said</span><span class="dd-breaksq" aria-hidden="true">${said}</span></summary>`;
+      fold.appendChild(list);
+      wrap.appendChild(fold);
+    }
 
     // "Deepest answers" review — after every dive, see the rarest answers you
     // could have given on each prompt (not just the ones you missed).
@@ -2150,11 +2157,12 @@ function createDive(root, CFG) {
     }
     // Coming back: tomorrow's countdown + streak + install, then today's other
     // dailies (the Angle teaser first), so nobody leaves without seeing them.
-    let tomorrow = null, others = null;
+    let tomorrow = null, nextUp = null, others = null;
     if (KS3 && !g.ai) {
       tomorrow = tomorrowCard(g);
+      nextUp = el("div", "dd-nextup");
+      const tz = el("div", "dl-teaser-mount"); nextUp.appendChild(tz); renderDailyTeaser(tz, "deep-dive");
       others = el("div", "dd-others");
-      const tz = el("div", "dl-teaser-mount"); others.appendChild(tz); renderDailyTeaser(tz, "deep-dive");
       const gm = el("div", "dl-grid-mount"); others.appendChild(gm); renderDailyGrid(gm, "deep-dive");
     }
     const row = el("div", "dojo-editbtns");
@@ -2169,7 +2177,7 @@ function createDive(root, CFG) {
     const chDepth = dailyReplay ? (todaysDepth() ?? m) : m;
     const share = el("button", "btn " + (isChallenge ? "primary" : "ghost"), shareIdle);
     const sq = (t) => (t < 0 ? "⬜" : ["🟩", "🟦", "🟦", "🟪", "🟪", "🟨"][t]);
-    const shareLabel = g.ai ? `${CFG.shareName} · ${g.theme}` : g.daily ? (g.theme ? `${CFG.shareName} · ${g.theme}` : `${CFG.shareName} #` + g.seed) : CFG.shareName;
+    const shareLabel = g.ai ? `${CFG.shareName} · ${g.theme}` : g.daily ? (g.theme ? `${CFG.shareName} · ${g.theme}` : `${CFG.shareName} #` + dayOfSeed(g.seed)) : CFG.shareName;
     const shareText = () => isChallenge
       ? `${shareLabel} — ${fmtM(chDepth)}\n${dailyReplay ? "" : g.results.map((r) => sq(r.tier)).join("") + "\n"}I dived to ${fmtM(chDepth)}. Can you go deeper?\n${challengeUrl(chDepth)}`
       : `${shareLabel} — ${m} m\n${g.results.map((r) => sq(r.tier)).join("")}\nHow deep can you go? ${CFG.shareUrl}/?s=1`;
@@ -2200,18 +2208,22 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216k" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216l" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
     wrap.appendChild(more);
 
-    // Put the leaderboard where it's seen: straight under the score, then the
-    // Daily Champion standing and the buttons; badges and the review follow.
+    // Order under the depth, chosen from play data: when the board sat first,
+    // far fewer divers went on to a second daily. So: the next daily, the
+    // buttons, tomorrow's countdown and reminder, then the board and the
+    // Daily Champion standing. Badges, the map and the review follow; the
+    // grid of other dailies sits near the end.
     {
       const anchor = wrap.querySelector(".dd-streakline") || wrap.querySelector(".dd-zone");
-      const lift = [chLine, subEl, champ, row, tomorrow, others].filter(Boolean);
+      const lift = [chLine, nextUp, row, tomorrow, subEl, champ].filter(Boolean);
       if (anchor && lift.length) anchor.after(...lift);
+      if (others) { const moreEl = wrap.querySelector(".dd-more"); if (moreEl) moreEl.before(others); else wrap.appendChild(others); }
     }
     panel.appendChild(wrap);
     fx(sound.fanfare);
