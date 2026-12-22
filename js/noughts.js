@@ -1,9 +1,9 @@
 // noughts.js — Noughts & crosses (tic-tac-toe) for the whiteboard.
 // Two players take turns, or play one player against a simple unbeatable
 // computer. Running tally across rounds. Zero deps.
-import { el } from "./quizkit.js?v=20261216j";
-import { getState, save } from "./storage.js?v=20261216j";
-import * as sound from "./sound.js?v=20261216j";
+import { el } from "./quizkit.js?v=20261216k";
+import { getState, save } from "./storage.js?v=20261216k";
+import * as sound from "./sound.js?v=20261216k";
 
 const LINES = [
   [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows

@@ -90,6 +90,11 @@ export const ROUTES = {
     "title": "Maths Grid — Free Daily 3×3 Number Puzzle | SpinDecks",
     "description": "A free daily maths grid puzzle. Fill a 3×3 grid with numbers from 1 to 100 so every square fits its row rule and its column rule — prime, square, multiple of 7, factor of 60, digits add to 10 and more. 12 guesses, each number once, then see how rare your answers were. Like an immaculate grid for maths. No sign-up."
   },
+  "emojialgebra": {
+    "slug": "emoji-algebra",
+    "title": "Emoji Algebra — Free Daily Fruit Maths Puzzle | SpinDecks",
+    "description": "A free daily emoji maths puzzle. Each fruit stands for a number: use the picture sums to work out what every fruit is worth, then solve the last line. Three puzzles a day, from a warm-up to a brain-buster. Simultaneous equations without the letters, great as a classroom starter."
+  },
   "percentile": {
     "slug": "maths-1-percent-quiz",
     "title": "Percentile (maths 1% Club) — Daily Maths Quiz | SpinDecks",

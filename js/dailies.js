@@ -9,13 +9,13 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261216j";
-import { ico, medal, gameIcon } from "./art.js?v=20261216j";
+import { el, escapeHtml } from "./quizkit.js?v=20261216k";
+import { ico, medal, gameIcon } from "./art.js?v=20261216k";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216j";
-import { track, shareLink } from "./track.js?v=20261216j";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261216k";
+import { track, shareLink } from "./track.js?v=20261216k";
 
 // The daily line-up. The first five ("the daily five") are the main games,
 // played in this order: each one's results point to the next. The other five
@@ -31,7 +31,7 @@ export const DAILIES = [
   { id: "maths-grid", name: "Maths Grid", short: "Grid", href: "/maths-grid/", icon: "🔢", blurb: "Fill the 3×3 grid: every number fits its row and its column." },
   { id: "pips", name: "Maths Pips", short: "Pips", href: "/maths-pips/", icon: "🎲", blurb: "Place the dominoes so every region's rule holds." },
   { id: "chess-puzzle", name: "Daily Chess Puzzle", short: "Chess", href: "/chess-puzzle/", icon: "♞", blurb: "A real tactic every day: easy Monday, tough Saturday." },
-  { id: "lexicon", name: "Lexicon", short: "Lexicon", href: "/lexicon/", icon: "🔤", blurb: "Guess the five-letter word." },
+  { id: "emoji-algebra", name: "Emoji Algebra", short: "Emoji", href: "/emoji-algebra/", icon: "🍎", blurb: "Work out what each fruit is worth, then crack the last line." },
 ];
 const BY_ID = Object.fromEntries(DAILIES.map((d) => [d.id, d]));
 export const CORE = DAILIES.filter((d) => d.core);
@@ -236,7 +236,7 @@ export async function renderDailyTeaser(mount, currentId) {
   const kicker = `Next up${pos ? ` · daily five ${pos}` : " · more dailies"}`;
   if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216j");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261216k");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");

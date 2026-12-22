@@ -12,7 +12,7 @@ import { VIEW_FILES } from "../js/views.js";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216j" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216k" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -94,11 +94,11 @@ ${ld}`;
 // group is the display order; the TOOLS array order still drives page/sitemap
 // generation. Slugs must match content.mjs.
 const TAB_GROUPS = [
-  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, "deep-dive", "maths-hivemind", "maths-connections", "daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-pips", "chess-puzzle", "lexicon"] },
+  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, "deep-dive", "maths-hivemind", "maths-connections", "daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-pips", "chess-puzzle", "emoji-algebra"] },
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", short: "Score", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Quiz games", short: "Quiz", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
-  { label: "Games", slugs: ["chess", "countdown", "hangman", "noughts-and-crosses", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom"] },
+  { label: "Games", slugs: ["chess", "countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom"] },
   { label: "Premium", slugs: [{ href: "/the-meridian/", nav: "The Meridian", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
@@ -225,6 +225,7 @@ function footer() {
     "hangman": "Hangman",
     "noughts-and-crosses": "Noughts & crosses",
     "lexicon": "Lexicon",
+    "emoji-algebra": "Emoji Algebra",
     "maths-grid": "Maths Grid",
     "maths-1-percent-quiz": "Percentile (maths 1% Club)",
     "maths-daily-quiz": "Axiom Daily (maths daily quiz)",
@@ -735,6 +736,11 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <main class="view view-axiomdaily" data-view-panel="axiomdaily" hidden>
     <section class="panel axiomdaily-panel" aria-label="Axiom Daily, the maths daily quiz"></section>
   </main>
+  <!-- EMOJI ALGEBRA (daily fruit-picture equations; emojialgebra.js builds the screens) -->
+  <main class="view view-emojialgebra" data-view-panel="emojialgebra" hidden>
+    <section class="panel emojialgebra-panel" aria-label="Emoji Algebra daily puzzle"></section>
+  </main>
+
   <!-- MATHS GRID (daily 3×3 number-property grid; mathsgrid.js builds the screens) -->
   <main class="view view-mathsgrid" data-view-panel="mathsgrid" hidden>
     <section class="panel mathsgrid-panel" aria-label="Maths Grid daily puzzle"></section>
@@ -950,10 +956,10 @@ ${SW_REG}
 // each (kept here so the cards stay tight without touching every tool's content).
 const HUB_CATS = [
   { label: "Daily puzzles", short: "Dailies", slugs: ["deep-dive", "maths-hivemind", "maths-connections", "daily-angle", "maths-1-percent-quiz"] },
-  { label: "More daily puzzles", slugs: ["maths-daily-quiz", "maths-grid", "maths-pips", "chess-puzzle", "lexicon"] },
+  { label: "More daily puzzles", slugs: ["maths-daily-quiz", "maths-grid", "emoji-algebra", "maths-pips", "chess-puzzle"] },
   { label: "Maths games", slugs: ["numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "axiom"] },
   { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
-  { label: "Word & puzzle games", slugs: ["chess", "hangman", "countdown", "noughts-and-crosses"] },
+  { label: "Word & puzzle games", slugs: ["chess", "lexicon", "hangman", "countdown", "noughts-and-crosses"] },
   { label: "Classroom pickers", slugs: ["wheel-of-names", "random-team-generator", "first-player-picker", "slot-machine", "dice-roller", "random-number-generator", "tournament-bracket"] },
   { label: "Scoreboards & timers", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Seasonal", slugs: ["christmas-quiz", "christmas-treasure", "great-elf-game"] },
@@ -972,7 +978,7 @@ const DAILY_PAGE = [
   ["maths-grid", "maths-grid", "/maths-grid/", "Maths Grid", "Fill the 3×3 grid: every number fits its row and its column."],
   ["pips", "maths-pips", "/maths-pips/", "Maths Pips", "Place the dominoes so every region's rule holds."],
   ["chess-puzzle", "chess-puzzle", "/chess-puzzle/", "Daily Chess Puzzle", "A real tactic every day: easy Monday, tough Saturday."],
-  ["lexicon", "lexicon", "/lexicon/", "Lexicon", "Guess the five-letter word."],
+  ["emoji-algebra", "emoji-algebra", "/emoji-algebra/", "Emoji Algebra", "Work out what each fruit is worth, then crack the last line."],
 ];
 const HUB_BLURB = {
   "maths-1-percent-quiz": "A daily maths ladder: 11 questions from the 90% question to the 1% question. One wrong answer and you're out.",
@@ -998,6 +1004,7 @@ const HUB_BLURB = {
   "bingo": "Generate and play maths (or any-topic) bingo cards for the class.",
   "grid-claim": "Teams claim grid squares by answering — a strategic quiz game.",
   "lexicon": "A new daily word puzzle — find the hidden words.",
+  "emoji-algebra": "Daily fruit-picture puzzles: work out what each fruit is worth, then crack the last line. Simultaneous equations without the letters.",
   "hangman": "Classic hangman with your own words or built-in topic lists.",
   "countdown": "The Countdown numbers and letters game for the classroom.",
   "noughts-and-crosses": "Noughts and crosses — answer a question to win each square.",
@@ -1102,7 +1109,7 @@ ${SW_REG}
 // combined "Daily Champion" leaderboard (js/dailyhub.js fills both in).
 function dailyPage() {
   const title = "Daily Puzzles — Free Daily Maths & Word Games | SpinDecks";
-  const description = "Free daily puzzles, new every day and the same for everyone. The daily five: Deep Dive (maths Krillion), Shoal (maths Noillirk), Maths Connections, Daily Angle and Percentile (maths 1% Club). Plus Axiom Daily, Maths Grid, Maths Pips, a chess puzzle, Lexicon and a Lobster Pots bonus, and a combined Daily Champion leaderboard.";
+  const description = "Free daily puzzles, new every day and the same for everyone. The daily five: Deep Dive (maths Krillion), Shoal (maths Noillirk), Maths Connections, Daily Angle and Percentile (maths 1% Club). Plus Axiom Daily, Maths Grid, Emoji Algebra, Maths Pips, a chess puzzle and a Lobster Pots bonus, and a combined Daily Champion leaderboard.";
   const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: "SpinDecks daily puzzles", url: SITE.origin + "/daily/", description };
   const h = head({ title, description, canonicalPath: "/daily/", jsonld: [ld] });
   const card = ([id, slug, href, name, blurb], n) => {
@@ -1322,7 +1329,7 @@ ${SW_REG}
 /* ---------- sitemap / robots ---------- */
 
 // Pages with a fresh daily puzzle — crawl them daily, rank them a touch higher.
-const DAILY_SLUGS = new Set(["daily", "daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-hivemind", "deep-dive", "maths-connections", "maths-pips", "chess-puzzle", "lexicon"]);
+const DAILY_SLUGS = new Set(["daily", "daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-hivemind", "deep-dive", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "emoji-algebra"]);
 function sitemap() {
   const lastmod = new Date().toISOString().slice(0, 10);
   const urls = ["/", "/daily/", "/the-meridian/", "/hadal/", ...TOOLS.filter((t) => !t.hidden).flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), "/about/", "/privacy/", "/terms/"];
