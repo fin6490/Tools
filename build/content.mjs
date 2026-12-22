@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261216t",
+  token: "20261216u",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -107,18 +107,19 @@ export const TOOLS = [
     nav: "Numbers",
     title: "Random Number Generator — Pick a Number in a Range | SpinDecks",
     description:
-      "Generate random numbers in any range, with or without repeats. Draw one or many at once, flip a coin or roll dice. Free, no sign-up, works offline.",
+      "Generate random numbers in any range, with or without repeats: dice, a coin flip, lottery draws, plus Thermostat, a number guessing game for the class. Free, works offline.",
     h1: "Random number generator",
     intro:
-      "Pick a random number in any range, or draw several at once. Set a minimum and maximum, choose how many numbers to draw, and turn on “no repeats” for lottery-style draws. One-tap presets cover dice, a coin flip and a 6-of-49 lottery.",
+      "Pick a random number in any range, or draw several at once. Set a minimum and maximum, choose how many numbers to draw, and turn on “no repeats” for lottery-style draws. One-tap presets cover dice, a coin flip and a 6-of-49 lottery. Switch to <b>Thermostat game</b> for a class guessing game: one pupil turns their back to the board, and the class guides them to the secret number using only the clues the rule allows.",
     steps: [
       "Set the minimum and maximum for your range.",
       "Choose how many numbers to draw, and tick “no repeats” if each should be unique.",
       "Press Generate — or tap a preset like Dice, D20 or Coin flip.",
       "For multiple draws you’ll see the sum and mean, and a copy button for the results.",
+      "For the class game, tap Thermostat game, choose a range, a rule and a time limit, and press Start a round.",
     ],
     whoFor: [
-      ["Teachers", "pick a random question number, page or seat in seconds."],
+      ["Teachers", "pick a random question number, page or seat in seconds, or play Thermostat as a starter: factors, multiples and number properties under time pressure."],
       ["Prize draws", "draw random ticket numbers with no repeats for a fair raffle."],
       ["Games", "roll dice, flip a coin or generate lottery numbers without any physical kit."],
     ],
@@ -127,6 +128,7 @@ export const TOOLS = [
       ["Is the randomness fair?", "Yes. It uses your browser’s cryptographic random source, so every number in the range is equally likely."],
       ["Can I flip a coin or roll dice?", "Yes — one-tap presets cover a coin flip (Heads/Tails), a six-sided die, a D20, 1–100 and a 6-of-49 lottery."],
       ["Can I draw lots of numbers at once?", "Yes — set “how many” to draw a batch, and you’ll get the sum and mean alongside the numbers."],
+      ["How do you play the Thermostat game?", "One pupil, the guesser, stands with their back to the board. Press Show the number, and the class guides the guesser to it before the time runs out, using only the clues the rule allows: hotter or colder, higher or lower, factors and multiples, calculations that equal the number, or properties like odd, prime and square. Hide number blurs it if the guesser peeks, and Help for the class lists the number's factors and properties."],
       ["Does it work offline?", "Yes. Once the page has loaded once, it keeps working with no connection."],
     ],
   },

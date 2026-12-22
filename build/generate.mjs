@@ -13,7 +13,7 @@ import { LANDING } from "./landing.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216t" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216u" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -378,6 +378,11 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <!-- NUMBERS -->
   <main class="view view-numbers" data-view-panel="numbers" hidden>
     <section class="panel tool-panel numbers-panel">
+      <div class="seg-toggle num-modes" role="tablist" aria-label="Mode">
+        <button class="seg is-active" data-num-mode="gen" role="tab" aria-selected="true">Random numbers</button>
+        <button class="seg" data-num-mode="thermo" role="tab" aria-selected="false">Thermostat game</button>
+      </div>
+      <div id="numGen">
       <div class="counter-head"><h2>Random numbers</h2></div>
       <p class="muted">Pick a range and how many to draw. Turn on “no repeats” for lottery-style draws.</p>
       <div class="numbers-controls">
@@ -399,6 +404,8 @@ const PANELS = String.raw`  <!-- WHEEL -->
         <span id="numMeta" class="muted"></span>
         <button id="numCopy" class="mini-btn" hidden>Copy</button>
       </div>
+      </div>
+      <div id="numThermo" class="thermo" hidden></div>
     </section>
   </main>
 
