@@ -257,3 +257,25 @@ body.hurt::after { content: ""; position: fixed; inset: 0; background: radial-gr
 .end h2 { font-family: var(--sans); letter-spacing: .25em; margin: 0; }
 .end h1 { font-size: clamp(40px, 12vw, 84px); letter-spacing: .16em; margin: 0 0 0 .16em; white-space: nowrap; }
 .stripe { width: 100%; height: 8px; background: repeating-linear-gradient(-45deg, var(--red) 0 12px, #f4f4f0 12px 24px); margin: 4px 0; }
+
+/* ---- v4: the score race ---- */
+.d-head { align-items: center; }
+.d-pulls { margin-left: auto; display: flex; gap: 3px; font-style: normal; }
+.d-pulls i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #a00e26; }
+.d-pulls i.used { background: #a00e26; opacity: .35; }
+.d-pulls i.now { background: var(--red); box-shadow: 0 0 8px var(--red); }
+.d-pulls .ot { font-size: 10px; font-weight: 900; letter-spacing: .12em; color: #fff; background: #a00e26; padding: 1px 6px; animation: pulse .8s infinite alternate; }
+.bar.core { height: 20px; } .bar.core span { color: #1a1a1a; text-shadow: none; font-size: 11px; }
+.d-fangs { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 4px; padding: 0 8px; margin-bottom: 2px; min-height: 30px; }
+.fang { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; color: #fff; background: linear-gradient(#a00e26, #5a0412); border-radius: 8px 8px 2px 2px; padding: 2px 0; box-shadow: 0 0 10px #e8213f66; animation: fang .9s infinite alternate; }
+.fang small { font-size: 9px; font-weight: 800; letter-spacing: .04em; color: #ffd0d8; }
+.fang small.ok { color: var(--good); } .fang small.bad { color: #fff; }
+.fang.held { background: linear-gradient(#2a5a48, #12302a); box-shadow: 0 0 10px #5cf0a066; animation: none; }
+.fang.none { background: none; box-shadow: none; animation: none; }
+.fang.off { opacity: .4; animation: none; text-decoration: line-through; }
+@keyframes fang { from { transform: translateY(0); } to { transform: translateY(2px); } }
+.pop.bite { color: #fff; background: var(--red); padding: 2px 8px; font-size: 16px; }
+.pop.block { color: var(--good); font-size: 13px; }
+.d-read .tot.big.huge b { font-size: 34px; color: #fff; text-shadow: 0 0 14px var(--gold), 0 0 4px var(--gold); }
+.odds-line { font-size: 12px; background: #00000055; border-left: 3px solid var(--gold); padding: 5px 9px; margin: 4px 0 8px; line-height: 1.45; }
+.odds-line small { font-size: 11px; color: var(--muted); } .odds-line small span { color: var(--k, var(--ink)); }

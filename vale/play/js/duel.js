@@ -1,12 +1,13 @@
-// duel.js — a fight, zoomed in on the Symbiont on your arm and the unit's
-// machine opposite it. The unit spins first; you spin, then nudge, hold and
-// respin, sacrifice and bleed, use your serums; then lock it in. The front row
-// fights, the bonds score Pulse × Surge, and whoever's behind bleeds.
-import * as E from "./engine.js?v=vc1";
-import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vc1";
-import { specHTML, specInfo, famHue } from "./specs.js?v=vc1";
-import { BOT } from "./story.js?v=vc1";
-import { S } from "./sfx.js?v=vc1";
+// duel.js — a fight, zoomed in on the Symbiont on your arm. A race: drain the
+// unit's Core with your bonds before it chews through your Body. Every pull it
+// shows you where it'll bite; you spin, then nudge, hold and re-pull, sacrifice
+// and bleed, use your serums; then cash in. The bonds score straight off its
+// Core, then it bites, and your front row blocks with its Hide.
+import * as E from "./engine.js?v=vd1";
+import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vd1";
+import { specHTML, specInfo, famHue } from "./specs.js?v=vd1";
+import { BOT } from "./story.js?v=vd1";
+import { S } from "./sfx.js?v=vd1";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -19,19 +20,18 @@ export function runDuel(run, uid, ui) {
     const root = $("#duel");
     document.body.classList.add("fighting");
     root.hidden = false;
-    let anim = false, mode = null, ended = false;
+    let anim = false, mode = null, ended = false, shownCore = f.core;
     root.innerHTML = `
       <div class="d-bot">
-        <div class="d-head"><b>${def.name}</b><span>${def.title}</span></div>
+        <div class="d-head"><b>${def.name}</b><span>${def.title}</span><em class="d-pulls" id="dPulls"></em></div>
         <div class="bar core"><i id="dCore"></i><span id="dCoreT"></span></div>
-        <div class="d-trick">${def.trick ? `<b>${TRICKS[def.trick].name}.</b> ${TRICKS[def.trick].text}` : "No tricks. It just spins."}${def.organs.length ? ` <span class="muted">Organs: ${def.organs.map((o) => `${ORGANS[o.id].name} ${"I".repeat(o.l)}`).join(", ")}</span>` : ""}</div>
-        <div class="d-gridwrap"><div class="d-grid bot" id="dBot" style="--n:${f.bot.strands.length}"></div></div>
-        <div class="d-total" id="dBotT"></div>
+        <div class="d-trick">${def.trick ? `<b>${TRICKS[def.trick].name}.</b> ${TRICKS[def.trick].text}` : "No tricks. It just bites."}</div>
       </div>
       <div class="d-say" id="dSay"></div>
       <div class="d-clash" id="dClash"></div>
       <div class="d-me">
         <div class="d-read" id="dRead"></div>
+        <div class="d-fangs" id="dFangs"></div>
         <div class="d-gridwrap me" id="dWrap"><div class="d-grid me" id="dMe"></div><svg class="d-lines" id="dLines"></svg><div class="d-pops" id="dPops"></div></div>
         <div class="d-ctrls" id="dCtrls"></div>
         <div class="d-row"><div class="charge" id="dCharge"></div><div class="d-organs" id="dOrg"></div></div>
@@ -39,19 +39,21 @@ export function runDuel(run, uid, ui) {
         <div class="d-btns">
           <button class="btn ghost" id="dFlee">Unplug</button>
           <button class="btn ghost" id="dBleed">Bleed</button>
-          <button class="btn" id="dRe">Respin · 2⚡</button>
-          <button class="btn primary" id="dGo">Spin</button>
+          <button class="btn" id="dRe">Re-pull · 2⚡</button>
+          <button class="btn primary" id="dGo">Pull</button>
         </div>
         <div class="bar body"><i id="dBody"></i><span id="dBodyT"></span></div>
       </div>`;
-    const el = { bot: $("#dBot"), me: $("#dMe"), wrap: $("#dWrap"), lines: $("#dLines"), pops: $("#dPops"), read: $("#dRead"), botT: $("#dBotT"), clash: $("#dClash"), say: $("#dSay"), ctrls: $("#dCtrls"), charge: $("#dCharge"), org: $("#dOrg"), items: $("#dItems"), go: $("#dGo"), re: $("#dRe"), bleed: $("#dBleed"), flee: $("#dFlee") };
+    const el = { me: $("#dMe"), wrap: $("#dWrap"), lines: $("#dLines"), pops: $("#dPops"), read: $("#dRead"), fangs: $("#dFangs"), clash: $("#dClash"), say: $("#dSay"), ctrls: $("#dCtrls"), charge: $("#dCharge"), org: $("#dOrg"), items: $("#dItems"), go: $("#dGo"), re: $("#dRe"), bleed: $("#dBleed"), flee: $("#dFlee") };
     const say = (t, cls = "") => { el.say.innerHTML = t; el.say.className = `d-say ${cls}`; };
 
     // ---- drawing ----
-    function bars() {
-      $("#dCore").style.width = `${Math.max(0, f.core) / f.coreMax * 100}%`; $("#dCoreT").textContent = `Core ${Math.max(0, f.core)}/${f.coreMax}`;
-      $("#dBody").style.width = `${Math.max(0, run.body) / run.bodyMax * 100}%`; $("#dBodyT").textContent = `Body ${Math.max(0, run.body)}/${run.bodyMax}`;
+    function bars(core = shownCore) {
+      $("#dCore").style.width = `${Math.max(0, core) / f.coreMax * 100}%`; $("#dCoreT").textContent = `CORE ${n(Math.max(0, core))} / ${n(f.coreMax)}`;
+      $("#dBody").style.width = `${Math.max(0, run.body) / run.bodyMax * 100}%`; $("#dBodyT").textContent = `BODY ${Math.max(0, run.body)} / ${run.bodyMax}`;
       $("#dBody").classList.toggle("low", run.body * 3 < run.bodyMax);
+      const over = E.overtime(f), live = f.st === "aim" || f.st === "spun";
+      $("#dPulls").innerHTML = over ? `<span class="ot">OVERTIME ${over}</span>` : Array.from({ length: f.pulls }, (_, i) => `<i class="${i < f.pull - (live ? 1 : 0) ? "used" : live && i === f.pull - 1 ? "now" : ""}"></i>`).join("");
     }
     function gridHTML(side, g, opts = {}) {
       const win = E.windowOf(side);
@@ -60,7 +62,7 @@ export function runDuel(run, uid, ui) {
         const at = (d) => strand[(((side.off[c] + d) % strand.length) + strand.length) % strand.length];
         const cells = [0, 1, 2].map((r) => {
           const u = win[c][r], s = side.specs[u], e = g?.[c]?.[r];
-          const cls = [`r${r}`, e?.dead ? (opts.final ? "dead" : "doom") : "", opts.bond?.has(`${c},${r}`) ? "bond" : "", opts.harv && opts.harv[0] === c && opts.harv[1] === r ? "harv" : ""].join(" ");
+          const cls = [`r${r}`, opts.bond?.has(`${c},${r}`) ? "bond" : "", opts.harv && opts.harv[0] === c && opts.harv[1] === r ? "harv" : ""].join(" ");
           return specHTML(s, { cls, pulse: e ? e.pulse : undefined, mini: opts.mini });
         }).join("");
         const peek = (d) => (lit && opts.peek ? `<div class="peek">${specHTML(side.specs[at(d)], { mini: true })}</div>` : "");
@@ -69,25 +71,43 @@ export function runDuel(run, uid, ui) {
         return `<div class="col ${held} ${clamp}" data-c="${c}">${peek(-1)}${cells}${peek(3)}</div>`;
       }).join("");
     }
+    // the unit's teeth over each of your lanes: how hard, and what your front row makes of it
+    function fangs(p = null) {
+      el.fangs.style.setProperty("--n", f.me.strands.length);
+      const hits = p?.bites.hits || [];
+      el.fangs.innerHTML = f.me.strands.map((_, c) => {
+        const it = f.intent.find((x) => x.c === c);
+        const into = hits.filter((h) => h.t === c);
+        if (!it && !into.length) return `<div class="fang none"></div>`;
+        if (f.darted) return `<div class="fang off">${it ? `🦷${it.bite}` : ""}<small>darted</small></div>`;
+        let note = "";
+        if (p) {
+          const h = into[0];
+          if (!h) note = `<small>→ lure</small>`;
+          else if (h.why.includes("ink")) note = `<small class="ok">ink: 0</small>`;
+          else if (h.why.includes("carapace") || h.why.includes("molt")) note = `<small class="ok">shrugged</small>`;
+          else if (h.why.includes("open") || h.why.includes("gone")) note = `<small class="bad">open −${into.reduce((a, x) => a + x.thru, 0)}</small>`;
+          else { const thru = into.reduce((a, x) => a + x.thru, 0); note = thru ? `<small class="bad">🛡${h.block} −${thru}</small>` : `<small class="ok">🛡${h.block} blocked</small>`; }
+        }
+        const bite = into.length ? into.reduce((a, x) => a + x.bite, 0) : it.bite;
+        return `<div class="fang ${p && into.length && into.every((x) => !x.thru) ? "held" : ""}">🦷${bite}${note}</div>`;
+      }).join("");
+    }
     function draw(p = null, final = false) {
       const bond = new Set();
       if (p) for (const st of p.me.steps) st.rows.forEach((r, c) => bond.add(`${c},${r}`));
-      const botBond = new Set();
-      if (p) for (const st of p.bot.steps) st.rows.forEach((r, c) => botBond.add(`${c},${r}`));
-      if (f.st !== "ready") el.bot.innerHTML = gridHTML(f.bot, p?.bg, { final, bond: botBond });
-      el.me.innerHTML = f.st === "botspun" || f.st === "ready" ? gridHTML(f.me, null, { peek: false }) : gridHTML(f.me, p?.mg, { final, bond, harv: p?.harvest, clamp: f.clamp, peek: true });
+      el.me.innerHTML = f.st === "aim" || f.st === "ready" ? gridHTML(f.me, null, { peek: false }) : gridHTML(f.me, p?.mg, { final, bond, harv: p?.harvest, clamp: f.clamp, peek: true });
       el.me.style.setProperty("--n", f.me.strands.length);
-      // the unit's total
-      const bt = p ? p.bot : f.st !== "ready" ? { total: f.botPre, steps: [] } : null;
-      el.botT.innerHTML = bt ? `${def.name} <b>${n(bt.total)}</b> <small>${(p ? p.bot.steps : []).map((s) => `${BONDS[s.kind].name} ×${s.len}`).join(" · ") || (bt.total ? "" : "nothing bonds")}</small>` : "";
-      // your read-out: the bonds you've got, live
+      fangs(f.st === "spun" ? p : null);
       if (p && !final) {
         const rows = p.me.steps.map((s) => `<div class="bnd k-${s.kind}"><b>${BONDS[s.kind].name} ×${s.len}</b><span class="pl">${n(s.pulse)}</span>×<span class="sr">${s.surge}</span>=<span class="ot">${n(s.out)}</span></div>`).join("");
-        const verdict = p.toBot || p.toMe ? `${p.toBot ? `<span class="good">Core −${p.toBot}</span>` : ""}${p.toBot && p.toMe ? " · " : ""}${p.toMe ? `<span class="bad">Body −${p.toMe}</span>` : ""}` : "Even";
-        const deaths = p.ev.botDead.length || p.ev.meDead.length || p.ev.direct.bot || p.ev.direct.me ? `<div class="fr">Front row: ${p.ev.botDead.length} of theirs die, ${p.ev.meDead.length} of yours${p.ev.direct.bot ? ` · ${p.ev.direct.bot} bite into its core` : ""}${p.ev.direct.me ? ` · <span class="bad">${p.ev.direct.me} into you</span>` : ""}</div>` : "";
-        el.read.innerHTML = `${rows || `<div class="bnd none">No bonds: scrap ${n(p.me.total)}</div>`}${deaths}<div class="tot">You <b>${n(p.me.total)}</b> vs <b>${n(p.bot.total)}</b> → ${verdict}</div>`;
-      } else if (f.st === "botspun") el.read.innerHTML = `<div class="tot">Beat <b>${n(f.botPre)}</b>. Spin.</div>`;
-      else if (!p) el.read.innerHTML = "";
+        const left = Math.max(0, f.core - p.toBot);
+        const fw = [p.firewall ? `firewall −${n(p.firewall)}` : "", p.bites.toCore ? `+${n(p.bites.toCore)} bitten back` : ""].filter(Boolean).join(", ");
+        el.read.innerHTML = `${rows || `<div class="bnd none">No bonds: scrap ${n(p.score)}</div>`}<div class="tot">Cash in <b>${n(p.toBot)}</b>${fw ? ` <small>(${fw})</small>` : ""} → Core <b class="${left <= 0 ? "good" : ""}">${left <= 0 ? "DOWN" : n(left)}</b> · ${p.toMe ? `<span class="bad">you take −${p.toMe}</span>` : `<span class="good">nothing gets through</span>`}</div>`;
+      } else if (f.st === "aim") {
+        const total = f.intent.reduce((a, x) => a + x.bite, 0);
+        el.read.innerHTML = `<div class="tot">${f.intent.length ? `It means to bite <b>${f.intent.length === 1 ? `lane ${f.intent[0].c + 1}` : `lanes ${f.intent.map((x) => x.c + 1).join(" & ")}`}</b> for <b class="bad">${total}</b>. Block with your front row's Hide.` : "It's not biting this pull."}</div>`;
+      } else if (!p) el.read.innerHTML = "";
       el.lines.innerHTML = "";
       controls();
       bars();
@@ -108,8 +128,8 @@ export function runDuel(run, uid, ui) {
       el.bleed.textContent = "Bleed · 2 Body → 1⚡";
       el.flee.disabled = anim || ended;
       if (!ended) {
-        el.go.disabled = anim || !(f.st === "botspun" || f.st === "spun" || f.st === "scored");
-        el.go.textContent = f.st === "botspun" ? "Spin" : f.st === "spun" ? "Lock in" : f.st === "scored" ? "Next round" : "…";
+        el.go.disabled = anim || !(f.st === "aim" || f.st === "spun" || f.st === "scored");
+        el.go.textContent = f.st === "aim" ? "Pull" : f.st === "spun" ? "Cash in" : f.st === "scored" ? "Next pull" : "…";
       }
     }
     const live = () => { const p = E.preview(run); draw(p); return p; };
@@ -134,16 +154,15 @@ export function runDuel(run, uid, ui) {
         tick();
       });
     }
-    async function botTurn() {
+    async function aim() {
       anim = true; controls();
-      E.botSpin(run);
-      el.bot.innerHTML = gridHTML(f.bot, null, { mini: true });
-      S.lever();
-      await spinAnim(f.bot, el.bot, f.bot.strands.map(() => true));
+      E.beginPull(run);
       ui.setChest?.(uid, E.windowOf(f.bot).map((col) => col.map((u) => famHue(f.bot.specs[u].fams[0]))));
       anim = false;
-      if (f.clamp != null) say(`${def.name} clamps strand ${f.clamp + 1}.`, "warn");
-      else say(`Round ${f.round}. ${def.name} has <b>${n(f.botPre)}</b>.`);
+      const over = E.overtime(f);
+      if (over === 1) say(`OVERTIME. ${def.name} is done waiting: more teeth, every pull.`, "bad");
+      else if (f.clamp != null) say(`${def.name} clamps strand ${f.clamp + 1}.`, "warn");
+      else say(`Pull ${f.pull}${f.pull <= f.pulls ? ` of ${f.pulls}` : ""}. Watch where it means to bite.`);
       draw();
     }
     async function mySpin() {
@@ -154,7 +173,7 @@ export function runDuel(run, uid, ui) {
       await spinAnim(f.me, el.me, f.me.strands.map(() => true));
       anim = false;
       if (f.shoved != null) { say(`${def.name} shoves strand ${f.shoved + 1} a step.`, "warn"); ui.shake?.(0.03); }
-      else say("Nudge, hold and respin, or lock it in.");
+      else say("Nudge, hold and re-pull, or cash in.");
       live();
     }
     async function respinAnim() {
@@ -166,7 +185,7 @@ export function runDuel(run, uid, ui) {
       anim = false; live();
     }
 
-    // ---- locking in: the front row fights, then the bonds score ----
+    // ---- cashing in: the bonds score off its Core, then it bites ----
     function centre(c, r) {
       const col = el.me.querySelectorAll(".col")[c]; if (!col) return null;
       const cell = col.querySelectorAll(":scope > .sp")[r]; if (!cell) return null;
@@ -174,52 +193,74 @@ export function runDuel(run, uid, ui) {
       return [a.left - b.left + a.width / 2, a.top - b.top + a.height / 2];
     }
     function pop(xy, html, cls = "") { if (!xy) return; const d = document.createElement("div"); d.className = `pop ${cls}`; d.style.left = xy[0] + "px"; d.style.top = xy[1] + "px"; d.innerHTML = html; el.pops.append(d); setTimeout(() => d.remove(), 1400); }
-    async function lockIn() {
+    async function countUp(from, to, ms, paint) {
+      const t0 = performance.now();
+      await new Promise((res) => { const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); paint(from + (to - from) * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step); else res(); }; step(); });
+    }
+    async function cashIn() {
       anim = true; mode = null; controls();
+      const coreBefore = f.core;
       const p = E.lock(run);
-      draw(p, true); el.read.innerHTML = "";
-      // the front row
-      const deaths = p.ev.botDead.length + p.ev.meDead.length;
-      if (deaths) { el.clash.innerHTML = `<span class="tag">FRONT ROW · ${p.ev.botDead.length} of theirs, ${p.ev.meDead.length} of yours</span>`; for (let i = 0; i < deaths; i++) { S.stop(1); await wait(110); } await wait(380); }
-      // the bonds, one at a time
+      draw(p, true); el.read.innerHTML = ""; fangs(null);
+      // the bonds, one at a time, the total climbing
       const w = el.wrap.getBoundingClientRect();
       el.lines.setAttribute("viewBox", `0 0 ${w.width} ${w.height}`);
       let shown = 0;
+      const total = (v) => { el.read.innerHTML = `<div class="tot big"><b>${n(v)}</b></div>`; };
       for (const [i, st] of p.me.steps.entries()) {
         const pts = st.rows.map((r, c) => centre(c, r)).filter(Boolean);
         el.lines.insertAdjacentHTML("beforeend", `<polyline class="k-${st.kind}" points="${pts.map((q) => q.join(",")).join(" ")}"/>`);
         S.line(i);
         pop(pts[0], `${BONDS[st.kind].name} ×${st.len}`, "tag");
-        await wait(260);
+        await wait(240);
         pop(pts[Math.floor(pts.length / 2)], `<span class="pl">${n(st.pulse)}</span> × <span class="sr">${st.surge}</span>`);
-        S.mult(); await wait(300);
+        S.mult();
+        await countUp(shown, shown + st.out, 360, total);
         shown += st.out;
-        el.read.innerHTML = `<div class="tot big">You <b>${n(shown)}</b></div>`;
-        await wait(180);
+        await wait(120);
       }
-      if (!p.me.steps.length) { el.read.innerHTML = `<div class="tot big">No bonds: scrap <b>${n(p.me.total)}</b> vs ${n(p.bot.total)}</div>`; S.zero(); await wait(350); }
-      else { el.read.innerHTML = `<div class="tot big">You <b class="${p.me.total > p.bot.total ? "good" : ""}">${n(p.me.total)}</b> vs ${n(p.bot.total)}</div>`; S.power(p.me.total > 1000); }
-      await wait(380);
-      // the damage
-      const parts = [];
-      if (p.toBot) parts.push(`<span class="good dmg">−${p.toBot} <small>CORE</small></span>`);
+      if (!p.me.steps.length) { total(p.score); S.zero(); await wait(300); }
+      else if (p.score !== shown) await countUp(shown, p.score, 300, total);
+      if (p.firewall) { say(`Firewall: ${n(p.firewall)} soaked up.`, "warn"); await wait(400); }
+      S.power(p.score > 1000);
+      if (p.score >= 1000) { ui.shake?.(Math.min(0.08, p.score / 40000)); el.read.querySelector(".tot")?.classList.add("huge"); }
+      // the Core drains
+      $(".d-bot").classList.add("hit"); setTimeout(() => $(".d-bot")?.classList.remove("hit"), 500); S.coin();
+      await countUp(coreBefore, f.core, 650, (v) => { shownCore = v; bars(v); });
+      shownCore = f.core;
+      await wait(250);
+      // then it bites
+      if (f.st !== "won") {
+        for (const h of p.bites.hits) {
+          const xy = centre(h.t, 1);
+          if (h.thru) { pop(xy, `−${h.thru}`, "bite"); S.lose(); } else pop(xy, h.why.includes("ink") ? "ink" : h.why.includes("carapace") || h.why.includes("molt") ? "shrugged" : `🛡${h.block}`, "block");
+          if (h.back) pop(xy && [xy[0], xy[1] + 26], `bites back −${h.back}`, "block");
+          if (h.why.includes("barbed")) pop(xy && [xy[0], xy[1] - 30], "barbed!", "tag");
+          await wait(260);
+        }
+        if (p.toMe) { document.body.classList.add("hurt"); setTimeout(() => document.body.classList.remove("hurt"), 500); ui.shake?.(0.05); }
+      }
+      const parts = [`<span class="good dmg">−${n(p.toBot)} <small>CORE</small></span>`];
       if (p.toMe) parts.push(`<span class="bad dmg">−${p.toMe} <small>BODY</small></span>`);
       if (p.heal) parts.push(`<span class="good dmg">+${p.heal} <small>BODY</small></span>`);
-      el.clash.innerHTML = parts.join(" ") || `<span class="muted">Nobody bleeds.</span>`;
-      if (p.toMe) { document.body.classList.add("hurt"); setTimeout(() => document.body.classList.remove("hurt"), 500); ui.shake?.(0.06); S.lose(); }
-      else if (p.toBot) { $(".d-bot").classList.add("hit"); setTimeout(() => $(".d-bot")?.classList.remove("hit"), 500); S.coin(); }
+      el.clash.innerHTML = parts.join(" ");
       bars();
       anim = false;
       ui.save?.();
       if (f.st === "won") return finish("won");
       if (f.st === "lost") return finish("lost");
+      const left = f.pulls - f.pull;
+      say(left > 0 ? `${n(f.core)} to go. ${left} pull${left > 1 ? "s" : ""} before overtime.` : `${n(f.core)} to go. Overtime from here: it bites harder every pull.`, left > 0 ? "" : "warn");
       controls();
     }
     function finish(res) {
-      ended = true; controls();
+      ended = true; controls(); el.fangs.innerHTML = "";
       const lines = BOT[uid];
-      if (res === "won") { say(lines.win, "good"); S.blow(); el.clash.innerHTML = `<span class="tag big">UNIT DOWN</span>`; }
-      else { say(lines.lose, "bad"); el.clash.innerHTML = `<span class="tag big bad">FLATLINE</span>`; }
+      if (res === "won") {
+        say(lines.win, "good"); S.blow();
+        const over = Math.max(0, -f.core), spare = f.pulls - f.pull;
+        el.clash.innerHTML = `<span class="tag big">UNIT DOWN</span>${over >= 150 ? ` <span class="good dmg">overkill ${n(over)}</span>` : ""}${spare >= 1 ? ` <span class="good dmg">${spare} pull${spare > 1 ? "s" : ""} to spare</span>` : ""}`;
+      } else { say(lines.lose, "bad"); el.clash.innerHTML = `<span class="tag big bad">FLATLINE</span>`; }
       el.go.disabled = false; el.go.textContent = res === "won" ? "Take what's in it" : "…";
       el.go.dataset.end = res;
       if (res === "lost") setTimeout(() => close(res), 1800);
@@ -240,9 +281,9 @@ export function runDuel(run, uid, ui) {
       const cell = e.target.closest(".sp");
       if (b?.id === "dGo") {
         S.click();
-        if (f.st === "botspun") return mySpin();
-        if (f.st === "spun") return lockIn();
-        if (f.st === "scored") { E.nextRound(run); el.clash.innerHTML = ""; return botTurn(); }
+        if (f.st === "aim") return mySpin();
+        if (f.st === "spun") return cashIn();
+        if (f.st === "scored") { E.nextRound(run); el.clash.innerHTML = ""; return aim(); }
         return;
       }
       if (b?.id === "dRe") { S.click(); return respinAnim(); }
@@ -253,18 +294,13 @@ export function runDuel(run, uid, ui) {
       if (b?.dataset.it != null) {
         const i = +b.dataset.it, it = SERUMS[run.serums[i]];
         if (mode?.i === i) { mode = null; say(""); controls(); return; }
-        if (it.pick === "bot") { mode = { i, pick: "bot" }; say(`${it.name}: tap one of ${def.name}'s front row.`, "warn"); controls(); return; }
         if (it.pick === "mine" || it.pick === "any") { mode = { i, pick: "mine" }; say(`${it.name}: tap one of your specimens.`, "warn"); controls(); return; }
         if (E.useSerum(run, i)) { S.buy(); say(`${it.name}. ${it.text}`); if (f.st === "spun") live(); else draw(); ui.save?.(); }
         return;
       }
       if (!cell) return;
       const uidC = +cell.dataset.uid;
-      const inBot = !!e.target.closest("#dBot");
-      const colEl = cell.closest(".col"), c = colEl ? +colEl.dataset.c : -1;
-      if (mode?.pick === "bot" && inBot && cell.classList.contains("r1")) { const nm = SERUMS[run.serums[mode.i]].name; if (E.useSerum(run, mode.i, c)) { S.blow(); say(`${nm}: its front specimen in lane ${c + 1} is dead this round.`); } mode = null; ui.save?.(); return live(); }
-      if (mode?.pick === "mine" && !inBot && !cell.closest(".peek")) { const nm = SERUMS[run.serums[mode.i]].name; const r = E.useSerum(run, mode.i, uidC); if (r) { S.level(); say(r.name ? `${nm}: ${r.name}.` : `${nm}: done.`); } else S.bad(); mode = null; ui.save?.(); return f.st === "spun" ? live() : draw(); }
-      if (inBot) { const s = f.bot.specs[uidC]; if (s) await ui.info(specInfo(s)); return; }
+      if (mode?.pick === "mine" && !cell.closest(".peek")) { const nm = SERUMS[run.serums[mode.i]].name; const r = E.useSerum(run, mode.i, uidC); if (r) { S.level(); say(r.name ? `${nm}: ${r.name}.` : `${nm}: done.`); } else S.bad(); mode = null; ui.save?.(); return f.st === "spun" ? live() : draw(); }
       if (cell.closest(".peek")) return;
       const s = run.specs[uidC]; if (!s) return;
       if (f.st !== "spun") { await ui.info(specInfo(s)); return; }
@@ -281,7 +317,7 @@ export function runDuel(run, uid, ui) {
       anim = true; controls();
       for (const l of hello) { say(l, "unit"); await wait(1400); }
       anim = false;
-      await botTurn();
+      await aim();
     })();
   });
 }
