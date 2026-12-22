@@ -2,24 +2,25 @@
 // previous daily's prompts with what everyone said (from the shared answer log,
 // via the dive_prompt_stats RPC), and the player's own answer if they played.
 // A reason to come back: today's lobby settles yesterday's arguments.
-import { el, escapeHtml } from "./quizkit.js?v=20261216y";
-import { diveStats } from "./supa.js?v=20261216y";
-import { track } from "./track.js?v=20261216y";
+import { el, escapeHtml } from "./quizkit.js?v=20261216z";
+import { diveStats } from "./supa.js?v=20261216z";
+import { track } from "./track.js?v=20261216z";
 
 const memo = new Map(); // key → Promise of stats, so re-drawing the lobby doesn't refetch
 const plain = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 const pct = (n, t) => (t ? Math.max(1, Math.round((100 * n) / t)) : 0);
 
 // opts: { game, day, prompts: [{ text, pk }], mine: [{ d, k } | null] | null,
-//         label: "dive" | "shoal" }. mine[i].d is what the player typed, .k the
+//         label: "dive" | "shoal", kick?, foot? }. kick/foot replace the
+// "Yesterday's dive · #N" heading and the closing line (the archive uses them). mine[i].d is what the player typed, .k the
 // same canonical key the answer log uses (so "101 dalmatians" finds its row).
-export function renderYesterday(mount, { game, day, prompts, mine = null, label = "dive" } = {}) {
+export function renderYesterday(mount, { game, day, prompts, mine = null, label = "dive", kick = "", foot = "" } = {}) {
   if (!mount || !Array.isArray(prompts) || !prompts.length) return;
   const key = game + ":" + day;
   if (!memo.has(key)) memo.set(key, diveStats(prompts.map((p) => p.pk)).catch(() => ({})));
   const det = document.createElement("details");
   det.className = "yd";
-  const sum = el("summary", "yd-sum", `<span class="yd-kick">Yesterday's ${label === "shoal" ? "Shoal" : "dive"} · #${day}</span><span class="yd-ttl">See what everyone said</span><span class="yd-tease muted"></span>`);
+  const sum = el("summary", "yd-sum", `<span class="yd-kick">${kick ? escapeHtml(kick) : `Yesterday's ${label === "shoal" ? "Shoal" : "dive"} · #${day}`}</span><span class="yd-ttl">See what everyone said</span><span class="yd-tease muted"></span>`);
   det.appendChild(sum);
   const body = el("div", "yd-body");
   det.appendChild(body);
@@ -53,6 +54,6 @@ export function renderYesterday(mount, { game, day, prompts, mine = null, label 
       item.appendChild(el("p", "yd-meta muted", `${meLine ? meLine + " · " : ""}${s.total.toLocaleString("en-GB")} answers`));
       body.appendChild(item);
     });
-    body.appendChild(el("p", "yd-foot muted", label === "shoal" ? "The top answer scored most. Today's seven are waiting." : "The answers most people gave were the shallow ones. Today's dive is waiting."));
+    body.appendChild(el("p", "yd-foot muted", foot ? escapeHtml(foot) : label === "shoal" ? "The top answer scored most. Today's seven are waiting." : "The answers most people gave were the shallow ones. Today's dive is waiting."));
   });
 }
