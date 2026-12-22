@@ -3528,13 +3528,13 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 @media (max-width: 420px) { .mg-board { grid-template-columns: minmax(64px, .8fr) repeat(3, minmax(0, 1fr)); gap: 4px; } .mg-rule { min-height: 46px; padding: 4px 3px; } }
 
 /* ===================== Shoal (shoal.js): Deep Dive's opposite, up in the sunlit shallows ===================== */
-.sh-sea { position: relative; overflow: hidden; border-radius: 14px; border: 1px solid var(--line, #3a2e49); background: linear-gradient(#e2f8ff, #9fe4d6 40%, #3fb5c9 100%); }
+.sh-sea { position: relative; overflow: hidden; border-radius: 14px; border: 1px solid var(--line, #3a2e49); background: linear-gradient(#9feaf2, #4cc0d6 38%, #1d8fae 75%, #136a85); isolation: isolate; }
 .sh-hero-sea { height: 118px; }
 .sh-intro-sea { height: 220px; }
 .sh-tank { height: 150px; max-width: 420px; margin: 8px auto 16px; }
 .sh-rays { position: absolute; inset: 0 -70px 0 0; pointer-events: none; background: repeating-linear-gradient(100deg, transparent 0 40px, rgba(255,255,255,.2) 44px, transparent 60px); animation: ddSea 9s linear infinite; }
 .sh-school { position: absolute; inset: 0; animation: shDrift 5s ease-in-out infinite alternate; }
-.sh-fish { position: absolute; width: 30px; margin: -9px 0 0 -15px; color: hsl(calc(196 + var(--h, 0)) 60% 32%); animation: shWiggle 1.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.sh-fish { position: absolute; width: 30px; margin: -9px 0 0 -15px; color: hsl(calc(22 + var(--h, 0)) 92% 56%); filter: drop-shadow(0 2px 2px rgba(0, 40, 60, .3)); animation: shWiggle 1.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
 .sh-fish-svg { display: block; width: 100%; height: auto; }
 @keyframes shDrift { from { transform: translateX(-8px); } to { transform: translateX(14px); } }
 @keyframes shWiggle { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-5deg); } }
@@ -4321,3 +4321,36 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
   .dd-sub-prop, .dd-sub-lamp, .ds-glow, .ds-lure, .ds-tent, .ds-smoke, .ds-weed, .ds-rays i, .ds-hero *, .ds-hero-water::before { animation: none !important; }
   .ds-hero-bubbles { display: none; }
 }
+
+/* ---------- Shoal's sunlit reef (deepsea-art.js) ---------- */
+.ds-reef { display: block; width: 100%; height: 100%; }
+.sh-hero-reef { position: absolute; left: 0; right: 0; bottom: 0; height: 72px; pointer-events: none; }
+.sh-intro-sea .sh-hero-reef { height: 96px; }
+.sh-tank .sh-hero-reef { height: 66px; }
+.sh-hero-caustics { position: absolute; left: -40px; right: -40px; top: 0; height: 60%; opacity: .3; -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent); animation: shCaustic 9s ease-in-out infinite alternate; pointer-events: none; }
+.ds-caustics { display: block; }
+@keyframes shCaustic { from { translate: -20px 0; } to { translate: 20px 6px; } }
+.sh-sea .ds-rays, .sh-reefhero .ds-rays { -webkit-mask: linear-gradient(#000, transparent 80%); mask: linear-gradient(#000, transparent 80%); }
+.sh-sea > .sh-school, .sh-hero-school { position: absolute; inset: 8px 4% 40px; z-index: 1; }
+.sh-reefhero .ds-hero-water { background: linear-gradient(#8fe4ef, #45bcd4 35%, #1d8fae 75%, #136a85); }
+.sh-reefhero .ds-hero-sky { background: linear-gradient(#fff3cf, #c7ecff); }
+.sh-hero-gull { position: absolute; left: 30%; top: 4px; animation: seaGull 9s ease-in-out infinite alternate; }
+.sh-hero-gull .ds-art { width: 22px; height: auto; }
+.sh-hero-turtle { position: absolute; right: 8%; top: 18px; opacity: .9; animation: dsBob 5s ease-in-out infinite alternate; }
+.sh-hero-turtle .ds-art { width: 50px; height: auto; }
+.sh-hero-tangs { position: absolute; left: 6%; top: 52px; animation: dsSwim 12s ease-in-out infinite; }
+.sh-hero-tangs .ds-art { width: 40px; height: auto; }
+.sh-hero-school .sh-fish { width: 26px; margin: -8px 0 0 -13px; }
+@media (min-width: 560px) { .sh-hero-school { inset: 10px 18% 46px; } }
+
+/* the scene */
+.ds-sun { display: block; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(#fffbe6 30%, #ffe27a 55%, rgba(255, 226, 122, 0) 72%); scale: 1.6; }
+.sh-reefwrap { width: 100%; z-index: 1; }
+.sh-reefwrap .ds-reef { height: 150px; }
+.sh-causticband { overflow: hidden; }
+.sh-causticband .ds-caustics { position: absolute; left: -40px; top: 0; width: calc(100% + 80px); height: 100%; opacity: .28; -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent); animation: shCaustic 9s ease-in-out infinite alternate; }
+.sh-rayband .ds-rays i { background: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, .12) 60%, transparent); }
+.sh-sea-scene .sea-decor .ds-art { filter: drop-shadow(0 3px 4px rgba(0, 40, 70, .25)); }
+.sh-moon .ds-art { opacity: .85; }
+.sh-sea-scene .sea-decor.sea-gull { font-size: inherit; }
+@media (prefers-reduced-motion: reduce) { .sh-hero-caustics, .sh-causticband .ds-caustics, .sh-hero-gull, .sh-hero-turtle, .sh-hero-tangs { animation: none !important; } }

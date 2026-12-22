@@ -9,23 +9,23 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216o";
-import { getState, save } from "./storage.js?v=20261216o";
-import * as sound from "./sound.js?v=20261216o";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216o";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216o";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216o";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216o";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261216o";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216o";
-import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216o";
-import { readT, currentPal, palSvg } from "./pals.js?v=20261216o";
-import { GK_BANK } from "./divebank.js?v=20261216o";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261216p";
+import { getState, save } from "./storage.js?v=20261216p";
+import * as sound from "./sound.js?v=20261216p";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261216p";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, diveStats, diveRankPct, divePlayPlace, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261216p";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261216p";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261216p";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261216p";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261216p";
+import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261216p";
+import { readT, currentPal, palSvg } from "./pals.js?v=20261216p";
+import { GK_BANK } from "./divebank.js?v=20261216p";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216o";
-import { track, shareLink } from "./track.js?v=20261216o";
-import { renderYesterday } from "./yesterday.js?v=20261216o";
-import { renderReminder } from "./remind.js?v=20261216o";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261216p";
+import { track, shareLink } from "./track.js?v=20261216p";
+import { renderYesterday } from "./yesterday.js?v=20261216p";
+import { renderReminder } from "./remind.js?v=20261216p";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -2181,7 +2181,7 @@ function createDive(root, CFG) {
     ];
     moreGames.forEach(([shot, name, desc, href]) => {
       const a = el("a", "dd-more-card"); a.href = href;
-      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216o" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
+      a.innerHTML = `<img class="dd-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261216p" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dd-more-body"><span class="dd-more-name">${escapeHtml(name)}</span><span class="dd-more-desc">${escapeHtml(desc)}</span></span>`;
       grid.appendChild(a);
     });
     more.appendChild(grid);
