@@ -4186,3 +4186,65 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .topbar-actions { min-height: 40px; }
 #dailySetCard:empty { min-height: 383px; }
 #dailyReminder:empty { min-height: 43px; }
+
+/* ---------- Landing pages: question bank, emoji puzzles, teachers ---------- */
+.lp-cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 6px; }
+.lp-cta-end { margin-top: 28px; }
+.lp-note { font-size: 14px; }
+.lp-more { margin-top: 24px; font-size: 14px; }
+.lp-rung { display: flex; align-items: center; gap: 10px; }
+.lp-pct { font-family: var(--mono); font-size: 14px; font-weight: 800; color: var(--accent-ink); background: var(--accent); border-radius: 999px; padding: 3px 10px; }
+.lp-qs { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.lp-qi { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.lp-q { margin: 0; color: var(--ink); font-weight: 600; }
+.lp-qn { font-family: var(--mono); color: var(--muted); margin-right: 4px; }
+.lp-ans { margin-top: 8px; }
+.lp-ans > summary { cursor: pointer; color: var(--accent); font-weight: 700; font-size: 14px; width: fit-content; }
+.lp-ans > p { margin: 6px 0 0; }
+.lp-ans b { color: var(--ink); }
+.lp-faq { border-top: 1px solid var(--line); padding: 10px 0; }
+.lp-faq > summary { cursor: pointer; color: var(--ink); font-weight: 700; }
+.lp-faq > p { margin: 8px 0 0; }
+.lp-key { display: none; }
+.lp-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.lp-puzzles { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.lp-puz { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.lp-puz-h { margin: 0 0 8px; color: var(--ink); font-weight: 700; }
+.lp-lines { display: grid; gap: 6px; }
+.lp-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-height: 36px; }
+.lp-final { border-top: 1px dashed var(--line); padding-top: 6px; }
+.lp-term { display: inline-flex; align-items: center; }
+.lp-grp { border: 1.5px solid var(--line); border-radius: 8px; padding: 1px 3px; background: var(--panel-2); }
+.lp-fr { width: 30px; height: 30px; display: block; }
+.lp-fr.sm { width: 22px; height: 22px; display: inline-block; vertical-align: -5px; }
+.lp-grp .lp-fr { width: 24px; height: 24px; }
+.lp-op { font-family: var(--mono); font-weight: 800; color: var(--ink); padding: 0 2px; font-size: 18px; }
+.lp-rhs { font-family: var(--mono); font-weight: 800; color: var(--ink); font-size: 20px; }
+.lp-qmark { color: var(--accent); }
+.lp-vals { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.lp-val { white-space: nowrap; font-family: var(--mono); color: var(--ink); }
+.lp-week { list-style: none; padding: 0; display: grid; gap: 10px; }
+.lp-day { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.lp-day p { margin: 0; }
+.lp-day-h { font-weight: 700; margin-bottom: 4px !important; }
+.lp-dayname { font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-right: 6px; }
+@media print {
+  .lp-cta, .lp-note, .lp-more, .lp-ans, .lp-faq, .page-static .prose > h2:has(+ .lp-faq), .site-footer, .topbar, .lede { display: none !important; }
+  body.page-static { background: #fff; color: #000; }
+  .lp-qi, .lp-puz { background: #fff; border-color: #999; break-inside: avoid; }
+  .lp-q, .lp-puz-h, .lp-op, .lp-rhs, .lp-qn { color: #000; }
+  .lp-qi { padding-bottom: 34px; }
+  .lp-pct { background: #000; color: #fff; }
+  .lp-puzzles { grid-template-columns: 1fr 1fr; }
+  .lp-grp { background: #fff; border-color: #777; }
+  /* Other print sheets hide everything outside their own area (body * {visibility: hidden});
+     these pages print themselves. */
+  body.page-static .static-main, body.page-static .static-main * { visibility: visible !important; }
+  body.page-static .static-main { position: static !important; }
+  body.page-static .static-main h1, body.page-static .static-main h2 { color: #000 !important; break-after: avoid; }
+  .lp-key { display: block; break-before: page; color: #000; font-size: 13px; }
+  .lp-key ol { list-style: none; padding: 0; columns: 2; }
+  .lp-key li { break-inside: avoid; margin-bottom: 4px; }
+}
+.prose a.btn { text-decoration: none; color: var(--ink); }
+.prose a.btn.primary { color: var(--accent-ink); }

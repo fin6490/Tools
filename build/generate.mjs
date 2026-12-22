@@ -8,11 +8,12 @@ import { dirname, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SITE, TOOLS, HUB, PAGES } from "./content.mjs";
 import { VIEW_FILES } from "../js/views.js";
+import { LANDING } from "./landing.mjs";
 
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216m" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261216n" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -259,6 +260,9 @@ function footer() {
       </nav>
       <nav class="footer-col" aria-label="More">
         <p class="footer-head">More</p>
+        <a href="/teachers/">For teachers</a>
+        <a href="/maths-quiz-questions/">Maths quiz questions</a>
+        <a href="/emoji-maths-puzzles/">Emoji maths puzzles</a>
         <a href="/about/">About</a>
         <a href="/privacy/">Privacy</a>
         <a href="/terms/">Terms</a>
@@ -1262,8 +1266,8 @@ ${SW_REG}
 </html>`;
 }
 
-function staticPage({ slug, title, description, h1 }, bodyHtml, canonical = "/" + slug + "/") {
-  const h = head({ title, description, canonicalPath: canonical });
+function staticPage({ slug, title, description, h1, jsonld = [] }, bodyHtml, canonical = "/" + slug + "/") {
+  const h = head({ title, description, canonicalPath: canonical, jsonld });
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -1357,7 +1361,7 @@ ${SW_REG}
 const DAILY_SLUGS = new Set(["daily", "daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-hivemind", "deep-dive", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "emoji-algebra"]);
 function sitemap() {
   const lastmod = new Date().toISOString().slice(0, 10);
-  const urls = ["/", "/daily/", "/the-meridian/", "/hadal/", ...TOOLS.filter((t) => !t.hidden).flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), "/about/", "/privacy/", "/terms/"];
+  const urls = ["/", "/daily/", "/the-meridian/", "/hadal/", ...TOOLS.filter((t) => !t.hidden).flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), ...LANDING.map(([p]) => "/" + p.slug + "/"), "/about/", "/privacy/", "/terms/"];
   const body = urls
     .map((u) => {
       const slug = u.replace(/^\/|\/$/g, "");
@@ -1390,6 +1394,7 @@ for (const t of TOOLS) write(`${t.slug}/index.html`, toolPage(t));
 write("privacy/index.html", staticPage(PAGES.privacy, PRIVACY_BODY));
 write("terms/index.html", staticPage(PAGES.terms, TERMS_BODY));
 write("about/index.html", staticPage(PAGES.about, ABOUT_BODY));
+for (const [page, body] of LANDING) write(`${page.slug}/index.html`, staticPage(page, body()));
 write("404.html", notFoundPage());
 write("sitemap.xml", sitemap());
 write("robots.txt", ROBOTS);
