@@ -157,7 +157,7 @@ const L3FX = (() => {
   function picture() {
     const R = G.renderer; if (!R.capabilities.isWebGL2) return null;
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; sc.add(quad);
-    const rt = (w, h, ms) => { const o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat }, T = ms ? new THREE.WebGLMultisampleRenderTarget(w, h, o) : new THREE.WebGLRenderTarget(w, h, o); T.texture.generateMipmaps = false; return T; };
+    const rt = (w, h, ms) => { const o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat }, T = new THREE.WebGLRenderTarget(w, h, ms ? { ...o, samples: 4 } : o); T.texture.generateMipmaps = false; return T; };
     const mat = (fs, u) => new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 v;\n' + fs });
     const main = rt(4, 4, true); main.texture.encoding = THREE.sRGBEncoding; const a = rt(4, 4), b = rt(4, 4);
     // what's bright, small; blurred one way and then the other; laid back over the picture
