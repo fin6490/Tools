@@ -1,7 +1,7 @@
 // puzzles.js — two panels on the intake floor: the fuse panel in Incubation,
 // whose breaker dials are chained together, and the gas valves in
 // Decontamination, where the ambient mix comes from.
-import { S } from "./sfx.js?v=ve1";
+import { S } from "./sfx.js?v=ve2";
 
 const h = (html) => { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstElementChild; };
 

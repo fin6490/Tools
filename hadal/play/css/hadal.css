@@ -29,7 +29,8 @@ button { font: inherit; }
   .home .lbl { display: none; }
   .title { letter-spacing: .25em; }
   .toggles { gap: 4px; }
-  .tbtn { padding: 3px 6px; font-size: 10px; }
+  .tbtn { padding: 8px 7px; font-size: 10px; }
+  .home { padding: 10px 14px 10px 4px; margin: -10px 0; }
 }
 .home:hover { color: var(--ink); }
 .title { letter-spacing: .4em; font-weight: 700; color: var(--amber); }
@@ -144,14 +145,19 @@ body[data-scene="corridor"] .run-only { display: none; }
   .hud { top: auto; left: auto; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); transform: none; flex-direction: column; padding: 6px 10px; gap: 4px; }
   .hud .gauge.small { display: none; }
   .bottom { padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 66px); }
-  body[data-mode="seated"][data-scene="battle"] .hint { display: none; }
+  body[data-mode="seated"][data-scene="battle"]:not(.teach) .hint { display: none; }
+  body[data-mode="seated"][data-scene="battle"] .hint { position: fixed; bottom: 23.5vh; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw; font-size: 12px; color: var(--ink); text-align: center; }
   .choices .btn { font-size: 12px; padding: 6px 10px; }
   .detail { top: 17%; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: 92vw; }
+  body[data-mode="seated"][data-scene="battle"] .detail { top: 21%; }   /* under the scoreboard */
   .nav { flex-direction: column-reverse; align-items: flex-start; gap: 4px; }
+  /* standing: turn left, sit down, turn right, in that order, in one row */
+  body[data-mode="standing"] .nav { flex-direction: row; }
+  body.inspecting .score, body.inspecting .omen { visibility: hidden; }
   .nav .btn.tool { min-height: 0; font-size: 11px; padding: 5px 9px; }
   /* at the table, the buttons and gauges share one low strip, so the hand above them stays clear */
   body[data-mode="seated"][data-scene="battle"] .nav { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 4px; max-width: calc(100vw - 150px); }
-  body[data-mode="seated"][data-scene="battle"] .nav .btn { min-height: 0; font-size: 11px; padding: 6px 8px; }
+  body[data-mode="seated"][data-scene="battle"] .nav .btn { min-height: 34px; font-size: 12px; padding: 6px 9px; }
   body[data-mode="seated"][data-scene="battle"] .hud { flex-direction: row; align-items: center; gap: 8px; padding: 5px 8px; }
   body[data-mode="seated"][data-scene="battle"] .hud .pips i { width: 9px; height: 9px; }
 }

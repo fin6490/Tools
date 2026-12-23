@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=n0o";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0o";
-import { fontReady, drawIcon } from "./font.js?v=n0o";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0o";
-import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0o";
+import * as E from "./engine.js?v=n0p";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0p";
+import { fontReady, drawIcon } from "./font.js?v=n0p";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0p";
+import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0p";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -20,24 +20,24 @@ function setKeeper(podKey) {
   TB.setLensColour(k && k.name !== "MOTHER" ? k.col : null);
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=n0o";
-import * as R from "./run.js?v=n0o";
-import * as CH from "./chart.js?v=n0o";
-import * as A from "./audio.js?v=n0o";
-import { checkAccess } from "./access.js?v=n0o";
-import { initWorld, loadPod, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0o";
-import * as TB from "./table.js?v=n0o";
-import { setMood } from "./mood.js?v=n0o";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0o";
-import { buildRoom17 } from "./room17.js?v=n0o";
-import * as CO from "./corridor.js?v=n0o";
-import * as PR from "./podrooms.js?v=n0o";
-import * as PP from "./podpuzzles.js?v=n0o";
+import * as PZ from "./puzzles.js?v=n0p";
+import * as R from "./run.js?v=n0p";
+import * as CH from "./chart.js?v=n0p";
+import * as A from "./audio.js?v=n0p";
+import { checkAccess } from "./access.js?v=n0p";
+import { initWorld, loadPod, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0p";
+import * as TB from "./table.js?v=n0p";
+import { setMood } from "./mood.js?v=n0p";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0p";
+import { buildRoom17 } from "./room17.js?v=n0p";
+import * as CO from "./corridor.js?v=n0p";
+import * as PR from "./podrooms.js?v=n0p";
+import * as PP from "./podpuzzles.js?v=n0p";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
 const ui = {
-  reel: $("#reelBtn"), end: $("#endBtn"), omen: $("#omen"), torch: $("#torchBtn"), wrench: $("#wrenchBtn"), cardInfo: $("#cardInfo"), motherText: $("#motherText"), adaText: $("#adaText"), hint: $("#hint"), detail: $("#detail"),
+  reel: $("#reelBtn"), sonar: $("#sonarBtn"), end: $("#endBtn"), omen: $("#omen"), torch: $("#torchBtn"), wrench: $("#wrenchBtn"), cardInfo: $("#cardInfo"), motherText: $("#motherText"), adaText: $("#adaText"), hint: $("#hint"), detail: $("#detail"),
   breath: $("#breath"), air: $("#airPct"), deck: $("#deckN"), bubbles: $("#bubbleN"),
   stand: $("#standBtn"), sit: $("#sitBtn"), left: $("#leftBtn"), right: $("#rightBtn"), back: $("#backBtn"),
   hud: $("#hud"), nav: $("#nav"), flip: $("#flipBtn"), put: $("#putBtn"),
@@ -80,8 +80,8 @@ let talking = false;
 // (force) and anything urgent always come through.
 let lastSpoke = 0;
 const QUIET_MS = 9000;
-function speak(lines, { urgent = false, force = false } = {}) {
-  const arr = Array.isArray(lines) ? lines : [lines];
+function speak(lines, { urgent = false, force = false, still = null } = {}) {
+  const arr = (Array.isArray(lines) ? lines : [lines]).map((text) => ({ text, still }));   // still: say it only if it's true when its turn comes
   if (!urgent && !force && (talking || Date.now() - lastSpoke < QUIET_MS)) return;
   // something urgent cuts off whatever was being said
   if (urgent) { queue.length = 0; A.hush(); if (talking) { speakTok++; talking = false; } }
@@ -91,8 +91,9 @@ function speak(lines, { urgent = false, force = false } = {}) {
 }
 let speakTok = 0;
 async function nextLine() {
-  const line = queue.shift();
-  if (!line) { talking = false; return; }
+  let l; do l = queue.shift(); while (l && l.still && !l.still());
+  if (!l) { talking = false; return; }
+  const line = l.text;
   talking = true;
   const tok = speakTok;
   A.say(line);
@@ -107,7 +108,7 @@ async function nextLine() {
   lastSpoke = Date.now();
   nextLine();
 }
-function once(key) { if (said.has(key)) return; said.add(key); speak(LINES[key], { force: true }); }
+function once(key, still) { if (said.has(key)) return; said.add(key); speak(LINES[key], { force: true, still }); }
 let adaTimer;
 function ada(lines) {
   ui.adaText.textContent = pick(lines);
@@ -255,7 +256,7 @@ function hintNow() {
 
 function refresh({ cards = true } = {}) {
   if (!S) return;
-  if (cards) { TB.syncBoard(S.board, viewFor(S.board)); TB.setTerrain(floorOf(S), TERRAIN_LABELS); }
+  if (cards) { TB.setTerrain(floorOf(S), TERRAIN_LABELS); TB.syncBoard(S.board, viewFor(S.board)); }   // the floor first: a hot lane shows on the cards
   TB.layoutHand(S.hand, { sel, hover: hoverIdx, poor: (c) => S.phase === "main" && c.cost > S.breath, show: mode === "seated" });
   TB.setCounts(S.deck.length, S.bubbles);
   TB.setAir(S.air);
@@ -274,6 +275,11 @@ function refresh({ cards = true } = {}) {
   ui.reel.innerHTML = `Reel<span class="long">&nbsp;in (${E.reelCost(S)} Breath)</span><span class="short">&nbsp;(${E.reelCost(S)})</span>`;
   // the lever's off the edge of a phone: the same thing, by your thumb. Gold when it's all that's left to do.
   const drawing = S.phase === "draw", stuck = !drawing && !S.hand.some((c, i) => [0, 1, 2, 3].some((l) => E.canPlay(S, i, l)));
+  // the sonar set is half off the side of a phone, too
+  ui.sonar.hidden = mode !== "seated" || TB.inspecting() || !!S.result || W.aspect >= 1;
+  ui.sonar.disabled = busy || S.phase !== "main" || S.breath < E.PING_COST;
+  ui.sonar.classList.toggle("primary", pingMode);
+  body.classList.toggle("teach", (mem.battles || 0) < 2);
   ui.end.hidden = mode !== "seated" || TB.inspecting() || !!S.result;
   ui.end.disabled = busy || !(drawing || S.phase === "main");
   ui.end.textContent = drawing ? (S.deck.length ? "Draw" : "Take a Bubble") : "End turn";
@@ -284,7 +290,7 @@ function refresh({ cards = true } = {}) {
   const pingable = pingMode ? [0, 1, 2, 3].filter((l) => !S.pinged[l]) : [];
   TB.highlight({ targets, pingable, active: { end: S.phase === "main" && !busy && mode === "seated", draw: S.phase === "draw" && !busy } });
   // HUD
-  const base = Math.min(S.turn, E.BREATH_MAX);
+  const base = Math.min(S.turn + 1, E.BREATH_MAX);
   ui.breath.innerHTML = S.breath ? Array.from({ length: S.breath }, (_, i) => `<i class="${i >= base ? "bonus" : ""}"></i>`).join("") : `<span class="none">none</span>`;
   ui.air.textContent = S.air + "%";
   ui.deck.textContent = S.deck.length;
@@ -377,7 +383,9 @@ async function onPick(d) {
     case "end": return endTurn();
     case "sonar":
       if (S.phase !== "main" || S.breath < E.PING_COST) { ui.detail.innerHTML = "Sonar costs 1 Breath."; return; }
-      pingMode = !pingMode; sel = null; refresh({ cards: false }); return;
+      pingMode = !pingMode; sel = null;
+      ui.detail.innerHTML = pingMode ? "<b>Sonar.</b> Tap a lane in the far row to see what's rising in it. <b>1 Breath.</b>" : "";
+      refresh({ cards: false }); return;
     case "ballast": ui.detail.innerHTML = d.label + ` (${S.ballast[d.side]}/8)`; return;
     case "terrain": ui.detail.innerHTML = d.label + (S.welded?.[d.lane] ? ` ${S.welded[d.lane]} more turn${S.welded[d.lane] > 1 ? "s" : ""}.` : S.terrain[d.lane]?.id === "rock" ? ` It has ${S.terrain[d.lane].hp} left.` : ""); return;
     case "tanks": ui.detail.innerHTML = `Spare air tanks: ${Math.max(0, run.lives)} left. Lose an exercise and one is spent.`; return;
@@ -425,7 +433,9 @@ async function holdBreath() {
   if (S.phase !== "main") return;
   if (S.air <= E.HOLD_COST && !confirm("That's the last of the air. Turn the valve anyway?")) return;
   TB.turnValve(); A.sfx.valve();
-  await act(E.holdBreath(S));
+  const air0 = S.air, b0 = S.breath, evs = E.holdBreath(S);
+  ui.detail.innerHTML = `<b>You hold your breath.</b> +${S.breath - b0} Breath now, for ${air0 - S.air}% of the cabin's air.`;
+  await act(evs);
 }
 async function endTurn() {
   if (S.phase !== "main") { if (S.phase === "draw") speak("Draw first, Occupant.", { urgent: true }); return; }
@@ -476,10 +486,11 @@ function renderOmens() {
   ui.omen.hidden = !list.length;
   if (!list.length) return;
   const when = (n) => (n === 0 ? "<b>when you end this turn</b>" : n === 1 ? "after next turn" : `in ${n + 1} turns`);
-  ui.omen.innerHTML = list.map((o) => `⚠ <b>${o.who}</b> ${o.what}: ${when(o.in)}.`).join("<br>");
-  ui.omen.classList.toggle("now", list.some((o) => o.in === 0));
+  ui.omen.innerHTML = list.map((o) => `⚠ <b>${o.who}</b> ${o.what}${o.id === "vent" ? "" : ": " + when(o.in)}.`).join("<br>");
+  ui.omen.classList.toggle("now", list.some((o) => o.in === 0 && o.id !== "vent"));
 }
-ui.reel.addEventListener("click", reelIn);
+ui.reel.addEventListener("click", () => reelIn());
+ui.sonar.addEventListener("click", () => onPick({ kind: "sonar" }));
 ui.end.addEventListener("click", () => onPick({ kind: S?.phase === "draw" ? (S.deck.length ? "deck" : "bubble") : "end" }));
 function renderScore(b, hit) {
   const maxYou = S ? E.hullOf(S, "player") : E.BALLAST_MAX, maxHer = S ? E.hullOf(S, "mother") : E.BALLAST_MAX;
@@ -510,7 +521,7 @@ function puzzleEvent(k) {
   if (ADA_PUZZLE[k]) setTimeout(() => ada(ADA_PUZZLE[k]), 2500);
   if (k === "torch") ui.detail.innerHTML = "You take the <b>torch</b>. It still works. At the table, once in each exercise, it lights the whole Deep for a turn. It might help you see other things in here, too.";
   if (k === "wrench") ui.detail.innerHTML = "You take the <b>wrench</b>. Heavy. At the table, once in each exercise, it cracks MOTHER's strongest creature for 2. Some things in here are seized solid without it.";
-  if (k === "console" && run && !run.done) { run.lives++; R.saveRun(run); TB.setLives?.(Math.max(0, run.lives)); setNav(); }
+  if (k === "console" && run && !run.done) { run.lives = Math.max(run.lives, Math.min(run.lives + 1, R.tanksHeld(run))); R.saveRun(run); TB.setLives?.(Math.max(0, run.lives)); setNav(); }
   if (k === "console") ui.detail.innerHTML = "MOTHER is <b>blind</b>. She can't watch you any more, and every run from now on starts with one more spare air tank.";
   if (["torch", "wrench", "pump"].includes(k) && PZ.watchLevel() > 0) setTimeout(() => speak(PUZZLE_LINES.watch[Math.min(PZ.watchLevel(), 3) - 1]), 4200);
   if (k === "photo" || k === "signal") {
@@ -691,7 +702,7 @@ ui.flip.addEventListener("click", () => { A.sfx.slide(); TB.flipInspect(); });
 ui.put.addEventListener("click", putDown);
 
 window.addEventListener("keydown", (e) => {
-  if (!S || mode === "intro" || e.target.closest("button, a") && (e.key === " " || e.key === "Enter")) return;
+  if (mode === "intro" || e.target.closest("button, a") && (e.key === " " || e.key === "Enter")) return;
   const k = e.key.toLowerCase();
   if (TB.inspecting()) { if (k === " " || k === "f" || k === "enter") { e.preventDefault(); TB.flipInspect(); } else if (k === "escape" || k === "i" || k === "arrowdown") putDown(); return; }
   if (mode === "seated" && scene !== "battle") {
@@ -700,6 +711,7 @@ window.addEventListener("keydown", (e) => {
     else if (k === "enter") { const b = ui.choices.querySelector(".btn.primary"); if (b) b.click(); }
     return;
   }
+  if (!S && mode === "seated") return;
   if (k === "i" && mode === "seated" && !busy) { const c = sel !== null ? S.hand[sel] : hoverIdx !== null ? S.hand[hoverIdx] : null; if (c) inspectCard(c, "hand"); return; }
   if (mode === "seated") {
     if (k === "d") onPick({ kind: "deck" });
@@ -746,7 +758,8 @@ async function playback(events) {
         A.sfx.slide();
         if (ev.source === "bubble") A.sfx.bubble();
         if (ev.card.talks) ada(ADA.hand);
-        once("firstDraw");
+        if ((mem.battles || 0) < 1 && !said.has("rule")) { said.add("rule"); ui.detail.innerHTML = "<b>How it works.</b> At the end of a turn, every creature hits whatever is <b>straight across</b> from it. Nobody there? It hits the hull instead. Eight hits to a hull sinks it: hers, or yours."; }
+        once("firstDraw", () => scene === "battle" && S?.turn <= 1);
         TB.layoutHand(S.hand, { sel: null, poor: () => false, show: true });
         break;
       case "phantom": once("phantom"); break;
@@ -1072,7 +1085,7 @@ async function mapLoop(tok) {
   if (run.pending) { const n = R.nodeAt(run, run.row, run.lane); await runNode(n); if (run.done || tok !== runToken) return; }
   for (;;) {
     showMap();
-    if (!said.has("map")) { said.add("map"); if (run.row === 0) speak(RUN_LINES.mapFirst); }
+    if (!said.has("map")) { said.add("map"); if (run.row === 0) speak(RUN_LINES.mapFirst, { force: true, still: () => scene === "map" }); }
     let chosen = null;
     for (;;) {
       const hint = chosen ? `Tap it again, or press Go, to head for the ${R.nodeInfo(run, chosen).name.toLowerCase()}.` : "Choose where to go next on the chart. Tap your deck to look through it. Hold a card to read it.";
@@ -1130,6 +1143,13 @@ async function runNode(node) {
 const BOSS_LINES = { first: "bossFirst", core: "bossCore", matron: "bossMatron", deacon: "bossDeacon", cook: "bossCook", dredger: "boss", lamplighter: "bossLamplighter", smoker: "bossSmoker", foreman: "bossForeman", mother: "bossMother" };
 async function runBattle(node) {
   const enc = R.encounterFor(run, node);
+  const here = [run.act, R.levelOf(run), run.row, run.lane].join(":");
+  const afterWin = async (again) => {
+    if (node.type === "elite") { speak(RUN_LINES.eliteWon); return stationTrawl(node, { rich: true }); }
+    if (node.type === "boss") return bossBeaten(enc.key, again);
+    if (node.type === "gate") { await stationTrawl(node, { rich: true }); return levelDown(enc.name); }
+  };
+  if (run.wonAt === here) return afterWin(true);   // you'd won it, and left before taking the prize
   let lines = run.pod && enc.edge >= 2 && node.type !== "boss" ? [pick(RUN_LINES.matched)] : node.type === "boss" ? RUN_LINES[BOSS_LINES[enc.key]] : node.type === "elite" || node.type === "gate" ? [pick(RUN_LINES.elite)] : run.won === 0 && !mem.battles ? ["Breathe in. Breathe out. Now: draw."] : [pick(RUN_LINES.battle)];
   for (;;) {
     const r = await startBattle(enc, lines);
@@ -1137,10 +1157,8 @@ async function runBattle(node) {
       run.won++;
       // in a pod, an easy win is noticed: the next exercises come to meet you
       if (run.pod && S) run.ease = Math.max(0, Math.min(3, (run.ease || 0) + (S.ballast.player <= 2 ? 1 : S.ballast.player >= 5 ? -1 : 0)));
-      if (node.type === "elite") { speak(RUN_LINES.eliteWon); await stationTrawl(node, { rich: true }); return; }
-      if (node.type === "boss") return bossBeaten(enc.key);
-      if (node.type === "gate") { await stationTrawl(node, { rich: true }); return levelDown(enc.name); }
-      return;
+      run.wonAt = here; R.saveRun(run);
+      return afterWin(false);
     }
     run.lives--;
     run.ease = 0;
@@ -1154,23 +1172,24 @@ async function runBattle(node) {
 }
 
 // An act's boss is down: tell the cabin, then go deeper (or end the run).
-async function bossBeaten(key) {
+async function bossBeaten(key, again = false) {
   mem.bosses ||= {};
-  if (run.pod) { mem.bosses[key] = (mem.bosses[key] || 0) + 1; saveMemory(mem); PP.refresh(); return run.pod === "core" ? coreBeaten() : podCleared(key); }
+  if (run.pod) { if (!again) { mem.bosses[key] = (mem.bosses[key] || 0) + 1; saveMemory(mem); } PP.refresh(); return run.pod === "core" ? coreBeaten() : podCleared(key); }
   const first = !mem.bosses[key];
-  mem.bosses[key] = (mem.bosses[key] || 0) + 1; saveMemory(mem);
-  run.beat.push(key);
+  if (!again) { mem.bosses[key] = (mem.bosses[key] || 0) + 1; saveMemory(mem); }
+  if (!run.beat.includes(key)) run.beat.push(key);
   if (key === "mother") return finishRun(true);
   speak(RUN_LINES[key + "Down"], { urgent: true });
   const hint = { dredger: ["shaken", "Something in the cabin has changed. Stand up and look around."], lamplighter: ["lightsOutside", "Something has changed outside the porthole."], smoker: ["pipes", "The pipe over the valve wall has started knocking."], foreman: ["welded", "Something has been welded to the wall beside the hatch."] }[key];
   if (first && hint) setTimeout(() => speak(PUZZLE_LINES[hint[0]]), 6000);
   if (first && hint) setTimeout(() => { ui.detail.innerHTML = hint[1]; }, 7000);
   await wait(3200);
-  R.nextAct(run);
+  const had = run.lives; R.nextAct(run);
   R.saveRun(run);
   TB.setLives(Math.max(0, run.lives));
   speak(RUN_LINES.actDone);
-  ui.detail.innerHTML = `<b>${R.ACTS[run.act].name}.</b> A new chart, and a fresh spare tank.`;
+  ui.detail.innerHTML = `<b>${R.ACTS[run.act].name}.</b> A new chart, ` + (run.lives > had ? "and a fresh spare tank." : had > run.lives ? `and a weight of water that crushes spare tanks. <b>Only ${R.TRENCH_TANKS} hold</b> down here.` : `and no room for more tanks: only ${R.TRENCH_TANKS} hold at this depth.`);
+  airNote = ui.detail.innerHTML;
 }
 
 // A pod level's guardian is down: the next level's chart, a little deeper and a little harder.
@@ -1192,9 +1211,14 @@ function finishRun(won) {
   R.clearRun();
   // The first time you beat her, MOTHER tells you what you are.
   const reveal = won && (mem.runWins || 0) === 1;
-  if (reveal) mem.copy = 4111 + (mem.runs || 1);
+  if (reveal) { mem.copy = 4111 + (mem.runs || 1); saveMemory(mem); }
   speak(won ? (reveal ? RUN_LINES.reveal.map((l) => l.replace("{N}", mem.copy.toLocaleString("en-GB"))) : RUN_LINES.runWin) : RUN_LINES.runLose, { urgent: true });
-  setTimeout(() => endScreen(won), reveal ? 26000 : 3500);
+  if (!reveal) return void setTimeout(() => endScreen(won), 3500);
+  // she takes her time over this one; you needn't
+  const tok = runToken, b = document.createElement("button");
+  b.type = "button"; b.className = "btn"; b.textContent = "Go on"; b.id = "goOn";
+  const on = () => { clearTimeout(t); b.remove(); if (tok === runToken) endScreen(won); }, t = setTimeout(on, 26000);
+  b.addEventListener("click", on); setTimeout(() => { if (tok === runToken) ui.choices.appendChild(b); }, 3000);
 }
 
 /* ---------- the Corridor: the pods behind the hatch ---------- */
@@ -1307,6 +1331,7 @@ async function enterCorridor(from = null) {
         if (saved?.pod === at) btns.push({ id: "on", label: "Carry on inside", primary: true }, { id: "over", label: "Start it again" });
         else btns.push({ id: "in", label: pod.special ? "Open the door" : `Go into Pod ${pod.num}`, primary: true });
         if (d.state === "again" && !pod.special) btns.push({ id: "look", label: "Just look round" });
+        if (at === "core" && corridor().cleared.core) btns.push({ id: "endings", label: "Choose another ending" });
         hint = "Tap the door again, or press the button, to go in.";
       } else if (d.state === "cleared" && !pod.special) {
         btns.push({ id: "look", label: "Go in and look round", primary: true });
@@ -1368,6 +1393,7 @@ async function enterCorridor(from = null) {
       else go = saved?.pod === at ? "on" : "in";
     }
     if (go === "look") return explorePod(pod, tok);
+    if (go === "endings") { ui.detail.innerHTML = "The core is still quiet. The doors still answer to you."; return chooseEnding(true); }
     // through the door
     if (go === "over") { R.clearRun(true); saved = null; }
     ui.detail.innerHTML = "";
@@ -1531,18 +1557,24 @@ async function podCleared(key) {
 }
 // MOTHER's core is down: the corridor is yours. Choose how it ends.
 async function coreBeaten() {
-  const c = corridor();
   speak(RUN_LINES.coreDown, { urgent: true });
   await wait(2400);
   enterStation(RUN_LINES.endingAsk);
+  return chooseEnding();
+}
+// again: you've beaten her before, and only want to see how else it could have gone
+async function chooseEnding(again = false) {
+  const c = corridor();
   const seen = mem.endings || {};
   const res = await waitFor({ buttons: ENDINGS.map((e, i) => ({ id: e.id, label: e.label + (seen[e.id] ? " (seen)" : ""), primary: i === 0 })), hint: "MOTHER's core is quiet. Every door in the city answers to you now." });
   const end = ENDINGS.find((e) => e.id === res.id);
+  if (!end) return;
   mem.endings = { ...seen, [end.id]: Date.now() };
   c.cleared.core = true; mem.hadalDone = true;
-  run.done = "won"; R.clearRun(true); saveMemory(mem);
+  if (!again) { run.done = "won"; R.clearRun(true); }
+  saveMemory(mem);
   markTrilogy();
-  openLog(false, { kicker: "AN ENDING · " + end.title, pages: [...end.pages, ...endingEchoes(end.id)] });
+  openLog(false, { kicker: "AN ENDING · " + end.title, pages: [...end.pages, ...endingEchoes(end.id)].map((p) => ({ ...p, text: p.text.replace("{N}", copyNumber()) })) });
   await new Promise((r) => { const t = setInterval(() => { if ($("#logbook").hidden) { clearInterval(t); r(); } }, 200); });
   const n = Object.keys(mem.endings).length;
   $("#endScreen").dataset.kind = "ending";
@@ -1662,13 +1694,14 @@ async function stationTrawl(node, { rich = false } = {}) {
   let chosen = null;
   for (;;) {
     const name = chosen && offer.find((c) => c.uid === chosen).name;
-    const res = await waitFor({ card: (uid) => uid < 0, buttons: chosen ? [{ id: "take", label: `Keep the ${name}`, primary: true }] : [], hint: chosen ? "Tap it again to keep it, or choose another. Hold a card to read it." : "Choose one creature to keep. Hold a card to read it." });
+    const res = await waitFor({ card: (uid) => uid < 0, buttons: [...(chosen ? [{ id: "take", label: `Keep the ${name}`, primary: true }] : []), { id: "none", label: "Throw them back" }], hint: chosen ? "Tap it again to keep it, or choose another. Hold a card to read it." : "Choose one creature to keep. Hold a card to read it." });
     if (res.type === "card") {
       if (chosen === res.uid) break;
       if (chosen) CH.lift(chosen, false);
       chosen = res.uid; CH.lift(chosen, true); A.sfx.slide();
       continue;
     }
+    if (res.id === "none") { speak("Straight back over the side. As you like."); return leaveStation(); }
     if (res.id === "take") break;
   }
   const id = offer.find((c) => c.uid === chosen).id;
@@ -2011,9 +2044,13 @@ async function stationWreck(node) {
 // An air pocket: fill a spare tank, or feed a creature (+1 attack, +1 health).
 async function stationAir() {
   enterStation([pick(RUN_LINES.airPocket)]);
-  const was = R.airOf(run); R.addAir(run, R.AIR_POCKET); R.saveRun(run); setNav(); TB.setAir(run.air);
-  ui.detail.innerHTML = `You breathe the pocket's air. Cabin air <b>${was}%</b> → <b>${run.air}%</b>.`;
-  const res = await waitFor({ buttons: [{ id: "tank", label: "Fill a spare tank", primary: true }, { id: "feed", label: "Feed a creature (+1/+1)" }], hint: `Rest. You have ${Math.max(0, run.lives)} spare tank${run.lives === 1 ? "" : "s"}.` });
+  const here = [run.act, R.levelOf(run), run.row, run.lane].join(":"), room = run.lives < R.tanksHeld(run);
+  if (run.airAt !== here) {
+    const was = R.airOf(run); R.addAir(run, R.AIR_POCKET); run.airAt = here; R.saveRun(run);
+    ui.detail.innerHTML = `You breathe the pocket's air. Cabin air <b>${was}%</b> → <b>${run.air}%</b>.`;
+  }
+  setNav(); TB.setAir(run.air);
+  const res = await waitFor({ buttons: [...(room ? [{ id: "tank", label: "Fill a spare tank", primary: true }] : []), { id: "feed", label: "Feed a creature (+1/+1)", primary: !room }], hint: room ? `Rest. You have ${Math.max(0, run.lives)} spare tank${run.lives === 1 ? "" : "s"}.` : `Rest. You have ${run.lives} spare tanks, and no more will hold at this depth.` });
   if (res.id === "tank") { run.lives++; A.sfx.hiss?.(); TB.setLives(run.lives); speak("There. Breathe."); scene = "map"; setNav(); return; }
   return feedOne("Choose a creature to feed. It gets +1 attack and +1 health.");
 }
@@ -2041,14 +2078,18 @@ async function stationEcho(node) {
   enterStation([pick(RUN_LINES.echo)]);
   ui.detail.innerHTML = ev.text;
   const r = E.rng(node.seed ^ 0x99);
-  const res = await waitFor({ buttons: [{ id: "yes", label: ev.yes, primary: true }, { id: "no", label: ev.no }], hint: ev.text.replace(/<[^>]+>/g, "") });
+  const res = await waitFor({ buttons: [{ id: "yes", label: ev.yes, primary: true }, { id: "no", label: ev.no }], hint: "" });
   ui.detail.innerHTML = "";
   const yes = res.id === "yes";
   if (ev.key === "sack" && yes) {
     if (r() < 0.55) { const id = R.randomCard(r, "rare", run); R.takeCard(run, id); await showGained([id], "Something alive in the sack. It's yours."); }
     else if (run.lives > 0) { run.lives--; TB.setLives(run.lives); A.sfx.die(); W.shake = 0.03; speak("Something in the sack bit through your air line. One spare tank gone."); }
     else { const w = R.weakest(run); R.removeCard(run, w.uid); speak(`Something in the sack took your ${CARDS[w.id].name}.`); }
-  } else if (ev.key === "trade" && yes && run.deck.length > R.MIN_DECK) {
+  } else if (ev.key === "trade" && yes && run.lives >= R.tanksHeld(run)) {
+    speak("Hm. You've nowhere to put another tank, down here. Keep your creature, Occupant.");
+  } else if (ev.key === "trade" && yes && run.deck.length <= R.MIN_DECK) {
+    speak("You've so few left. No. Keep it. I'm not a monster, Occupant.");
+  } else if (ev.key === "trade" && yes) {
     const cards = deckCards();
     await CH.spreadCards(cards, CH.gridLayout(cards.length, { zTop: -0.52, zBottom: 0.47 }));
     const p = await pickFromDeck({ hint: "Choose a creature to give her.", buttons: [{ id: "keep", label: "Keep them all" }] });

@@ -1,11 +1,14 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0o";
-import { rng } from "./engine.js?v=n0o";
-import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0o";
+import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0p";
+import { rng } from "./engine.js?v=n0p";
+import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0p";
 
 export const LANES = 5;          // the chart is five lanes wide
+// The Trench crushes spare tanks: only two hold at that depth, so MOTHER is a fight you can lose.
+export const TRENCH_TANKS = 2;
+export const tanksHeld = (run) => (!run.pod && run.act >= ACTS.length - 1 ? TRENCH_TANKS : 9);
 export const LIVES = 2;          // spare air tanks: lose a battle, spend one, try again
 export const MAX_SIGILS = 3;
 export const MIN_DECK = 5;
@@ -95,7 +98,7 @@ export function newRun(seed = (Date.now() % 2147483647) | 1, { unlocked = [] } =
 export function nextAct(run) {
   run.act++; run.row = 0; run.lane = 2; run.visited = [[0, 2]];
   run.map = makeMap(rng(run.seed ^ (0x5a17 + run.act * 7919)), run.act, { heavy: run.deck.length });
-  run.lives++;
+  run.lives = Math.min(run.lives + 1, tanksHeld(run));
   run.air = 100;
   run.pending = false;
   return run;
