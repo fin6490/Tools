@@ -41,6 +41,10 @@
   --accent-2-press: #0f7568;
   --accent-2-ink: #f0fffb;
   --shadow: 0 16px 36px rgba(80, 60, 40, 0.18);
+  /* Cards that fall back to dark colours when these aren't set. */
+  --card: var(--panel);
+  --card-2: var(--panel-2);
+  --text: var(--ink);
 }
 
 * { box-sizing: border-box; }
@@ -3534,7 +3538,7 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .sh-tank { height: 150px; max-width: 420px; margin: 8px auto 16px; }
 .sh-rays { position: absolute; inset: 0 -70px 0 0; pointer-events: none; background: repeating-linear-gradient(100deg, transparent 0 40px, rgba(255,255,255,.2) 44px, transparent 60px); animation: ddSea 9s linear infinite; }
 .sh-school { position: absolute; inset: 0; animation: shDrift 5s ease-in-out infinite alternate; }
-.sh-fish { position: absolute; width: 30px; margin: -9px 0 0 -15px; color: hsl(calc(22 + var(--h, 0)) 92% 56%); filter: drop-shadow(0 2px 2px rgba(0, 40, 60, .3)); animation: shWiggle 1.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.sh-fish { position: absolute; width: 30px; margin: -9px 0 0 -15px; filter: hue-rotate(calc(var(--h, 0) * .7deg - 6deg)) drop-shadow(0 2px 2px rgba(0, 40, 60, .3)); animation: shWiggle 1.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
 .sh-fish-svg { display: block; width: 100%; height: auto; }
 @keyframes shDrift { from { transform: translateX(-8px); } to { transform: translateX(14px); } }
 @keyframes shWiggle { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-5deg); } }
@@ -3662,7 +3666,7 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .sea-rays { display: block; width: 100%; height: 300px; background: repeating-linear-gradient(105deg, transparent 0 34px, rgba(255, 255, 255, .16) 40px, transparent 62px); -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); }
 .sea-floor { position: absolute; left: 0; right: 0; bottom: 0; }
 .sea-floor-down { background: radial-gradient(60px 26px at 20% 0, #0b0d1c 98%, transparent) 0 0 / 160px 40px repeat-x, linear-gradient(#0b0d1c, #05060e); }
-.sea-floor-up { background: radial-gradient(70px 18px at 30% 0, #d9c38c 98%, transparent) 0 -6px / 140px 24px repeat-x, linear-gradient(#d9c38c, #a98d57); }
+.sea-floor-up { background: linear-gradient(#0d4a5e 58px, #efe9b6 58px, #d3c083 110px, #a98d57); }
 .sea-snow { position: absolute; inset: 0; opacity: .5; background-image: radial-gradient(1.6px 1.6px at 12% 18%, #fff, transparent), radial-gradient(1.2px 1.2px at 64% 42%, #fff, transparent), radial-gradient(1.4px 1.4px at 38% 72%, #fff, transparent), radial-gradient(1px 1px at 86% 86%, #fff, transparent); background-size: 190px 230px; animation: seaSnow 16s linear infinite; }
 .sh-sea-scene .sea-snow { animation-direction: reverse; opacity: .35; }
 @keyframes seaSnow { from { background-position: 0 0; } to { background-position: 20px 230px; } }
@@ -3675,7 +3679,7 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 @keyframes seaGlow { from { opacity: 0; scale: .5; } 30% { opacity: 1; } to { opacity: 0; scale: 1.5; } }
 .sh-sea-scene .sea-actor { width: 180px; }
 .sea-school { position: relative; width: 180px; height: 96px; }
-.sea-school .sh-fish { width: 26px; margin: -8px 0 0 -13px; color: hsl(calc(28 + var(--h, 0)) 92% 58%); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); }
+.sea-school .sh-fish { width: 26px; margin: -8px 0 0 -13px; filter: hue-rotate(calc(var(--h, 0) * .7deg - 6deg)) drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); }
 .sea-content .dd-depth, .sea-content .dd-chain { white-space: nowrap; }
 .sh-sea-scene .sea-actor.sea-moving .sea-school { animation: seaRise .45s ease-in-out infinite alternate; }
 @keyframes seaRise { from { rotate: -6deg; translate: 0 2px; } to { rotate: 2deg; translate: 0 -4px; } }
@@ -4243,15 +4247,18 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 
 /* ---------- Deep Dive's illustrated ocean (deepsea-art.js) ---------- */
 .dd-sub { display: block; width: 100%; height: auto; overflow: visible; }
-.dd-sub-prop { transform-box: fill-box; transform-origin: center; animation: ddProp .32s linear infinite; }
-@keyframes ddProp { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.25); } }
-.dd-sub-lamp { animation: ddLamp 2.6s ease-in-out infinite; }
-@keyframes ddLamp { 0%, 100% { opacity: 1; } 50% { opacity: .82; } }
 .dd-sub-beam { opacity: .3; }
 .ds-art { display: block; overflow: visible; }
+.ds-img { height: auto; max-width: none; -webkit-user-select: none; user-select: none; }
 .sea-flip .ds-art { scale: -1 1; }
 .ds-glow, .ds-lure { animation: seaPulse 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .ds-glowbody { filter: drop-shadow(0 0 7px rgba(120, 220, 255, .55)); }
+.ds-lureglow { filter: drop-shadow(0 0 5px rgba(130, 255, 230, .45)); }
+.ds-goldglow { filter: drop-shadow(0 0 12px rgba(255, 200, 80, .45)); }
+.ds-tangs { position: relative; width: 62px; height: 46px; }
+.ds-tangs .ds-img { position: absolute; left: 0; top: 0; }
+.ds-tangs .ds-img:nth-child(2) { left: 34px; top: 12px; } .ds-tangs .ds-img:nth-child(3) { left: 14px; top: 28px; }
+.ds-tangs.gold .ds-img { filter: hue-rotate(178deg) saturate(1.3) brightness(1.35); }
 .ds-tent { animation: dsTent 2.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 0; }
 @keyframes dsTent { from { transform: skewX(-5deg); } to { transform: skewX(5deg); } }
 .ds-smoke { animation: dsSmoke 3.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
@@ -4285,32 +4292,24 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .dd-sea .sea-eyes { filter: drop-shadow(0 0 6px rgba(255, 240, 160, .6)); }
 
 /* the lobby banner */
-.ds-hero { position: relative; height: 150px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line, #3a2e49); background: linear-gradient(#cfeeff, #a9dcff); isolation: isolate; }
-.ds-hero-sky { position: absolute; left: 0; right: 0; top: 0; height: 24px; }
-.ds-hero-sun { position: absolute; top: -26px; right: 14%; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(#fff9d8, #ffe48a 55%, rgba(255, 228, 138, 0) 72%); }
-.ds-hero-water { position: absolute; left: 0; right: 0; top: 22px; bottom: 0; background: linear-gradient(#7fd2ff, #3d8fe0 30%, #1d3f93 70%, #0c1c52); }
-.ds-hero-water::before { content: ""; position: absolute; left: 0; right: 0; top: -5px; height: 9px; background: radial-gradient(circle at 12px 0, transparent 7px, rgba(255, 255, 255, .85) 8px) 0 0 / 24px 9px repeat-x; animation: seaWave 4s linear infinite; }
-.ds-hero .ds-rays { -webkit-mask: linear-gradient(#000, transparent 85%); mask: linear-gradient(#000, transparent 85%); }
-.ds-hero-water > span { position: absolute; }
-.ds-hero-kelp { bottom: -6px; transform-origin: 50% 100%; animation: seaSway 3.6s ease-in-out infinite alternate; }
-.ds-hero-kelp .ds-art { width: 40px; height: auto; }
-.ds-hero-kelp.l { left: 4%; } .ds-hero-kelp.r { right: 6%; animation-delay: -1.6s; }
-.ds-hero-school { left: 8%; top: 12px; opacity: .85; animation: dsSwim 16s linear infinite; }
-.ds-hero-school .ds-art { width: 74px; height: auto; }
-.ds-hero-manta { right: -30%; top: 62px; opacity: .8; animation: dsGlide 22s linear infinite; }
-.ds-hero-manta .ds-art { width: 78px; height: auto; }
-.ds-hero-jelly { right: 18%; top: 34px; animation: dsBob 5s ease-in-out infinite alternate; }
-.ds-hero-jelly .ds-art { width: 24px; height: auto; }
-.ds-hero-sub { left: 50%; top: 30px; width: 128px; margin-left: -64px; animation: ddBob 3.4s ease-in-out infinite; }
+.ds-hero { position: relative; height: 150px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line, #3a2e49); background: linear-gradient(#5fc4f2, #1d86d6 55%, #0f3f86); isolation: isolate; }
+.ds-hero > span { position: absolute; }
+.ds-hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; }
+.ds-hero-manta { right: -30%; top: 12px; opacity: .85; animation: dsGlide 26s linear infinite; }
+.ds-hero-manta .ds-art { width: 62px; }
+.ds-hero-jelly { right: 19%; top: 14px; animation: dsBob 5s ease-in-out infinite alternate; }
+.ds-hero-jelly .ds-art { width: 25px; }
+.ds-hero-sub { left: 50%; top: 22px; width: 154px; margin-left: -82px; animation: ddBob 3.4s ease-in-out infinite; }
+.ds-hero .dd-sub-beam { opacity: .55; }
 .ds-hero-bubbles i { position: absolute; bottom: 0; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .7); animation: ddBubble 3.2s linear infinite; }
-.ds-hero-bubbles { left: 50%; top: 0; width: 24px; height: 78px; margin-left: -70px; }
+.ds-hero-bubbles { left: 50%; top: 0; width: 24px; height: 84px; margin-left: -92px; }
 .ds-hero-bubbles i:nth-child(2) { left: 10px; width: 4px; height: 4px; animation-delay: .5s; } .ds-hero-bubbles i:nth-child(3) { left: 4px; animation-delay: 1.1s; }
 .ds-hero-bubbles i:nth-child(4) { left: 14px; width: 5px; height: 5px; animation-delay: 1.7s; } .ds-hero-bubbles i:nth-child(5) { left: 2px; width: 3px; height: 3px; animation-delay: 2.2s; }
 .ds-hero-bubbles i:nth-child(6) { left: 9px; animation-delay: 2.7s; } .ds-hero-bubbles i:nth-child(7) { left: 16px; width: 3px; height: 3px; animation-delay: .2s; }
 @keyframes dsSwim { from { translate: 0 0; } 50% { translate: -40px 6px; } to { translate: 0 0; } }
 @keyframes dsGlide { from { translate: 0 0; } to { translate: calc(-100vw - 200px) -10px; } }
 @keyframes dsBob { from { translate: 0 0; } to { translate: 0 -10px; } }
-@media (min-width: 560px) { .ds-hero { height: 170px; } .ds-hero-sub { width: 146px; margin-left: -73px; } }
+@media (min-width: 560px) { .ds-hero { height: 180px; } .ds-hero-sub { top: 26px; width: 186px; margin-left: -96px; } .ds-hero-bubbles { margin-left: -110px; height: 100px; } }
 
 /* intro and the results gauge */
 .dd-intro-lob { width: 112px; margin-left: -56px; }
@@ -4318,42 +4317,39 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .dd-diver .dd-sub-beam { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .dd-sub-prop, .dd-sub-lamp, .ds-glow, .ds-lure, .ds-tent, .ds-smoke, .ds-weed, .ds-rays i, .ds-hero *, .ds-hero-water::before { animation: none !important; }
+  .ds-glow, .ds-lure, .ds-tent, .ds-smoke, .ds-weed, .ds-rays i, .ds-hero * { animation: none !important; }
   .ds-hero-bubbles { display: none; }
 }
 
 /* ---------- Shoal's sunlit reef (deepsea-art.js) ---------- */
-.ds-reef { display: block; width: 100%; height: 100%; }
+.ds-reef { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
 .sh-hero-reef { position: absolute; left: 0; right: 0; bottom: 0; height: 72px; pointer-events: none; }
 .sh-intro-sea .sh-hero-reef { height: 96px; }
 .sh-tank .sh-hero-reef { height: 66px; }
 .sh-hero-caustics { position: absolute; left: -40px; right: -40px; top: 0; height: 60%; opacity: .3; -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent); animation: shCaustic 9s ease-in-out infinite alternate; pointer-events: none; }
 .ds-caustics { display: block; }
 @keyframes shCaustic { from { translate: -20px 0; } to { translate: 20px 6px; } }
-.sh-sea .ds-rays, .sh-reefhero .ds-rays { -webkit-mask: linear-gradient(#000, transparent 80%); mask: linear-gradient(#000, transparent 80%); }
+.sh-sea .ds-rays { -webkit-mask: linear-gradient(#000, transparent 80%); mask: linear-gradient(#000, transparent 80%); }
 .sh-sea > .sh-school, .sh-hero-school { position: absolute; inset: 8px 4% 40px; z-index: 1; }
-.sh-reefhero .ds-hero-water { background: linear-gradient(#8fe4ef, #45bcd4 35%, #1d8fae 75%, #136a85); }
-.sh-reefhero .ds-hero-sky { background: linear-gradient(#fff3cf, #c7ecff); }
-.sh-hero-gull { position: absolute; left: 30%; top: 4px; animation: seaGull 9s ease-in-out infinite alternate; }
-.sh-hero-gull .ds-art { width: 22px; height: auto; }
-.sh-hero-turtle { position: absolute; right: 8%; top: 18px; opacity: .9; animation: dsBob 5s ease-in-out infinite alternate; }
-.sh-hero-turtle .ds-art { width: 50px; height: auto; }
-.sh-hero-tangs { position: absolute; left: 6%; top: 52px; animation: dsSwim 12s ease-in-out infinite; }
-.sh-hero-tangs .ds-art { width: 40px; height: auto; }
-.sh-hero-school .sh-fish { width: 26px; margin: -8px 0 0 -13px; }
+.sh-reefhero { background: linear-gradient(#8fe4ef, #2fb9d2 45%, #1d8fae); }
+.sh-reefhero .ds-hero-bg { object-position: 50% 88%; }
+.sh-reefhero .sh-hero-caustics { opacity: .16; }
+.sh-hero-turtle { position: absolute; right: 5%; top: 50px; animation: dsBob 5s ease-in-out infinite alternate; }
+.sh-hero-turtle .ds-art { width: 54px; }
+.sh-hero-school .sh-fish { width: 30px; margin: -8px 0 0 -13px; }
 @media (min-width: 560px) { .sh-hero-school { inset: 10px 18% 46px; } }
 
 /* the scene */
 .ds-sun { display: block; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(#fffbe6 30%, #ffe27a 55%, rgba(255, 226, 122, 0) 72%); scale: 1.6; }
 .sh-reefwrap { width: 100%; z-index: 1; }
-.sh-reefwrap .ds-reef { height: 150px; }
+.sh-reefwrap .ds-reef { height: 116px; }
 .sh-causticband { overflow: hidden; }
 .sh-causticband .ds-caustics { position: absolute; left: -40px; top: 0; width: calc(100% + 80px); height: 100%; opacity: .28; -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent); animation: shCaustic 9s ease-in-out infinite alternate; }
 .sh-rayband .ds-rays i { background: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, .12) 60%, transparent); }
 .sh-sea-scene .sea-decor .ds-art { filter: drop-shadow(0 3px 4px rgba(0, 40, 70, .25)); }
 .sh-moon .ds-art { opacity: .85; }
 .sh-sea-scene .sea-decor.sea-gull { font-size: inherit; }
-@media (prefers-reduced-motion: reduce) { .sh-hero-caustics, .sh-causticband .ds-caustics, .sh-hero-gull, .sh-hero-turtle, .sh-hero-tangs { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sh-hero-caustics, .sh-causticband .ds-caustics, .sh-hero-turtle { animation: none !important; } }
 
 /* ---------- Tomorrow's topics + "Fancy another?" (Deep Dive and Shoal results) ---------- */
 .tm-topics:empty { display: none; }
@@ -4649,7 +4645,63 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .dd-tm-loop b { color: #fff; }
 .dd-lobby.has-result .dd-hero .dojo-eyebrow { display: none; }
 @media (max-width: 640px) { .dd-lobby.has-result .ds-hero { height: 92px; } }
-@media (max-width: 640px) { .dd-lobby.has-result .ds-hero-sub { top: 14px; width: 84px; margin-left: -42px; } .dd-lobby.has-result .ds-hero-jelly { top: 18px; } }
+@media (max-width: 640px) { .dd-lobby.has-result .ds-hero-sub { top: 10px; width: 100px; margin-left: -54px; } .dd-lobby.has-result .ds-hero-jelly { top: 6px; } }
 .dl-festive-line { margin-bottom: 8px; }
 .trip-line { margin: 12px 0 0; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); font-size: 15px; line-height: 1.5; }
 .trip-line a { font-weight: 700; color: var(--accent-2); }
+
+/* ---------- the home page picture: play today's dive ---------- */
+.hub-dive { position: relative; display: block; height: 214px; margin: 14px 0 18px; border-radius: 18px; overflow: hidden; text-align: left; text-decoration: none; color: #fff; border: 1px solid rgba(143, 220, 255, .35); background: linear-gradient(#5fc4f2, #1d86d6 55%, #0f3f86); isolation: isolate; box-shadow: 0 10px 26px rgba(0, 20, 50, .35); transition: transform .15s; }
+.hub-dive:hover { transform: translateY(-2px); }
+.hub-dive-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 75%; }
+.hub-dive::after { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(90deg, rgba(4, 26, 66, .82), rgba(4, 26, 66, .5) 45%, rgba(4, 26, 66, 0) 75%); }
+.hub-dive-sub { position: absolute; z-index: 1; right: -26px; bottom: 6px; width: 188px; animation: ddBob 3.4s ease-in-out infinite; }
+.hub-dive-sub img { display: block; width: 100%; height: auto; }
+.hub-dive-pal { position: absolute; left: 41.4%; top: 46.6%; width: 18.6%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; }
+.hub-dive-pal svg { display: block; width: 100%; height: 100%; }
+.hub-dive-pal::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 26%, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 38%); }
+.hub-dive-txt { position: absolute; z-index: 2; left: 18px; top: 0; bottom: 0; width: min(60%, 420px); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 8px; }
+.hub-dive-kick { font-family: var(--mono); font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #9ff0e2; }
+.hub-dive-ttl { font-size: 22px; line-height: 1.15; font-weight: 900; text-shadow: 0 2px 8px rgba(0, 20, 50, .6); }
+.hub-dive-go { margin-top: 4px; padding: 9px 14px; font-size: 14px; white-space: nowrap; }
+@media (min-width: 640px) {
+  .hub-dive { height: 270px; } .hub-dive-sub { right: 5%; bottom: 14px; width: 320px; }
+  .hub-dive-txt { left: 34px; } .hub-dive-ttl { font-size: 32px; } .hub-dive-kick { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .hub-dive-sub { animation: none; } }
+
+/* Shoal's first question on Deep Dive's results */
+.dl-first { position: relative; display: block; overflow: hidden; padding: 74px 16px 16px; text-align: left; border-color: rgba(80, 210, 225, .55); background: color-mix(in srgb, var(--accent-2) 8%, var(--panel)); }
+.dl-first:hover { transform: none; }
+.dl-first-art { position: absolute; left: 0; right: 0; top: 0; height: 62px; background: url("/assets/art/reef.webp?v=1") 50% 82% / cover; }
+.dl-first .dl-teaser-kicker { display: block; }
+.dl-first-q { display: block; margin: 6px 0 2px; font-size: 20px; line-height: 1.25; font-weight: 800; }
+.dl-first-tip { display: block; font-size: 13.5px; color: var(--ink-dim); }
+.dl-first-row { display: flex; gap: 8px; margin-top: 10px; }
+.dl-first-row .dojo-input { flex: 1 1 auto; min-width: 0; }
+.dl-first-row .btn { flex: 0 0 auto; padding: 8px 14px; font-size: 14px; white-space: nowrap; }
+@media (max-width: 420px) { .dl-first-row { flex-direction: column; } }
+
+/* your result as a picture */
+.rp { margin: 12px auto; padding: 12px; max-width: 420px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-2); text-align: center; }
+.rp-img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 10px; background: #0f3f86; }
+.rp-btns { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.rp-tip { margin: 8px 0 0; font-size: 13px; }
+
+/* light theme: the pale blues and oranges need to be darker on cream */
+:root[data-theme="light"] .dd-final, :root[data-theme="light"] .dd-depth { color: #0b769c; }
+:root[data-theme="light"] .dd-streakline { color: #b4530a; }
+:root[data-theme="light"] .dl-res-val, :root[data-theme="light"] .tr-count { color: #8a5a00; }
+:root[data-theme="light"] .pc-yest-ttl { color: #8a5a00; }
+:root[data-theme="light"] .dd-stat-val { color: #0b769c; }
+:root[data-theme="light"] .dd-unlocked-ttl { color: #8a5a00; }
+:root[data-theme="light"] .dl-gcard.done .dl-gcard-go { color: #1c7a3c; }
+:root[data-theme="light"] .dd-tomorrow .rm-mount, :root[data-theme="light"] .sh-tomorrow .rm-mount,
+:root[data-theme="light"] .dd-tomorrow .rm, :root[data-theme="light"] .sh-tomorrow .rm,
+:root[data-theme="light"] .dd-tomorrow .rm :is(.rm-line, .rm-when, .rm-quickline), :root[data-theme="light"] .sh-tomorrow .rm :is(.rm-line, .rm-when, .rm-quickline) { color: var(--ink); }
+:root[data-theme="light"] .sh-tomorrow .rm-msg.muted, :root[data-theme="light"] .dd-tomorrow .rm-msg.muted { color: var(--ink-dim); }
+:root[data-theme="light"] .dl-festive .btn.ghost { color: var(--ink); }
+/* picture cards under a tool keep their card shape (not the old link pills) */
+.tool-related a.related-card { border-radius: 12px; padding: 0; }
+.dl-festive .btn.ghost { display: inline-block; margin-top: 4px; }
+.dl-festive-txt + * { margin-top: 10px; }

@@ -8,21 +8,22 @@
 // (deepdive.js, divebank.js) and flips the points. The daily is the same for
 // everyone, ramps from easy to hard, never shares a prompt with today's Deep
 // Dive, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217e";
-import { getState, save } from "./storage.js?v=20261217e";
-import * as sound from "./sound.js?v=20261217e";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217e";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261217e";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261217e";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261217e";
-import { DIVE_CORE } from "./deepdive.js?v=20261217e";
-import { ico, badge, lockedBadge } from "./art.js?v=20261217e";
-import { REEF_FISH, DS, reefSvg, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261217e";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217f";
+import { getState, save } from "./storage.js?v=20261217f";
+import * as sound from "./sound.js?v=20261217f";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217f";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261217f";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261217f";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261217f";
+import { DIVE_CORE } from "./deepdive.js?v=20261217f";
+import { ico, badge, lockedBadge } from "./art.js?v=20261217f";
+import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261217f";
+import { pictureButton } from "./resultpic.js?v=20261217f";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217e";
-import { track, shareLink } from "./track.js?v=20261217e";
-import { renderYesterday } from "./yesterday.js?v=20261217e";
-import { renderReminder } from "./remind.js?v=20261217e";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217f";
+import { track, shareLink } from "./track.js?v=20261217f";
+import { renderYesterday } from "./yesterday.js?v=20261217f";
+import { renderReminder } from "./remind.js?v=20261217f";
 
 const { ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -263,10 +264,10 @@ function shoalScene(scale) {
   const decor = [
     { at: "sky", top: 14, x: 18, html: '<span class="ds-sun"></span>', cls: "sea-still" },
     { at: "sky", top: 56, x: 74, html: DS.sail(), cls: "sea-boat" }, { at: "sky", top: 26, x: 44, html: DS.gull(), cls: "sea-gull" },
-    { at: 0, x: 50, off: -39, html: reefSvg(5), cls: "sea-still sh-reefwrap" },
-    D(130, 22, DS.tangs()), D(230, 76, DS.turtle(), "sea-flip"), D(330, 26, DS.manta("#14607a")),
+    { at: 0, x: 50, off: 24, html: reefHtml(), cls: "sea-still sh-reefwrap" },
+    D(130, 22, DS.tangs("gold")), D(230, 76, DS.turtle(), "sea-flip"), D(330, 26, DS.manta()),
     D(430, 74, DS.jelly(), "sh-moon"), D(520, 24, DS.school(9, "#e9f7ff")), D(620, 74, DS.dolphin()),
-    D(720, 26, DS.tangs("#3a8cff", "#ffd23f"), "sea-flip"), D(800, 72, DS.school(7, "#fffbe8"), "sea-flip"), D(890, 24, DS.dolphin(), "sea-flip"),
+    D(720, 26, DS.tangs(), "sea-flip"), D(800, 72, DS.school(7, "#fffbe8"), "sea-flip"), D(890, 24, DS.dolphin(), "sea-flip"),
   ];
   return createSeaScene({
     dir: "up", max: MAXFISH, pxPer: 3.2,
@@ -290,6 +291,15 @@ function growSchool(scene, pts) {
 }
 
 export const SHOAL_TEST = { listTier, TIERS, MAXFISH, SIZES, SHOAL_GK_DAY, gkChosenFor, crowdTier, crowdTop, CROWD_MIN, JUDGED_BEST, shoalKey, scaleFor, POOL, dailyPrompts, randomPrompts, commonOf, chosenFor, sizeFor, answerKey, encodePick, decodePicks, keyLabels, crowdSplit, wordKey };
+
+// The daily's first question, for the card on Deep Dive's results. Null when it
+// can't stand alone (it comes with a picture). An answer typed there is handed
+// over in sessionStorage and the game opens on it.
+export const FIRST_KEY = "spindeck.shoalFirst";
+export function firstPrompt(day) { const p = dailyPrompts(day)[0]; return p && p.text && !p.svg ? p : null; }
+function takeFirst(day) {
+  try { const v = JSON.parse(sessionStorage.getItem(FIRST_KEY) || "null"); sessionStorage.removeItem(FIRST_KEY); return v && v.day === day && typeof v.a === "string" ? v.a.trim().slice(0, 60) : ""; } catch { return ""; }
+}
 
 export function initShoal(root) {
   const panel = root.querySelector(".shoal-panel");
@@ -338,7 +348,7 @@ export function initShoal(root) {
     // Everyone's answers so far, fetched once at the start (this game's own
     // answers are added when they're saved, not to this snapshot).
     g.prompts.forEach((p) => { p.pk = pkOf(p.text); p.spk = shoalKey(p); });
-    diveStats([...new Set(g.prompts.map((p) => p.spk))]).then((st) => { if (st) g.stats = st; }).catch(() => {});
+    g.statsReq = diveStats([...new Set(g.prompts.map((p) => p.spk))]).then((st) => { if (st) g.stats = st; }).catch(() => {});
     return g;
   };
   // What most people say: the crowd's favourites once there are enough answers,
@@ -451,7 +461,7 @@ export function initShoal(root) {
     stopTimer();
     panel.innerHTML = "";
     const sc = el("div", "dd-intro");
-    sc.innerHTML = `<div class="sh-sea sh-intro-sea">${raysHtml()}<div class="sh-hero-caustics">${causticsHtml()}</div><div class="sh-hero-reef">${reefSvg(9)}</div><div class="sh-school sh-swimin">${schoolHtml(15)}</div></div>
+    sc.innerHTML = `<div class="sh-sea sh-intro-sea">${raysHtml()}<div class="sh-hero-caustics">${causticsHtml()}</div><div class="sh-hero-reef">${reefHtml(22)}</div><div class="sh-school sh-swimin">${schoolHtml(15)}</div></div>
       <p class="dd-intro-ttl">Join the shoal…</p><p class="muted sh-intro-sub">Give the answer most people would give.</p>`;
     const skip = el("button", "btn ghost dd-skip", "Start ▸");
     sc.appendChild(skip);
@@ -613,6 +623,12 @@ export function initShoal(root) {
     };
     swim.addEventListener("click", submit);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+    // An answer typed on Deep Dive's results: score it once the crowd's answers
+    // are in (or after a moment without them), as if typed here.
+    if (g.first && g.i === 0) {
+      input.value = g.first; g.first = "";
+      Promise.race([Promise.all([g.statsReq, g.crowdReq]), new Promise((r) => setTimeout(r, 1800))]).then(() => { if (!done && game === g) submit(); });
+    }
     pass.addEventListener("click", () => { g.chain = 0; finish({ answer: null, tier: -1, gain: 0, why: "pass" }); });
 
     const start = Date.now();
@@ -676,7 +692,7 @@ export function initShoal(root) {
 
     // The shoal you gathered: one fish for every ~40.
     const tank = el("div", "sh-sea sh-tank");
-    tank.innerHTML = `${raysHtml()}<div class="sh-hero-caustics">${causticsHtml()}</div><div class="sh-hero-reef">${reefSvg(13)}</div><div class="sh-school sh-gather">${schoolHtml(Math.max(1, Math.min(24, Math.round(n / (MAXFISH * g.scale) * 24))))}</div>`;
+    tank.innerHTML = `${raysHtml()}<div class="sh-hero-caustics">${causticsHtml()}</div><div class="sh-hero-reef">${reefHtml(78)}</div><div class="sh-school sh-gather">${schoolHtml(Math.max(1, Math.min(24, Math.round(n / (MAXFISH * g.scale) * 24))))}</div>`;
     wrap.appendChild(tank);
     { const dur = 900, t0 = performance.now(); const tick = (now) => { const k = Math.min(1, (now - t0) / dur); finalEl.innerHTML = fmt(n * (1 - (1 - k) * (1 - k))) + " " + FISHI; if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
 
@@ -765,7 +781,12 @@ export function initShoal(root) {
     });
     const back = el("button", "btn ghost", "Back");
     back.addEventListener("click", () => renderLobby());
-    if (g.daily) { share.className = "btn primary"; row.append(share, again, back); } else row.append(again, share, back);
+    const PICS = ["#3d8bff", "#3d8bff", "#ff9a3d", "#ff9a3d", "#ff7d7d", "#ff7d7d"];
+    const picture = pictureButton({
+      row, game: "shoal", name: "shoal-result.jpg", text: () => shareText,
+      draw: () => ({ game: "shoal", kick: g.daily ? "Shoal #" + g.day : "Shoal", big: `${fmt(n)} fish`, sub: sizeFor(n, g.scale).name, squares: tiers.map((t) => (t < 0 ? "rgba(255,255,255,.22)" : PICS[t])), line: null, fish: Math.round(n / (MAXFISH * g.scale) * 17), ask: "Can you think like the crowd?", url: "spindecks.app/maths-hivemind" }),
+    });
+    if (g.daily) { share.className = "btn primary"; row.append(share, picture, again, back); } else row.append(again, share, picture, back);
     wrap.appendChild(row);
 
     // The daily's results lead with what to do next, as Deep Dive's do: the
@@ -792,4 +813,11 @@ export function initShoal(root) {
   }
 
   renderLobby();
+  // Arriving with an answer to today's first question: straight into the game.
+  const first = takeFirst(dayNumber());
+  if (first && st().dailyDone !== dayNumber()) {
+    st().daily = true; save();
+    game = newGame(true); game.first = first;
+    renderPrompt();
+  }
 }
