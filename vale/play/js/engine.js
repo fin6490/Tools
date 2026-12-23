@@ -4,7 +4,7 @@
 // organs that scale it, and the lab that breeds, splices, mutates and clones
 // what's on it. Everything that changes a run goes through here, so a
 // script can play it as well as a person.
-import { speciesOf, SIG, RES, resOf, BONDS, LEN, LINES, STARTER, NEW_STRAND, MIN_STRAND, MAX_STRAND, MAX_TANK, POOL, MUTATE, COST, ORGANS, ORGAN_POOL, SLOTS0, MAX_SLOTS, SERUMS, SERUM_POOL, MAX_SERUMS, UNITS, FLOOR_UNITS, BODY0, CHARGE0, CAP0, FAMS, PULLS0, RESIDUE, PERKS, KNOWN_CUT, FLOORS, CYCLE } from "./data.js?v=vd6";
+import { speciesOf, SIG, RES, resOf, BONDS, LEN, LINES, STARTER, NEW_STRAND, MIN_STRAND, MAX_STRAND, MAX_TANK, POOL, MUTATE, COST, ORGANS, ORGAN_POOL, SLOTS0, MAX_SLOTS, SERUMS, SERUM_POOL, MAX_SERUMS, UNITS, FLOOR_UNITS, BODY0, CHARGE0, CAP0, FAMS, PULLS0, RESIDUE, PERKS, KNOWN_CUT, FLOORS, CYCLE } from "./data.js?v=vd7";
 
 // ---- randomness that survives a save ----
 export function rand(run) {

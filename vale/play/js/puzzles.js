@@ -1,12 +1,12 @@
 // puzzles.js — two panels on the intake floor: the fuse panel in Incubation,
 // whose breaker dials are chained together, and the gas valves in
 // Decontamination, where the ambient mix comes from.
-import { S } from "./sfx.js?v=vd6";
+import { S } from "./sfx.js?v=vd7";
 
 const h = (html) => { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstElementChild; };
 
 // ---- the fuse panel: three dials, each drags the next one round with it ----
-const MARKS = { on: "⚡", off: "○", fault: "✕", earth: "⏚" };
+const MARKS = { on: "\uE002", off: "○", fault: "✕", earth: "⏚" };
 const STRIPS = [["on", "off", "fault", "on", "earth"], ["fault", "earth", "on", "fault", "off"], ["earth", "fault", "off", "on", "fault"]];
 const START = [1, 4, 2], TURNS = 6;
 function fusePanel(el, done) {
@@ -14,7 +14,7 @@ function fusePanel(el, done) {
   el.innerHTML = "";
   const box = h(`<div class="ev"><h2>The fuse panel</h2>
     <p>A grey steel box by the door of Incubation, its cover hanging off. Inside, three big rotary breakers, and a diagram somebody drew on the inside of the cover in marker.</p>
-    <div class="note">The breakers are linked. Turn one and it turns the next one along with it, and the last one turns the first. All three on ⚡ and the incubators come back. You get six turns before it trips and resets.</div>
+    <div class="note">The breakers are linked. Turn one and it turns the next one along with it, and the last one turns the first. All three on \uE002 and the incubators come back. You get six turns before it trips and resets.</div>
     <div class="mini" id="mini"></div>
     <p class="ctr-line" style="text-align:center">Turns left: <b id="cred">${left}</b></p>
     <div class="row-btns"><button class="btn ghost" id="reset">Reset the panel</button><button class="btn ghost" id="skip">Leave it</button></div></div>`);
@@ -39,7 +39,7 @@ function fusePanel(el, done) {
     draw();
     if (off.every((o, i) => STRIPS[i][(o + 1) % 5] === "on")) {
       over = true; S.blow();
-      const win = h(`<div class="ev"><p><b>Three ⚡.</b> Something heavy clunks behind the wall. The brood tanks light amber, one after another, and in the cloning vat the water turns clear. The thing floating in it opens its eyes. It has your face. It closes them again.</p>
+      const win = h(`<div class="ev"><p><b>Three \uE002.</b> Something heavy clunks behind the wall. The brood tanks light amber, one after another, and in the cloning vat the water turns clear. The thing floating in it opens its eyes. It has your face. It closes them again.</p>
         <p>Taped inside the cover: two spare <b>power cells</b>. You take them.</p><div class="row-btns"><button class="btn primary" id="go">Back</button></div></div>`);
       box.append(win); win.querySelector("#go").onclick = () => done({ cells: 2, power: true, text: "Incubation has power. +2 power cells." });
     } else if (left <= 0) S.bad();

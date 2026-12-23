@@ -2,15 +2,15 @@
 // the complex. Everything laid over the 3D: the HUD, what's said, the fitting
 // bay, the labs (breed, splice, mutate, clone, graft), the tanks, the units and
 // their fights, the panels, death and the next copy, the lift.
-import * as E from "./engine.js?v=vd6";
-import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=vd6";
-import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vd6";
-import { runDuel } from "./duel.js?v=vd6";
-import { specHTML, specInfo, spriteCanvas } from "./specs.js?v=vd6";
-import { runEvent } from "./puzzles.js?v=vd6";
-import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=vd6";
-import * as T from "./story.js?v=vd6";
-import { checkAccess } from "./access.js?v=vd6";
+import * as E from "./engine.js?v=vd7";
+import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=vd7";
+import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, glance, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vd7";
+import { runDuel } from "./duel.js?v=vd7";
+import { specHTML, specInfo, artURL } from "./specs.js?v=vd7";
+import { runEvent } from "./puzzles.js?v=vd7";
+import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=vd7";
+import * as T from "./story.js?v=vd7";
+import { checkAccess } from "./access.js?v=vd7";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -106,8 +106,8 @@ function hud() {
   $("#hBody").style.width = `${Math.max(0, run.body) / run.bodyMax * 100}%`;
   $("#hBody").classList.toggle("low", run.body * 3 < run.bodyMax);
   $("#hBodyT").textContent = `${Math.max(0, run.body)}/${run.bodyMax}`;
-  $("#hBio").textContent = `🧬${run.bio}`;
-  $("#hCells").textContent = `⚡${run.cells}`;
+  $("#hBio").textContent = `\uE001${run.bio}`;
+  $("#hCells").textContent = `\uE002${run.cells}`;
   $("#hObj").textContent = objective();
   $("#machBtn").hidden = !run.machine;
   setArm(!!run.machine, run.machine ? run.machine.strands.length : 3);
@@ -180,6 +180,7 @@ async function onUse(id) {
     case "liftDown40": case "city": case "ledger": case "meter": case "monitors": case "table": case "window40": return say(L[id]);
   }
   if (!run.machine) return say("The station hums, waiting for a Symbiont to work on. You haven't got one.");
+  glance(id);
   switch (id) {
     case "incubator": return run.solved.fuse ? incubator() : say(L.noPower);
     case "vat": return run.solved.fuse ? vat() : say(L.noPower);
@@ -248,7 +249,7 @@ async function cradle() {
   if (!run.story.howto) { await story(T.HOWTO); run.story.howto = 1; save(); }
   const M = E.metaOf(run);
   if (M.heir) toast(M.heir.type === "spec" ? `The last copy's <b>${M.heir.s.name}</b> is on strand 1.` : `The last copy's <b>${ORGANS[M.heir.id].name}</b> is grafted in.`, 3600);
-  else toast("The Symbiont's on your arm. 🦾 to look at it.", 3200);
+  else toast("The Symbiont's on your arm. \uE003 to look at it.", 3200);
   if (run.copy > 1 || M.residue) { await wait(600); remembers(); }
 }
 
@@ -259,13 +260,13 @@ async function tank(key) {
   const why = !run.machine ? `<p class="muted">You've got nothing to put it on yet. You could still drain the tank and take the biomass.</p>` : "";
   const a = await info(`<p class="muted">A glass tank of green water, humming. Something asleep inside it.</p>${specInfo(s)}${why}`, [
     { id: "take", label: "Take it", off: !run.machine },
-    { id: "render", label: `Render it · +${COST.render + 1}🧬`, ghost: 1 },
+    { id: "render", label: `Render it · +${COST.render + 1}\uE001`, ghost: 1 },
   ], specCard(s));
   if (a === "take") {
     const got = E.takeTank(run, key);
     if (!got) { S.bad(); toast("Nowhere to put it: the tank and every strand are full."); return; }
     S.buy(); setTank(key, null, true); save(); hud();
-    toast(got.at.tank ? `${s.name}: into your holding tank. Move it onto a strand from 🦾.` : `${s.name}: onto strand ${got.at.strand + 1}.`, 3000);
+    toast(got.at.tank ? `${s.name}: into your holding tank. Move it onto a strand from \uE003.` : `${s.name}: onto strand ${got.at.strand + 1}.`, 3000);
   } else if (a === "render") {
     const v = E.renderTank(run, key); S.coin(); setTank(key, null, true); save(); hud();
     toast(`You drain it. +${v} Biomass.`);
@@ -284,7 +285,7 @@ async function unitUse(id) {
 async function fight(id) {
   W.busy++;
   closeSheet();
-  await focusOn(id, UNITS[id].boss ? 3.4 : 2.4);
+  await focusOn(id, UNITS[id].boss ? (innerWidth < innerHeight * 0.8 ? 4.1 : 3.4) : 2.4);
   await raiseArm(true);
   const res = await runDuel(run, id, ui);
   if (res === "won") {
@@ -339,7 +340,7 @@ function offerHTML(o, i, was) {
   const sp = (s, line) => `<div class="sv-sp">${specHTML(s)}<div><b>${s.name}</b><p>${line}</p></div></div>`;
   if (o.type === "organ") { tag = "Organ"; body = `<b>${ORGANS[o.id].name}</b><p>${ORGANS[o.id].text(1, { n: 0 })}</p><p class="muted">${run.machine.organs.length < run.machine.slots ? "Grafted straight in." : "Into a jar: graft it at Surgery."}</p>`; }
   if (o.type === "feed") { const g = run.machine.organs[o.i]; tag = "Grow an organ"; body = `<b>${ORGANS[g.id].name} ${"●".repeat(g.l + 1)}${"○".repeat(2 - g.l)}</b><p>${ORGANS[g.id].text(g.l + 1, g)}</p>`; cls = "organ"; }
-  if (o.type === "strand") { tag = "Grow a strand"; body = `<b>A ${run.machine.strands.length + 1}th strand</b><p>Bonds can run ${run.machine.strands.length + 1} long: bigger Pulse, more Surge. It costs 1🧬 more to feed.</p>`; cls = "organ"; }
+  if (o.type === "strand") { tag = "Grow a strand"; body = `<b>A ${run.machine.strands.length + 1}th strand</b><p>Bonds can run ${run.machine.strands.length + 1} long: bigger Pulse, more Surge. It costs 1\uE001 more to feed.</p>`; cls = "organ"; }
   if (o.type === "serum") { tag = "Serum"; body = `<b>${SERUMS[o.id].icon} ${SERUMS[o.id].name}</b><p>${SERUMS[o.id].text}</p>`; }
   if (o.type === "heal") { tag = "Patch you up"; body = `<b>+4 max Body, and full</b><p>Body ${run.body}/${run.bodyMax} → ${run.bodyMax + 4}/${run.bodyMax + 4}.</p>`; cls = "serum"; }
   if (o.type === "spec") { const s = ghost(o.sp); tag = "Specimen"; body = sp(s, `Pulse ${s.pulse} · Hide ${s.hide} · Bite ${s.bite}<br>${o.swap != null ? `Replaces the <b>${o.swapName}</b> on strand ${o.strand + 1} (it goes to your tank).` : o.strand != null ? `Onto strand ${o.strand + 1}.` : "Into your tank."}`); }
@@ -350,7 +351,7 @@ function offerHTML(o, i, was) {
 function salvage() {
   return new Promise((res) => {
     const s = run.salvage; if (!s) return res();
-    const el = sheet(`<h3>Take one</h3><p class="muted">Its chest is open. Three things you could do with what's in it: each one says what it does to an ordinary pull. The rest goes for Biomass.</p><div class="slots">${s.opts.map((o, i) => offerHTML(o, i, s.was)).join("")}</div><div class="row-btns"><button class="btn ghost" id="svSkip">Render the lot · +4🧬</button></div>`, "wide");
+    const el = sheet(`<h3>Take one</h3><p class="muted">Its chest is open. Three things you could do with what's in it: each one says what it does to an ordinary pull. The rest goes for Biomass.</p><div class="slots">${s.opts.map((o, i) => offerHTML(o, i, s.was)).join("")}</div><div class="row-btns"><button class="btn ghost" id="svSkip">Render the lot · +4\uE001</button></div>`, "wide");
     el.onclick = (e) => {
       if (e.target.id === "svSkip") { E.skipSalvage(run); S.coin(); save(); closeSheet(); return res(); }
       const b = e.target.closest(".slot"); if (!b) return;
@@ -368,7 +369,7 @@ function salvage() {
 // ---- the labs ----
 // what a piece of lab work would do to an ordinary pull, before you pay for it
 const prev = (o) => `<div class="prev">${deltaHTML(E.oddsOf(run), E.offerOdds(run, o))}</div>`;
-const station = (title, body, extra = "") => sheet(`<h3>${title}</h3>${oddsHTML()}${body}<div class="row-btns">${extra}<button class="btn ghost" id="sMach">🦾 Your Symbiont</button><button class="btn primary" id="sX">Done</button></div>`, "wide");
+const station = (title, body, extra = "") => sheet(`<h3>${title}</h3>${oddsHTML()}${body}<div class="row-btns">${extra}<button class="btn ghost" id="sMach">\uE003 Your Symbiont</button><button class="btn primary" id="sX">Done</button></div>`, "wide");
 function stationClicks(el, handlers) {
   el.onclick = async (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled) { if (e.target === el) closeSheet(); return; }
@@ -377,13 +378,13 @@ function stationClicks(el, handlers) {
     if (handlers[b.id]) { S.click(); closeSheet(); await handlers[b.id](b); }
   };
 }
-const bioLine = () => `<p class="have">You have <b>🧬 ${run.bio} Biomass</b> and <b>⚡ ${run.cells} power cells</b>.</p>`;
-const eggsHTML = () => run.eggs.map((g) => `<div class="egg"><span>🥚</span>${g.o.name}</div>`).join("");
+const bioLine = () => `<p class="have">You have <b>\uE001 ${run.bio} Biomass</b> and <b>\uE002 ${run.cells} power cells</b>.</p>`;
+const eggsHTML = () => run.eggs.map((g) => `<div class="egg"><span>\uE009</span>${g.o.name}</div>`).join("");
 
 // Incubation: two of one family make an egg that hatches after your next win.
 function incubator() {
   const el = station("Brood tanks · breed", `<p>Three glass ovens, amber-lit. Put two specimens of the <b>same family</b> in, and they lay an egg. It hatches after your next win: an offspring with the average of their Pulse, one parent's Bite, the tougher Hide, and a sigil from each. Sometimes it comes out <b>better</b>.</p>
-    ${bioLine()}<p>Breeding costs <b>${COST.breed}🧬</b> (less if a parent has a sigil that likes it). Eggs: ${run.eggs.length}/3</p><div class="eggs">${eggsHTML() || `<span class="muted">No eggs.</span>`}</div>`,
+    ${bioLine()}<p>Breeding costs <b>${COST.breed}\uE001</b> (less if a parent has a sigil that likes it). Eggs: ${run.eggs.length}/3</p><div class="eggs">${eggsHTML() || `<span class="muted">No eggs.</span>`}</div>`,
     `<button class="btn primary" id="sBreed" ${run.eggs.length < 3 ? "" : "disabled"}>Choose two to breed</button>`);
   stationClicks(el, {
     sBreed: async () => {
@@ -392,7 +393,7 @@ function incubator() {
       const b = await pickSpec(`Breed: a mate for the ${A.name}`, (u) => u !== a && E.shareFam(A, run.specs[u]), `It has to share a family: ${A.fams.join(" or ")}.`); if (b == null) return incubator();
       const cost = E.breedCost(run, a, b);
       if (!E.canBreed(run, a, b)) { S.bad(); toast(run.bio < cost ? `Not enough Biomass (${cost}).` : "They won't breed."); return incubator(); }
-      if (!(await confirm(`<div class="pair">${specHTML(A)}<span>+</span>${specHTML(run.specs[b])}</div><p>Breed the <b>${A.name}</b> with the <b>${run.specs[b].name}</b> for <b>${cost}🧬</b>? Both parents stay on the Symbiont.</p>`, "Breed", "Not yet"))) return incubator();
+      if (!(await confirm(`<div class="pair">${specHTML(A)}<span>+</span>${specHTML(run.specs[b])}</div><p>Breed the <b>${A.name}</b> with the <b>${run.specs[b].name}</b> for <b>${cost}\uE001</b>? Both parents stay on the Symbiont.</p>`, "Breed", "Not yet"))) return incubator();
       const egg = E.breed(run, a, b); S.level(); save(); hud();
       toast(`An egg: <b>${egg.o.name}</b>. It hatches after your next win.`, 3000);
       incubator();
@@ -401,13 +402,13 @@ function incubator() {
 }
 // the cloning vat: an exact copy, a bit thinner-skinned
 function vat() {
-  const el = station("Cloning vat · clone", `<p>The vat's water is clear now. In the middle of it, the thing with your face sleeps, curled up. Around it, little cradles for smaller things.</p><p>Clone a specimen: an exact copy of it, sigils and all, with <b>1 less Hide</b>. It goes onto the same strand if there's room. Copies of one species make <b>Clone</b> bonds, and five make a <b>Colony</b>.</p>${bioLine()}<p>Cloning costs <b>${COST.clone}🧬</b>.</p>`,
+  const el = station("Cloning vat · clone", `<p>The vat's water is clear now. In the middle of it, the thing with your face sleeps, curled up. Around it, little cradles for smaller things.</p><p>Clone a specimen: an exact copy of it, sigils and all, with <b>1 less Hide</b>. It goes onto the same strand if there's room. Copies of one species make <b>Clone</b> bonds, and five make a <b>Colony</b>.</p>${bioLine()}<p>Cloning costs <b>${COST.clone}\uE001</b>.</p>`,
     `<button class="btn primary" id="sClone">Choose one to clone</button>`);
   stationClicks(el, {
     sClone: async () => {
-      const u = await pickSpec("Clone which?", (x) => E.canClone(run, x), `${COST.clone}🧬 each.`); if (u == null) return vat();
+      const u = await pickSpec("Clone which?", (x) => E.canClone(run, x), `${COST.clone}\uE001 each.`); if (u == null) return vat();
       const s = run.specs[u];
-      if (!(await confirm(`<div class="pair">${specHTML(s)}</div><p>Clone the <b>${s.name}</b> for <b>${E.cloneCost(run, u)}🧬</b>?</p>${prev({ type: "clone", uid: u })}`, "Clone it", "Not yet"))) return vat();
+      if (!(await confirm(`<div class="pair">${specHTML(s)}</div><p>Clone the <b>${s.name}</b> for <b>${E.cloneCost(run, u)}\uE001</b>?</p>${prev({ type: "clone", uid: u })}`, "Clone it", "Not yet"))) return vat();
       const got = E.cloneSpec(run, u);
       if (!got) { S.bad(); toast("Nowhere to put a copy."); return vat(); }
       S.level(); save(); hud(); toast(`A second ${s.name}: ${got.at.tank ? "in your holding tank" : `on strand ${got.at.strand + 1}`}.`, 2800);
@@ -418,7 +419,7 @@ function vat() {
 // the splicer: two become one chimera
 function splicer() {
   const tum = Object.values(run.specs).some((s) => s.tumour && E.where(run, s.uid));
-  const el = station("The splicer · splice", `<p>A steel arm over a slab, with a needle at the end of it as fine as a hair. Lay two specimens under it and it stitches them into one <b>chimera</b>: both families, the best of their numbers, and up to three sigils (it keeps the pairs that <b>resonate</b>).</p><p>The second one is used up. Splicing costs <b>${COST.splice}🧬</b>. It can also cut a tumour out, for ${COST.mutate}🧬.</p>${bioLine()}`,
+  const el = station("The splicer · splice", `<p>A steel arm over a slab, with a needle at the end of it as fine as a hair. Lay two specimens under it and it stitches them into one <b>chimera</b>: both families, the best of their numbers, and up to three sigils (it keeps the pairs that <b>resonate</b>).</p><p>The second one is used up. Splicing costs <b>${COST.splice}\uE001</b>. It can also cut a tumour out, for ${COST.mutate}\uE001.</p>${bioLine()}`,
     `<button class="btn ghost" id="sCut" ${tum ? "" : "disabled"}>Cut out a tumour</button><button class="btn primary" id="sSplice">Choose two to splice</button>`);
   stationClicks(el, {
     sSplice: async () => {
@@ -427,7 +428,7 @@ function splicer() {
       const p = E.splicePreview(run, a, b);
       if (!E.canSplice(run, a, b)) { S.bad(); toast(run.bio < COST.splice ? `Not enough Biomass (${COST.splice}).` : "That strand can't lose another specimen (3 at least)."); return splicer(); }
       const look = { ...p, uid: 0 };
-      if (!(await confirm(`<div class="pair">${specHTML(run.specs[a])}<span>+</span>${specHTML(run.specs[b])}<span>=</span>${specHTML(look)}</div>${specInfo(look)}<p>Splice them for <b>${COST.splice}🧬</b>?</p>${prev({ type: "splice", a, b })}`, "Splice", "Not yet"))) return splicer();
+      if (!(await confirm(`<div class="pair">${specHTML(run.specs[a])}<span>+</span>${specHTML(run.specs[b])}<span>=</span>${specHTML(look)}</div>${specInfo(look)}<p>Splice them for <b>${COST.splice}\uE001</b>?</p>${prev({ type: "splice", a, b })}`, "Splice", "Not yet"))) return splicer();
       const s = E.splice(run, a, b); S.level(); shake(0.03); save(); hud();
       await info(specInfo(s, `<p class="good">Spliced.</p>`), [], specCard(s));
       splicer();
@@ -442,11 +443,11 @@ function splicer() {
 // the mutagen bath: roll the dice on a specimen
 function bath() {
   const odds = MUTATE.map((m) => `<li class="${m.good ? "good" : m.bad ? "bad" : ""}"><b>${m.p}%</b> ${m.name}</li>`).join("");
-  const el = station("Mutagen bath · mutate", `<p>A shallow trough of something yellow that moves on its own. Dip a specimen in and it changes. The stencil on the side says what it can do, and how often:</p><ul class="odds">${odds}</ul><p>A new sigil pushes out the oldest if it already has three. Each dip costs <b>${COST.mutate}🧬</b>.</p>${bioLine()}`,
+  const el = station("Mutagen bath · mutate", `<p>A shallow trough of something yellow that moves on its own. Dip a specimen in and it changes. The stencil on the side says what it can do, and how often:</p><ul class="odds">${odds}</ul><p>A new sigil pushes out the oldest if it already has three. Each dip costs <b>${COST.mutate}\uE001</b>.</p>${bioLine()}`,
     `<button class="btn primary" id="sDip" ${run.bio >= COST.mutate ? "" : "disabled"}>Choose one to dip</button>`);
   stationClicks(el, {
     sDip: async () => {
-      let u = await pickSpec("Dip which?", () => true, `${COST.mutate}🧬 a dip.`); if (u == null) return bath();
+      let u = await pickSpec("Dip which?", () => true, `${COST.mutate}\uE001 a dip.`); if (u == null) return bath();
       for (;;) {
         const r = E.mutate(run, u);
         if (!r) { S.bad(); toast("Not enough Biomass."); break; }
@@ -454,7 +455,7 @@ function bath() {
         if (bad) S.bad(); else S.level();
         shake(0.03); save(); hud();
         const what = r.id === "sigil" ? `It grows a sigil.` : r.id === "fam" ? `Its family shifts: it's <b>${r.fam}</b> now.` : r.name + ".";
-        const a = await info(specInfo(s, `<p class="${bad ? "bad" : "good"}"><b>${what}</b></p>`), [{ id: "again", label: `Dip it again · ${COST.mutate}🧬`, off: run.bio < COST.mutate }], specCard(s));
+        const a = await info(specInfo(s, `<p class="${bad ? "bad" : "good"}"><b>${what}</b></p>`), [{ id: "again", label: `Dip it again · ${COST.mutate}\uE001`, off: run.bio < COST.mutate }], specCard(s));
         if (a !== "again") break;
       }
       bath();
@@ -464,17 +465,17 @@ function bath() {
 // The Sequencer (floor 2): no luck in it. Pick a specimen, it reads it and
 // offers three sigils it could write. Pick one.
 function sequencer() {
-  const el = station("The Sequencer · write a sigil", `<p>A white bench with a ring of teal light turning over it. Lay a specimen in the ring and it reads the whole of it, then offers three sigils it could write in. No dice: you choose.</p><p>Its offer for a specimen holds until you take one. A new sigil pushes out the oldest if it already has three. Each write costs <b>${COST.sequence}🧬</b>.</p>${bioLine()}`,
+  const el = station("The Sequencer · write a sigil", `<p>A white bench with a ring of teal light turning over it. Lay a specimen in the ring and it reads the whole of it, then offers three sigils it could write in. No dice: you choose.</p><p>Its offer for a specimen holds until you take one. A new sigil pushes out the oldest if it already has three. Each write costs <b>${COST.sequence}\uE001</b>.</p>${bioLine()}`,
     `<button class="btn primary" id="sSeq" ${run.bio >= COST.sequence ? "" : "disabled"}>Choose a specimen</button>`);
   stationClicks(el, {
     sSeq: async () => {
-      const u = await pickSpec("Sequence which?", () => true, `${COST.sequence}🧬 a write.`); if (u == null) return sequencer();
+      const u = await pickSpec("Sequence which?", () => true, `${COST.sequence}\uE001 a write.`); if (u == null) return sequencer();
       const s = run.specs[u], offer = E.seqOffer(run, u); save();
       const base = E.oddsOf(run);
       const gain = (k) => { const r = E.offerOdds(run, { type: "seq", uid: u, sig: k }, 300); if (!r || !base.mid) return ""; const pc = Math.round(((r.mid - base.mid) / base.mid) * 100); return pc ? ` <em class="${pc > 0 ? "good" : "bad"}">${pc > 0 ? "▲" : "▼"}${Math.abs(pc)}%</em>` : ""; };
       const opts = offer.map((k) => `<p class="sig"><b>${SIG[k].glyph} ${SIG[k].name}</b>${gain(k)} ${SIG[k].text}</p>`).join("");
       const drop = s.sigils.length >= 3 ? `<p class="muted small">It has three already: <b>${SIG[s.sigils[0]].name}</b> goes.</p>` : "";
-      const a = await info(specInfo(s, `<h4>It could write</h4>${opts}${drop}`), offer.map((k) => ({ id: k, label: `${SIG[k].glyph} ${SIG[k].name} · ${COST.sequence}🧬`, off: !E.canSequence(run, u) })), specCard(s));
+      const a = await info(specInfo(s, `<h4>It could write</h4>${opts}${drop}`), offer.map((k) => ({ id: k, label: `${SIG[k].glyph} ${SIG[k].name} · ${COST.sequence}\uE001`, off: !E.canSequence(run, u) })), specCard(s));
       if (a && E.sequence(run, u, a)) { S.level(); shake(0.03); save(); hud(); toast(`${s.name} takes <b>${SIG[a].name}</b>.`); }
       sequencer();
     },
@@ -485,7 +486,7 @@ function graftTable() {
   const m = run.machine;
   const organ = (o, i, inBag) => `<div class="organ"><div><b>${ORGANS[o.id].name}</b> <span class="lv">${"●".repeat(o.l)}${"○".repeat(3 - o.l)}</span><p>${E.organText(o)}</p></div><div class="ob">${inBag
     ? `<button class="btn primary small" data-gr="${i}" ${m.organs.length < m.slots ? "" : "disabled"}>Graft in</button>`
-    : `${o.l < 3 ? `<button class="btn primary small" data-fd="${i}" ${E.canFeed(run, i) ? "" : "disabled"}>Feed · ${E.feedCost(o)}🧬${feedGain(i)}</button>` : `<span class="muted small">Full grown</span>`}<button class="btn ghost small" data-ug="${i}" ${run.bag.length < 3 ? "" : "disabled"}>Take out</button>`}</div></div>`;
+    : `${o.l < 3 ? `<button class="btn primary small" data-fd="${i}" ${E.canFeed(run, i) ? "" : "disabled"}>Feed · ${E.feedCost(o)}\uE001${feedGain(i)}</button>` : `<span class="muted small">Full grown</span>`}<button class="btn ghost small" data-ug="${i}" ${run.bag.length < 3 ? "" : "disabled"}>Take out</button>`}</div></div>`;
   const base = E.oddsOf(run);
   const gain = (o) => { const r = E.offerOdds(run, o, 300); if (!r || !base.mid) return ""; const pc = Math.round(((r.mid - base.mid) / base.mid) * 100); return pc ? ` <em class="${pc > 0 ? "good" : "bad"}">${pc > 0 ? "▲" : "▼"}${Math.abs(pc)}%</em>` : ""; };
   const feedGain = (i) => gain({ type: "feed", i });
@@ -494,9 +495,9 @@ function graftTable() {
     <h4>Grafted · ${m.organs.length}/${m.slots} slots</h4><div class="organs">${m.organs.map((o, i) => organ(o, i, false)).join("") || `<p class="muted">None yet. Beaten units carry them.</p>`}</div>
     <h4>In jars · ${run.bag.length}/3</h4><div class="organs">${run.bag.map((o, i) => organ(o, i, true)).join("") || `<p class="muted">Nothing in jars.</p>`}</div>
     <h4>Grow the Symbiont</h4><div class="grow">
-      <button class="btn ${E.canGrowStrand(run) ? "primary" : "ghost"}" id="sStrand" ${E.canGrowStrand(run) ? "" : "disabled"}>${m.strands.length >= 5 ? "Five strands: it's full grown" : `Grow a ${nth}th strand · ${sc}⚡${gain({ type: "strand" })}`}</button>
-      <button class="btn ${E.canAddSlot(run) ? "primary" : "ghost"}" id="sSlot" ${E.canAddSlot(run) ? "" : "disabled"}>${m.slots >= MAX_SLOTS ? "Every organ slot open" : `Open an organ slot · ${COST.slot}⚡`}</button></div>
-    <p class="muted small">A 4th strand lets bonds run four long (Pulse ×1.5, +2 Surge); a 5th, five long (×2, +4). Each strand costs 1🧬 more to feed after every fight.</p>`);
+      <button class="btn ${E.canGrowStrand(run) ? "primary" : "ghost"}" id="sStrand" ${E.canGrowStrand(run) ? "" : "disabled"}>${m.strands.length >= 5 ? "Five strands: it's full grown" : `Grow a ${nth}th strand · ${sc}\uE002${gain({ type: "strand" })}`}</button>
+      <button class="btn ${E.canAddSlot(run) ? "primary" : "ghost"}" id="sSlot" ${E.canAddSlot(run) ? "" : "disabled"}>${m.slots >= MAX_SLOTS ? "Every organ slot open" : `Open an organ slot · ${COST.slot}\uE002`}</button></div>
+    <p class="muted small">A 4th strand lets bonds run four long (Pulse ×1.5, +2 Surge); a 5th, five long (×2, +4). Each strand costs 1\uE001 more to feed after every fight.</p>`);
   el.onclick = (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled) { if (e.target === el) closeSheet(); return; }
     if (b.id === "sX") return closeSheet();
@@ -540,7 +541,7 @@ function machine(tab = "strands", sel = null) {
   } else {
     body = `<p class="muted">${run.serums.length}/${MAX_SERUMS} on your belt. Most are for fights.</p><div class="items">${run.serums.map((id, i) => `<div class="item"><span class="ico">${SERUMS[id].icon}</span><div><b>${SERUMS[id].name}</b><p>${SERUMS[id].text}</p></div><button class="btn ${E.serumUsable(run, i) ? "primary" : "ghost"} small" data-use="${i}" ${E.serumUsable(run, i) ? "" : "disabled"}>Use</button></div>`).join("") || "<p>Empty.</p>"}</div>`;
   }
-  const el = sheet(`<h3>🦾 The Symbiont</h3><p class="have">Body <b>${run.body}/${run.bodyMax}</b> · 🧬 <b>${run.bio}</b> · ⚡ <b>${run.cells}</b> · ✦ <b>${E.metaOf(run).residue}</b> · it eats ${m.strands.length}🧬 after every fight</p><div class="tabs">${tabs.map(([k, n]) => `<button class="${k === tab ? "on" : ""}" data-t="${k}">${n}</button>`).join("")}</div>${body}<div class="row-btns"><button class="btn primary" id="mX">Done</button></div>`, "wide");
+  const el = sheet(`<h3>\uE003 The Symbiont</h3><p class="have">Body <b>${run.body}/${run.bodyMax}</b> · \uE001 <b>${run.bio}</b> · \uE002 <b>${run.cells}</b> · ✦ <b>${E.metaOf(run).residue}</b> · it eats ${m.strands.length}\uE001 after every fight</p><div class="tabs">${tabs.map(([k, n]) => `<button class="${k === tab ? "on" : ""}" data-t="${k}">${n}</button>`).join("")}</div>${body}<div class="row-btns"><button class="btn primary" id="mX">Done</button></div>`, "wide");
   el.onclick = async (e) => {
     if (e.target === el) return closeSheet();
     const t = e.target.closest("button, .sp"); if (!t) return;
@@ -552,7 +553,7 @@ function machine(tab = "strands", sel = null) {
       if (!at.tank) acts.push({ id: "up", label: "▲", ghost: 1 }, { id: "down", label: "▼", ghost: 1 });
       for (let k = 0; k < n; k++) if (at.tank || k !== at.strand) acts.push({ id: `to${k}`, label: `To strand ${k + 1}`, ghost: 1, off: m.strands[k].length >= MAX_STRAND || (!at.tank && m.strands[at.strand].length <= MIN_STRAND) });
       if (!at.tank) acts.push({ id: "tank", label: "To the tank", ghost: 1, off: run.tank.length >= MAX_TANK || m.strands[at.strand].length <= MIN_STRAND });
-      acts.push({ id: "cull", label: `Cull · +${COST.cull}🧬`, ghost: 1, off: !E.canCull(run, uid) });
+      acts.push({ id: "cull", label: `Cull · +${COST.cull}\uE001`, ghost: 1, off: !E.canCull(run, uid) });
       closeSheet();
       const a = await info(specInfo(s, `<p class="muted small">${at.tank ? "In your holding tank." : `Strand ${at.strand + 1}, ${m.strands[at.strand].indexOf(uid) + 1} of ${m.strands[at.strand].length}.`}</p>`), acts, specCard(s));
       let ok = true;
@@ -560,7 +561,7 @@ function machine(tab = "strands", sel = null) {
       else if (a === "down") ok = E.shiftSpec(run, uid, 1);
       else if (a === "tank") ok = E.moveSpec(run, uid, "tank");
       else if (a?.startsWith("to")) ok = E.moveSpec(run, uid, +a.slice(2));
-      else if (a === "cull") { if (await confirm(`Cull the <b>${s.name}</b>? The Symbiont reabsorbs it: +${COST.cull}🧬.`, "Cull it", "Keep it")) { ok = !!E.cull(run, uid); if (ok) S.coin(); } else return machine("strands", uid); }
+      else if (a === "cull") { if (await confirm(`Cull the <b>${s.name}</b>? The Symbiont reabsorbs it: +${COST.cull}\uE001.`, "Cull it", "Keep it")) { ok = !!E.cull(run, uid); if (ok) S.coin(); } else return machine("strands", uid); }
       if (!ok) { S.bad(); toast(`A strand needs ${MIN_STRAND} at least and holds ${MAX_STRAND}; the tank holds ${MAX_TANK}.`); } else if (a) { S.click(); save(); hud(); }
       return machine("strands", a && a !== "cull" ? uid : null);
     }
@@ -579,7 +580,7 @@ function machine(tab = "strands", sel = null) {
 
 // ---- the panels ----
 function puzzle(key) {
-  if (run.solved[key]) return say(key === "fuse" ? ["All three breakers on ⚡. Incubation hums."] : ["The valves are turned. The scrubber vent burns blue."]);
+  if (run.solved[key]) return say(key === "fuse" ? ["All three breakers on \uE002. Incubation hums."] : ["The valves are turned. The scrubber vent burns blue."]);
   W.busy++;
   return focusOn(key, 1.5).then(() => new Promise((res) => {
     const el = $("#event"); el.hidden = false; el.innerHTML = "";
@@ -652,7 +653,10 @@ async function begin() {
   $("#intro").hidden = true;
   const pos = run.pos ? { x: run.pos.x, z: run.pos.z, yaw: run.pos.yaw } : null;
   TANKS = floorNo() === 40 ? TANKS40 : floorNo() === 2 ? TANKS2 : TANKS1;
-  initWorld($("#worldHost"), { onUse, label, pos, floor: floorNo(), unitCol: Object.fromEntries(Object.entries(UNITS).map(([k, u]) => [k, u.col])) });
+  const ld = $("#loading"); ld.hidden = false;
+  try { await initWorld($("#worldHost"), { onStep: (k) => ld.style.setProperty("--k", k), onUse, label, pos, floor: floorNo(), unitCol: Object.fromEntries(Object.entries(UNITS).map(([k, u]) => [k, u.col])) }); }
+  catch (e) { console.error(e); ld.querySelector("p").textContent = "The floor didn't load. Check your connection and reload."; return; }
+  ld.hidden = true;
   W.promptEl = $("#prompt"); W.stickEl = $("#stick");
   W.blockKeys = () => !$("#say").hidden || !$("#sheet").hidden || !$("#story").hidden || !$("#duel").hidden || !$("#event").hidden || !$("#endView").hidden;
   for (const k of Object.keys(run.dead)) setUnit(k, "dead");
@@ -660,7 +664,7 @@ async function begin() {
   setCradle(!!run.machine);
   setLift(!!run.dead[bossOf()]);
   if (run.dead[bossOf()]) openLift();
-  for (const [k, tier] of Object.entries(TANKS)) { const t = E.tankOffer(run, k, tier); setTank(k, spriteCanvas(t.sp), t.done); }
+  for (const [k, tier] of Object.entries(TANKS)) { const t = E.tankOffer(run, k, tier); setTank(k, artURL(t.sp), t.done); }
   hud(); save();
   setInterval(() => { if (!W.focus && !W.busy) save(); }, 3000);
   if (floorNo() === 40 && !run.story.arrived40) { await story(T.ARRIVE40(copyShown())); run.story.arrived40 = 1; save(); }
