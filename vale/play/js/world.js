@@ -450,7 +450,7 @@ function animate(t, dt) {
 function applyCamera() {
   const c = W.camera;
   // in a fight the reels cover the bottom half, so the unit stands in the top half
-  const up = W.lift = lerp(W.lift || 0, W.focus?.unit && W.camera.aspect < 0.8 ? 0.2 : 0, 0.08), sz = W.host;
+  const up = W.lift = lerp(W.lift || 0, W.focus?.unit && W.camera.aspect < 0.8 ? (W.focus.boss ? 0.14 : 0.2) : 0, 0.08), sz = W.host;
   if (up > 0.002) c.setViewOffset(sz.clientWidth, sz.clientHeight, 0, sz.clientHeight * up, sz.clientWidth, sz.clientHeight); else if (c.view) c.clearViewOffset();
   if (W.focus) { c.position.copy(W.focus.pos); c.rotation.set(W.focus.pitch, W.focus.yaw, 0, "YXZ"); return; }
   const bob = Math.sin(W.walk) * 0.025;
@@ -558,7 +558,7 @@ export async function focusOn(id, dist = 2.3, ms = 750) {
   const from = new THREE.Vector3(W.x, EYE, W.z);
   let y0 = W.yaw; while (yaw1 - y0 > Math.PI) y0 += Math.PI * 2; while (yaw1 - y0 < -Math.PI) y0 -= Math.PI * 2;
   const p0 = W.pitch, p1 = p.unit ? -0.02 : -0.18;
-  W.focus = { unit: !!p.unit, pos: from.clone(), yaw: y0, pitch: p0, back: { x: W.x, z: W.z, yaw: W.yaw, pitch: W.pitch } };
+  W.focus = { unit: !!p.unit, boss: !!W.units[id]?.boss, pos: from.clone(), yaw: y0, pitch: p0, back: { x: W.x, z: W.z, yaw: W.yaw, pitch: W.pitch } };
   W.keys.clear(); W.stick = null; if (W.stickEl) W.stickEl.hidden = true;
   await tween(ms, (k) => { W.focus.pos.lerpVectors(from, to, k); W.focus.yaw = lerp(y0, yaw1, k); W.focus.pitch = lerp(p0, p1, k); });
 }

@@ -284,7 +284,7 @@ async function unitUse(id) {
 async function fight(id) {
   W.busy++;
   closeSheet();
-  await focusOn(id, UNITS[id].boss ? 3.4 : 2.4);
+  await focusOn(id, UNITS[id].boss ? (innerWidth < innerHeight * 0.8 ? 4.1 : 3.4) : 2.4);
   await raiseArm(true);
   const res = await runDuel(run, id, ui);
   if (res === "won") {

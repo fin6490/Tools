@@ -422,3 +422,10 @@ body { font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; 
 
 /* what the pull is about to do: on its own plate, so it reads over the room */
 @media (max-aspect-ratio: 4/5) { .d-read .tot:not(.big) { background: rgba(8, 7, 10, .72); border-radius: 12px; padding: 6px 12px; backdrop-filter: blur(3px); } }
+/* small print inside a caption stays in its line; only the "tap" hint sits on its own */
+#say p small { display: inline; text-align: inherit; }
+/* a note never covers the panel you're reading: with one open it sits at the top */
+body:has(#sheet:not([hidden])) #toast, body:has(#mini:not([hidden])) #toast { top: calc(env(safe-area-inset-top) + 12px); bottom: auto; background: #17131af2; }
+/* the find: its picture on top, the words the full width beneath */
+@media (max-width: 560px) { .sv-sp { display: block; } .sv-sp > :first-child { margin-bottom: 8px; } .slot .sv-sp p { font-size: 13px; } }
+.d-clash .tag.big { display: inline-block; margin-bottom: 16px; }
