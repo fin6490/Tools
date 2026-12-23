@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217m" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217n" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -1448,7 +1448,7 @@ ${simpleHeader()}
     <li><strong>Sonar and the Deep</strong>: MOTHER's next creatures rise from below, and you only see them if you ping.</li>
     <li><strong>Creeping dread</strong>: procedural sound, a porthole you shouldn't look through, and a cabin that is hiding things.</li>
   </ul>
-  <p class="muted small">Early access: the first battle is playable now. The roguelike run, the cabin's puzzles and the rest of Act 1 are on the way. Headphones recommended.</p>
+  <p class="muted small">Early access: all five acts, their bosses, the cabin's puzzles and what lies behind the hatch are playable now. Headphones recommended.</p>
 </main>
 ${footer()}
 ${SITE_JS}
