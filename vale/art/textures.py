@@ -88,13 +88,32 @@ def metal(name, tint, seed, rust=.5):
     n = noise(5, 7, seed, .6); b = noise(4, 4, seed + 1, .5, 1, 90); rs = ss(.60, .72, noise(5, 7, seed + 2, .62)) * rust; col = np.ones((N, N, 3)) * np.array(tint) * (.85 + .2 * n + .14 * (b - .5))[..., None]
     col = mixc(col, (.16, .065, .025), rs * .85); save(name, col, n * .15 + b * .05 + rs * .4 * noise(60, 3, seed + 3), .30 + .15 * b + rs * .55, 2.5, (1 - rs) * .9)
 
+def plates(name, tint, seed):
+    """a riveted hull: overlapping plates, rust bleeding from the seams, water marks running down"""
+    y, x = np.mgrid[0:N, 0:N] / N; n = noise(4, 7, seed, .6); fine = noise(70, 3, seed + 1); run = noise(3, 5, seed + 2, .6, 14, 1); px, py = x * 2 % 1, y * 2 % 1; off = (np.floor(y * 2) % 2) * .5; px = (x * 2 + off) % 1
+    ex = np.minimum(px, 1 - px); ey = np.minimum(py, 1 - py); e = np.minimum(ex, ey); gap = 1 - ss(.004, .010, e); lip = ss(.008, .018, e) * (1 - ss(.075, .085, e))
+    rv = np.zeros((N, N)); k = 12
+    for ax, d in ((py, px), (px, py)):
+        for side in (.045, .955): u = (ax * k) % 1 - .5; v = (d - side) * k; r2 = np.sqrt(u * u + v * v) / .22; rv = np.maximum(rv, np.sqrt(np.clip(1 - r2 * r2, 0, 1)))
+    h = lip * .35 + rv * .8 - gap * .9 + n * .10 + fine * .03
+    halo = np.clip((1 - ss(.0, .10, e)) * .8 + rv * .4, 0, 1); rust = ss(.52, .80, n * .55 + halo * .38 + run * .22); col = np.ones((N, N, 3)) * np.array(tint) * (.72 + .5 * n)[..., None]
+    col = mixc(col, np.array(tint) * 1.9 + .03, ss(.62, .72, noise(9, 6, seed + 5, .65)) * .35); col = mixc(col, (.17, .062, .022), rust * .92); col = mixc(col, (.02, .02, .018), gap * .9); col *= (.75 + .4 * run)[..., None]
+    save(name, col, h, .36 + .25 * n + rust * .4 - .1 * run, 5, (1 - rust) * .25)
+def tread(name, tint, seed):
+    """chequer plate, worn bright where people walk, filth in the corners"""
+    y, x = np.mgrid[0:N, 0:N] / N; k = 14; u, v = x * k, y * k; c = (np.floor(u) + np.floor(v)) % 2; a, b = u % 1 - .5, v % 1 - .5; s = 2 ** -.5; p = np.where(c > 0, (a + b) * s, (a - b) * s); q = np.where(c > 0, (b - a) * s, (a + b) * s)
+    d = np.sqrt((p / .46) ** 2 + (q / .13) ** 2); bar = 1 - ss(.75, 1.05, d); n = noise(3, 7, seed, .6); wear = ss(.45, .7, noise(2, 4, seed + 1, .5)); g = np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y)); gap = 1 - ss(.0025, .006, g)
+    dirt = np.clip((1 - bar) * ss(.40, .62, n), 0, 1); col = np.ones((N, N, 3)) * np.array(tint) * (.7 + .5 * n + .5 * bar * wear)[..., None]; col = mixc(col, (.10, .045, .02), ss(.58, .75, noise(6, 6, seed + 2, .65)) * .7 * (1 - bar * .7)); col = mixc(col, (.012, .011, .010), dirt * .75); col = mixc(col, (.004, .004, .004), gap)
+    save(name, col, bar * .7 + n * .08 - gap, .50 - .2 * bar * wear + .3 * dirt, 5, np.clip(.75 - dirt * .8, 0, 1))
+
 if __name__ == "__main__":
     OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
     jobs = dict(
         tile1=lambda: wall_tile("tile1", (.80, .81, .78), (.40, .38, .34), .8, 11), tile2=lambda: wall_tile("tile2", (.60, .74, .72), (.30, .37, .35), .75, 23),
         floor1=lambda: floor_vinyl("floor1", (.17, .18, .19), 1, 31), floor2=lambda: floor_vinyl("floor2", (.13, .18, .18), .9, 37), ceil=lambda: ceiling("ceil", 41),
         plaster1=lambda: plaster("plaster1", (.66, .67, .64), .9, 53), plaster2=lambda: plaster("plaster2", (.50, .60, .58), .8, 59), plaster40=lambda: plaster("plaster40", (.55, .44, .29), .3, 61),
-        wood=lambda: wood("wood", 71), carpet=lambda: carpet("carpet", 73), metal=lambda: metal("metal", (.50, .52, .54), 83, .6), paint=lambda: metal("paint", (.62, .64, .62), 89, .5))
+        wood=lambda: wood("wood", 71), carpet=lambda: carpet("carpet", 73), metal=lambda: metal("metal", (.50, .52, .54), 83, .6), paint=lambda: metal("paint", (.62, .64, .62), 89, .5),
+        hull=lambda: plates("hull", (.17, .30, .27), 101), deck=lambda: tread("deck", (.27, .29, .28), 103))
     from concurrent.futures import ProcessPoolExecutor
     pids = []
     for k, f in jobs.items():

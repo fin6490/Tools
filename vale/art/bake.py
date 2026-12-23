@@ -108,7 +108,9 @@ def simple(on):
         if on:
             for k in ("Base Color", "Roughness", "Normal"):
                 for l in list(p.inputs[k].links): m[k + "_n"] = l.from_node.name; m[k + "_s"] = list(l.from_node.outputs).index(l.from_socket); nt.links.remove(l)
+            if MIX[0]: q = p.inputs["Base Color"].default_value; m["bc"] = list(q); g = .3 * q[0] + .5 * q[1] + .2 * q[2]; p.inputs["Base Color"].default_value = (g, g, g, 1)
         else:
+            if MIX[0] and m.get("bc"): p.inputs["Base Color"].default_value = m["bc"]
             for k in ("Base Color", "Roughness", "Normal"):
                 if m.get(k + "_n"): nt.links.new(nt.nodes[m[k + "_n"]].outputs[m[k + "_s"]], p.inputs[k])
 def bake(o, size, samples, colour, name):
@@ -126,6 +128,7 @@ def bake(o, size, samples, colour, name):
         simple(False)
         if step[0] == "light": a = denoise(a)
         res.append(a); say(name, step[0], "baked", size, "spp", step[1])
+    if MIX[0] and colour: return res
     return res[0] * res[1] if colour else res[0]
 
 def denoise(a):
@@ -175,7 +178,7 @@ def shell_object(size):
     for m in mats: o.data.materials.append(m)
     o.data.polygons.foreach_set("material_index", np.array(mi, "i4")); o.data.uv_layers.active = o.data.uv_layers["lm"]; o["skip"] = 1; return o, qs, UV, U0
 
-TEX = [None]
+TEX = [None]; MIX = [False]   # MIX: three lights kept apart in red, green and blue, for the game to colour
 def shell_mat(t):
     n = "S_" + t
     if n in bpy.data.materials: return bpy.data.materials[n]
@@ -232,7 +235,9 @@ def export(name, outdir, shell=2048, props=2048, units=2048, spp=48, extra=None)
         if o.type in ("MESH", "CURVE") and o.material_slots and not o.name.startswith("BAKE_") and all(s.material and kind_of(s.material) == "lit" for s in o.material_slots): o.hide_render = True
     sh = shell_object(shell) if SHELL else None
     for tag, lst, size, o, uv, ntri in todo:
-        a = bake(o, size, spp, True, tag); save(a, f"{outdir}/{name}_{tag}.webp")
+        a = bake(o, size, spp, True, tag)
+        if MIX[0]: save(a[0], f"{outdir}/{name}_{tag}l.webp", 88); save(a[1] * K, f"{outdir}/{name}_{tag}.webp", 88)
+        else: save(a, f"{outdir}/{name}_{tag}.webp")
         # after welding, triangles that collapsed are gone: match by order
         me = o.data; keep = len(me.polygons); cu = corners(o, uv); me.calc_loop_triangles(); tv = np.empty(len(me.loop_triangles) * 3, "i4"); me.loop_triangles.foreach_get("vertices", tv); co = np.empty(len(me.vertices) * 3, "f4"); me.vertices.foreach_get("co", co); PW = co.reshape(-1, 3)[tv]
         allp = np.concatenate([x[2] for _, v in lst for x in v]); 
