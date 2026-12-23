@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261217c",
+  token: "20261217d",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -495,6 +495,7 @@ export const TOOLS = [
   },
   {
     slug: "gcse-maths-krillion",
+    tripMaths: "GCSE",
     view: "gcsedive",
     nav: "GCSE Deep Dive (GCSE maths Krillion)",
     title: "GCSE Maths Krillion — Free GCSE Revision Game | SpinDecks",
@@ -527,6 +528,7 @@ export const TOOLS = [
   },
   {
     slug: "a-level-maths-krillion",
+    tripMaths: "A level",
     view: "aleveldive",
     nav: "A-level Deep Dive (A-level maths Krillion)",
     title: "A-level Maths Krillion — Free A-level Revision Game | SpinDecks",

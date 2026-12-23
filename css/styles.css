@@ -4385,7 +4385,7 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 @media (max-width: 380px) { .dd-again-art { width: 60px; } }
 /* Festive days: a line under the daily strip, and a seasonal card on /daily/ */
 .dl-festive-line { max-width: 560px; margin: 6px auto 0; font-size: 13px; text-align: center; color: var(--ink-dim); }
-.dl-festive-line a { font-weight: 700; white-space: nowrap; }
+.dl-festive-line a { font-weight: 700; white-space: nowrap; color: var(--accent-2); }
 .dl-festive-mount { max-width: 560px; margin: 12px auto 0; }
 .dl-festive { padding: 14px 16px; border-radius: 16px; text-align: center; color: #fff4dc;
   background: radial-gradient(circle at 12% 20%, rgba(255, 255, 255, .14) 0 2px, transparent 3px), radial-gradient(circle at 78% 30%, rgba(255, 255, 255, .12) 0 2px, transparent 3px), linear-gradient(160deg, #1d6b3f, #0f3d24); border: 1px solid #2f8a55; }
@@ -4629,3 +4629,27 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .rm-quickline { margin: 0; font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .rm-quickline b { color: var(--ink); }
 .rm-quick .rm-btns { margin-top: 8px; }
+
+/* ---------- "Your result is in" (js/diveresult.js) ---------- */
+.dr { max-width: 520px; margin: 10px auto 0; padding: 11px 14px 10px; border: 1px solid color-mix(in srgb, var(--gold, #f0b429) 55%, var(--line)); border-radius: 14px; background: color-mix(in srgb, var(--gold, #f0b429) 9%, var(--panel-2)); text-align: center; }
+.dr p { margin: 0; }
+.dr-kick { font-family: var(--mono); font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--gold, #f0b429); }
+.dr .dr-place { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 9px; margin-top: 3px; min-height: 36px; }
+.dr-n { font: 900 2rem/1.1 var(--mono); color: var(--ink); }
+.dr-of { font-weight: 800; font-size: 1rem; }
+.dr-medal svg { width: 30px; height: 30px; display: block; }
+.dr-sub { font-size: 13.5px; line-height: 1.4; }
+.dr .dr-rare { margin-top: 6px; font-size: 14px; line-height: 1.4; }
+.dr-rare .ico { width: 15px; height: 15px; vertical-align: -2px; color: #c77dff; }
+.dr-more { margin-top: 5px; padding: 4px 8px; border: 0; background: none; color: var(--ink-dim); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.dr-more:hover { color: var(--ink); }
+.dr-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 560px; margin: 0 auto 14px; padding: 11px 14px; border: 1px solid color-mix(in srgb, var(--gold, #f0b429) 55%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--gold, #f0b429) 9%, var(--panel-2)); color: var(--ink); text-decoration: none; font-size: 14.5px; }
+.dr-line .ico { width: 17px; height: 17px; vertical-align: -3px; color: var(--gold, #f0b429); }
+.dd-tm-loop { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: #dbe8ff; }
+.dd-tm-loop b { color: #fff; }
+.dd-lobby.has-result .dd-hero .dojo-eyebrow { display: none; }
+@media (max-width: 640px) { .dd-lobby.has-result .ds-hero { height: 92px; } }
+@media (max-width: 640px) { .dd-lobby.has-result .ds-hero-sub { top: 14px; width: 84px; margin-left: -42px; } .dd-lobby.has-result .ds-hero-jelly { top: 18px; } }
+.dl-festive-line { margin-bottom: 8px; }
+.trip-line { margin: 12px 0 0; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); font-size: 15px; line-height: 1.5; }
+.trip-line a { font-weight: 700; color: var(--accent-2); }
