@@ -1,4 +1,5 @@
-"""The start-screen pictures of the other three core dailies: connections, angle, ladder.
+"""The start-screen pictures of the other dailies: connections, angle, ladder (the core five),
+axiom, mathsgrid, emojialgebra, pips and chess.
 render.py runs these (python render.py connections out.png 1320 64) and lends its seabed."""
 import __main__ as B
 from sealib import *
@@ -92,6 +93,145 @@ def ladder():
     B.branch(hgt, -6.1, -.3, 1.0, c['pink']); B.sponge(hgt, 6.6, -.4, c['teal'], 5, .8); bubbles((-3.4, -.9, 1.8), 10, (.7, .4, 1)); bubbles((1.2, -.8, 2.4), 6, (.7, .3, .5))
     B.shoal_of(M('reef_fish'), 7, (-1.6, 5, 3), (1.6, .8, .5), (.2, .28))
     B.sealight(3.4); B.rays(1.1, (.6, .9, 1)); world([(.12, (.02, .13, .36)), (.6, '#1f7fd4'), (1, '#8fe4ff')], (.2, .42, .8), .95); camera((0, -13.5, 1.15), (0, 0, .78), 42, focus=13)
+
+
+
+def scene(fog, seed, sand, caustic, coral, sky, fill, key=3.5, ray=(.7, .9, 1), k=.9):
+    """Seabed, coral at both sides, sunlight and the usual camera. Returns (height map, coral colours)."""
+    reset(fog, seed); S.FOG = fog; hgt = B.bed(sand, caustic); c = B.coral_mats(coral); garden(hgt, c)
+    B.sealight(key); B.rays(k, ray); world(sky, fill, .95); camera((0, -13.5, 1.15), (0, 0, .78), 42, focus=13); return hgt, c
+def block(parent, w, h, col, what='', size=.5, ink=INK, th=.32, **k):
+    """A glossy tile with chunky writing on it."""
+    t = empty('block', parent=parent, **k); slab('t', rounded(w, h, min(w, h) * .2), th, gloss('bk' + col, col, **(dict(rough=.6, coat=.1) if col == INK else {})), .06, parent=t)
+    if what: text(what, size, gloss('ink' + ink, ink, rough=.6, coat=.1), .035, parent=t, loc=(0, -th / 2 - .02, 0))
+    return t
+def gap(parent, w, h, col='#ffd84a', fill=True, **k):
+    """A glowing dashed frame: something goes here."""
+    e = empty('gap', parent=parent, **k); m = mat('gap', col, .4, emit=1.1); P = rounded(w, h, min(w, h) * .2, 6); L = [0]
+    for a, b in zip(P, P[1:] + P[:1]): L.append(L[-1] + math.dist(a, b))
+    def at(d):
+        d %= L[-1]; i = max(j for j in range(len(P)) if L[j] <= d + 1e-9); a, b = P[i], P[(i + 1) % len(P)]; u = (d - L[i]) / max(1e-6, L[i + 1] - L[i]); return (a[0] + (b[0] - a[0]) * u, 0, a[1] + (b[1] - a[1]) * u)
+    n = 12
+    for i in range(n): d0 = L[-1] * i / n; tube('dash', [at(d0 + L[-1] / n * .62 * q / 6) for q in range(7)], .045, m, parent=e)
+    if fill: slab('glow', P, .05, mat('glow', col, .6, emit=.18), .02, parent=e, loc=(0, .1, 0)); return e
+
+
+def axiom():
+    """A crossword of sums that all come true: 6 × 4 = 24, 24 ÷ 3 = 8, 6 + 2 = 8 and 8 × 1 = 8."""
+    hgt, c = scene((.13, .08, .36), 6, '#d8c3c0', 1.5, .8, [(.12, (.13, .08, .36)), (.6, '#7a5be0'), (1, '#d3b6ff')], (.5, .4, .85), ray=(.8, .7, 1))
+    B.branch(hgt, -5.7, .3, 1.0, c['org']); B.sponge(hgt, -4.8, -.4, c['teal'], 5, .8); B.seafan(hgt, 6.4, 1, 1.1, c['pink']); B.anemone(hgt, 6.6, -.4, .75, c['yel'], c['pink']); B.star(hgt, 2.2, -1.9, .3, c['yel'])
+    w = empty('wall', loc=(-1.0, .7, .82), rot=(D(-4), 0, D(8))); q = .95; at = lambda r, k: ((k - 2) * q, 0, (2 - r) * q); NUM, OP = ('#fff3dc', INK), ('#35d6c0', '#073f3a')
+    for r, k, t in [(0, 0, '6'), (0, 1, '×'), (0, 3, '='), (0, 4, '24'), (1, 0, '+'), (2, 0, '2'), (3, 0, '='), (4, 0, '8'), (1, 4, '÷'), (2, 4, '3'), (3, 4, '='), (4, 4, '8'), (4, 1, '×'), (4, 2, '1'), (4, 3, '=')]:
+        col, ink = NUM if t.isdigit() else OP; x, _, z = at(r, k); block(w, .86, .86, col, t, .5 if len(t) > 1 else .6, ink, loc=(x, S.R.uniform(-.05, .05), z), rot=(0, D(S.R.uniform(-1.5, 1.5)), 0))
+    gap(w, .84, .84, loc=at(0, 2)); pal('octopus', (3.5, -1.5, -.4), .74, -14); block(None, .92, .92, *NUM[:1], '4', .64, NUM[1], loc=(3.45, -1.7, 1.42), rot=(D(-6), D(-9), D(-8)))
+    pal('narwhal', (-4.75, .2, 2.15), .4, 34, -6); pal('clownfish', (-1.0, .9, .86), .56, 28, -6); bubbles((-.2, .4, 1.5), 4, (.2, .2, .3), (.04, .09)); bubbles((2.2, -.6, 2.6), 9, (.5, .4, .5)); bubbles((-4.3, -.6, .6), 7, (.4, .4, .7)); B.shoal_of(M('tang'), 5, (5.6, 4.2, 2.9), (.9, .8, .4), (.2, .27), -1)
+
+
+def mathsgrid():
+    """Three rules across, three down, and one square left to fill."""
+    hgt, c = scene((.02, .24, .2), 8, '#e2d6a2', 1.7, .9, [(.12, (.02, .24, .2)), (.6, '#17a47c'), (1, '#b3f2b4')], (.2, .6, .5), ray=(.8, 1, .75))
+    B.branch(hgt, -5.8, .4, 1.0, c['pink']); B.brain(hgt, -4.9, -.4, .45, c['yel']); B.branch(hgt, 6.3, .8, 1.0, c['vio']); B.sponge(hgt, 5.5, .6, c['org'], 5, .85); B.star(hgt, 2.0, -1.9, .3, c['pink'])
+    w = empty('wall', loc=(-1.1, .7, .8), rot=(D(-4), 0, D(8))); X, Z = [-1.75, .02, 1.32, 2.62], [1.86, .72, -.45, -1.62]
+    for x, t in zip(X[1:], ['Even', 'Prime', 'Square']): block(w, 1.22, .74, '#ff6a4d', t, .29, '#ffffff', loc=(x, 0, Z[0]))
+    for z, t in zip(Z[1:], ['Multiple\nof 5', 'Less\nthan 20', 'Two\ndigits']): block(w, 1.86, 1.04, '#3f8dff', t, .33, '#ffffff', loc=(X[0] - .2, 0, z))
+    for r, row in enumerate([['10', '5', '25'], ['8', '13', '16'], ['48', '37', '']]):
+        for k, t in enumerate(row):
+            l = (X[k + 1], S.R.uniform(-.05, .05), Z[r + 1])
+            if t: block(w, 1.16, 1.06, '#fff3dc', t, .58, INK, loc=l, rot=(0, D(S.R.uniform(-1.2, 1.2)), 0))
+            else: gap(w, 1.14, 1.04, loc=l)
+    pal('penguin', (3.75, -1.5, -.42), .66, -14); block(None, 1.12, 1.02, '#ffd23f', '64', .58, INK, loc=(3.7, -1.7, 1.3), rot=(D(-6), D(-8), D(-8)))
+    pal('puffer', (-5.0, -.2, 2.2), .4, 32, -8); bubbles((2.6, -.6, 2.8), 8, (.4, .4, .4)); bubbles((-4.6, -.6, 1.0), 6, (.3, .4, .5)); B.shoal_of(M('reef_fish'), 6, (5.7, 4, 2.9), (.9, .8, .4), (.2, .27), -1)
+
+
+# ---------------- fruit ----------------
+def leaf(e, m, loc, rot=(0, 0, 0), k=1): return place(fin('leaf', [(0, 0), (.16 * k, .11 * k), (.38 * k, .06 * k), (.2 * k, -.06 * k)], .035, m, .012), e, loc, rot)
+def apple(e):
+    lathe('ap', spline([(-.4, 0), (-.46, .15), (-.4, .32), (-.14, .49), (.14, .5), (.33, .4), (.4, .24), (.35, .1), (.24, 0)], 48), gloss('ap', '#f0323c', rough=.16, sss=.08, grad=[(-.45, '#ff8a4a'), (-.1, '#f0323c'), (.42, '#c91f33')]), 'z', parent=e)
+    tube('st', [(0, 0, .26), (.02, 0, .44), (.08, 0, .6)], .035, mat('st', '#7a4a24', .6), parent=e); leaf(e, gloss('lf', '#49c04a'), (.05, -.02, .46), (0, D(-18), 0))
+def lemon(e):
+    b = empty('l', parent=e, rot=(0, D(-24), D(-12))); lathe('le', spline([(-.6, 0), (-.56, .07), (-.45, .15), (-.24, .35), (0, .42), (.24, .35), (.44, .16), (.54, .09), (.58, 0)], 56), gloss('le', '#ffd92e', rough=.3, sss=.1, bump=(26, .12), grad=[(-.42, '#ffb41f'), (.1, '#ffd92e'), (.42, '#ffee7a')]), 'x', parent=b); leaf(b, gloss('lf', '#49c04a'), (.44, -.05, .1), (0, D(-50), 0))
+def orange(e, r=.46):
+    ball('or', r, gloss('or', '#ff9420', rough=.32, sss=.1, bump=(30, .14), grad=[(-r, '#f56a12'), (0, '#ff9420'), (r, '#ffb84d')]), 48, parent=e); ball('nb', .06, mat('nb', '#4c8a3a', .6), 14, parent=e, loc=(0, 0, r * .98), scale=(1, 1, .5)); leaf(e, gloss('lf', '#49c04a'), (0, -.03, r * .98), (0, D(-24), 0), 1.05)
+
+
+def emojialgebra():
+    """Apples are 5, lemons are 3, and the last line is for you: 3 + 3 + 5."""
+    hgt, c = scene((.03, .33, .42), 12, '#f2dda6', 2, 1, [(.12, (.03, .33, .42)), (.6, '#22b5cf'), (1, '#c9f7e4')], (.25, .62, .72), 3.8, (.8, 1, .85))
+    B.branch(hgt, -6.0, .5, 1.0, c['vio']); B.sponge(hgt, 5.9, .4, c['yel'], 5, .85); B.branch(hgt, 6.7, .8, 1.0, c['pink']); B.anemone(hgt, -5.6, -.6, .7, c['pink'], c['yel']); B.star(hgt, 2.3, -1.9, .3, c['org'])
+    b = empty('board', loc=(-1.0, .8, .8), rot=(D(-4), 0, D(7))); W, H = 7.0, 4.5; slab('slate', rounded(W, H, .4), .3, mat('slate', '#14466b', .55, coat=.3), .06, parent=b); brass = mat('brass', '#f3c14b', .22, metal=.85, coat=.5)
+    P = rounded(W, H, .4); tube('rim', [(x, -.12, z) for x, z in P + P[:2]], .1, brass, parent=b); w, y = gloss('w', '#ffffff', rough=.35), mat('y', '#ffd84a', .35, emit=.5, coat=.8)
+    F = dict(a=apple, l=lemon); X = [-2.75, -1.95, -1.15, -.35, .45, 1.3, 2.3]
+    for z, row in [(1.4, 'a+a=10'), (.08, 'a+l=8'), (-1.42, 'l+l+a=?')]:
+        f, n = row.split('='); its = list(f) + ['=', n]; xs = X[7 - len(its):] if len(its) == 7 else X[1:4] + [1.3, 2.3]
+        if len(its) == 5: xs = [-1.95, -1.0, -.05, 1.0, 2.1]
+        for x, t in zip(xs, its):
+            if t in F: e = empty('f', parent=b, loc=(x, -.55, z - .04), scale=1.02); F[t](e)
+            else: text(t, .78 if t not in '+=' else .66, y if t == '?' else w, .07, parent=b, loc=(x, -.28, z))
+    tube('ln', [(-3.1, -.2, -.66), (3.1, -.2, -.66)], .03, mat('ln', '#7fb8dc', .5), parent=b)
+    s = pal('seal', (4.1, -1.4, -.45), .72, -16)
+    for o in list(s.children_recursive):
+        if o.name.startswith('bb'): o.hide_render = True
+    orange(empty('f', parent=s, loc=(0, -.45, 1.76), rot=(0, D(-10), 0)), .5); bubbles((3.0, -.6, 2.4), 8, (.3, .4, .5)); bubbles((-5.0, -.8, .9), 8, (.3, .4, .8)); B.shoal_of(M('tang'), 5, (5.8, 4, 2.9), (.8, .8, .4), (.2, .27), -1); B.shoal_of(M('reef_fish'), 4, (-6.0, 3.4, 2.6), (.6, .8, .5), (.2, .27))
+
+
+def pips():
+    """Four regions, all true: 5+4+3 = 12, less than 5, all the same, and an odd total."""
+    hgt, c = scene((.22, .07, .3), 10, '#e3c6b4', 1.5, .8, [(.12, (.22, .07, .3)), (.6, '#c45bb8'), (1, '#ffc9c2')], (.7, .4, .7), ray=(1, .75, .8))
+    B.branch(hgt, -5.9, .3, 1.0, c['yel']); B.sponge(hgt, -5.0, -.4, c['pink'], 5, .8); B.branch(hgt, 6.4, .9, 1.0, c['org']); B.brain(hgt, 5.6, .1, .5, c['teal']); B.star(hgt, 2.4, -1.9, .3, c['yel'])
+    w = empty('wall', loc=(-1.05, .7, .8), rot=(D(-4), 0, D(8))); q = 1.36; at = lambda r, k: ((k - 1.5) * q, (1 - r) * q); COL = dict(A='#ff7a4d', B='#2f9bff', C='#9a5bff', D='#23c98e'); ink = gloss('pip', '#1b1330', rough=.2); bone = gloss('bone', '#fffaf0', rough=.2)
+    MAP = ['AABB', 'ACCB', 'DDCB']
+    for r, row in enumerate(MAP):
+        for k, a in enumerate(row):
+            x, z = at(r, k); same = lambda rr, kk: 0 <= rr < 3 and 0 <= kk < 4 and MAP[rr][kk] == a; m = gloss('rg' + a, COL[a]); slab('sq', rounded(q - .1, q - .1, .16), .3, m, .05, parent=w, loc=(x, .12, z))
+            if same(r, k + 1): slab('br', rounded(.3, .8, .05), .3, m, .05, parent=w, loc=(x + q / 2, .12, z))
+            if same(r + 1, k): slab('br', rounded(.8, .3, .05), .3, m, .05, parent=w, loc=(x, .12, z - q / 2))
+    SP = {0: [], 1: [(0, 0)], 2: [(-1, 1), (1, -1)], 3: [(-1, 1), (0, 0), (1, -1)], 4: [(-1, 1), (1, 1), (-1, -1), (1, -1)], 5: [(-1, 1), (1, 1), (0, 0), (-1, -1), (1, -1)], 6: [(-1, 1), (0, 1), (1, 1), (-1, -1), (0, -1), (1, -1)]}
+    def domino(parent, a, b, **k):
+        e = empty('dom', parent=parent, **k); slab('d', rounded(2 * q - .34, q - .34, .2), .26, bone, .06, parent=e); slab('dv', [(-.018, -.4), (.018, -.4), (.018, .4), (-.018, .4)], .02, ink, .004, parent=e, loc=(0, -.13, 0))
+        for n, x in ((a, -q / 2 + .03), (b, q / 2 - .03)):
+            for u, v in SP[n]: ball('p', .095, ink, 20, parent=e, loc=(x + u * .27, -.13, v * .27), scale=(1, .35, 1))
+        return e
+    for r, k, a, b in [(0, 0, 5, 4), (0, 2, 1, 1), (1, 0, 3, 6), (1, 2, 6, 2), (2, 0, 3, 4)]: x, z = at(r, k); domino(w, a, b, loc=(x + q / 2, -.17 + S.R.uniform(-.03, .03), z), rot=(0, D(S.R.uniform(-1, 1)), 0))
+    x, z = at(2, 2); gap(w, 2 * q - .4, q - .4, fill=False, loc=(x + q / 2, -.1, z)); text('?', .8, mat('qm', '#ffd84a', .35, emit=.6), .06, parent=w, loc=(x + q / 2, -.14, z))
+    for r, k, t, wd in [(0, 0, '=12', .74), (0, 2, '<5', .6), (1, 1, 'same', .84), (2, 0, 'odd', .7)]:
+        x, z = at(r, k); block(w, wd, .32, INK, t, .25, '#ffffff', .12, loc=(x - q / 2 + wd / 2 + .06, -.36, z + q / 2 + .01))
+    pal('starfish', (4.0, -1.5, -.35), .74, -14); domino(None, 6, 0, loc=(3.85, -1.75, 1.32), rot=(D(-6), D(-10), D(-8))).scale = (.86,) * 3
+    pal('jellyfish', (-5.1, -.2, 2.1), .42, 26); bubbles((2.9, -.6, 2.7), 8, (.4, .4, .4)); bubbles((-4.7, -.7, .6), 6, (.3, .4, .5)); B.shoal_of(M('reef_fish'), 6, (5.8, 4, 2.9), (.8, .8, .4), (.2, .27), -1)
+
+
+# ---------------- chess ----------------
+BASE = [(0, 0), (0, .33), (.07, .34), (.11, .3), (.15, .3), (.2, .23)]
+def turned(e, m, top): return lathe('pc', spline(BASE + top, 90), m, 'z', seg=48, parent=e)
+def pawn(e, m): turned(e, m, [(.34, .13), (.46, .11), (.5, .19), (.54, .11)]); ball('hd', .185, m, 36, parent=e, loc=(0, 0, .68))
+def rook(e, m):
+    turned(e, m, [(.4, .17), (.66, .16), (.72, .25), (.86, .25), (.86, .16), (.8, 0)])
+    for i in range(6): a = math.pi / 3 * i + .5; slab('bt', rounded(.13, .15, .02), .1, m, .015, parent=e, loc=(.2 * math.cos(a), .2 * math.sin(a), .92), rot=(0, 0, a + math.pi / 2))
+def king(e, m): turned(e, m, [(.45, .15), (.82, .12), (.88, .24), (.93, .13), (1.02, .17), (1.2, .24), (1.26, .16), (1.3, 0)]); slab('x', [(-.04, 0), (.04, 0), (.04, .12), (.13, .12), (.13, .2), (.04, .2), (.04, .31), (-.04, .31), (-.04, .2), (-.13, .2), (-.13, .12), (-.04, .12)], .08, m, .015, parent=e, loc=(0, 0, 1.27))
+def queen(e, m):
+    turned(e, m, [(.45, .15), (.78, .11), (.84, .23), (.89, .12), (1.02, .18), (1.16, .27), (1.13, .16), (1.12, 0)]); ball('t', .08, m, 24, parent=e, loc=(0, 0, 1.22))
+    for i in range(8): a = math.pi / 4 * i; ball('t', .055, m, 18, parent=e, loc=(.25 * math.cos(a), .25 * math.sin(a), 1.19))
+def bishop(e, m): turned(e, m, [(.42, .13), (.66, .1), (.7, .2), (.75, .11), (.84, .18), (.95, .16), (1.08, .05), (1.1, 0)]); ball('t', .05, m, 18, parent=e, loc=(0, 0, 1.14))
+def knight(e, m):
+    turned(e, m, [(.25, .2), (.27, 0)]); fin('hs', [(-.24, .22), (.25, .22), (.3, .5), (.26, .8), (.1, 1.02), (.02, 1.14), (-.05, .98), (-.22, .88), (-.44, .66), (-.4, .54), (-.26, .56), (-.06, .6), (-.18, .4)], .26, m, .09, parent=e)
+    for s in (-1, 1): ball('ey', .035, mat('ey', '#ffd84a', .3, emit=.6), 14, parent=e, loc=(-.13, s * .125, .82))
+
+
+def chess():
+    """White's knight can hop to c7 and hit the king and the rook at once."""
+    hgt, c = scene((.02, .09, .26), 7, '#c9bb9b', 1.5, .7, [(.12, (.02, .09, .26)), (.6, '#1c5fc0'), (1, '#8fd0ff')], (.2, .36, .74), 2.7, (.6, .85, 1))
+    B.sponge(hgt, -5.4, -.6, c['yel'], 5, .7); B.branch(hgt, -6.3, .8, 1.0, c['pink']); B.sponge(hgt, 6.6, .8, c['org'], 5, .9); B.anemone(hgt, -6.8, -.2, .8, c['vio'], c['pink'])
+    b = empty('board', loc=(-.15, .75, .62), rot=(D(35), 0, D(-7)), scale=.86); q = .8; at = lambda f, r: ((f - 3.5) * q, (r - 3.5) * q); cols = [gloss('dk', '#2a86b8', rough=.3), gloss('lt', '#ecd9b0', rough=.35)]; brass = mat('brass', '#f3c14b', .22, metal=.85, coat=.5)
+    slab('fr', rounded(8 * q + .6, 8 * q + .6, .3), .34, gloss('fr', '#123a63'), .07, parent=b, loc=(0, 0, -.2), rot=(D(90), 0, 0)); P = rounded(8 * q + .12, 8 * q + .12, .08); tube('rm', [(x, y, 0) for x, y in P + P[:2]], .05, brass, parent=b)
+    glow = mat('glow', '#ffd84a', .4, emit=.75)
+    for f in range(8):
+        for r in range(8): x, y = at(f, r); slab('sq', rounded(q - .015, q - .015, .03), .12, glow if (f, r) in ((3, 4), (2, 6)) else cols[(f + r) % 2], .015, parent=b, loc=(x, y, -.02), rot=(D(90), 0, 0))
+    W, K = gloss('W', '#f7e9cf', rough=.22, sss=.06), gloss('K', '#2b2350', rough=.14)
+    def put(kind, m, f, r, yaw=0, k=.98): e = empty('p', parent=b, loc=(*at(f, r), .05), rot=(0, 0, D(yaw)), scale=k); kind(e, m); return e
+    for kind, m, L in [(pawn, W, [(0, 1), (1, 1), (5, 1), (6, 1), (7, 1), (4, 3)]), (pawn, K, [(0, 5), (1, 6), (5, 6), (6, 6), (7, 6), (4, 4)]), (rook, W, [(0, 0), (5, 0)]), (rook, K, [(0, 7), (7, 7)]), (king, W, [(6, 0)]), (king, K, [(4, 7)]), (bishop, W, [(2, 3)]), (bishop, K, [(5, 5)]), (queen, W, [(3, 0)])]:
+        for f, r in L: put(kind, m, f, r)
+    put(knight, W, 3, 4, 8, 1.18); X, Y = at(2, 6)
+    for u, v, r in ((-.16, .5, .15), (.2, .78, .1), (-.3, .9, .08)): PL.sparkle(b, (X + u, Y, v), r)
+    pal('seahorse', (-4.75, -1.0, .75), .72, 38, -4); pal('penguin', (4.3, -1.6, -.42), .66, -24); bubbles((-3.8, -.9, 2.6), 8, (.4, .4, .5)); bubbles((4.0, -.8, 2.2), 7, (.5, .4, .6)); B.shoal_of(M('tang'), 5, (5.6, 4.4, 3.0), (.9, .8, .35), (.2, .27), -1)
 
 
 def M(n): import models; return getattr(models, n)

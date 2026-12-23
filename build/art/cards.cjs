@@ -1,6 +1,6 @@
 // Share pictures (what WhatsApp, Discord and Google show for a link), 1200 × 630.
 //   node build/art/cards.cjs      writes assets/og/<page>.jpg   (needs Playwright)
-// plus the core five's thumbnails on the game cards (THUMBS=<folder>, for assets/shots).
+// plus the dailies' thumbnails on the game cards (THUMBS=<folder>, for assets/shots).
 // Bump the ?v= on og images in build/generate.mjs when they change.
 const path = require("path"), fs = require("fs");
 let pw; try { pw = require("playwright"); } catch { pw = require(process.env.PLAYWRIGHT || "/opt/node-tools/node_modules/playwright/index.js"); }
@@ -20,6 +20,11 @@ const CARDS = {
   "maths-connections": { ...pic("connections", "80%"), kick: "Daily puzzle", ttl: "Maths Connections", say: "Find four hidden groups of four" },
   "daily-angle": { ...pic("angle", "55%"), kick: "Daily puzzle", ttl: "Daily Angle", say: "Guess it, draw it, spot it" },
   "maths-1-percent-quiz": { ...pic("ladder", "100%"), kick: "Daily puzzle", ttl: "Percentile", say: "Can you reach the 1% question?", alt: "a maths 1% Club" },
+  "maths-daily-quiz": { ...pic("axiom", "100%"), kick: "Daily puzzle", ttl: "Axiom Daily", say: "A crossword made of sums", alt: "a maths daily quiz" },
+  "maths-grid": { ...pic("mathsgrid", "90%"), kick: "Daily puzzle", ttl: "Maths Grid", say: "Fit nine numbers to six rules" },
+  "emoji-algebra": { ...pic("emojialgebra", "20%"), kick: "Daily puzzle", ttl: "Emoji Algebra", say: "What is each fruit worth?" },
+  "maths-pips": { ...pic("pips", "90%"), kick: "Daily puzzle", ttl: "Maths Pips", say: "Dominoes with rules to keep" },
+  "chess-puzzle": { ...pic("chess", "50%"), kick: "Daily puzzle", ttl: "Daily Chess Puzzle", say: "Find the best move" },
   "daily": { ...sub, kick: "New every day", ttl: "Five daily puzzles", say: "Deep Dive, Shoal, Connections, Angle and Percentile" },
   "gcse-maths-krillion": { ...subOf("turtle"), kick: "GCSE maths", ttl: "GCSE Deep Dive", say: "The rarest right answer wins", alt: "a GCSE maths Krillion" },
   "a-level-maths-krillion": { ...subOf("octopus"), kick: "A-level maths", ttl: "A-level Deep Dive", say: "The rarest right answer wins", alt: "an A-level maths Krillion" },
@@ -50,7 +55,7 @@ h1{font-size:${c.pic ? (c.ttl.length > 14 ? 64 : 76) : c.ttl.length > 20 ? 66 : 
     await p.setContent(page({ ...c, kick: "", ttl: "", say: "" }).replace("</style>", `.t,.b,.sh{display:none}.sub,.shoal{${x}!important}</style>`), { waitUntil: "load" });
     await p.screenshot({ path: path.join(out, n + ".png") });
   }
-  if (out) for (const [n, name, at] of [["maths-connections", "connections", "75%"], ["daily-angle", "angle", "50%"], ["maths-1-percent-quiz", "ladder", "80%"]]) {
+  if (out) for (const [n, name, at] of [["maths-connections", "connections", "75%"], ["daily-angle", "angle", "50%"], ["maths-1-percent-quiz", "ladder", "80%"], ["maths-daily-quiz", "axiom", "60%"], ["maths-grid", "mathsgrid", "60%"], ["emoji-algebra", "emojialgebra", "20%"], ["maths-pips", "pips", "60%"], ["chess-puzzle", "chess", "50%"]]) {
     await p.setContent(`<style>*{margin:0}img{display:block;width:1200px;height:630px;object-fit:cover;object-position:${at} 50%}</style><img src="${art(name)}">`, { waitUntil: "load" });
     await p.screenshot({ path: path.join(out, n + ".png") });
   }

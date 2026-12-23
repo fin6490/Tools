@@ -6,12 +6,12 @@
 // every region's rule is read off that solution — so the dominoes you're given
 // always have at least one valid placement. Seeded by the date (same for all),
 // resumes on refresh, spoiler-free shareable result. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261217n";
-import { getState, save } from "./storage.js?v=20261217n";
-import * as sound from "./sound.js?v=20261217n";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217n";
-import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261217n";
-import { track, shareLink } from "./track.js?v=20261217n";
+import { el, escapeHtml } from "./quizkit.js?v=20261217o";
+import { getState, save } from "./storage.js?v=20261217o";
+import * as sound from "./sound.js?v=20261217o";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217o";
+import { renderDailyStrip, markDailyDone, lobbyHero, howToPlay } from "./dailies.js?v=20261217o";
+import { track, shareLink } from "./track.js?v=20261217o";
 
 // Points for a solved board: 1000 base, −40 per move spent beyond the minimum
 // (one placement per domino), and a small time penalty (−1 per 2s, capped).
@@ -392,25 +392,26 @@ export function initPips(root) {
   function renderLobby(flash) {
     panel.innerHTML = "";
     const card = el("div", "pips-lobby");
+    card.appendChild(lobbyHero("pips"));
     card.appendChild(el("p", "dojo-eyebrow", "Maths · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Maths Pips"));
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "pips");
-    const today = puzzleForSeed(dateSeed());
-    if (today.gen === 2) card.appendChild(el("p", "pips-theme", `Today: <b>${today.levelName}</b> · ${escapeHtml(today.board)} · ${today.cells.length} squares · pips 0–${today.pipMax}`));
-    card.appendChild(el("p", "dojo-lede", "Place every domino on the board so each coloured region obeys its rule — a <b>sum</b> (=12), a <b>product</b> (×18), an <b>inequality</b> (&lt;10), <b>all the same</b>, <b>all different</b>, an <b>even, odd, prime or square</b> total, a <b>multiple</b> (÷3), a <b>mean</b> (avg 4) or a <b>range</b>. Boards come in all shapes — L, T, U, rings and crosses — small on Monday, big on Sunday."));
+    card.appendChild(el("p", "dojo-lede", "Place every domino so each coloured region's rule comes true."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
-    const how = el("div", "pips-how");
-    how.innerHTML = `<p class="pips-how-ttl">How to play</p>
-      <ul class="pips-how-list">
-        <li><b>Drag</b> a domino from the tray onto the board — or tap it, then tap a square.</li>
-        <li>Use <b>Turn</b> to rotate and flip it; the selected domino shows how it'll land.</li>
-        <li>Tap a placed domino to pick it back up.</li>
-        <li>Every square must be filled and <b>every coloured region's rule</b> satisfied. Regions glow green when they're right.</li>
-      </ul>`;
-    card.appendChild(how);
-    const go = el("button", "btn primary dojo-begin", "▶ Play today's puzzle");
-    go.addEventListener("click", () => { fx(sound.beep); startGame(false); });
+    // Never restart today's puzzle: carry on with the board as it was (or show the result).
+    const sg = cfg().game, mine = !!(sg && sg.seed === dateSeed() && !sg.practice);
+    const go = el("button", "btn primary dojo-begin", mine && sg.won ? "See today's result" : mine ? "Carry on with today's puzzle" : "▶ Play today's puzzle");
+    go.addEventListener("click", () => { fx(sound.beep); if (mine) resumeOrLobby(); else startGame(false); });
     card.appendChild(go);
+    const today = puzzleForSeed(dateSeed());
+    if (today.gen === 2) card.appendChild(el("p", "pips-theme", `Today: <b>${today.levelName}</b> · ${escapeHtml(today.board)} · ${today.cells.length} squares`));
+    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "pips");
+    card.appendChild(howToPlay([
+      "<b>Drag</b> a domino onto the board, or tap it and then tap a square. Tap it again to pick it back up.",
+      "<b>Turn</b> rotates and flips it. The domino you've picked shows how it'll land.",
+      "Fill every square and make every region's rule true. Regions glow green when they're right.",
+      "A rule can be a <b>sum</b> (=12), a <b>product</b> (×18), <b>less than</b> (&lt;10), <b>all the same</b>, <b>all different</b>, an <b>even, odd, prime or square</b> total, a <b>multiple</b> (÷3), a <b>mean</b> (avg 4) or a <b>range</b>.",
+      "Boards come in all shapes: small on Monday, big on Sunday.",
+    ]));
     const stats = cfg();
     const sr = el("div", "pips-stats");
     const tile = (v, l) => `<div class="pips-stat"><span class="pips-stat-v">${v}</span><span class="pips-stat-l">${l}</span></div>`;

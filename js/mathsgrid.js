@@ -4,14 +4,14 @@
 // (all nine, no wrong guesses). After a daily, the grid shows how rare each answer
 // was among today's players (from the answers posted with each score) and the
 // crowd's favourite for every square. Rules and the daily grid: mathsgrid-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261217n";
-import { getState, save } from "./storage.js?v=20261217n";
-import * as sound from "./sound.js?v=20261217n";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217n";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261217n";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261217n";
-import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261217n";
-import { track, shareLink } from "./track.js?v=20261217n";
+import { el, escapeHtml } from "./quizkit.js?v=20261217o";
+import { getState, save } from "./storage.js?v=20261217o";
+import * as sound from "./sound.js?v=20261217o";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217o";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero, howToPlay } from "./dailies.js?v=20261217o";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261217o";
+import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261217o";
+import { track, shareLink } from "./track.js?v=20261217o";
 
 const GAME = "maths-grid";
 const GUESSES = 12;
@@ -68,23 +68,31 @@ export function initMathsGrid(root) {
     panel.innerHTML = "";
     g = null; crowd = null;
     const card = el("div", "mg-lobby");
-    card.appendChild(el("p", "dojo-eyebrow", "Daily puzzle"));
+    card.appendChild(lobbyHero("mathsgrid"));
+    card.appendChild(el("p", "dojo-eyebrow", "Maths · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Maths Grid"));
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME);
-    card.appendChild(el("p", "dojo-lede", `Fill the 3×3 grid. Every square needs a whole number from 1 to ${MAX_N} that fits <b>both</b> its row rule and its column rule, and each number can only be used once. You have ${GUESSES} guesses. Afterwards, see how rare your answers were compared with everyone else today, and the crowd's favourite for every square.`));
+    card.appendChild(el("p", "dojo-lede", "Nine squares. Find a number that fits both its row and its column."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
     const sd = savedDaily();
     const btns = el("div", "mg-lobby-btns");
-    const go = el("button", "btn primary dojo-begin", sd && sd.over ? "See today's result" : sd ? "Carry on with today's grid" : "Play today's grid");
+    const go = el("button", "btn primary dojo-begin", sd && sd.over ? "See today's result" : sd ? "Carry on with today's grid" : "▶ Play today's grid");
     go.addEventListener("click", () => startDaily());
     const prac = el("button", "btn ghost", "Random practice grid");
     prac.addEventListener("click", () => startPractice());
-    btns.append(go, prac);
+    btns.append(go);
     card.appendChild(btns);
+    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME);
+    card.appendChild(howToPlay([
+      `Every square needs a whole number from <b>1 to ${MAX_N}</b> that fits <b>both</b> its row rule and its column rule.`,
+      "You can only use each number once.",
+      `You have <b>${GUESSES} guesses</b> for the nine squares.`,
+      "At the end you see how rare your answers were, and everyone's favourite for each square.",
+      "Easier on Monday, trickier by Saturday.",
+    ]));
+    prac.classList.add("conn-practice"); card.appendChild(prac);
     if (sd && sd.over) card.appendChild(el("p", "dojo-hint", `✓ Today's grid is done: ${sd.picks.filter(Boolean).length}/9, ${sd.score} points. A new grid comes at midnight (UK time).`));
     const cs = cfg();
     if (cs.streak > 0) card.appendChild(el("p", "dojo-hint", `Daily streak: ${cs.streak} ${cs.streak === 1 ? "day" : "days"}.`));
-    card.appendChild(el("p", "dojo-hint", "Easier on Monday, trickier by Saturday."));
     const lb = el("div", "mg-board-lb"); card.appendChild(lb);
     renderPuzzleBoard(lb, { game: GAME, day: dayNumber(), preview: true });
     panel.appendChild(card);

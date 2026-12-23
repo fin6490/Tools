@@ -166,7 +166,7 @@ def cliff():
 
 if name == 'reefstrip': reefstrip()
 elif name == 'cliff': cliff()
-elif name in ('connections', 'angle', 'ladder'): import lobbies; getattr(lobbies, name)(); render(out, W, round(W * 600 / 1320), SPP)
+elif name in ('connections', 'angle', 'ladder', 'axiom', 'mathsgrid', 'emojialgebra', 'pips', 'chess'): import lobbies; getattr(lobbies, name)(); render(out, W, round(W * 600 / 1320), SPP)
 elif name.startswith(('dive', 'reef')):
     tall = name.endswith('tall'); (dive if name.startswith('dive') else reef)(tall); render(out, W, round(W * 1.25) if tall else round(W * 600 / 1320), SPP)
 else: sprite()

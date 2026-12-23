@@ -2602,13 +2602,12 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 /* ===== Maths Connections (connections.js) ===== */
 .connections-panel { width: 100%; }
 .conn-lobby { text-align: center; max-width: 560px; margin: 0 auto; }
-.conn-how { text-align: left; max-width: 520px; margin: 18px auto; background: var(--card-2, var(--panel, #241a2e)); border: 1px solid var(--line, #3a2e49); border-radius: 12px; padding: 14px 18px; }
-.conn-how-ttl { font-weight: 800; margin: 0 0 8px; }
-.conn-how-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: .92rem; color: var(--muted, #b9a9c9); line-height: 1.45; }
 /* Start screens of Connections, Angle and Percentile: picture, play, folded rules */
 .lobby-hero { aspect-ratio: 1320 / 600; width: 100%; max-width: 560px; margin: 0 auto 14px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line, #3a2e49); background: linear-gradient(#6fd0f2, #1d86d6 55%, #0f3f86); }
 .lobby-hero img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.conn-lobby .dojo-begin, .ang-lobby .dojo-begin { margin: 16px auto; }
+.conn-lobby .dojo-begin, .ang-lobby .dojo-begin, .pips-lobby .dojo-begin { margin: 16px auto; }
+.mg-lobby .mg-lobby-btns, .axd-lobby .mg-lobby-btns, .ea-lobby .ea-lobby-btns { margin: 16px 0; }
+.cpz-today, .pips-theme, .axd-level { margin: -6px 0 10px; }
 .lobby-how { text-align: left; max-width: 520px; margin: 14px auto; border: 1px solid var(--line, #3a2e49); border-radius: 12px; background: var(--card-2, var(--panel, #241a2e)); }
 .lobby-how summary { padding: 12px 16px; font-weight: 800; cursor: pointer; }
 .lobby-how ul { margin: 0; padding: 0 18px 14px 34px; display: flex; flex-direction: column; gap: 7px; font-size: .92rem; color: var(--muted, #b9a9c9); line-height: 1.45; }
@@ -2664,9 +2663,6 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 /* ===== Maths Pips (pips.js) ===== */
 .pips-panel { width: 100%; }
 .pips-lobby { text-align: center; max-width: 560px; margin: 0 auto; }
-.pips-how { text-align: left; max-width: 520px; margin: 18px auto; background: var(--card-2, var(--panel, #241a2e)); border: 1px solid var(--line, #3a2e49); border-radius: 12px; padding: 14px 18px; }
-.pips-how-ttl { font-weight: 800; margin: 0 0 8px; }
-.pips-how-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: .92rem; color: var(--muted, #b9a9c9); line-height: 1.45; }
 .pips-stats { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
 .pips-stat { background: var(--card-2, var(--panel, #241a2e)); border: 1px solid var(--line, #3a2e49); border-radius: 10px; padding: 8px 18px; display: flex; flex-direction: column; min-width: 72px; }
 .pips-stat-v { font-size: 1.3rem; font-weight: 900; }
@@ -2804,7 +2800,8 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .cpz-results:empty { display: none; }
 .cpz-res { text-align: center; margin-top: 16px; }
 .cpz-lb { margin-top: 4px; }
-.cpz-today { text-align: center; margin: -4px 0 12px; font-size: .95rem; }
+.cpz-today { text-align: center; font-size: .92rem; color: var(--muted, #b9a9c9); }
+.cpz-today b { color: var(--ink); }
 .cpz-practice { display: block; margin: 8px auto 0; }
 .cpz-themes { max-width: 520px; margin: 10px auto 12px; font-size: .9rem; line-height: 1.55; }
 .cpz-line { font-family: var(--mono, monospace); font-weight: 700; }
@@ -3485,7 +3482,7 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .pips-legend { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 2px 0 6px; }
 .pips-leg { font-size: .74rem; color: var(--muted, #b9a9c9); background: var(--card-2, var(--panel, #241a2e)); border: 1px solid var(--line, #3a2e49); border-radius: 999px; padding: 2px 9px; }
 .pips-leg b { color: var(--text, var(--ink, #efe7f7)); margin-right: 3px; }
-.pips-theme { margin: 6px 0 0; font-size: .92rem; color: var(--muted, #b9a9c9); }
+.pips-theme { font-size: .92rem; color: var(--muted, #b9a9c9); }
 .pips-theme b { color: var(--text, var(--ink, #efe7f7)); }
 .pips-sub { font-weight: 700; font-size: .78rem; color: var(--muted, #b9a9c9); margin-left: 6px; white-space: nowrap; }
 .pips-practice-row { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 12px; }
@@ -3494,6 +3491,7 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 
 /* ===================== Maths Grid (mathsgrid.js) ===================== */
 .mg-lobby, .mg-game { max-width: 560px; margin: 0 auto; }
+.mg-lobby, .ea-lobby { text-align: center; }
 .mg-lobby-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 14px 0 6px; }
 .mg-left { text-align: center; margin: 4px 0 8px; color: var(--muted); font-size: 14px; min-height: 20px; }
 .mg-left b { color: var(--ink); }
@@ -3787,17 +3785,9 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 
 /* ---------- Axiom Daily (the maths daily quiz) ---------- */
 .axd-lobby, .axd-game { max-width: 560px; margin: 0 auto; text-align: center; }
-.axd-sample { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin: 10px auto 14px; }
-.axd-srow { display: flex; gap: 5px; }
-.axd-s { display: inline-grid; place-items: center; min-width: 38px; height: 38px; padding: 0 4px; border-radius: 9px; font: 800 17px var(--mono); }
-.axd-s.n { background: var(--panel-2); border: 1px solid var(--line); }
-.axd-s.o { min-width: 22px; color: var(--ink-dim); }
-.axd-s.slot { border: 2px dashed var(--accent-2); color: var(--accent-2); }
-.axd-s.t { background: color-mix(in srgb, var(--accent-2) 18%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent-2) 50%, var(--line)); }
-.axd-s.t.on { outline: 3px solid var(--gold); }
-.axd-sarrow { font-size: 13px; color: var(--muted); }
-.axd-level { margin: 4px 0 12px; }
+.axd-level { font-size: .92rem; color: var(--muted); } .axd-level b { color: var(--ink); }
 .axd-prac { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 4px; }
+.axd-prac > .muted { flex-basis: 100%; }
 .axd-pracbtn { padding: 7px 12px; }
 .axd-clock { font: 800 15px var(--mono); color: var(--gold); margin-left: auto; margin-right: 10px; }
 .axd-help { font-size: 13.5px; margin: 6px 0 10px; }
@@ -4112,10 +4102,6 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 /* ---------- Emoji Algebra (daily fruit-picture equations) ---------- */
 .ea-lobby, .ea-game { max-width: 560px; margin: 0 auto; }
 .ea-lobby-btns, .ea-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 14px 0 6px; }
-.ea-demo { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: 1.25rem; font-weight: 700; margin: 10px 0; }
-.ea-demo span { display: inline-flex; align-items: center; gap: 6px; }
-.ea-demo .ea-fruit { width: 32px; height: 32px; }
-.ea-teach { font-size: 14px; text-align: center; margin-top: 12px; }
 .ea-steps { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
 .ea-step { border: 1px solid var(--line); background: var(--panel-2); color: var(--ink-dim); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .ea-step.on { border-color: var(--accent); color: var(--ink); }

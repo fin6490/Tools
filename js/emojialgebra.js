@@ -2,13 +2,13 @@
 // Three puzzles a day (warm-up, main, brain-buster). Work out what each fruit
 // is worth from the picture sums, then answer the last line. Three tries each.
 
-import { el, escapeHtml } from "./quizkit.js?v=20261217n";
-import { getState, save } from "./storage.js?v=20261217n";
-import * as sound from "./sound.js?v=20261217n";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217n";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261217n";
-import { track, shareLink } from "./track.js?v=20261217n";
-import { FRUITS, LEVELS, TRIES, puzzlesForDay, puzzlesFor, puzzlePoints } from "./emojialgebra-data.js?v=20261217n";
+import { el, escapeHtml } from "./quizkit.js?v=20261217o";
+import { getState, save } from "./storage.js?v=20261217o";
+import * as sound from "./sound.js?v=20261217o";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217o";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero, howToPlay } from "./dailies.js?v=20261217o";
+import { track, shareLink } from "./track.js?v=20261217o";
+import { FRUITS, LEVELS, TRIES, puzzlesForDay, puzzlesFor, puzzlePoints } from "./emojialgebra-data.js?v=20261217o";
 
 const GAME = "emoji-algebra";
 const fruitSvg = (f, cls = "ea-fruit") => `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true">${FRUITS[f].svg}</svg>`;
@@ -54,13 +54,10 @@ export function initEmojiAlgebra(root) {
     panel.innerHTML = "";
     g = null;
     const card = el("div", "ea-lobby");
-    card.appendChild(el("p", "dojo-eyebrow", "Daily puzzle"));
+    card.appendChild(lobbyHero("emojialgebra"));
+    card.appendChild(el("p", "dojo-eyebrow", "Maths · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Emoji Algebra"));
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME);
-    card.appendChild(el("p", "dojo-lede", "Each fruit stands for a number. Use the picture sums to work out what every fruit is worth, then answer the last line. Three puzzles a day: a <b>warm-up</b>, a <b>main</b> and a <b>brain-buster</b>, with three tries at each."));
-    const demo = el("div", "ea-demo");
-    demo.innerHTML = `<span>${fruitSvg(0)} + ${fruitSvg(0)} = 10</span><span class="muted">so</span><span>${fruitSvg(0)} = 5</span>`;
-    card.appendChild(demo);
+    card.appendChild(el("p", "dojo-lede", "Work out what each fruit is worth, then crack the last line."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const today = dayNumber();
@@ -68,11 +65,11 @@ export function initEmojiAlgebra(root) {
     const btns = el("div", "ea-lobby-btns");
     if (sd && sd.over) {
       card.appendChild(el("p", "dojo-hint", `You've done today's puzzles: <b>${sd.score}</b> points. New ones at midnight (UK time).`));
-      const view = el("button", "btn primary", "See today's results");
+      const view = el("button", "btn primary dojo-begin", "See today's results");
       view.addEventListener("click", () => { newGame("daily", today, sd); renderGame(); });
       btns.appendChild(view);
     } else {
-      const go = el("button", "btn primary big", sd ? "Carry on with today's puzzles" : `Start today's puzzles (#${today})`);
+      const go = el("button", "btn primary dojo-begin", sd ? "Carry on with today's puzzles" : "▶ Play today's puzzles");
       go.addEventListener("click", () => {
         fx(() => sound.unlock());
         if (!sd) track("daily_start", { game: GAME });
@@ -82,13 +79,20 @@ export function initEmojiAlgebra(root) {
       });
       btns.appendChild(go);
     }
-    const practice = el("button", "btn ghost", "Random practice set");
-    practice.addEventListener("click", () => startPractice());
-    btns.appendChild(practice);
     card.appendChild(btns);
+    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME);
+    card.appendChild(howToPlay([
+      "Each fruit stands for a number. If two apples make 10, an apple is 5.",
+      "Three puzzles a day: a <b>warm-up</b>, a <b>main</b> and a <b>brain-buster</b>.",
+      "Three tries at each. The fewer you need, the more you score.",
+      "× comes before +, just like BIDMAS.",
+      "<b>Teachers:</b> it's simultaneous equations without the letters, so put one on the board as a starter.",
+    ]));
+    const practice = el("button", "btn ghost conn-practice", "Random practice set");
+    practice.addEventListener("click", () => startPractice());
+    card.appendChild(practice);
     const cs = cfg();
     if (cs.streak > 0) card.appendChild(el("p", "dojo-hint", `Daily streak: ${cs.streak} ${cs.streak === 1 ? "day" : "days"}.`));
-    card.appendChild(el("p", "muted ea-teach", "Teachers: put a puzzle on the board as a starter. It's simultaneous equations without the letters, and × comes before + just like BIDMAS."));
     panel.appendChild(card);
   }
 
@@ -111,6 +115,10 @@ export function initEmojiAlgebra(root) {
     panel.innerHTML = "";
     const p = g.puzzles[g.at];
     const wrap = el("div", "ea-game");
+    const top = el("div", "pips-top");
+    top.appendChild(el("span", "pips-ttl", g.mode === "daily" ? `Emoji Algebra #${g.day}` : "Practice set"));
+    const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
+    top.appendChild(back); wrap.appendChild(top);
 
     // Progress: one pill per puzzle.
     const steps = el("div", "ea-steps");
@@ -126,7 +134,7 @@ export function initEmojiAlgebra(root) {
     });
     wrap.appendChild(steps);
 
-    const head = el("p", "ea-head", `${g.mode === "daily" ? `Emoji Algebra #${g.day}` : "Practice set"} · ${LEVELS[p.level].name} · worth ${LEVELS[p.level].pts}`);
+    const head = el("p", "ea-head", `${LEVELS[p.level].name} · worth ${LEVELS[p.level].pts}`);
     wrap.appendChild(head);
 
     const board = el("div", "ea-board");
