@@ -57,13 +57,15 @@ def gather():
         tl = np.empty(nt * 3, "i4"); me.loop_triangles.foreach_get("loops", tl); tv = np.empty(nt * 3, "i4"); me.loop_triangles.foreach_get("vertices", tv); mi = np.empty(nt, "i4"); me.loop_triangles.foreach_get("material_index", mi)
         n = node_of(o); M = np.array(o.matrix_world if not n else n.matrix_world.inverted() @ o.matrix_world); W = np.array(o.matrix_world); N = np.linalg.inv(M[:3, :3]).T
         P = co[tv] @ M[:3, :3].T + M[:3, 3]; Q = cn[tl] @ N.T; Q /= np.linalg.norm(Q, axis=1, keepdims=True) + 1e-9; PW = co[tv] @ W[:3, :3].T + W[:3, 3]
+        ca = me.color_attributes.get("c"); CO = None
+        if ca and ca.domain == "POINT": CO = np.empty(len(me.vertices) * 4, "f4"); ca.data.foreach_get("color", CO); CO = CO.reshape(-1, 4)[tv]      # paint that's on the vertices goes along
         flip = np.linalg.det(M[:3, :3]) < 0; mats = [s.material for s in o.material_slots] or [None]
         for k, m in enumerate(mats):
             sel = np.repeat(mi == k, 3) if len(mats) > 1 else slice(None)
             if m is None: continue
             kd = kind_of(m)
             if kd is None or not len(P[sel]): continue
-            key = (n.name if n else "", o.get("room") or "", kd); out.setdefault(key, []).append((P[sel], Q[sel], PW[sel], m))
+            key = (n.name if n else "", o.get("room") or "", kd); out.setdefault(key, []).append((P[sel], Q[sel], PW[sel], m, None if CO is None else CO[sel]))
         ev.to_mesh_clear()
     return out
 
@@ -89,6 +91,7 @@ def soup_object(name, parts):
         idx.append(np.full(len(p[2]) // 3, mats.index(p[3]), "i4"))
     n = len(P); me = bpy.data.meshes.new(name); me.vertices.add(n); me.vertices.foreach_set("co", P.astype("f4").ravel()); me.loops.add(n); me.loops.foreach_set("vertex_index", np.arange(n, dtype="i4")); me.polygons.add(n // 3); me.polygons.foreach_set("loop_start", np.arange(0, n, 3, dtype="i4")); me.polygons.foreach_set("material_index", np.concatenate(idx))
     for m in mats: me.materials.append(m)
+    if any(p[4] is not None for p in parts): me.color_attributes.new("c", "FLOAT_COLOR", "CORNER").data.foreach_set("color", np.concatenate([p[4] if p[4] is not None else np.ones((len(p[2]), 4), "f4") for p in parts]).ravel())
     me.update(); me.validate(); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); return o
 
 def activate(o):
@@ -96,8 +99,14 @@ def activate(o):
     o.select_set(True); bpy.context.view_layer.objects.active = o
 
 def unwrap(o, margin):
+    """surfaces whose material asks for it ("dens") are blown up while the map is made, so they get more of the picture"""
+    me = o.data; mult = [float(m.get("dens", 1)) if m else 1. for m in me.materials]; big = any(k != 1 for k in mult)
+    if big:
+        co = np.empty(len(me.vertices) * 3, "f4"); me.vertices.foreach_get("co", co); mi = np.empty(len(me.polygons), "i4"); me.polygons.foreach_get("material_index", mi); k = np.repeat(np.array(mult, "f4")[mi], 3); me.vertices.foreach_set("co", (co.reshape(-1, 3) * k[:, None]).ravel()); me.update()
     activate(o); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.remove_doubles(threshold=.00005)
     bpy.ops.uv.smart_project(angle_limit=radians(72), island_margin=margin, area_weight=.0, correct_aspect=True, scale_to_bounds=False, rotate_method="AXIS_ALIGNED"); bpy.ops.object.mode_set(mode="OBJECT")
+    if big:
+        me = o.data; vi = np.empty(len(me.loops), "i4"); me.loops.foreach_get("vertex_index", vi); mi = np.empty(len(me.polygons), "i4"); me.polygons.foreach_get("material_index", mi); k = np.ones(len(me.vertices), "f4"); k[vi] = np.repeat(np.array(mult, "f4")[mi], 3); co = np.empty(len(me.vertices) * 3, "f4"); me.vertices.foreach_get("co", co); me.vertices.foreach_set("co", (co.reshape(-1, 3) / k[:, None]).ravel()); me.update()
     n = len(o.data.loops); uv = np.empty(n * 2, "f4"); o.data.uv_layers.active.data.foreach_get("uv", uv); return uv.reshape(-1, 2)
 
 def simple(on):
