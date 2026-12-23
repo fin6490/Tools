@@ -3,12 +3,12 @@
 // shows you where it'll bite; you spin, then nudge, hold and re-pull, sacrifice
 // and bleed, use your serums; then cash in. The bonds score straight off its
 // Core, then it bites, and your front row blocks with its Hide.
-import * as E from "./engine.js?v=vd6";
-import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vd6";
-import { specHTML, specInfo, famHue } from "./specs.js?v=vd6";
-import { BOT } from "./story.js?v=vd6";
-import { S } from "./sfx.js?v=vd6";
-import * as FX from "./fx.js?v=vd6";
+import * as E from "./engine.js?v=vd7";
+import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vd7";
+import { specHTML, specInfo, famHue } from "./specs.js?v=vd7";
+import { BOT } from "./story.js?v=vd7";
+import { S } from "./sfx.js?v=vd7";
+import * as FX from "./fx.js?v=vd7";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -40,7 +40,7 @@ export function runDuel(run, uid, ui) {
         <div class="d-btns">
           <button class="btn ghost" id="dFlee">Unplug</button>
           <button class="btn ghost" id="dBleed">Bleed</button>
-          <button class="btn" id="dRe">Re-pull · 2⚡</button>
+          <button class="btn" id="dRe">Re-pull · 2\uE002</button>
           <button class="btn primary" id="dGo">Pull</button>
         </div>
         <div class="bar body"><i id="dBody"></i><span id="dBodyT"></span></div>
@@ -81,7 +81,7 @@ export function runDuel(run, uid, ui) {
         const into = hits.filter((h) => h.t === c);
         if (E.trickNow(f) === "dark" && !p?.final) return `<div class="fang dark">?</div>`;
         if (!it && !into.length) return `<div class="fang none"></div>`;
-        if (f.darted) return `<div class="fang off">${it ? `🦷${it.bite}` : ""}<small>darted</small></div>`;
+        if (f.darted) return `<div class="fang off">${it ? `\uE005${it.bite}` : ""}<small>darted</small></div>`;
         let note = "";
         if (p) {
           const h = into[0];
@@ -89,10 +89,10 @@ export function runDuel(run, uid, ui) {
           else if (h.why.includes("ink")) note = `<small class="ok">ink: 0</small>`;
           else if (h.why.includes("carapace") || h.why.includes("molt")) note = `<small class="ok">shrugged</small>`;
           else if (h.why.includes("open") || h.why.includes("gone")) note = `<small class="bad">open −${into.reduce((a, x) => a + x.thru, 0)}</small>`;
-          else { const thru = into.reduce((a, x) => a + x.thru, 0); note = thru ? `<small class="bad">🛡${h.block} −${thru}</small>` : `<small class="ok">🛡${h.block} blocked</small>`; }
+          else { const thru = into.reduce((a, x) => a + x.thru, 0); note = thru ? `<small class="bad">\uE006${h.block} −${thru}</small>` : `<small class="ok">\uE006${h.block} blocked</small>`; }
         }
         const bite = into.length ? into.reduce((a, x) => a + x.bite, 0) : it.bite;
-        return `<div class="fang ${p && into.length && into.every((x) => !x.thru) ? "held" : ""}">🦷${bite}${note}</div>`;
+        return `<div class="fang ${p && into.length && into.every((x) => !x.thru) ? "held" : ""}">\uE005${bite}${note}</div>`;
       }).join("");
     }
     function draw(p = null, final = false) {
@@ -120,7 +120,7 @@ export function runDuel(run, uid, ui) {
       el.ctrls.style.setProperty("--n", f.me.strands.length);
       el.ctrls.innerHTML = f.me.strands.map((_, c) => {
         const clamp = f.clamp === c || f.frost === c;
-        return `<div class="cc"><button data-nudge="${c}" data-d="-1" ${spun && E.canNudge(run, c) ? "" : "disabled"} aria-label="Nudge strand ${c + 1} up">▲</button><button class="hold ${f.me.held[c] ? "on" : ""}" data-hold="${c}" ${spun && !clamp ? "" : "disabled"}>${f.frost === c ? "❄" : clamp ? "🔒" : f.me.held[c] ? "Held" : "Hold"}</button><button data-nudge="${c}" data-d="1" ${spun && E.canNudge(run, c) ? "" : "disabled"} aria-label="Nudge strand ${c + 1} down">▼</button></div>`;
+        return `<div class="cc"><button data-nudge="${c}" data-d="-1" ${spun && E.canNudge(run, c) ? "" : "disabled"} aria-label="Nudge strand ${c + 1} up">▲</button><button class="hold ${f.me.held[c] ? "on" : ""}" data-hold="${c}" ${spun && !clamp ? "" : "disabled"}>${f.frost === c ? "\uE007" : clamp ? "\uE008" : f.me.held[c] ? "Held" : "Hold"}</button><button data-nudge="${c}" data-d="1" ${spun && E.canNudge(run, c) ? "" : "disabled"} aria-label="Nudge strand ${c + 1} down">▼</button></div>`;
       }).join("");
       const cap = E.capNow(run);
       el.charge.innerHTML = `<span>Charge</span>${Array.from({ length: Math.max(cap, f.charge) }, (_, i) => `<i class="${i < f.charge ? "on" : ""}"></i>`).join("")}`;
@@ -128,7 +128,7 @@ export function runDuel(run, uid, ui) {
       el.items.innerHTML = run.serums.map((id, i) => `<button class="it ${mode?.i === i ? "on" : ""}" data-it="${i}" ${E.serumUsable(run, i) && !anim && !ended ? "" : "disabled"}><span>${SERUMS[id].icon}</span><small>${SERUMS[id].name}</small></button>`).join("");
       el.re.disabled = !(spun && E.canRespin(run));
       el.bleed.disabled = !(spun && E.canBleed(run));
-      el.bleed.textContent = "Bleed · 2 Body → 1⚡";
+      el.bleed.textContent = "Bleed · 2 Body → 1\uE002";
       el.flee.disabled = anim || ended;
       if (!ended) {
         el.go.disabled = anim || !(f.st === "aim" || f.st === "spun" || f.st === "scored");
@@ -257,7 +257,7 @@ export function runDuel(run, uid, ui) {
         const fang = el.fangs.children[h.c], cell = cellEl(h.t, 1), at = abs(h.t, 1), xy = centre(h.t, 1);
         await FX.chomp(fang, cell, h.thru > 0);
         if (h.thru) { pop(xy, `−${h.thru}`, "bite"); S.lose(); FX.burst(at, "#e8213f", 10 + h.thru * 2); FX.hit(bodyBar, "#e8213f"); }
-        else { pop(xy, h.why.includes("ink") ? "ink" : h.why.includes("carapace") || h.why.includes("molt") ? "shrugged" : `🛡${h.block}`, "block"); FX.burst(at, h.why.includes("ink") ? "#222" : "#5cf0a0", 6, 160); }
+        else { pop(xy, h.why.includes("ink") ? "ink" : h.why.includes("carapace") || h.why.includes("molt") ? "shrugged" : `\uE006${h.block}`, "block"); FX.burst(at, h.why.includes("ink") ? "#222" : "#5cf0a0", 6, 160); }
         if (h.back) { pop(xy && [xy[0], xy[1] + 26], `bites back −${h.back}`, "block"); await FX.fly(at, coreBar, 3, "#5cf0a0", () => FX.hit(coreBar, "#5cf0a0")); await drain(h.back, 250); }
         if (h.why.includes("barbed")) pop(xy && [xy[0], xy[1] - 30], "barbed!", "tag");
         await wait(120);
@@ -299,7 +299,7 @@ export function runDuel(run, uid, ui) {
         say(lines.win, "good"); S.blow();
         const over = Math.max(0, -f.core), spare = f.pulls - f.pull;
         const extra = [over >= 150 ? `overkill ${n(over)}` : "", spare >= 1 ? `${spare} pull${spare > 1 ? "s" : ""} to spare` : ""].filter(Boolean).join(" · ");
-        el.clash.innerHTML = `<span class="tag big">UNIT DOWN</span>${extra ? `<br><span class="good dmg sm">${extra}</span>` : ""}`;
+        el.clash.innerHTML = `<span class="tag big">UNIT DOWN</span>`; el.read.innerHTML = `<div class="tot"><b class="good">${extra || "clean kill"}</b></div>`;
       } else { say(lines.lose, "bad"); el.clash.innerHTML = `<span class="tag big bad">FLATLINE</span>`; }
       el.go.disabled = false; el.go.textContent = res === "won" ? "Take what's in it" : "…";
       el.go.dataset.end = res;
@@ -347,7 +347,7 @@ export function runDuel(run, uid, ui) {
       const s = run.specs[uidC]; if (!s) return;
       if (f.st !== "spun") { await ui.info(specInfo(s)); return; }
       const can = E.canSacrifice(run, uidC);
-      const a = await ui.info(specInfo(s), [{ id: "sac", label: "Sacrifice it · +2⚡", off: !can }]);
+      const a = await ui.info(specInfo(s), [{ id: "sac", label: "Sacrifice it · +2\uE002", off: !can }]);
       if (a === "sac" && E.sacrifice(run, uidC)) { S.lose(); say(`You let the Symbiont have the ${s.name}. It grows back after the fight.`); live(); ui.save?.(); }
       else if (a === "sac") { S.bad(); say("That strand can't lose another specimen this fight."); }
     };

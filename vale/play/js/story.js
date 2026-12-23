@@ -27,7 +27,7 @@ export const FIT_AGAIN = (copy) => [
 export const HOWTO = [
   { k: "THE SYMBIONT", t: ["Each strand on its back is a reel of living specimens. When it spins you see three rows.", "Lines run left to right across the strands. Three or more that <b>bond</b> score: <b>Kin</b> are one family, a <b>Chain</b> has Hide rising or falling every step, a <b>Clone</b> is one species, and the rarer ones are worth far more. Each bond scores <b>Pulse × Surge</b>."] },
   { k: "THE RACE", t: ["A unit has a <b>Core</b>. Every pull, what you score comes straight off it: no cap. Drain it to zero and the unit's dead.", "You get <b>4 pulls</b>. After that it's overtime, and it bites harder every pull."] },
-  { k: "ITS TEETH", t: ["Before you pull, it shows you where it'll bite, and how hard: the 🦷 over your lanes.", "Your <b>front row</b> blocks with its Hide. Whatever gets past comes off your <b>Body</b>. An open lane takes the lot.", "Whatever it bites bites back: its <b>Bite ×15</b> comes off the Core."] },
+  { k: "ITS TEETH", t: ["Before you pull, it shows you where it'll bite, and how hard: the \uE005 over your lanes.", "Your <b>front row</b> blocks with its Hide. Whatever gets past comes off your <b>Body</b>. An open lane takes the lot.", "Whatever it bites bites back: its <b>Bite ×15</b> comes off the Core."] },
   { k: "CHEATING IT", t: ["You get Charge every pull. Nudge a strand for 1: for a bond, or to put a thick shell in front of a bite. Hold some and re-pull the rest for 2.", "Short? Tap a specimen to <b>sacrifice</b> it for 2 (it grows back after the fight), or <b>bleed</b> into the machine.", "Then grow it. The labs on this floor breed, splice, mutate and clone. Copies of one species make Clones come up more often."] },
 ];
 

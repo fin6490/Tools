@@ -1,21 +1,19 @@
-// specs.js — a specimen drawn as a little card: HADAL's sprite (two halves of
-// two sprites for a chimera), its family colours, Pulse, Bite/Hide, sigils.
+// specs.js — a specimen drawn as a little card: the creature (two halves of
+// two creatures for a chimera), its family colours, Pulse, Bite/Hide, sigils.
 import { sprite } from "../../../hadal/play/js/sprites.js";
-import { SIG, RES, resOf, FAM_HUE } from "./data.js?v=vd6";
+import { SIG, RES, resOf, FAM_HUE } from "./data.js?v=vd7";
 
-const urls = new Map();
-export function spriteURL(id) {
-  if (!urls.has(id)) { let u = ""; try { const c = sprite(id); u = c ? c.toDataURL() : ""; } catch {} urls.set(id, u); }
-  return urls.get(id);
-}
-export const spriteCanvas = (id) => { try { return sprite(id); } catch { return null; } };
+// The modelled creature; the old pixel sprite only if its picture won't load.
+export const artURL = (id) => `/art/creatures/${id}.webp?v=c1`;
+globalThis.valeArtMiss = (im, id) => { im.onerror = null; try { im.src = sprite(id).toDataURL(); im.style.imageRendering = "pixelated"; } catch {} };
+const imgOf = (id, cls = "") => `<img ${cls} src="${artURL(id)}" alt="" onerror="valeArtMiss(this,'${id}')">`;
 export const famHue = (f) => FAM_HUE[f] || "#888";
 export const pulseOf = (s) => Math.max(0, s.pulse - (s.tumour || 0) * 3);
 
 export function specHTML(s, o = {}) {
   if (!s) return `<div class="sp empty"></div>`;
   const h1 = famHue(s.fams[0]), h2 = famHue(s.fams[1] || s.fams[0]);
-  const img = `<img src="${spriteURL(s.sp)}" alt="">${s.sp2 ? `<img class="b" src="${spriteURL(s.sp2)}" alt="">` : ""}`;
+  const img = imgOf(s.sp) + (s.sp2 ? imgOf(s.sp2, 'class="b"') : "");
   const sig = s.sigils.map((k) => SIG[k]?.glyph || "").join("");
   const cls = [o.cls || "", resOf(s.sigils).length ? "res" : "", s.tumour ? "tum" : "", s.clone ? "cl" : ""].join(" ");
   return `<div class="sp ${cls}" data-uid="${s.uid}" style="--f1:${h1};--f2:${h2}"><div class="im">${img}</div><b class="pv">${o.pulse ?? pulseOf(s)}</b>${o.mini ? "" : `<span class="bh">${s.bite}<i>/</i>${s.hide}</span>`}<span class="sg">${sig}</span></div>`;
