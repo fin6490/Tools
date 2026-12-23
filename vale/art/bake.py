@@ -48,7 +48,7 @@ def gather():
     """evaluate every object; return per (node, room, kind) numpy soup"""
     dg = bpy.context.evaluated_depsgraph_get(); out = {}
     for o in list(bpy.context.scene.collection.all_objects):
-        if o.type not in ("MESH", "CURVE") or o.get("skip"): continue
+        if o.type not in ("MESH", "CURVE") or o.get("skip") or o.get("occl"): continue
         ev = o.evaluated_get(dg); me = ev.to_mesh()
         if not me or not len(me.polygons): continue
         me.calc_loop_triangles(); nt = len(me.loop_triangles); nl = len(me.loops)
@@ -221,7 +221,7 @@ def corners(o, uv):
 def export(name, outdir, shell=2048, props=2048, units=2048, spp=48, extra=None):
     bpy.context.view_layer.update(); parts = gather(); pk = Pack(); say("gathered", len(parts))
     for o in bpy.data.objects:
-        if o.get("node"): pk.node(o)
+        if o.get("node") and not o.get("occl"): pk.node(o)
     U = lambda k: k[0] and is_unit(bpy.data.objects[k[0]]); lit_p = [(k, v) for k, v in parts.items() if k[2] == "lit" and not U(k)]; lit_u = [(k, v) for k, v in parts.items() if k[2] == "lit" and U(k)]
     bake_mats(None)
     for o in bpy.data.objects:   # glass doesn't stop the baked light
@@ -232,7 +232,7 @@ def export(name, outdir, shell=2048, props=2048, units=2048, spp=48, extra=None)
         if not lst: continue
         o = soup_object("BAKE_" + tag, [x for _, v in lst for x in v]); ntri = len(o.data.polygons); uv = unwrap(o, 1.6 / size); say(tag, ntri, "tris unwrapped"); todo.append((tag, lst, size, o, uv, ntri))
     for o in list(bpy.data.objects):
-        if o.type in ("MESH", "CURVE") and o.material_slots and not o.name.startswith("BAKE_") and all(s.material and kind_of(s.material) == "lit" for s in o.material_slots): o.hide_render = True
+        if o.type in ("MESH", "CURVE") and o.material_slots and not o.name.startswith("BAKE_") and not o.get("occl") and all(s.material and kind_of(s.material) == "lit" for s in o.material_slots): o.hide_render = True
     sh = shell_object(shell) if SHELL else None
     for tag, lst, size, o, uv, ntri in todo:
         a = bake(o, size, spp, True, tag)

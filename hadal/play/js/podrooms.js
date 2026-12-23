@@ -4,13 +4,14 @@
 // (by the bunk, the locker, the valve wall, the galley, the hatch), so the same
 // walking about works in every pod. Uses the page's global THREE.
 /* global THREE */
-import { W, ROOM, toTex } from "./world.js?v=n0j";
+import { fine, worn } from "./font.js?v=n0j";
+import { W, ROOM, toTex, skinned, dressRoom } from "./world.js?v=n0j";
 
 const mat = (o) => new THREE.MeshLambertMaterial(o);
 const basic = (o) => new THREE.MeshBasicMaterial(o);
-function cnv(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; draw(g, w, h); return toTex(c); }
-function txt(g, s, x, y, size, col, align = "center") { g.fillStyle = col; g.font = `bold ${size}px monospace`; g.textAlign = align; g.textBaseline = "middle"; g.fillText(s, x, y); }
-function speckle(g, w, h, base, n = 200) { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { g.fillStyle = Math.random() < 0.5 ? "rgba(0,0,0,.12)" : "rgba(255,255,255,.06)"; g.fillRect(Math.random() * w | 0, Math.random() * h | 0, 1, 1); } }
+function cnv(w, h, draw) { const c = fine(w, h); const g = c.getContext("2d"); draw(g, w, h); return toTex(c); }
+function txt(g, s, x, y, size, col, align = "center") { g.fillStyle = col; g.font = `600 ${size}px "Zilla Slab", Georgia, serif`; g.textAlign = align; g.textBaseline = "middle"; g.fillText(s, x, y); }
+const speckle = worn;
 function box(w, h, d, m, x = 0, y = 0, z = 0) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof m === "number" ? mat({ color: m }) : m); o.position.set(x, y, z); return o; }
 function cyl(r, h, m, x = 0, y = 0, z = 0, seg = 8) { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), typeof m === "number" ? mat({ color: m }) : m); o.position.set(x, y, z); return o; }
 function plane(w, h, m, x = 0, y = 0, z = 0, ry = 0) { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(x, y, z); o.rotation.y = ry; return o; }
@@ -27,6 +28,9 @@ function at(room, spot, g, label) {
   room.group.add(g);
   return g;
 }
+// the modelled piece called name (rooms.py) takes the place of g's plain shapes, all but the ones to keep
+const sk = (room, name, g, ...keep) => skinned(name, g, { pack: room.key, world: true, keep });
+const inner = (room, name, g, ...keep) => skinned(name, g, { pack: room.key, keep });
 // The pod's own door, where your hatch would be: the way back to the corridor.
 function door(room, col, label) {
   const g = new THREE.Group();
@@ -35,6 +39,7 @@ function door(room, col, label) {
   leaf.position.set(0, 1.05, 0.01);
   g.add(frame, leaf);
   g.position.set(-1.1, 0, ROOM.z1 - 0.03); g.rotation.y = BACK;
+  sk(room, "door", g);
   return at(room, "hatch", g, label || "The door back to the corridor");
 }
 
@@ -128,6 +133,8 @@ function nursery(room) {
     mobile.add(f, tail, cyl(0.003, 0.16 + (k % 2) * 0.06, wire, 0, y / 2, z, 3), ball(0.008, 0x1a1a1a, 0.017, y + 0.008, z - 0.045), ball(0.008, 0x1a1a1a, -0.017, y + 0.008, z - 0.045)); R.parts.nursery.fish.push(f);
   }
   cots.add(mobile); R.parts.nursery.mobile = mobile;
+  const tins = mobile.children.filter((o) => R.parts.nursery.fish.some((f) => f.position.y === o.position.y && f.position.z === o.position.z) || R.parts.nursery.fish.includes(o) || Math.abs(o.position.x) === 0.017 || o.geometry.type === "ExtrudeGeometry");
+  inner(room, "mobile", mobile, ...tins); sk(room, "cots", cots, mobile, ...R.parts.nursery.cards);
   at(room, "bunk", cots, "The cots");
   // the toy chest where the locker would be, ducks round the sides, a lid on top
   const chest = new THREE.Group();
@@ -136,6 +143,7 @@ function nursery(room) {
   for (const [dz, dx] of [[-0.45, -0.25], [-0.45, 0.25], [0.45, -0.25], [0.45, 0.25]]) chest.add(cyl(0.03, 0.46, 0xb07a4a, -2.9 + dx, 0.24, -0.9 + dz, 8));
   chest.add(rbox(0.56, 0.05, 0.96, 0.02, 0xa06a3a, -2.9, 0.03, -0.9));
   const lid = rbox(0.54, 0.05, 0.94, 0.022, 0xb07a4a, -2.9, 0.48, -0.9); chest.add(lid); R.parts.nursery.lid = lid;
+  inner(room, "lid", lid); sk(room, "chest", chest, lid);
   at(room, "locker", chest, "The toy chest");
   // a growth chart on the valve wall, and a music box on a shelf
   const wall = new THREE.Group();
@@ -153,6 +161,7 @@ function nursery(room) {
   key.add(cyl(0.006, 0.05, brass, 0, -0.01, 0, 6)); const bow = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.005, 5, 12), mat({ color: brass })); bow.position.y = 0.025; bow.rotation.y = Math.PI / 2; key.add(bow);
   R.parts.nursery.key = key;
   wall.add(chart, frame, shelf, bracket(-0.65), bracket(-0.25), mbox, key);
+  inner(room, "musicbox", mbox); inner(room, "key", key); sk(room, "wallN", wall, chart, mbox, key);
   at(room, "valves", wall, "The growth chart");
   // a little round tea table laid for four, and a rocking horse by the galley
   const tea = new THREE.Group();
@@ -187,6 +196,7 @@ function nursery(room) {
   }
   horse.add(rod([-0.11, 0.085, 0.28], [0.11, 0.085, 0.28], 0.012, 0x8a4a2a), rod([-0.11, 0.085, -0.28], [0.11, 0.085, -0.28], 0.012, 0x8a4a2a));
   tea.add(horse);
+  sk(room, "horse", horse); sk(room, "tea", tea, horse);
   at(room, "galley", tea, "The tea table");
   door(room, "#a8c8e0");
 }
@@ -204,6 +214,7 @@ function chapel(room) {
     for (const e of [-0.79, 0.79]) { const end = slab(endPts, 0.05, dark); end.position.set(-3.02, 0, z + e); pews.add(end); }
     pews.add(rbox(0.17, 0.035, 0.12, 0.008, 0x8a2020, -2.62, 0.49, z - 0.4), rbox(0.15, 0.03, 0.11, 0.008, 0x2a3a5a, -2.62, 0.49, z + 0.25));
   }
+  sk(room, "pews", pews);
   at(room, "bunk", pews, "The pews");
   // the hymn board where the locker would be: an arched board, candles either side
   const board = new THREE.Group();
@@ -219,6 +230,7 @@ function chapel(room) {
   }
   board.add(rbox(0.22, 0.04, 0.92, 0.012, wood, -2.98, 0.84, -0.9));
   for (const zz of [-1.3, -0.5]) { const br = slab([[0, 0], [0.18, 0], [0, -0.16]], 0.025, dark); br.position.set(-3.08, 0.82, zz); board.add(br); }
+  sk(room, "board", board, nums);
   at(room, "locker", board, "The hymn board");
   // the organ on the valve wall: a case, a carved top, pipes in a fan, a bench
   const organ = new THREE.Group();
@@ -236,6 +248,7 @@ function chapel(room) {
   for (let k = 0; k < 10; k++) organ.add(box(0.01, 0.01, 0.07, 0x1a1a1a, 2.66, 0.85, -1.27 + k * 0.095));
   organ.add(rbox(0.3, 0.05, 0.8, 0.015, wood, 2.3, 0.45, -0.85));
   for (const [dx, dz] of [[-0.12, -0.35], [0.12, -0.35], [-0.12, 0.35], [0.12, 0.35]]) organ.add(cyl(0.02, 0.45, dark, 2.3 + dx, 0.22, -0.85 + dz, 6));
+  sk(room, "organ", organ);
   at(room, "valves", organ, "The organ");
   // the font by the galley: a carved stone bowl on a stem, eight-sided
   const font = new THREE.Group();
@@ -245,6 +258,7 @@ function chapel(room) {
   const water = new THREE.Mesh(new THREE.CircleGeometry(0.37, 16), mat({ color: 0x6a7470, emissive: 0x1a2220 })); water.rotation.x = -Math.PI / 2; water.position.set(1.3, 0.84, 3.3); font.add(water); R.parts.chapel.water = water;
   font.add(plane(0.3, 0.08, mat({ map: cnv(48, 12, (c) => { c.fillStyle = "#b89a50"; c.fillRect(0, 0, 48, 12); txt(c, "THE MERIDIAN TRUST", 24, 6, 5, "#3a2a10"); }) }), 1.3, 0.4, 3.155, BACK));
   font.add(cyl(0.5, 0.03, 0x6a6458, 1.3, 0.015, 3.3, 8));
+  sk(room, "water", water); sk(room, "font", font, water);
   at(room, "galley", font, "The font");
   door(room, "#5a4030");
 }
@@ -267,6 +281,7 @@ function larder(room) {
     }
   }
   R.parts.larder.shelves = shelves;
+  sk(room, "shelves", shelves);
   at(room, "bunk", shelves, "The shelves of tins");
   // the cold room door, where the locker would be: a frame, hinges, a lever handle
   const cold = new THREE.Group();
@@ -279,6 +294,7 @@ function larder(room) {
   const dial = cyl(0.07, 0.02, 0xe8e8e0, -3.07, 1.6, -0.9, 16); dial.rotation.z = Math.PI / 2; cold.add(dial); R.parts.larder.dial = dial;
   cold.add(new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.01, 5, 16), mat({ color: 0x4a4a4a })));
   cold.children.at(-1).position.set(-3.065, 1.6, -0.9); cold.children.at(-1).rotation.y = Math.PI / 2;
+  inner(room, "handle", handle); sk(room, "cold", cold, handle);
   at(room, "locker", cold, "The cold room door");
   // hooks on a rail, with frosted bags hanging off them, on the valve wall
   const hooks = new THREE.Group();
@@ -294,6 +310,7 @@ function larder(room) {
     const tag = plane(0.1, 0.075, mat({ map: cnv(16, 12, (c) => { c.fillStyle = "#f8f0d8"; c.fillRect(0, 0, 16, 12); txt(c, String(4107 + k).slice(2), 8, 6, 6, "#333"); }) }), 2.83, 1.2, z, RIGHT); hooks.add(tag); (R.parts.larder.tags ||= []).push(tag);
     hooks.add(tube([[2.86, 1.87, z], [2.84, 1.55, z + 0.02], [2.83, 1.25, z]], 0.002, 0xb0a080, 6));
   }
+  sk(room, "hooks", hooks, ...R.parts.larder.tags);
   at(room, "valves", hooks, "The hooks");
   // the butcher's block and the scales by the galley
   const block = new THREE.Group();
@@ -311,6 +328,7 @@ function larder(room) {
   const face = new THREE.Mesh(new THREE.CircleGeometry(0.07, 18), mat({ map: cnv(32, 32, (c) => { c.fillStyle = "#f8f4e8"; c.beginPath(); c.arc(16, 16, 15, 0, 7); c.fill(); c.strokeStyle = "#a33"; c.lineWidth = 2; c.beginPath(); c.moveTo(16, 16); c.lineTo(24, 8); c.stroke(); txt(c, "kg", 16, 25, 6, "#333"); }) })); face.position.set(0, 0.05, -0.122); face.rotation.y = Math.PI; scales.add(face);
   const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.008, 5, 18), mat({ color: 0xb8b0a0 })); bezel.position.set(0, 0.05, -0.122); scales.add(bezel);
   block.add(scales); R.parts.larder.scales = scales;
+  inner(room, "scales", scales, face); sk(room, "block", block, scales);
   at(room, "galley", block, "The chopping block");
   door(room, "#7a8e9a");
 }
@@ -348,6 +366,7 @@ function copies(room) {
     chairs.add(tube([[-2.42, 1.32, z + 0.2], [-2.38, 1.0, z + 0.26], [-2.42, 0.72, z + 0.22], [-2.52, 0.62, z + 0.12]], 0.004, 0xc8e8f0, 14));
   }
   R.parts.copies.chairs = chairs;
+  R.parts.copies.bodies.forEach((b, i) => { inner(room, "head" + i, b.children[2]); inner(room, "body" + i, b, b.children[2]); }); sk(room, "chairs", chairs, ...R.parts.copies.bodies);
   at(room, "bunk", chairs, "The chairs");
   // the filing cabinet where the locker would be (its top drawer slides out)
   const files = new THREE.Group();
@@ -358,6 +377,7 @@ function copies(room) {
     files.add(plane(0.16, 0.06, mat({ map: cnv(24, 8, (c) => { c.fillStyle = "#f0ecd8"; c.fillRect(0, 0, 24, 8); txt(c, ["0001-", "1000-", "2000-", "4000-"][k], 12, 4, 6, "#333"); }) }), -2.675, 0.39 + k * 0.32, -0.9, LEFT));
   }
   R.parts.copies.files = files;
+  sk(room, "files", files, ...files.children.filter((o) => o.geometry?.type === "PlaneGeometry"));
   at(room, "locker", files, "The filing cabinet");
   // a long mirror on the valve wall, in an arched frame
   const mirror = new THREE.Group();
@@ -365,6 +385,7 @@ function copies(room) {
   const frame = faceX(slab(outer, 0.05, 0x4a4438, { holes: [inner] })); frame.position.set(3.14, 1.15, -0.85); mirror.add(frame);
   mirror.add(box(0.02, 1.7, 1.05, 0x2a2a26, 3.17, 1.15, -0.85));
   const glass = plane(0.98, 1.58, mat({ color: 0xb8cccc, emissive: 0x202a2a }), 3.13, 1.1, -0.85, RIGHT); mirror.add(glass); R.parts.copies.glass = glass;
+  sk(room, "mirror", mirror, glass);
   at(room, "valves", mirror, "The mirror");
   // an IV stand on castors, and a rack of clipboards, by the galley
   const iv = new THREE.Group();
@@ -390,6 +411,7 @@ function copies(room) {
   for (let k = 0; k < 3; k++) trolley.add(lathe([[0.025, 0], [0.025, 0.07], [0.012, 0.09], [0.012, 0.1]], mat({ color: [0xc8e0e8, 0x8a5a30, 0xe8e8e8][k], transparent: k === 0, opacity: 0.7 }), 0.1 + k * 0.06, 0.765, -0.08 + (k % 2) * 0.08, 10));
   const tape = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.012, 6, 14), mat({ color: 0xf0f0e8 })); tape.rotation.x = Math.PI / 2; tape.position.set(-0.15, 0.275, 0.05); trolley.add(tape);
   iv.add(trolley);
+  sk(room, "iv", iv);
   at(room, "galley", iv, "The clipboards");
   door(room, "#6a7474");
 }
@@ -407,6 +429,7 @@ function core(room) {
     for (const dz of [-0.2, 0.05, 0.22]) racks.add(tube([[-2.85, 2.0, z + dz], [-2.7 + dz * 0.4, 2.15, z + dz * 1.4], [-2.95, 2.3, z + dz]], 0.018, dz > 0 ? 0x2a2a2a : 0x3a1a1a, 10));
   }
   racks.add(tube([[-2.6, 0.02, 0.9], [-2.4, 0.03, 1.3], [-2.55, 0.02, 1.75], [-2.35, 0.03, 2.2], [-2.6, 0.02, 2.6]], 0.02, 0x2a2a2a, 24));
+  sk(room, "racks", racks, ...R.parts.core.leds);
   at(room, "bunk", racks, "The racks");
   // the levers where the locker would be: one for every pod, with knobs
   const levers = new THREE.Group();
@@ -420,6 +443,7 @@ function core(room) {
     lv.add(arm, cyl(0.022, 0.04, 0x2a2a2a, 0, 0, 0, 10)); lv.children[1].rotation.z = Math.PI / 2;
     levers.add(lv); R.parts.core.levers.push(lv);
   }
+  sk(room, "plate", levers, ...R.parts.core.levers);
   at(room, "locker", levers, "The levers");
   // her eye on the valve wall, in a hood, cables running from it
   const eye = new THREE.Group();
@@ -431,6 +455,7 @@ function core(room) {
   const glass = ball(0.33, mat({ color: 0xffffff, transparent: true, opacity: 0.12 }), 3.16, 1.3, -0.85, 0.25, 1, 1, 18);
   eye.add(rim, iris, ring, pupil, glass); R.parts.core.pupil = pupil;
   for (const [dy, dz] of [[0.4, -0.2], [0.42, 0.15], [-0.4, 0.05]]) eye.add(tube([[3.15, 1.3 + dy * 0.9, -0.85 + dz], [3.17, 1.3 + dy * 1.6, -0.85 + dz * 1.5], [3.18, dy > 0 ? 2.3 : 0.0, -0.85 + dz * 2]], 0.02, 0x2a2a2a, 10));
+  sk(room, "eyeR", eye, iris, ring, pupil);
   at(room, "valves", eye, "Her eye");
   // the logs terminal by the galley: a desk, a heavy screen, a keyboard
   const term = new THREE.Group();
@@ -441,6 +466,7 @@ function core(room) {
   term.add(rbox(0.5, 0.025, 0.16, 0.01, 0x24282a, 1.3, 0.765, 3.33));
   const scr = plane(0.5, 0.34, basic({ map: cnv(48, 32, (c) => { c.fillStyle = "#041208"; c.fillRect(0, 0, 48, 32); c.fillStyle = "#4ad06a"; c.font = "5px monospace"; ["CARETAKER UNIT 7", "LOG 4111", "> _"].forEach((l, i) => c.fillText(l, 3, 8 + i * 7)); }) }), 1.3, 1.0, 3.415, BACK);
   term.add(scr); R.parts.core.screen = scr;
+  sk(room, "term", term, scr);
   at(room, "galley", term, "The logs");
   door(room, "#3a1010");
 }
@@ -486,6 +512,7 @@ export function showRoom(key) {
   for (const [k, r] of Object.entries(R.rooms)) r.group.visible = k === key;
   if (W.wallMat) W.wallMat.color.setHex(key ? TINT[key] : 0xffffff);
   W.podTint = key ? new THREE.Color(TINT[key]) : null; W.stale = true;
+  return dressRoom(key, R.rooms[key]?.group);
 }
 
 // What you see when you walk up to something in a pod.

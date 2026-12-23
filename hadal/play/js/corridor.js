@@ -4,7 +4,8 @@
 // a lamp over it (green: open, red: sealed, blue: been in, amber: open again),
 // and MOTHER's own door at the far end. Uses the page's global THREE.
 /* global THREE */
-import { replaced, W, ROOM, toTex, tween, ease } from "./world.js?v=n0j";
+import { fine, worn } from "./font.js?v=n0j";
+import { replaced, skinned, dressCorridor, W, ROOM, toTex, tween, ease } from "./world.js?v=n0j";
 
 export const CX = -1.1;                     // the corridor runs straight back from the hatch
 const HW = 1.2, H = 2.5;                    // half-width and height
@@ -14,12 +15,9 @@ const EYE = 1.55;
 
 const mat = (o) => new THREE.MeshLambertMaterial(o);
 const basic = (o) => new THREE.MeshBasicMaterial(o);
-function cnv(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; draw(g, w, h); return c; }
-function speckle(g, w, h, base, n = 300) {
-  g.fillStyle = base; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < n; i++) { g.fillStyle = Math.random() < 0.5 ? "rgba(0,0,0,.14)" : "rgba(200,220,210,.06)"; g.fillRect(Math.random() * w | 0, Math.random() * h | 0, 1, 1); }
-}
-function stencil(g, text, x, y, size, col) { g.fillStyle = col; g.font = `bold ${size}px monospace`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, x, y); }
+function cnv(w, h, draw) { const c = fine(w, h); const g = c.getContext("2d"); draw(g, w, h); return c; }
+const speckle = worn;
+function stencil(g, text, x, y, size, col) { g.fillStyle = col; g.font = `600 ${size}px "Zilla Slab", Georgia, serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, x, y); }
 
 // A flat wall with round holes cut in it, its texture laid on like a plane's.
 export function holedWall(w, h, holes, material) {
@@ -125,6 +123,8 @@ export function buildCorridor(pods) {
   for (const z of [Z0 + 2.6, Z0 + 7.4]) { const l = new THREE.PointLight(0xcfe8de, 0.9, 4.6, 1.6); l.position.set(CX, H - 0.3, z); g.add(l); }
   const red = new THREE.PointLight(0xff3020, 0.5, 3.2, 2); red.position.set(CX, 1.8, Z1 - 0.8); g.add(red);
 
+  // the plain shell steps aside when the modelled one arrives
+  C.plain = g.children.filter((o) => o !== ours && !o.isLight); skinned("door_ours", ours, { pack: "corridor", world: true });
   for (const p of pods) buildDoor(g, p);
   W.scene.add(g);
   // one strip light that can't make its mind up
@@ -153,6 +153,7 @@ function buildDoor(g, pod) {
     d.add(leaf);
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), basic({ color: LAMP.sealed })); lamp.position.set(0.62, 1.9, 0.04); d.add(lamp);
     Object.assign(C.doors, { [pod.key]: { d, leaf, lamp, centre: 1.0, wood: true } });
+    skinned("leaf_room", leaf, { pack: "corridor" }); skinned("door_room", d, { pack: "corridor", world: true, keep: [leaf, lamp, glow, behind] });
     buildKeypad(d, pod, -0.8, 1.15);
   } else {
     const frame = new THREE.Mesh(new THREE.TorusGeometry(r + 0.05, 0.07, 6, 20), mat({ color: 0x4a4f44 })); frame.position.set(0, at.big ? 1.2 : HATCH_Y, 0.02); d.add(frame);
@@ -169,6 +170,8 @@ function buildDoor(g, pod) {
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.15), mat({ map: toTex(cnv(64, 16, (c, w, h) => { speckle(c, w, h, "#c8c0a8", 40); stencil(c, `POD ${pod.num}`, 32, 9, 10, "#2a2a24"); })) }));
     sign.position.set(0, frame.position.y + r + 0.26, 0.01); d.add(sign);
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), basic({ color: LAMP.sealed })); lamp.position.set(r + 0.2, frame.position.y + r * 0.8, 0.04); d.add(lamp);
+    view.material.map.dispose(); new THREE.TextureLoader().load(new URL(`../assets/see_${pod.key}.webp?v=n0j`, import.meta.url).href, (t) => { t.encoding = THREE.sRGBEncoding; view.material.map = t; view.material.color.setScalar(0.8); });
+    skinned("leaf_" + pod.key, leaf, { pack: "corridor" }); skinned("door_" + pod.key, d, { pack: "corridor", world: true, keep: [leaf, view, sign, lamp] });
     C.doors[pod.key] = { d, leaf, lamp, centre: frame.position.y };
     if (pod.key !== "nursery") buildKeypad(d, pod, at.big ? -0.95 : -(r + 0.4), frame.position.y);
   }
@@ -207,6 +210,7 @@ function buildKeypad(d, pod, x, y) {
   for (let i = 0; i < 4; i++) kp.paint(i);
   C.keypads[pod.key] = kp;
 }
+export const dress = () => dressCorridor(C.group, C.plain);
 export const hasKeypad = (key) => !!C.keypads[key];
 export const wheelCode = (key) => C.keypads[key]?.val.join("") || "";
 export function turnWheel(key, i) {

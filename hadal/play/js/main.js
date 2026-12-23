@@ -1256,6 +1256,7 @@ async function enterCorridor(from = null) {
   curSpot = null; curClose = null; PZ.atSpot(null);
   setMood("corridor"); W.port && (W.port.view = "dark");
   setKeeper(null);
+  await Promise.race([CO.dress(), wait(6000)]);   // its furniture, if it isn't here yet
   let doors = doorStates();
   CO.setDoors(doors); CO.shutAll();
   for (const d of doors) if (d.state !== "locked" && CO.hasKeypad(d.key)) { CO.setWheels(d.key, PP.codeFor(d.key)); CO.keypadLit(d.key, true); }
@@ -1375,7 +1376,7 @@ async function enterCorridor(from = null) {
     // every pod is built the same as yours: the same table, someone else's light.
     // You come in through its door and cross the room to the table.
     W.tableView = "chart";
-    setMood(pod.key); setKeeper(pod.key); PR.showRoom(pod.key); sawPod(pod.key);
+    setMood(pod.key); setKeeper(pod.key); await Promise.race([PR.showRoom(pod.key), wait(6000)]); sawPod(pod.key);
     await arriveInPod();
     if (tok !== runToken) return;
     mode = "seated"; setNav();
@@ -1408,7 +1409,7 @@ async function explorePod(pod, tok) {
   if (tok !== runToken) return;
   CO.swing(pod.key, 0, 0);
   exploring = pod.key; curSpot = null;
-  setMood(pod.key); setKeeper(pod.key); PR.showRoom(pod.key); sawPod(pod.key);
+  setMood(pod.key); setKeeper(pod.key); await Promise.race([PR.showRoom(pod.key), wait(6000)]); sawPod(pod.key);
   await arriveInPod();
   mode = "standing"; facing = 0; setNav();
   ui.hint.textContent = hintNow();
@@ -2171,6 +2172,7 @@ document.addEventListener("pointerdown", (e) => { if (e.target === W.cv) ui.deta
 window.__hadal = { W, run: () => run, scene: () => scene, pick: (d) => onPick(d), busy: () => busy, waiting: () => !!topWaiter(), S: () => S, room17: () => R17 };
 
 /* ---------- boot ---------- */
+await Promise.race([fontReady, new Promise((r) => setTimeout(r, 3000))]);   // labels are drawn once, so the lettering must be here first
 initWorld($("#stage"));
 const cabinFrom = W.scene.children.length;
 buildProps();
@@ -2217,7 +2219,8 @@ W.lampDim = 0.35;
   // A pod left part way through: wake up in that pod, with its keeper, not in MOTHER's cabin.
   let podSaved = R.loadPodRun();
   if (podSaved?.pod === "room") { R.clearRun(true); podSaved = null; }
-  if (podSaved) { setMood(podSaved.pod); setKeeper(podSaved.pod); PR.showRoom(podSaved.pod); }
+  if (podSaved) { setMood(podSaved.pod); setKeeper(podSaved.pod); await PR.showRoom(podSaved.pod); }
+  if (podSaved || PZ.escaped()) CO.dress();
   const btn = $("#startBtn");
   btn.disabled = false;
   btn.textContent = "Press to breathe";

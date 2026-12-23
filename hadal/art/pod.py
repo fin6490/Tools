@@ -6,6 +6,7 @@ from shell import *
 import bake
 TOP = .74
 def MH(n):
+    if not isinstance(n, str): return n
     d = dict(hull=dict(color=(.10, .19, .17), rough=.42, coat=.15, grime=1, bump=.05), rib=dict(color=(.055, .085, .078), rough=.45, metal=.4, grime=.9), con=dict(color=(.050, .062, .056), rough=.42, metal=.35, grime=.8), conF=dict(color=(.085, .105, .095), rough=.36, coat=.2, grime=.8),
         lock=dict(color=(.13, .19, .175), rough=.4, coat=.2, grime=1), oak=dict(color=(.105, .048, .022), rough=.34, coat=.45, grime=.7, bump=.15, bscale=18), oakD=dict(color=(.050, .024, .013), rough=.4, coat=.3, grime=.7), wool=dict(color=(.045, .13, .125), rough=.95, bump=.5, bscale=260), woolR=dict(color=(.34, .05, .035), rough=.95, bump=.5, bscale=260), tick=dict(color=(.50, .46, .36), rough=.95, bump=.2, bscale=180, grime=.4),
         felt=dict(color=(.028, .11, .082), rough=.98, bump=.35, bscale=420), verd=dict(color=(.13, .30, .26), rough=.5, metal=.3, grime=.9), iron=dict(color=(.11, .12, .115), rough=.42, metal=.85, grime=.8), tankG=dict(color=(.055, .20, .13), rough=.32, coat=.4, grime=.8), tankT=dict(color=(.04, .24, .19), rough=.28, coat=.5, grime=.6), bake=dict(color=(.012, .010, .009), rough=.18, coat=.8), amber=dict(color=(1, .62, .18), rough=.04, trans=1, alpha=.18), glassC=dict(color=(.70, .95, .95), rough=.03, trans=1, alpha=.10),
@@ -203,4 +204,4 @@ if __name__ == "__main__":
         for v in sys.argv[i + 2:]:
             n, *p = v.split(","); p = list(map(float, p)); shot(f"{out}_{n}.png", (p[0], -p[2], p[1]), (p[3], -p[5], p[4]), p[6] if len(p) > 6 else 22, 720, 480, 24, .6, (0, 0, 0), 0); say(n)
     else:
-        bake.MIX[0] = True; quick = "quick" in sys.argv; export("pod", sys.argv[2], extra={}, **(dict(shell=1024, props=1024, spp=12) if quick else dict(shell=2048, props=2048, spp=24)))
+        bake.MIX[0] = True; quick = "quick" in sys.argv; export("pod", sys.argv[2], extra={}, **(dict(shell=1024, props=1024, spp=12) if quick else dict(shell=2048, props=2048, spp=12)))

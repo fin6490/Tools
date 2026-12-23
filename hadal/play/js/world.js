@@ -97,31 +97,60 @@ function adapt(now) {
 // ---------- the baked room ----------
 // skinned(name, obj): the baked piece called `name` takes the place of obj's plain shapes.
 const skins = {};
-export function skinned(name, obj, { keep = [], world = false } = {}) {
-  const old = []; obj.traverse((m) => { if (m.isMesh && !keep.includes(m) && !Object.values(skins).some((s) => s.old.includes(m))) old.push(m); });
-  skins[name] = { obj, old, world }; return obj;
+export function skinned(name, obj, { keep = [], world = false, pack = "pod" } = {}) {
+  const set = (skins[pack] ||= {}), kept = new Set(); keep.forEach((k) => k?.traverse((m) => kept.add(m)));
+  const old = []; obj.traverse((m) => { if (m.isMesh && !kept.has(m) && !Object.values(set).some((s) => s.old.includes(m))) old.push(m); });
+  set[name] = { obj, old, world }; return obj;
 }
+function dressIn(pk, pack) {
+  for (const [name, s] of Object.entries(skins[pack] || {})) {
+    const n = pk.find(name); if (!n) continue;
+    if (s.world) { s.obj.updateWorldMatrix(true, false); s.obj.attach(n); } else { n.position.set(0, 0, 0); n.quaternion.identity(); n.scale.setScalar(1); s.obj.add(n); }
+    s.old.forEach(hideKeepTaps);
+  }
+}
+const ASSETS = new URL("../assets/", import.meta.url).href;
 // brass and steel for the small things that move; they catch the room's reflections
 W.metal = (color, roughness = 0.32) => { const m = new THREE.MeshStandardMaterial({ color, metalness: 0.85, roughness }); (W.metals ||= []).push(m); m.envMap = W.room?.env || null; return m; };
 // plain shapes the bake replaces outright
 export const replaced = (o) => { (W.plain ||= []).push(o); return o; };
 const hideKeepTaps = (m) => { m.material = m.material && !Array.isArray(m.material) ? m.material.clone() : new THREE.MeshBasicMaterial(); m.material.visible = false; };
-const POD_BOX = { pod: [-3.2, -2.6, 3.2, 4.0, 2.8] };
+const POD_BOX = { pod: [-3.2, -2.6, 3.2, 4.0, 2.8], cor: [-2.3, 4.06, 0.1, 15.56, 2.5] };
 export async function loadPod(onStep = () => {}) {
   W.rooms = makeRooms(POD_BOX); const room = (W.room = W.rooms.pod);
   room.env = shootRoom(W.renderer, new THREE.Scene(), room); room.shot = false;
-  const pk = (W.pack = await buildPack(W.renderer, W.scene, new URL("../assets/", import.meta.url).href, "pod", "n0j", W.rooms, onStep));
-  for (const [name, s] of Object.entries(skins)) {
-    const n = pk.find(name); if (!n) continue;
-    if (s.world) s.obj.attach(n); else { n.position.set(0, 0, 0); n.quaternion.identity(); n.scale.setScalar(1); s.obj.add(n); }
-    s.old.forEach(hideKeepTaps);
-  }
+  const pk = (W.pack = await buildPack(W.renderer, W.scene, ASSETS, "pod", "n0j", W.rooms, onStep));
+  dressIn(pk, "pod");
   for (const o of W.plain || []) o.visible = false;
   mixLights(0); reflect(); return pk;
+}
+// Someone else's pod: the same hull with their things in it, fetched the first time you go in.
+const packs = {}; let dressed = null;
+export function dressRoom(key, group) {
+  if (!W.pack || key === dressed) return packs[key]?.p;
+  packs[dressed]?.pk?.textures.forEach((t) => t.dispose());   // the card gets the memory back; they reload if you return
+  dressed = key; const shells = (pk, on) => pk?.root.traverse((m) => { if (m.userData.k === "shell") m.visible = on; });
+  shells(W.pack, true); if (!key) { W.stale = true; return; }
+  const o = (packs[key] ||= {});
+  o.p ||= buildPack(W.renderer, group, ASSETS, key, "n0j", W.rooms).then((pk) => { o.pk = pk; dressIn(pk, key); }).catch((e) => { console.warn(key, e.message); });
+  return o.p.then(() => { if (dressed === key && o.pk) { shells(W.pack, false); W.stale = true; } });
+}
+// The corridor behind the hatch, fetched once you've found your way out (or are about to).
+export function dressCorridor(group, plain, flick) {
+  return (packs.corridor ||= buildPack(W.renderer, group, ASSETS, "corridor", "n0j", W.rooms).then((pk) => {
+    dressIn(pk, "corridor"); for (const o of plain) o.visible = false;
+    const room = W.rooms.cor; W.cor = { room, flick: pk.find("strip1") }; mixLights(0); shootRoom(W.renderer, W.scene, room, []); return pk;
+  }).catch((e) => { console.warn("corridor:", e.message); packs.corridor = null; }));
+}
+function mixCorridor(now) {
+  const m = W.cor.room.mix, dying = Math.sin(now * 0.013) + Math.sin(now * 0.0031) > 1.6, k = (dying ? 1.05 : 1.5) * (0.4 + 0.6 * W.lampDim), throb = 0.75 + 0.25 * Math.sin(now * 0.0016);
+  m.set(0.62 * k, 0.16, 0.95 * throb, 0.9 * k, 0.34, 0.05 * throb, 0.76 * k, 0.30, 0.03 * throb);
+  W.cor.flick?.traverse((o) => { if (o.isMesh) o.material.color.setScalar(dying ? 0.12 : 1); });
 }
 // the lamp, the room's spill and the porthole, each in its colour of the moment
 const lin = (c) => c.clone().convertSRGBToLinear();
 function mixLights(now) {
+  if (W.cor) mixCorridor(now);
   const room = W.room; if (!room) return;
   const L = lin(W.lamp.color).multiplyScalar(W.lamp.intensity * 0.72), tint = W.podTint || { r: 1, g: 1, b: 1 };
   const A = lin(W.amb.color).multiplyScalar(W.amb.intensity * 9 * (0.35 + 0.65 * W.lampDim)).add(lin(W.back.color).multiplyScalar(W.back.intensity * 0.5)), B = lin(W.blue.color).multiplyScalar(W.blue.intensity * 1.6);

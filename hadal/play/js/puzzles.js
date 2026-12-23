@@ -19,6 +19,7 @@
 // Progress lives in MOTHER's memory (localStorage) under "cabin3".
 /* global THREE */
 import { W, tween, ease, lerp } from "./world.js?v=n0j";
+import { fine } from "./font.js?v=n0j";
 import { paintCard, newCardCanvas, toTex } from "./tex.js?v=n0j";
 import { CARDS } from "./cards.js?v=n0j";
 import { rng } from "./engine.js?v=n0j";
@@ -139,8 +140,8 @@ const P = { mem: null, cb: {}, lockDigits: [0, 0, 0, 0], valveSeq: [], busy: fal
 
 function mat(o) { return new THREE.MeshLambertMaterial(o); }
 function pickable(m, data) { m.userData = data; W.pickables.push(m); return m; }
-function canvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
-function nearest(t) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.encoding = THREE.sRGBEncoding; return t; }
+function canvas(w, h) { return fine(w, h); }
+function nearest(t) { t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.encoding = THREE.sRGBEncoding; return t; }
 
 // a crude scratched symbol, as a fingernail would make it
 function sym(g, name, x, y, s, col) {
@@ -198,8 +199,8 @@ function tinLabel(text, sel) {
   const c = canvas(64, 48), g = c.getContext("2d");
   g.fillStyle = sel ? "#e9d48a" : "#cdbf98"; g.fillRect(0, 0, 64, 48);
   g.fillStyle = "#8a2a20"; g.fillRect(0, 0, 64, 9); g.fillRect(0, 39, 64, 9);
-  g.fillStyle = "#efe6cc"; g.font = "bold 7px monospace"; g.textAlign = "center"; g.fillText("RATION", 32, 7);
-  g.fillStyle = "#1b1a16"; g.font = "bold 10px monospace"; g.fillText(text, 32, 28);
+  g.fillStyle = "#efe6cc"; g.font = `600 7px "Zilla Slab", Georgia, serif`; g.textAlign = "center"; g.fillText("RATION", 32, 7);
+  g.fillStyle = "#1b1a16"; g.font = `600 10px "Zilla Slab", Georgia, serif`; g.fillText(text, 32, 28);
   g.fillStyle = "rgba(60,40,20,.35)"; g.fillRect(3, 12, 2, 24); g.fillRect(58, 14, 3, 20); // torn, re-stuck edges
   return c;
 }
@@ -350,7 +351,7 @@ function drawWheel(i) {
   g.fillStyle = "#a89c7c"; g.fillRect(2, 2, 28, 52);
   sym(g, SYMS[i], 16, 13, 14, "#2a2218");
   g.fillStyle = "#1a1612"; g.fillRect(5, 25, 22, 26);
-  g.fillStyle = "#efe6cc"; g.font = "bold 20px monospace"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillStyle = "#efe6cc"; g.font = `600 20px "Zilla Slab", Georgia, serif`; g.textAlign = "center"; g.textBaseline = "middle";
   g.fillText(String(P.lockDigits[i]), 16, 39);
   tex.needsUpdate = true;
 }
@@ -380,7 +381,7 @@ function buildValveParts() {
   panel.position.y = -0.15; hinge.add(panel);
   for (const [x, y] of [[-0.19, -0.03], [0.19, -0.03], [-0.19, -0.27], [0.19, -0.27]]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.01, 6), mat({ color: 0x8a8a7a })); r.rotation.x = Math.PI / 2; r.position.set(x, y, 0.015); hinge.add(r); }
   const stencil = canvas(64, 24), sg = stencil.getContext("2d");
-  sg.fillStyle = "#46524e"; sg.fillRect(0, 0, 64, 24); sg.fillStyle = "#c8b46a"; sg.font = "bold 9px monospace"; sg.textAlign = "center"; sg.fillText("BILGE", 32, 10); sg.fillText("PUMP", 32, 20);
+  sg.fillStyle = "#46524e"; sg.fillRect(0, 0, 64, 24); sg.fillStyle = "#c8b46a"; sg.font = `600 9px "Zilla Slab", Georgia, serif`; sg.textAlign = "center"; sg.fillText("BILGE", 32, 10); sg.fillText("PUMP", 32, 20);
   const label = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.075), new THREE.MeshLambertMaterial({ map: nearest(new THREE.CanvasTexture(stencil)) }));
   label.position.set(0, -0.15, 0.014); hinge.add(label);
   pickable(panel, { kind: "puzzle", spot: "valves", what: "panel", label: "A panel, stencilled BILGE PUMP" });
@@ -456,7 +457,7 @@ function photoCanvas() {
   g.fillStyle = "#e8d8a0"; for (const a of [0, 1.57, 3.14, 4.71]) g.fillRect(66 + Math.cos(a) * 12 - 1, 50 + Math.sin(a) * 12 - 1, 2, 2);
   // the half of the code, in pen across the bottom
   g.fillStyle = "rgba(240,232,210,.9)"; g.fillRect(6, 76, 46, 16);
-  g.fillStyle = "#1a2a6a"; g.font = "bold 13px monospace"; g.textAlign = "left"; g.fillText(`${HATCH[0]} ${HATCH[1]} _ _`, 9, 89);
+  g.fillStyle = "#1a2a6a"; g.font = `600 13px "Zilla Slab", Georgia, serif`; g.textAlign = "left"; g.fillText(`${HATCH[0]} ${HATCH[1]} _ _`, 9, 89);
   g.strokeStyle = "rgba(40,30,20,.35)"; g.lineWidth = 1; g.strokeRect(0.5, 0.5, 95, 95);
   return c;
 }
@@ -522,7 +523,7 @@ function buildSignal() {
   // what's written on the glass afterwards, backwards, in the silt
   const c = canvas(64, 32), g = c.getContext("2d");
   g.translate(64, 0); g.scale(-1, 1);
-  g.fillStyle = "rgba(200,220,215,.85)"; g.font = "bold 20px monospace"; g.textAlign = "center"; g.fillText(`${HATCH[2]} ${HATCH[3]}`, 32, 24);
+  g.fillStyle = "rgba(200,220,215,.85)"; g.font = `600 20px "Zilla Slab", Georgia, serif`; g.textAlign = "center"; g.fillText(`${HATCH[2]} ${HATCH[3]}`, 32, 24);
   const glyph = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.11), new THREE.MeshBasicMaterial({ map: nearest(new THREE.CanvasTexture(c)), transparent: true, fog: false }));
   glyph.position.set(3.15, 1.38, 1.55); glyph.rotation.y = -Math.PI / 2; glyph.visible = false;
   W.scene.add(glyph); P.silt = glyph;
@@ -553,7 +554,7 @@ function buildKeypad() {
   const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, -1, 0, -2];
   keys.forEach((n, i) => {
     const kc = canvas(16, 16), kg = kc.getContext("2d");
-    kg.fillStyle = "#8a8474"; kg.fillRect(0, 0, 16, 16); kg.fillStyle = "#1b1a16"; kg.font = "bold 11px monospace"; kg.textAlign = "center";
+    kg.fillStyle = "#8a8474"; kg.fillRect(0, 0, 16, 16); kg.fillStyle = "#1b1a16"; kg.font = `600 11px "Zilla Slab", Georgia, serif`; kg.textAlign = "center";
     kg.fillText(n === -1 ? "C" : n === -2 ? "↵" : String(n), 8, 12);
     const k = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 0.012), [0, 0, 0, 0, 1, 0].map((f) => (f ? new THREE.MeshLambertMaterial({ map: nearest(new THREE.CanvasTexture(kc)) }) : mat({ color: 0x6a6454 }))));
     k.position.set(-0.055 + (i % 3) * 0.055, 0.04 - Math.floor(i / 3) * 0.055, 0.014);
@@ -566,7 +567,7 @@ function buildKeypad() {
 function paintKeyScreen(msg) {
   const { c, tex } = P.keyScreen, g = c.getContext("2d");
   g.fillStyle = "#0a1410"; g.fillRect(0, 0, 64, 16);
-  g.fillStyle = msg === "OPEN" ? "#9fe0a0" : msg ? "#e05a4a" : "#d9a441"; g.font = "bold 10px monospace"; g.textAlign = "center";
+  g.fillStyle = msg === "OPEN" ? "#9fe0a0" : msg ? "#e05a4a" : "#d9a441"; g.font = `600 10px "Zilla Slab", Georgia, serif`; g.textAlign = "center";
   g.fillText(msg || (P.keyed.length ? P.keyed.join(" ").padEnd(7, " _") : "_ _ _ _"), 32, 12);
   tex.needsUpdate = true;
 }
@@ -578,7 +579,7 @@ function buildSeals() {
   P.seals = SEALS.map(([name], i) => {
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0x8c2b25, fog: false }));
     m.position.set(-0.45, 1.42 - i * 0.14, 3.93); W.scene.add(m);
-    const c = canvas(48, 16), g = c.getContext("2d"); g.fillStyle = "#c8c0a8"; g.font = "bold 11px monospace"; g.fillText(name, 2, 12);
+    const c = canvas(48, 16), g = c.getContext("2d"); g.fillStyle = "#c8c0a8"; g.font = `600 11px "Zilla Slab", Georgia, serif`; g.fillText(name, 2, 12);
     const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.04), new THREE.MeshBasicMaterial({ map: nearest(new THREE.CanvasTexture(c)), transparent: true, fog: false }));
     lab.position.set(-0.3, 1.42 - i * 0.14, 3.93); lab.rotation.y = Math.PI; W.scene.add(lab);
     pickable(m, { kind: "puzzle", spot: "hatch", what: "seal", i, label: "A seal lamp" });
@@ -713,7 +714,7 @@ function drawBoxWheel(i) {
   const { c, tex } = P.boxWheels[i], g = c.getContext("2d");
   g.fillStyle = "#2a1c12"; g.fillRect(0, 0, 32, 48); g.fillStyle = "#c8b48a"; g.fillRect(3, 3, 26, 42);
   if (i === 0) sym(g, "eye", 16, 9, 14, "#5a3a1a");
-  g.fillStyle = "#1b1610"; g.font = "bold 22px monospace"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillStyle = "#1b1610"; g.font = `600 22px "Zilla Slab", Georgia, serif`; g.textAlign = "center"; g.textBaseline = "middle";
   g.fillText(String(P.boxDigits[i]), 16, i === 0 ? 30 : 25); tex.needsUpdate = true;
 }
 function drawSymWheel(i) {
@@ -793,7 +794,7 @@ function buildThermo() {
 function drawThermo(i) {
   const { c, tex } = P.thermo.wheels[i], g = c.getContext("2d");
   g.fillStyle = "#1a1610"; g.fillRect(0, 0, 32, 48);
-  g.fillStyle = "#e8d8a8"; g.font = "bold 26px monospace"; g.textAlign = "center"; g.fillText(String(P.thermo.digits[i]), 16, 33);
+  g.fillStyle = "#e8d8a8"; g.font = `600 26px "Zilla Slab", Georgia, serif`; g.textAlign = "center"; g.fillText(String(P.thermo.digits[i]), 16, 33);
   g.fillStyle = "#c0501a"; g.fillRect(4, 42, 24, 3);
   tex.needsUpdate = true;
 }
@@ -837,9 +838,9 @@ function buildCrate() {
   const c = canvas(96, 96), bg = c.getContext("2d");
   bg.fillStyle = "#1c3a6a"; bg.fillRect(0, 0, 96, 96);
   bg.strokeStyle = "#cfe0ff"; bg.lineWidth = 1; bg.strokeRect(20, 20, 56, 56);
-  bg.fillStyle = "#cfe0ff"; bg.font = "bold 7px monospace"; bg.textAlign = "center";
+  bg.fillStyle = "#cfe0ff"; bg.font = `600 7px "Zilla Slab", Georgia, serif`; bg.textAlign = "center";
   bg.fillText("PHASE TWO · CRATE 7", 48, 10); bg.fillText("SEEN FROM OUTSIDE", 48, 90);
-  bg.font = "bold 18px monospace";
+  bg.font = `600 18px "Zilla Slab", Georgia, serif`;
   for (let i = 0; i < 4; i++) {
     // seen from the other side of the wall: left and right swap, and so do arrows that point across
     const x = i % 2 ? 34 : 62, y = i < 2 ? 42 : 68;
