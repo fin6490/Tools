@@ -18,11 +18,11 @@
 // deep, which needs the torch, her logbook and her tallies to open.
 // Progress lives in MOTHER's memory (localStorage) under "cabin3".
 /* global THREE */
-import { W, tween, ease, lerp, skinned as skin } from "./world.js?v=n0o";
-import { fine } from "./font.js?v=n0o";
-import { paintCard, newCardCanvas, toTex } from "./tex.js?v=n0o";
-import { CARDS } from "./cards.js?v=n0o";
-import { rng } from "./engine.js?v=n0o";
+import { W, tween, ease, lerp, skinned as skin } from "./world.js?v=n0p";
+import { fine } from "./font.js?v=n0p";
+import { paintCard, newCardCanvas, toTex } from "./tex.js?v=n0p";
+import { CARDS } from "./cards.js?v=n0p";
+import { rng } from "./engine.js?v=n0p";
 // the modelled piece called `name` (hadal/art/bits.py) takes the place of these plain shapes
 const skinned = (name, obj, o = {}) => skin(name, obj, { pack: "bits", ...o });
 
@@ -324,7 +324,7 @@ function buildLock() {
   for (let i = 0; i < 4; i++) {
     const c = canvas(32, 56), tex = nearest(new THREE.CanvasTexture(c));
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.1225), new THREE.MeshLambertMaterial({ map: tex }));
-    m.position.set(0.115 + i * 0.09, 1.1, 0.012);
+    m.position.set(0.115 + i * 0.09, 1.1, 0.03);   // clear of the modelled door, whose face is at 0.018
     L.door.add(m);
     pickable(m, { kind: "puzzle", spot: "locker", what: "wheel", i, label: "A dial wheel" });
     P.wheels.push({ c, tex, m });
@@ -373,7 +373,7 @@ function buildValveParts() {
   W.valveWheels.forEach((w, i) => pickable(w, { kind: "puzzle", spot: "valves", what: "valve", i, label: `The ${VALVE_NAMES[i]} valve` }));
   const needle = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.075, 0.004), new THREE.MeshBasicMaterial({ color: 0x8c2b25 }));
   needle.geometry.translate(0, 0.035, 0);
-  needle.position.set(0, 0.26, 0.046);
+  needle.position.set(0, 0.26, 0.062);
   V.add(needle); P.needle = needle; setNeedle(0, false);
   const recess = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.02), mat({ color: 0x0c0f0e }));
   recess.position.set(0, -0.53, 0.0); V.add(recess);
@@ -761,7 +761,7 @@ function boxText() {
 }
 
 function restore() {
-  if (done("torch")) { P.tinAt = [0, 1, 2, 3, 4, 5]; placeTins(false); openDrawer(false); P.torch.visible = false; }
+  if (done("torch") || done("tins")) { P.tinAt = [0, 1, 2, 3, 4, 5]; placeTins(false); openDrawer(false); P.torch.visible = !done("torch"); }
   if (done("locker")) { P.lockDigits = [...LOCK_CODE]; P.wheels?.forEach((_, i) => drawWheel(i)); openLocker(false); }
   if (done("wrench")) P.wrench.visible = false;
   if (done("valves")) { setNeedle(4, false); openPanel(false); P.glow.intensity = done("pump") ? 0 : 0.8; }
@@ -903,13 +903,13 @@ export function closePose(name, aspect, fovDeg) {
 const CLOSE_TEXT = {
   photo: "Ada's photograph, torn into squares. Tap a square beside the gap to slide it.",
   lock: "Four wheels, each stamped with a symbol. Tap a wheel to turn it.",
-  keypad: "Four digits, then ↵. C clears.",
+  keypad: "Four digits. C clears.",
   crate: "Four bolts, each with a notch. Tap a bolt to turn it a quarter.",
   thermo: "Three little dials. Tap a dial to turn it.",
   console: "Each switch flips itself and the ones beside it: up, down, left and right. Get them all dark.",
   tins: "Tap a tin, then another, to swap them.",
 };
-export function closeText(name) { return name === "box" ? boxText().trim() : CLOSE_TEXT[name] || null; }
+export function closeText(name) { return name === "console" && !done("panel") ? "A service panel, held on by four bolts. Tap it." : name === "box" ? boxText().trim() : CLOSE_TEXT[name] || null; }
 
 // ---------- taps ----------
 export async function pickPuzzle(d) {
@@ -1179,6 +1179,7 @@ export async function pickPuzzle(d) {
     say.sfx("click");
     if (!keypadLive()) { paintKeyScreen("LOCKED"); setTimeout(() => paintKeyScreen(), 900); say.detail("LOCKED BY CARETAKER. The keypad doesn't answer while MOTHER is watching it."); return; }
     if (d.n === -1) { P.keyed = []; paintKeyScreen(); return; }
+    if (d.n === -2 && !P.keyed.length) return;   // it checks itself on the fourth digit
     if (d.n >= 0 && P.keyed.length < 4) { P.keyed.push(d.n); paintKeyScreen(); }
     if (d.n === -2 || P.keyed.length === 4) {
       if (P.keyed.length === 4 && P.keyed.every((v, i) => v === HATCH[i]) && !sealsOpen()) {

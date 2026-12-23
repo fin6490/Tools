@@ -3,9 +3,9 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease, skinned, replaced } from "./world.js?v=n0o";
-import { fine, worn, drawTextC, textWidth } from "./font.js?v=n0o";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=n0o";
+import { W, tween, lerp, ease, skinned, replaced } from "./world.js?v=n0p";
+import { fine, worn, drawTextC, textWidth } from "./font.js?v=n0p";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=n0p";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -118,6 +118,7 @@ function terrainTex(t) {   // a little enamel plate, screwed to the table
 }
 const terr = [];
 export function setTerrain(terrain, labels = {}) {
+  T.floor = terrain || [];
   for (const m of terr.splice(0)) { W.scene.remove(m); const i = W.pickables.indexOf(m); if (i >= 0) W.pickables.splice(i, 1); m.traverse?.((x) => x.geometry?.dispose()); }
   (terrain || []).forEach((t, l) => {
     if (!t) return;
@@ -224,7 +225,7 @@ function buildSonar() {
   const c = fine(32, 24);
   T.sonarCanvas = c; T.sonarTex = toTex(c);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.11), new THREE.MeshBasicMaterial({ map: T.sonarTex }));
-  screen.position.set(0, 0.08, 0.071);
+  screen.position.set(0, 0.08, 0.076);
   g.add(box, screen);
   const data = { kind: "sonar", label: "Sonar: 1 Breath to reveal a lane of the Deep" };
   pick(box, data); pick(screen, data);
@@ -354,6 +355,7 @@ function repaint(rec, card, side, board) {
   boost += card.rage || 0;
   const at = board && board[side] ? board[side].indexOf(card) : -1;
   if (at >= 0 && side !== "deep") for (const l of [at - 1, at + 1]) if (board[side][l]?.sigils?.includes("shoal")) boost++;
+  if (at >= 0 && side !== "deep" && card.power > 0 && T.floor?.[at]?.id === "vent") boost++;   // the lane is hot: +1 attack
   const key = [card.name, card.power, card.hp, card.maxHp, card.sigils.join(), boost, side].join("|");
   if (key === rec.key) return;
   rec.key = key;
