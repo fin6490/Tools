@@ -3,9 +3,9 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease, skinned, replaced } from "./world.js?v=n0l";
-import { fine, worn, drawTextC, textWidth } from "./font.js?v=n0l";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=n0l";
+import { W, tween, lerp, ease, skinned, replaced } from "./world.js?v=n0m";
+import { fine, worn, drawTextC, textWidth } from "./font.js?v=n0m";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=n0m";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -555,8 +555,8 @@ export function layoutHand(hand, { sel = null, hover = null, poor = () => false,
   const n = hand.length;
   // on a wide screen the whole card shows, a little smaller, under the board; on a tall one it can be bigger
   const tall = cam.aspect < 1;
-  const scale = Math.min(0.5, (halfW * 2 * 0.86) / Math.max(1, n) / CW / 0.92, (halfH * (tall ? 0.9 : 0.3)) / CH);
-  const step = Math.min(CW * scale * 1.04, (halfW * 2 * 0.88) / Math.max(1, n));
+  const scale = Math.min(0.5, (halfW * 2 * 0.86) / Math.max(1, n) / CW / 0.92, (halfH * (tall ? 0.9 : 0.4)) / CH);
+  const step = Math.min(CW * scale * 1.04, (halfW * 2 * (tall ? 0.88 : 0.5)) / Math.max(1, n));   // on a wide screen it fans, between the buttons and the hint
   hand.forEach((card, i) => {
     let rec = meshes.get(card.uid);
     if (!rec) { rec = cardRecord(card); T.hand.add(rec.group); rec.group.position.set(halfW * 0.9, -halfH - 0.2, -dist); }
@@ -567,7 +567,7 @@ export function layoutHand(hand, { sel = null, hover = null, poor = () => false,
     const lift = i === sel ? 0.05 : i === hover ? 0.04 : 0;
     const x = (i - (n - 1) / 2) * step;
     // on tall screens, lift the hand clear of the button bar and show more of each card
-    const pad = (tall ? Math.max(64, barClear()) : 30) / Math.max(1, W.host.clientHeight) * halfH * 2;
+    const pad = (tall ? Math.max(64, barClear()) : 14) / Math.max(1, W.host.clientHeight) * halfH * 2;
     const y = -halfH + pad + CH * scale * (tall ? 0.44 : 0.5) + lift * 2.2 + (show ? 0 : -0.4);
     const target = new THREE.Vector3(x, y, -dist + i * 0.001);
     const rot = new THREE.Euler(Math.PI / 2 - 0.25, 0, -(i - (n - 1) / 2) * 0.05);

@@ -241,3 +241,12 @@ html, body { font-size: 15px; }
 #intro .panel { text-shadow: 0 1px 3px #000, 0 0 16px #000; }
 /* a hint is read over a lit paper chart, so it brings its own dark */
 .hint:not(:empty) { width: fit-content; max-width: min(92vw, 620px); margin: 0 auto; padding: 5px 13px; border-radius: 7px; background: rgba(5, 16, 18, .84); color: #cfe0da; text-shadow: none; }
+
+/* a wide screen at the table: her words at the very top on their own shadow, the hand in the middle, the hint out of its way */
+.mother::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -60px; width: min(900px, 100vw); height: 190px; transform: translateX(-50%); background: radial-gradient(ellipse 50% 50% at 50% 42%, rgba(1, 6, 7, .86), rgba(1, 6, 7, .58) 55%, rgba(1, 6, 7, 0)); }
+@media (min-width: 641px) {
+  body[data-mode="seated"] .title { visibility: hidden; }
+  body[data-mode="seated"] .mother { top: 12px; }
+  body[data-mode="seated"][data-scene="battle"] .hint:not(:empty) { position: fixed; right: 12px; bottom: 12px; margin: 0; max-width: min(23vw, 300px); text-align: left; line-height: 1.35; padding: 8px 12px; }
+  body[data-mode="seated"][data-scene="battle"] .detail { bottom: 98px; }
+}
