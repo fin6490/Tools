@@ -384,7 +384,7 @@ function copies(room) {
   for (let i = 0; i < 11; i++) { const m = box(0.006, 0.2 + (i % 3) * 0.008, 0.52, [0xb89a5a, 0xa88a4e, 0xc4a868][i % 3], -2.99 + i * 0.024, 1.2, -0.9); m.rotation.z = 0.12; inside.add(m); if (i % 2) inside.add(box(0.007, 0.03, 0.09, 0xe8dcb8, -3.0 + i * 0.024, 1.315, -1.1 + (i % 5) * 0.1)); }
   R.parts.copies.files = files; R.parts.copies.drawer = drawer;
   sk(room, "drawer", drawer, inside, ...drawer.children.filter((o) => o.geometry?.type === "PlaneGeometry"));
-  sk(room, "files", files, ...files.children.filter((o) => o.geometry?.type === "PlaneGeometry"));
+  sk(room, "files", files, drawer, ...files.children.filter((o) => o.geometry?.type === "PlaneGeometry"));
   at(room, "locker", files, "The filing cabinet");
   // a long mirror on the valve wall, in an arched frame
   const mirror = new THREE.Group();
