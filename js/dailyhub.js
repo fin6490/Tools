@@ -2,11 +2,13 @@
 // the dailies you've finished today, shows today's progress, and (on /daily/)
 // draws the combined Daily Champion leaderboard, syncing ticks from the server
 // so games played in their own app (Lobster Pots) count too.
-import { DAILIES, dailyDone, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261217c";
-import { renderCabinet } from "./trophies.js?v=20261217c";
-import { renderReminder } from "./remind.js?v=20261217c";
-import { myClass, classUrl } from "./classes.js?v=20261217c";
-import { myLeagues, leagueUrl } from "./leagues.js?v=20261217c";
+import { DAILIES, dailyDone, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261217d";
+import { renderCabinet } from "./trophies.js?v=20261217d";
+import { renderReminder } from "./remind.js?v=20261217d";
+import { myClass, classUrl } from "./classes.js?v=20261217d";
+import { myLeagues, leagueUrl } from "./leagues.js?v=20261217d";
+import { renderResultLine } from "./diveresult.js?v=20261217d";
+import { getState } from "./storage.js?v=20261217d";
 
 function paintTicks() {
   const done = dailyDone();
@@ -25,6 +27,7 @@ function paintTicks() {
 
 paintTicks();
 document.addEventListener("spindeck:daily-done", paintTicks);
+renderResultLine(document.getElementById("dailyResult"), getState().deepdive);
 renderSetCard(document.getElementById("dailySetCard"));
 renderReminder(document.getElementById("dailyReminder"), { source: "daily-page" });
 // Through December and the first week of January: the festive days and the Christmas Quiz.

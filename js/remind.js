@@ -10,11 +10,11 @@
 // (Android, desktop, iPhone Home Screen app), the Calendar app on iPhone Safari,
 // Google Calendar on Android and Chromebooks. Other options sit one tap behind.
 // Nothing is sent or stored until the player chooses one.
-import { el, escapeHtml } from "./quizkit.js?v=20261217c";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217c";
-import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261217c";
-import { ico } from "./art.js?v=20261217c";
-import { track } from "./track.js?v=20261217c";
+import { el, escapeHtml } from "./quizkit.js?v=20261217d";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217d";
+import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261217d";
+import { ico } from "./art.js?v=20261217d";
+import { track } from "./track.js?v=20261217d";
 
 export const VAPID_PUBLIC = "BFPov7zfGERfUY9JyaRXsFZuaRigfgguSEiQ3SnW02Je2YHOmagr-9Ot6xaQ3HctMNQWmQzeio5v6SMbKLbJ4RA";
 const KEY = "spindeck.reminder";
@@ -35,7 +35,7 @@ function gcalHref(h) {
   const ymd = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
   const p = new URLSearchParams({
     action: "TEMPLATE", text: "SpinDecks daily five", dates: `${ymd}T${pad(h)}0000/${ymd}T${pad(h)}1500`, ctz: zone(),
-    recur: "RRULE:FREQ=DAILY", details: "Deep Dive, Shoal, Connections, Angle and Percentile: https://spindecks.app/daily/?r=2",
+    recur: "RRULE:FREQ=DAILY", details: "See where yesterday's dive finished, then play today's Deep Dive, Shoal, Connections, Angle and Percentile: https://spindecks.app/daily/?r=2",
   });
   return "https://calendar.google.com/calendar/render?" + p.toString();
 }
@@ -86,8 +86,9 @@ async function turnOff() {
   write(null);
 }
 
-// The reminder card. `source` names where it sits (for the analytics event).
-export function renderReminder(mount, { source = "" } = {}) {
+// The reminder card. `source` names where it sits (for the analytics event);
+// `lead` replaces its opening words.
+export function renderReminder(mount, { source = "", lead = "" } = {}) {
   if (!mount) return;
   let open = false, msg = "";
   const draw = () => {
@@ -121,7 +122,7 @@ export function renderReminder(mount, { source = "" } = {}) {
       // One tap, the best way for this browser, at about the time they play now.
       box.classList.add("rm-quick");
       const how = canPush() ? "push" : isIOS() ? "ios" : googleFirst() ? "google" : "ics";
-      const line = el("p", "rm-quickline", `${ico("bell", "rm-ico")} <b>Never miss a dive.</b> A nudge each day at `);
+      const line = el("p", "rm-quickline", `${ico("bell", "rm-ico")} <b>${escapeHtml(lead || "Never miss a dive.")}</b> A nudge each day at `);
       const sel = hourSelect((st && st.hour) ?? defaultHour());
       line.appendChild(sel);
       box.appendChild(line);

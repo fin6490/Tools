@@ -1,16 +1,18 @@
-// daily-reminders — sends the once-a-day "today's daily five is ready" Web Push
-// to players who turned reminders on (push_subs), at the hour they chose in their
-// own time zone. Called hourly by pg_cron with the x-cron-key header (the key
-// lives in private.app_kv, generated in the database). Skips devices that have
-// already played today's daily, and removes subscriptions the push service says
-// are gone. The VAPID key pair is generated here on first use and kept in
-// private.app_kv; GET returns only the public key.
+// daily-reminders — sends the once-a-day Web Push to players who turned reminders
+// on (push_subs), at the hour they chose in their own time zone. Players who
+// dived on yesterday's daily get "Your Dive #N result is in" (result.js);
+// everyone else gets "today's daily five is ready". Called hourly by pg_cron
+// with the x-cron-key header (the key lives in private.app_kv, generated in the
+// database). Skips devices that have already played today's daily, and removes
+// subscriptions the push service says are gone. The VAPID key pair is generated
+// here on first use and kept in private.app_kv; GET returns only the public key.
 //
 // POST {}                      -> send this hour's reminders
 // POST { dry: true }           -> report who is due, send nothing
 // POST { endpoint: "https…" }  -> send one test reminder to that subscription
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2?target=deno";
 import { newVapidKeys, sendPush } from "./pushlib.js";
+import { message, placings } from "./result.js";
 
 const SUBJECT = "https://spindecks.app";
 const json = (body: unknown, status = 200) =>
@@ -30,6 +32,24 @@ async function config(admin: any) {
     ({ data } = await admin.rpc("push_config_get"));
   }
   return data || {};
+}
+
+// Yesterday's daily, every diver placed. An empty map if it can't be read, so
+// the reminder still goes out with its usual words.
+// deno-lint-ignore no-explicit-any
+async function yesterday(admin: any, day: number) {
+  const t = (d: number) => new Date(Date.UTC(2026, 0, 1) + (d - 1) * 86400000).toISOString();
+  const rows: unknown[] = [];
+  try {
+    for (let from = 0; from < 20000; from += 1000) {
+      const { data, error } = await admin.from("dive_scores").select("device_id,depth").eq("mode", "daily")
+        .gte("created_at", t(day - 1)).lt("created_at", t(day)).order("id").range(from, from + 999);
+      if (error) return new Map();
+      rows.push(...(data || []));
+      if (!data || data.length < 1000) break;
+    }
+    return placings(rows);
+  } catch { return new Map(); }
 }
 
 Deno.serve(async (req) => {
@@ -69,14 +89,10 @@ Deno.serve(async (req) => {
       }
     }
     const send = due.filter((s: { device_id: string | null }) => !(s.device_id && played.has(s.device_id)));
-    if (dry) return json({ day, checked: all.length, due: due.length, skippedPlayed: due.length - send.length, wouldSend: send.length });
+    const placed = send.length || dry ? await yesterday(admin, day) : new Map();
+    const results = send.filter((s: { device_id: string | null }) => s.device_id && placed.has(s.device_id)).length;
+    if (dry) return json({ day, checked: all.length, due: due.length, skippedPlayed: due.length - send.length, wouldSend: send.length, withResult: results, diversYesterday: placed.size });
 
-    const payload = JSON.stringify({
-      title: "Today's daily five is ready",
-      body: `Deep Dive #${day}, Shoal, Connections, Angle and Percentile. New puzzles, the same for everyone.`,
-      url: "/deep-dive/?r=1",
-      tag: "daily-" + day,
-    });
     const jwk = JSON.parse(cfg.vapid_jwk), pub = cfg.vapid_public;
     const sent: number[] = [], gone: number[] = [], failed: { id: number; fails: number }[] = [];
     const statuses: Record<string, number> = {};
@@ -84,6 +100,7 @@ Deno.serve(async (req) => {
     const worker = async () => {
       while (i < send.length) {
         const s = send[i++];
+        const payload = JSON.stringify(message(day, s.device_id ? placed.get(s.device_id) : null));
         let st = 0;
         try { st = await sendPush(s, payload, { jwk, pub, subject: SUBJECT }); } catch { st = -1; }
         statuses[st] = (statuses[st] || 0) + 1;
@@ -100,7 +117,7 @@ Deno.serve(async (req) => {
     if (dead.length) await admin.from("push_subs").delete().in("id", dead);
     for (const f of failed.filter((f) => f.fails < 5)) await admin.from("push_subs").update({ fails: f.fails }).eq("id", f.id);
 
-    return json({ day, checked: all.length, due: due.length, skippedPlayed: due.length - send.length, sent: sent.length, gone: gone.length, failed: failed.length, statuses });
+    return json({ day, checked: all.length, due: due.length, skippedPlayed: due.length - send.length, sent: sent.length, withResult: results, gone: gone.length, failed: failed.length, statuses });
   } catch (e) {
     return json({ code: "server", error: String((e as Error)?.message || e) }, 500);
   }
