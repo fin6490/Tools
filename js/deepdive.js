@@ -9,29 +9,29 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217i";
-import { getState, save } from "./storage.js?v=20261217i";
-import * as sound from "./sound.js?v=20261217i";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217i";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217i";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217i";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217i";
-import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217i";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217i";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261217i";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217i";
-import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217i";
-import { pictureButton } from "./resultpic.js?v=20261217i";
-import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261217i";
-import { GK_BANK } from "./divebank.js?v=20261217i";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217i";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261217i";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217j";
+import { getState, save } from "./storage.js?v=20261217j";
+import * as sound from "./sound.js?v=20261217j";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217j";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217j";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217j";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217j";
+import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217j";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217j";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261217j";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217j";
+import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217j";
+import { pictureButton } from "./resultpic.js?v=20261217j";
+import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261217j";
+import { GK_BANK } from "./divebank.js?v=20261217j";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217j";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261217j";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217i";
-import { track, shareLink } from "./track.js?v=20261217i";
-import { renderYesterday } from "./yesterday.js?v=20261217i";
-import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261217i";
-import { renderReminder } from "./remind.js?v=20261217i";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217j";
+import { track, shareLink } from "./track.js?v=20261217j";
+import { renderYesterday } from "./yesterday.js?v=20261217j";
+import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261217j";
+import { renderReminder } from "./remind.js?v=20261217j";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -97,7 +97,10 @@ const ZONE_COLS = ["#8fdcff", "#3d8fe0", "#1d3f93", "#10225f", "#0a1338", "#070b
 // The depth gauge reads on a square-root scale, so the busy first few thousand
 // metres get room and a typical dive sits mid-gauge.
 const mapPos = (m) => Math.sqrt(Math.max(0, Math.min(MAPMAX, m)) / MAPMAX) * 100;
-const zoneFor = (m) => ZONES.reduce((z, x) => (m >= x.m ? x : z), ZONES[0]);
+// Endless Dive goes on past the bottom of the sea.
+const ZONES_END = [...ZONES, { m: 10900, name: "Challenger Deep" }, { m: 13000, name: "Under the sea bed" }, { m: 16500, name: "The magma caves" }];
+const END_MAX = 20000;
+const zoneFor = (m, endless) => (endless ? ZONES_END : ZONES).reduce((z, x) => (m >= x.m ? x : z), ZONES[0]);
 // Chain multiplier: each consecutive scoring answer adds 12%, capped at ×2.2.
 const chainMult = (chain) => Math.min(2.2, 1 + 0.12 * Math.max(0, chain - 1));
 
@@ -1387,8 +1390,30 @@ function dealGkDive(rng, day) {
   return fs.map((f) => f.make(rng));
 }
 
+/* ---------- Endless Dive: the deal ----------
+   Questions keep coming until three misses (three tanks of air), starting easy
+   and getting harder and quicker. Least recently seen on this device first, no
+   two of a family close together, and nothing from this week's dailies. */
+const END_TANKS = 3;
+const endSecs = (i) => (i < 10 ? 25 : i < 20 ? 20 : 15);
+const END_RAMP = [
+  [["gk", 1], ["gk", 1], ["m", "easy"], ["gk", 1]],                          // the first four
+  [["gk", 2], ["gk", 1], ["gk", 2], ["m", "easy"], ["gk", 2], ["gk", 1]],      // up to ten
+  [["gk", 2], ["gk", 3], ["gk", 2], ["m", "med"], ["gk", 2]],                  // up to twenty
+  [["gk", 3], ["gk", 2], ["m", "med"], ["gk", 3], ["gk", 2]],                  // and beyond
+];
+const endSlot = (i) => (i < 4 ? END_RAMP[0][i] : i < 10 ? END_RAMP[1][i - 4] : i < 20 ? END_RAMP[2][(i - 10) % 5] : END_RAMP[3][(i - 20) % 5]);
+const endKey = (f) => f.text || "m" + ALL_FACTORIES.indexOf(f);
+function pickEndless(i, used, fams, seen, skip) {
+  const [kind, lv] = endSlot(i);
+  const all = kind === "gk" ? GK.filter((f) => f.lvl === lv && !f.until) : getMathsPools()[lv];
+  const left = all.filter((f) => !used.has(f)), free = left.filter((f) => !(skip && skip.has(f)));
+  const base = free.length ? free : left.length ? left : all, apart = base.filter((f) => !(f.fam && fams.includes(f.fam)));
+  return (apart.length ? apart : base).map((f) => ({ f, u: seen.lastIndexOf(endKey(f)), r: Math.random() })).sort((a, b) => a.u - b.u || a.r - b.r)[0].f;
+}
+
 // Exposed for unit tests (scoring correctness).
-export const DD_TEST = { rarestOf, rareStat, dealNewYearDive, NY_POOLS, nyWaysScore, dealGcseDive, getGcsePools, dealKs3Dive, getKs3Pools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
+export const DD_TEST = { pickEndless, endSlot, endSecs, endKey, diveDayPlan, rarestOf, rareStat, dealNewYearDive, NY_POOLS, nyWaysScore, dealGcseDive, getGcsePools, dealKs3Dive, getKs3Pools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
 
 // Build a dive of N open "name one — rarer answers score more" prompts. Only the
 // open rarity factories (know/num) are dealt: every prompt takes any valid answer
@@ -1424,7 +1449,8 @@ export const DIVE_CORE = { FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactor
 // The sea a dive sinks through: sunlight shafts and shoals near the surface,
 // silhouettes in the twilight, glowing life in the dark, then canyon walls
 // that close into a trench, with the wreck, the vents and the abyss below.
-function diveScene() {
+function diveScene(endless) {
+  const zs = endless ? ZONES_END : ZONES, max = endless ? END_MAX : MAPMAX;
   const D = (at, x, html, cls = "") => ({ at, x, html, cls });
   const decor = [
     { at: "sky", top: 58, x: 74, html: DS.ship(), cls: "sea-boat" },
@@ -1436,16 +1462,20 @@ function diveScene() {
     D(4820, 18, DS.vents(), "sea-still ds-ventwrap"), D(5320, 40, DS.angler()), D(5820, 60, DS.snail()), D(6220, 44, DS.jelly("violet")),
     D(7100, 58, DS.eyes(), "sea-eyes"), D(7800, 42, DS.angler()), D(8500, 56, DS.siphon()), D(9200, 44, DS.eyes(), "sea-eyes"), D(9700, 56, DS.snail()),
   ];
+  if (endless) decor.push(D(10950, 34, DS.wreck(), "sea-still ds-wreckwrap"), D(11900, 60, DS.eyes(), "sea-eyes"), D(12500, 28, DS.chest(), "sea-still"), D(13500, 66, DS.vents(), "sea-still ds-ventwrap"), D(14600, 30, DS.eyes(), "sea-eyes"), D(15600, 62, DS.chest(), "sea-still"),
+    D(16900, 24, DS.vents(), "sea-still ds-ventwrap"), D(17900, 64, DS.eyes(), "sea-eyes"), D(18900, 40, DS.vents(), "sea-still ds-ventwrap"));
   for (let i = 0; i < 18; i++) decor.push({ at: 1050 + i * 480 + ((i * 137) % 220), x: 24 + ((i * 47) % 52), html: '<span class="sea-dot"></span>', cls: "sea-dotwrap" });
   return createSeaScene({
-    dir: "down", max: MAPMAX, pxPer: 0.34,
-    stops: [...ZONES.map((z, i) => [z.m, ZONE_COLS[i]]), [MAPMAX, "#020210"]],
-    marks: ZONES.map((z) => ({ at: z.m, label: z.name, sub: z.m ? z.m.toLocaleString("en-GB") + " m" : "" })),
+    dir: "down", max, pxPer: 0.34,
+    stops: [...ZONES.map((z, i) => [z.m, ZONE_COLS[i]]), [MAPMAX, "#020210"], ...(endless ? [[13000, "#1a0c14"], [15000, "#38130f"], [17500, "#5e1c0e"], [END_MAX, "#8a3310"]] : [])],
+    marks: zs.map((z) => ({ at: z.m, label: z.name, sub: z.m ? z.m.toLocaleString("en-GB") + " m" : "" })),
     ticks: { every: 1000, fmt: (v) => v.toLocaleString("en-GB") + " m" },
     bands: [
       { at: 0, to: 520, cls: "ds-rayband", html: raysHtml() },
-      { at: 1650, to: MAPMAX + 300, cls: "ds-wallband l", html: () => wallHtml("l") },
-      { at: 1650, to: MAPMAX + 300, cls: "ds-wallband r", html: () => wallHtml("r") },
+      ...(endless ? [{ at: 13600, to: max + 460, cls: "ds-magma", html: "" }] : []),
+      { at: 1650, to: max + 300, cls: "ds-wallband l", html: () => wallHtml("l") },
+      { at: 1650, to: max + 300, cls: "ds-wallband r", html: () => wallHtml("r") },
+      ...(endless ? [{ at: 12800, to: max + 460, cls: "ds-heat", html: "" }] : []),
     ],
     decor, actorHtml: SUB(), cls: "dd-sea",
   });
@@ -1499,6 +1529,9 @@ function createDive(root, CFG) {
     { id: "regular", icon: badge("lobster", "dives"), label: "Regular", desc: "Complete 10 dives", test: (c) => c.dives >= 10 },
     { id: "seasoned", icon: badge("star", "dives"), label: "Seasoned", desc: "Complete 25 dives", test: (c) => c.dives >= 25 },
     { id: "veteran", icon: badge("medal", "dives"), label: "Veteran diver", desc: "Complete 50 dives", test: (c) => c.dives >= 50 },
+    { id: "endless10", icon: badge("bubble", "chain", 10), label: "Deep breath", desc: "Get 10 answers in one Endless dive", test: (c) => c.endless >= 10 },
+    { id: "endless25", icon: badge("bubble", "chain", 25), label: "Iron lungs", desc: "Get 25 answers in one Endless dive", test: (c) => c.endless >= 25 },
+    { id: "endless50", icon: badge("bubble", "chain", 50), label: "Sea legend", desc: "Get 50 answers in one Endless dive", test: (c) => c.endless >= 50 },
     { id: "earlybird", icon: badge("sunrise", "early"), label: "Early bird", desc: "Among the first three to take today's daily dive", test: (c) => c.place >= 1 && c.place <= 3 },
     { id: "firstlight", icon: badge("bird", "early"), label: "First light", desc: "First to take today's daily dive", test: (c) => c.place === 1 },
   ];
@@ -1608,6 +1641,10 @@ function createDive(root, CFG) {
   // be used to replay prompts you've already seen.
   const runOn = (g) => !!(g && g.daily && !g.ai && !g.classMode && !g.archive && !g.replay);
   const saveRun = (g, openAt = 0) => {
+    if (g && g.endless) {
+      cfg().endRun = { at: Date.now(), i: g.i, q: g.prompts[g.i] ? g.prompts[g.i].text : "", depth: g.depth, chain: g.chain, bestChain: g.bestChain, tanks: g.tanks, results: g.results, openAt };
+      save(); return;
+    }
     if (!runOn(g)) return;
     cfg().run = { seed: dateSeed(), i: g.i, depth: g.depth, chain: g.chain, bestChain: g.bestChain, results: g.results, openAt };
     save();
@@ -1621,7 +1658,7 @@ function createDive(root, CFG) {
   // Where divers stop and why: one anonymous row per prompt outcome.
   const logStep = (g, step, outcome) => {
     if (!KS3 || CFG.practiceOnly || !g || g.ai || g.classMode || g.archive || g.replay) return;
-    logDiveStep({ day: puzzleDay(), mode: g.daily ? "daily" : "random", step, outcome, first: !!g.firstDive });
+    logDiveStep({ day: puzzleDay(), mode: g.endless ? "endless" : g.daily ? "daily" : "random", step, outcome, first: !!g.firstDive });
   };
   async function resumeDaily(btn) {
     const r = savedRun();
@@ -1644,6 +1681,61 @@ function createDive(root, CFG) {
     logStep(g, g.i, "resume");
     track("dive_resume", { game: "deep-dive", at: g.i });
     if (g.i >= N_PROMPTS) renderResults(); else renderPrompt();
+  }
+
+  /* ---------- Endless Dive ---------- */
+  const ENDLESS_ON = KS3 && !!CFG.deal && !CFG.practiceOnly;
+  let wantEndless = ENDLESS_ON && /[?&]endless=1\b/.test(location.search);
+  const TANK = '<svg class="dd-tank" viewBox="0 0 14 24" aria-hidden="true"><rect x="4.6" y=".8" width="4.8" height="2.6" rx="1"/><rect x="2" y="4" width="10" height="19" rx="4.6"/></svg>';
+  const tanksHtml = (n) => `<span class="dd-tanks" role="img" aria-label="${n} of ${END_TANKS} tanks of air left">${Array.from({ length: END_TANKS }, (_, k) => `<span class="dd-tankwrap${k < n ? "" : " spent"}">${TANK}</span>`).join("")}</span>`;
+  const hitsOf = (g) => g.results.filter((r) => r.tier >= 0).length;
+  const savedEnd = () => {
+    const r = ENDLESS_ON ? cfg().endRun : null;
+    return r && Array.isArray(r.results) && r.results.length && r.tanks > 0 && Date.now() - r.at < 86400000 ? r : null;
+  };
+  // This week's dailies (and today's and tomorrow's Shoal) stay out of it.
+  let endSkip = null;
+  async function endlessSkip() {
+    const day = puzzleDay();
+    if (endSkip && endSkip.day === day) return endSkip.set;
+    const set = new Set();
+    for (let d = day; d <= day + 5; d++) diveDayPlan(d).forEach((f) => set.add(f));
+    try {
+      const m = await Promise.race([import("./shoal.js?v=20261217j"), new Promise((r) => setTimeout(r, 2500, null))]);
+      if (m) for (let d = day; d <= day + 1; d++) m.shoalPlanFor(d).forEach((f) => set.add(f));
+      endSkip = { day, set };
+    } catch {}
+    return set;
+  }
+  // Keep a few questions dealt ahead, with what the crowd said about each.
+  function topUpEndless(g) {
+    const seen = cfg().endSeen || [], fresh = [];
+    while (g.prompts.length < g.i + 4) {
+      const f = pickEndless(g.prompts.length, g.used, g.fams.slice(-5), seen, g.skip);
+      if (g.used.has(f)) g.used.clear();
+      g.used.add(f); g.fams.push(f.fam || "");
+      const p = f.make(Math.random); p.pk = pkOf(p.text); p.ek = endKey(f);
+      g.prompts.push(p); if (!p.oneShot && !p.noCrowd) fresh.push(p.pk);
+    }
+    if (fresh.length && SUPABASE_ENABLED) diveStats(fresh).then((st) => { if (st) Object.assign(g.stats, st); }).catch(() => {});
+  }
+  async function startEndless(btn, from, intro = true) {
+    const r = savedEnd();
+    if (btn) { btn.disabled = true; btn.dataset.idle = btn.innerHTML; btn.textContent = "Filling the tanks…"; }
+    const skip = await endlessSkip();
+    if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.idle; }
+    fx(sound.beep);
+    const g = game = { endless: true, daily: false, seed: 0, skip, used: new Set(), fams: [], prompts: [], stats: {}, prepped: true, replay: false, firstDive: !cfg().dives, i: 0, results: [], depth: 0, chain: 0, bestChain: 0, tanks: END_TANKS };
+    track(r ? "endless_resume" : "endless_start", { game: "deep-dive", from });
+    if (!r) { topUpEndless(g); if (intro) renderIntro(renderPrompt); else renderPrompt(); return; }
+    // Carrying on: the question they left has run out of time, so it's a miss.
+    Object.assign(g, { started: true, results: r.results, depth: r.depth | 0, chain: r.chain | 0, bestChain: r.bestChain | 0, tanks: r.tanks | 0 });
+    if (r.openAt && r.i === r.results.length) { g.results.push({ answer: null, tier: -1, gain: 0, prompt: r.q, why: "time" }); g.chain = 0; g.tanks--; g.resumedLate = true; logStep(g, g.results.length, "time"); }
+    g.prompts = g.results.map((x) => ({ text: x.prompt, pk: pkOf(x.prompt) })); g.fams = g.prompts.map(() => "");
+    g.i = g.results.length;
+    logStep(g, g.i, "resume");
+    if (g.tanks <= 0) { renderEndResults(); return; }
+    topUpEndless(g); saveRun(g, 0); renderPrompt();
   }
 
   async function startDaily(btn) {
@@ -1768,8 +1860,8 @@ function createDive(root, CFG) {
   }
 
   // Global leaderboard — daily (today's dives) or all-time. Fails quietly offline.
-  async function fillBoard(container, scope, highlight) {
-    const rows = await topDiveScores({ limit: 50, scope, board: CFG.board });
+  async function fillBoard(container, scope, highlight, bd = CFG.board) {
+    const rows = await topDiveScores({ limit: 50, scope, board: bd });
     container.querySelector(".dd-boardload")?.remove();
     const old = container.querySelector(".dd-boardlist"); if (old) old.remove();
     const list = el("ol", "dd-boardlist");
@@ -1789,11 +1881,11 @@ function createDive(root, CFG) {
     return { total: rows.length, youIdx };
   }
   // A leaderboard with Today / This week / All-time tabs.
-  function makeBoard() {
+  function makeBoard(bd = CFG.board) {
     const board = el("div", "dd-board");
     let scope = "today";
     const head = el("div", "dd-boardhead");
-    head.innerHTML = `<p class="dd-board-ttl">${ico("trophy", "ico-trophy")} ${escapeHtml(CFG.boardTitle || "Deepest dives")}</p>`;
+    head.innerHTML = `<p class="dd-board-ttl">${ico("trophy", "ico-trophy")} ${bd === "endless" ? "Endless board" : escapeHtml(CFG.boardTitle || "Deepest dives")}</p>`;
     const tabs = el("div", "dd-boardtabs");
     const syncTabs = () => [...tabs.children].forEach((c) => c.classList.toggle("is-active", c.dataset.scope === scope));
     const mk = (s, label) => { const b = el("button", "dd-boardtab" + (s === scope ? " is-active" : ""), label); b.dataset.scope = s; b.addEventListener("click", () => { if (scope === s) return; scope = s; syncTabs(); load(); }); return b; };
@@ -1801,7 +1893,7 @@ function createDive(root, CFG) {
     head.appendChild(tabs); board.appendChild(head);
     const body = el("div", "dd-boardbody"); body.innerHTML = `<p class="muted dd-boardload">Loading…</p>`; board.appendChild(body);
     let hl = null;
-    const load = () => { body.innerHTML = `<p class="muted dd-boardload">Loading…</p>`; fillBoard(body, scope, hl).then((info) => { if (board.onLoaded) board.onLoaded(info, scope); }).catch(() => {}); };
+    const load = () => { body.innerHTML = `<p class="muted dd-boardload">Loading…</p>`; fillBoard(body, scope, hl, bd).then((info) => { if (board.onLoaded) board.onLoaded(info, scope); }).catch(() => {}); };
     board.refresh = (highlight) => { hl = highlight || hl; load(); };
     board.setScope = (s) => { scope = s; syncTabs(); };
     load();
@@ -1886,7 +1978,7 @@ function createDive(root, CFG) {
     stopTimer(); game = null; panel.classList.remove("dd-classmode");
     panel.innerHTML = `<p class="muted dd-boardload">Loading…</p>`;
     try {
-      const m = await import("./partydive.js?v=20261217i");
+      const m = await import("./partydive.js?v=20261217j");
       m.startParty(panel, { fx, sound, from, onExit: () => renderLobby(), daily: divedToday() ? null : () => startDaily() });
     } catch { renderLobby("Couldn't load Pass the phone. Check your connection and try again."); }
   }
@@ -2065,18 +2157,23 @@ function createDive(root, CFG) {
 
     // A practice-only dive (the GCSE page) has no daily: every dive is fresh.
     if (CFG.practiceOnly && cfg().daily) { cfg().daily = false; save(); }
+    // Deep Dive opens on the daily until it's done, then on Endless.
+    if (ENDLESS_ON) { cfg().daily = !(wantEndless || divedToday() || (savedEnd() && !savedRun())); wantEndless = false; }
+    const endlessMode = () => ENDLESS_ON && !cfg().daily;
     const modeRow = el("div", "dojo-field dojo-field-inline");
     modeRow.appendChild(el("label", "dojo-lbl", "Mode"));
     const seg = el("div", "seg-toggle");
     const mk = (on, label, title) => { const b = el("button", "seg" + (cfg().daily === on ? " is-active" : ""), label); b.title = title; b.addEventListener("click", () => { cfg().daily = on; save(); [...seg.children].forEach((c) => c.classList.remove("is-active")); b.classList.add("is-active"); syncBrief(); syncDone(); }); return b; };
-    seg.append(mk(true, "Daily dive", "Today's seven prompts — the same for everyone"), mk(false, "Random dive", "7 fresh prompts every time"));
+    seg.append(mk(true, "Daily dive", "Today's seven prompts — the same for everyone"), ENDLESS_ON ? mk(false, "Endless dive", "Questions keep coming until you've missed three") : mk(false, "Random dive", "7 fresh prompts every time"));
     modeRow.appendChild(seg);
     if (!CFG.practiceOnly) card.appendChild(modeRow);
     // Today's daily counts once — once it's posted, the daily can't be replayed
     // for a fresh score. Players can still practise via Random.
-    const doneNote = el("p", "dd-donenote muted", "✓ You've done today's daily dive. Play Random to keep practising, or come back tomorrow for a new one.");
+    const doneNote = el("p", "dd-donenote muted", ENDLESS_ON ? "✓ You've done today's daily dive. Come back tomorrow for a new one, or keep going with Endless." : "✓ You've done today's daily dive. Play Random to keep practising, or come back tomorrow for a new one.");
     doneNote.hidden = true;
     card.appendChild(doneNote);
+    const endNote = el("p", "dd-endnote"); endNote.hidden = true;
+    card.appendChild(endNote);
 
     // "Diving as" — a name is auto-assigned so finishing a dive posts straight to
     // the leaderboard; players can edit it here or reroll a new one.
@@ -2095,6 +2192,7 @@ function createDive(root, CFG) {
     go.addEventListener("click", async () => {
       if (go.disabled) return;
       fx(sound.beep);
+      if (endlessMode()) { startEndless(go, "lobby"); return; }
       if (cfg().daily && savedRun()) { resumeDaily(go); return; }
       if (cfg().daily) { go.disabled = true; go.textContent = "Summoning today's dive…"; try { game = await buildDailyDive(); } finally { go.disabled = false; go.textContent = "▼ Begin descent ▼"; } }
       else game = buildDive(false);
@@ -2103,6 +2201,9 @@ function createDive(root, CFG) {
     card.appendChild(go);
     const resumeLine = el("p", "dd-resumeline"); resumeLine.hidden = true;
     card.appendChild(resumeLine);
+    const quick = el("button", "dd-textbtn", "Only got a minute? Play a random dive of seven"); quick.type = "button"; quick.hidden = true;
+    quick.addEventListener("click", () => { fx(sound.beep); game = buildDive(false); renderIntro(renderPrompt); });
+    card.appendChild(quick);
     card.appendChild(streakNote());
     { const pe = partyEntry(); if (pe) card.appendChild(pe); }
     { const ae = archiveEntry(); if (ae) card.appendChild(ae); }
@@ -2147,13 +2248,25 @@ function createDive(root, CFG) {
         renderYesterday(ym, { game: "deep-dive", day: yday, label: "dive", kick: res && res.age > 1 ? `Dive #${yday} · ${dayLabel(yday)}` : "", prompts: list.map(({ p }) => ({ text: p.text, pk: pkOf(p.text) })), mine: mine ? list.map((x) => x.me) : null });
       }
     }
-    if (SUPABASE_ENABLED) card.appendChild(makeBoard());
+    const boardBox = el("div", "dd-boardbox"); let boardFor = "";
+    if (SUPABASE_ENABLED) card.appendChild(boardBox);
     // Lock the daily once it's been completed today: the Begin button can't start
     // another daily (Random stays open), so answers can't be farmed and replayed.
     const syncDone = () => {
       const done = cfg().daily && cfg().dailyDone === dateSeed();
       const run = cfg().daily && !done ? savedRun() : null;
+      const bd = endlessMode() ? "endless" : CFG.board;
+      if (SUPABASE_ENABLED && boardFor !== bd) { boardFor = bd; boardBox.innerHTML = ""; boardBox.appendChild(makeBoard(bd)); }
       doneNote.hidden = !done;
+      endNote.hidden = quick.hidden = !endlessMode();
+      if (endlessMode()) {
+        const er = savedEnd(), b = cfg().endBest | 0;
+        go.disabled = false; go.textContent = er ? "▼ Carry on your Endless dive ▼" : "▼ Start Endless dive ▼";
+        endNote.innerHTML = `Questions keep coming until you've missed three.${b ? ` Your best: <b>${fmtM(b)}</b>.` : ""}`;
+        resumeLine.hidden = !er;
+        if (er) resumeLine.innerHTML = `Your dive is saved: <b>${hitsOf(er)}</b> ${hitsOf(er) === 1 ? "answer" : "answers"}, <b>${fmtM(er.depth | 0)}</b>, ${er.tanks} ${er.tanks === 1 ? "tank" : "tanks"} of air left.`;
+        return;
+      }
       go.disabled = done;
       go.textContent = done ? "✓ Today's daily is done" : run ? "▼ Carry on today's dive ▼" : "▼ Begin descent ▼";
       resumeLine.hidden = !run;
@@ -2197,7 +2310,8 @@ function createDive(root, CFG) {
     const stats = cfg();
     const statRow = el("div", "dd-stats");
     const tile = (val, lbl) => `<div class="dd-stat"><span class="dd-stat-val">${val}</span><span class="dd-stat-lbl">${lbl}</span></div>`;
-    statRow.innerHTML = tile(stats.best + " m", "Best depth") + (CFG.practiceOnly ? tile(stats.bestChain ? "×" + chainMult(stats.bestChain).toFixed(1) : "—", "Best chain") : tile((stats.streak || 0) + (stats.streak ? " " + FLAME : ""), "Day streak")) + tile(stats.dives, "Dives");
+    if (stats.endBest) statRow.classList.add("four");
+    statRow.innerHTML = tile(stats.best + " m", "Best depth") + (stats.endBest ? tile(fmtM(stats.endBest), "Best Endless") : "") + (CFG.practiceOnly ? tile(stats.bestChain ? "×" + chainMult(stats.bestChain).toFixed(1) : "—", "Best chain") : tile((stats.streak || 0) + (stats.streak ? " " + FLAME : ""), "Day streak")) + tile(stats.dives, "Dives");
     card.appendChild(statRow);
 
     // Achievements: a strip of badges, unlocked in colour, locked greyed out.
@@ -2239,7 +2353,7 @@ function createDive(root, CFG) {
     g.prompts.forEach((p) => { p.pk = pkOf(p.text); });
     if (g.ai || !SUPABASE_ENABLED) return;
     const pks = [...new Set(g.prompts.filter((p) => !p.oneShot && !p.noCrowd).map((p) => p.pk))];
-    diveStats(pks).then((st) => { if (game === g && st) g.stats = st; }).catch(() => {});
+    diveStats(pks).then((st) => { if (game === g && st) Object.assign(g.stats, st); }).catch(() => {});
   }
 
   /* ---------- the dive animation (lobster descending + a maths fact) ---------- */
@@ -2271,7 +2385,9 @@ function createDive(root, CFG) {
     prepDive(g);
     // One sea per dive: the stage stays put between prompts so the lobster's
     // position (and its idle animation) carries on; only the card is rebuilt.
-    if (!g.scene) { g.scene = diveScene(); const s = seaStage(g.scene, "dd-stage"); g.stage = s.stage; g.slot = s.content; if (g.depth) g.scene.set(g.depth); }
+    const secs = g.endless ? endSecs(g.i) : SECS;
+    if (g.endless) { topUpEndless(g); const c = cfg(); c.endSeen = (c.endSeen || []).filter((k) => k !== p.ek).concat(p.ek).slice(-400); }
+    if (!g.scene) { g.scene = diveScene(g.endless); const s = seaStage(g.scene, "dd-stage"); g.stage = s.stage; g.slot = s.content; if (g.depth) g.scene.set(g.depth); }
     if (g.i === 0 && !g.results.length && !g.started) { g.started = true; logStep(g, 0, "start"); }
     // A new diver's very first prompt has no clock: they're still working out how
     // the game goes, and nearly half were running out of time or passing on it.
@@ -2283,19 +2399,20 @@ function createDive(root, CFG) {
     g.slot.innerHTML = "";
     const wrap = el("div", "dd-dive");
     wrap.appendChild(el("div", "dojo-toprow", `
-      <span class="dojo-set">${g.archive ? "Dive #" + g.archive + " · archive" : g.daily ? "Daily dive #" + dayOfSeed(g.seed) : CFG.shareName}</span>
+      <span class="dojo-set">${g.endless ? "Endless dive" : g.archive ? "Dive #" + g.archive + " · archive" : g.daily ? "Daily dive #" + dayOfSeed(g.seed) : CFG.shareName}</span>
       <span class="dojo-topbtns">
         ${g.chain >= 2 ? `<span class="dd-chain">${FLAME} ×${chainMult(g.chain).toFixed(1)}</span>` : ""}
         <span class="dd-depth" id="ddDepth">${g.depth.toLocaleString("en-GB")} m</span>
         <button class="btn ghost" id="ddQuit">End</button>
       </span>`));
-    wrap.appendChild(el("p", "dd-count", `${g.i + 1 === N_PROMPTS ? "Last prompt" : `Prompt ${g.i + 1} of ${N_PROMPTS}`} · ${zoneFor(g.depth).name}`));
+    wrap.appendChild(el("p", "dd-count", `${g.endless ? `Question ${g.i + 1}` : g.i + 1 === N_PROMPTS ? "Last prompt" : `Prompt ${g.i + 1} of ${N_PROMPTS}`} · ${zoneFor(g.depth, g.endless).name}`));
     // A pip per prompt, coloured by how each went: the dive so far at a glance.
     const pipCls = (r) => (r.tier >= 0 ? "dd-" + TIERS[r.tier].cls : "miss");
     const pips = el("div", "dd-pips"); pips.setAttribute("aria-hidden", "true");
-    pips.innerHTML = Array.from({ length: N_PROMPTS }, (_, k) => `<span class="dd-pip ${g.results[k] ? pipCls(g.results[k]) : k === g.i ? "now" : ""}"></span>`).join("");
+    if (g.endless) { pips.className = "dd-air"; pips.removeAttribute("aria-hidden"); pips.innerHTML = tanksHtml(g.tanks); }
+    else pips.innerHTML = Array.from({ length: N_PROMPTS }, (_, k) => `<span class="dd-pip ${g.results[k] ? pipCls(g.results[k]) : k === g.i ? "now" : ""}"></span>`).join("");
     wrap.appendChild(pips);
-    if (g.resumedLate) { g.resumedLate = false; wrap.appendChild(el("p", "dd-resumenote", "Welcome back. The prompt you left ran out of time, so it scored 0 m. On you go.")); }
+    if (g.resumedLate) { g.resumedLate = false; wrap.appendChild(el("p", "dd-resumenote", g.endless ? "Welcome back. The question you left ran out of time, so it cost a tank of air." : "Welcome back. The prompt you left ran out of time, so it scored 0 m. On you go.")); }
     const bar = el("div", "dd-timer"); const fill = el("div", "dd-timer-fill"); bar.appendChild(fill); wrap.appendChild(bar);
     // Class mode (projector): no clock, bigger text, so a class can talk it over.
     panel.classList.toggle("dd-classmode", !!g.classMode);
@@ -2325,6 +2442,11 @@ function createDive(root, CFG) {
     g.slot.appendChild(wrap);
 
     panel.querySelector("#ddQuit").addEventListener("click", () => {
+      if (g.endless) {
+        if (!g.results.length) { delete cfg().endRun; save(); renderLobby(); return; }
+        if (confirm(`Finish this dive here? Your ${fmtM(g.depth)} still counts.`)) renderEndResults();
+        return;
+      }
       if (runOn(g)) { if (confirm("Leave this dive? It's saved, so you can carry on later today." + (noClock ? "" : " (The clock on this prompt keeps running.)"))) { stopTimer(); renderLobby(); } return; }
       if (confirm("End this dive?")) renderLobby();
     });
@@ -2341,11 +2463,18 @@ function createDive(root, CFG) {
       if (done) return; done = true; stopTimer();
       g.results.push(res); if (res.tier >= 0) g.depth += res.gain || 0;
       logStep(g, g.i + 1, res.tier >= 0 ? "hit" : res.why === "pass" ? "pass" : res.why === "time" ? "time" : "miss");
-      { const pip = pips.children[g.i]; if (pip) pip.className = "dd-pip " + pipCls(res); }
+      // Endless: a miss uses a tank of air; a Sunken treasure fills one back up.
+      if (g.endless) {
+        if (res.tier < 0) g.tanks--;
+        else if (res.tier === 5 && g.tanks < END_TANKS) { g.tanks++; res.air = true; }
+        pips.innerHTML = tanksHtml(g.tanks);
+        const w = pips.querySelectorAll(".dd-tankwrap")[res.tier < 0 ? g.tanks : g.tanks - 1];
+        if (w && (res.tier < 0 || res.air)) w.classList.add(res.air ? "filled" : "popped");
+      } else { const pip = pips.children[g.i]; if (pip) pip.className = "dd-pip " + pipCls(res); }
       // Save the answer (anonymously) so rarity can come from what people really say.
       if (crowdOn && res.tier >= 0 && res.answer) {
         res.canon = canonAnswer(p, res.answer);
-        if (res.canon && !g.replay && !g.classMode && !g.archive && SUPABASE_ENABLED) logDiveAnswer({ day: puzzleDay(), mode: g.daily ? "daily" : "random", pk: p.pk, ans: res.canon.ans, disp: res.canon.disp, tier: res.tier }).catch(() => {});
+        if (res.canon && !g.replay && !g.classMode && !g.archive && SUPABASE_ENABLED) logDiveAnswer({ day: puzzleDay(), mode: g.endless ? "endless" : g.daily ? "daily" : "random", pk: p.pk, ans: res.canon.ans, disp: res.canon.disp, tier: res.tier }).catch(() => {});
       }
       fb.className = "dd-feedback"; fb.textContent = "";
       input.disabled = dive.disabled = pass.disabled = true;
@@ -2385,10 +2514,15 @@ function createDive(root, CFG) {
       } else if (p.deep) hint = p.deep;
       if (hint) card.appendChild(el("p", "qf-hint", hint));
       if (noClock) card.appendChild(el("p", "dd-firstclock", `From here you get ${SECS} seconds for each one.`));
-      const last = g.i + 1 >= N_PROMPTS;
-      const next = el("button", "btn primary qf-next", last ? "See your dive ▸" : "Next prompt ▸");
+      if (g.endless) {
+        const air = res.air ? "Sunken treasure! That fills a tank of air back up." : res.tier >= 0 ? "" : g.tanks <= 0 ? "That was your last tank of air." : `That cost a tank of air. ${g.tanks === 1 ? "One" : "Two"} left.`;
+        if (air) card.appendChild(el("p", "dd-airline" + (res.air ? " good" : ""), air));
+        if (g.tanks > 0 && endSecs(g.i + 1) < endSecs(g.i)) card.appendChild(el("p", "dd-firstclock", `Faster now: ${endSecs(g.i + 1)} seconds each, and harder questions.`));
+      }
+      const last = g.endless ? g.tanks <= 0 : g.i + 1 >= N_PROMPTS;
+      const next = el("button", "btn primary qf-next", last ? "See your dive ▸" : g.endless ? "Next question ▸" : "Next prompt ▸");
       card.appendChild(next);
-      nextKeys(next, () => { g.i++; if (g.i >= N_PROMPTS) renderResults(); else renderPrompt(); });
+      nextKeys(next, () => { g.i++; if (last) { if (g.endless) renderEndResults(); else renderResults(); } else renderPrompt(); });
       setTimeout(() => { try { next.focus({ preventScroll: true }); } catch {} }, 60);
       return card;
     };
@@ -2461,8 +2595,8 @@ function createDive(root, CFG) {
     const start = g.openAt;
     const tick = () => {
       if (pauseAt || done) return;
-      const left = Math.max(0, SECS * 1000 - (Date.now() - start - pausedMs));
-      fill.style.width = (left / (SECS * 1000) * 100) + "%";
+      const left = Math.max(0, secs * 1000 - (Date.now() - start - pausedMs));
+      fill.style.width = (left / (secs * 1000) * 100) + "%";
       fill.classList.toggle("low", left < 6000);
       if (left <= 0) {
         // An answer typed but not sent still counts, if it's one we know.
@@ -2788,6 +2922,14 @@ function createDive(root, CFG) {
       if (champ) others.appendChild(champ);
       const gm = el("div", "dl-grid-mount"); others.appendChild(gm); renderDailyGrid(gm, "deep-dive");
     }
+    // The main thing to do next, straight after the daily: keep going.
+    let keep = null;
+    if (ENDLESS_ON && g.daily && !g.ai) {
+      keep = el("div", "dd-keep");
+      const kb = el("button", "btn primary dd-keep-go", savedEnd() ? "Carry on your Endless dive ▼" : "Keep diving: Endless ▼");
+      kb.addEventListener("click", () => startEndless(kb, "results"));
+      keep.append(kb, el("p", "dd-keep-sub", `Questions keep coming until you've missed three.${c.endBest ? ` Your best: ${fmtM(c.endBest)}.` : ""}`));
+    }
     const row = el("div", "dojo-editbtns");
     const again = el("button", "btn " + (KS3 && g.daily && !g.ai ? "ghost" : "primary"), g.ai ? "Dive this theme again" : g.archive ? "More past dives" : g.daily ? "Random dive" : "Dive again");
     const goAgain = () => { game = g.ai && g.pack ? buildAiDive(g.pack, g.theme) : buildDive(false); fx(sound.beep); renderIntro(renderPrompt); };
@@ -2814,7 +2956,7 @@ function createDive(root, CFG) {
     const shareIdle = isChallenge ? `${ico("flag")} Challenge a friend` : "Share";
     // A replay of the daily is practice (answers seen), so challenge with the real score.
     const chDepth = dailyReplay ? (todaysDepth() ?? m) : m;
-    const share = el("button", "btn " + (isChallenge ? "primary" : "ghost"), shareIdle);
+    const share = el("button", "btn " + (isChallenge && !keep ? "primary" : keep ? "" : "ghost"), shareIdle);
     const sq = (t) => (t < 0 ? "⬜" : ["🟩", "🟦", "🟦", "🟪", "🟪", "🟨"][t]);
     const shareLabel = g.ai ? `${CFG.shareName} · ${g.theme}` : g.archive ? `${CFG.shareName} #${g.archive} (archive)` : g.daily ? (g.theme ? `${CFG.shareName} · ${g.theme}` : `${CFG.shareName} #` + dayOfSeed(g.seed)) : CFG.shareName;
     // The hook: your rarest answer's prompt and how few said it, never the answer itself.
@@ -2841,7 +2983,7 @@ function createDive(root, CFG) {
         ask: "Can you go deeper?", url: CFG.shareUrl.replace(/^https?:\/\//, ""), pal: palUrl(myPalId()),
       }),
     });
-    if (isChallenge) row.append(share, picture, again, back); else row.append(again, share, picture, back);
+    if (keep) row.append(share, picture, back); else if (isChallenge) row.append(share, picture, again, back); else row.append(again, share, picture, back);
     wrap.appendChild(row);
 
     // Order under the depth, chosen from play data: when the board sat first,
@@ -2851,11 +2993,116 @@ function createDive(root, CFG) {
     // grid of other dailies sits near the end.
     {
       const anchor = wrap.querySelector(".dd-rarest") || wrap.querySelector(".dd-streakline") || wrap.querySelector(".dd-zone");
-      const lift = [chLine, nextUp, row, nudge, tomorrow, subEl, others && others.tagName === "DETAILS" ? null : champ].filter(Boolean);
+      const lift = [chLine, keep, nextUp, row, nudge, tomorrow, subEl, others && others.tagName === "DETAILS" ? null : champ].filter(Boolean);
       if (anchor && lift.length) anchor.after(...lift);
       if (others) wrap.appendChild(others);
     }
     panel.appendChild(wrap);
+    fx(sound.fanfare);
+  }
+
+  // Out of air (or stopped): how deep, how many answers, the Endless board, and again.
+  function renderEndResults() {
+    stopTimer();
+    const g = game, m = g.depth, hits = hitsOf(g), c = cfg(), prev = c.endBest | 0, isBest = m > prev;
+    delete c.endRun;
+    logStep(g, g.results.length, "finish");
+    if (isBest) c.endBest = m;
+    c.endMost = Math.max(c.endMost | 0, hits);
+    c.dives += 1; if (g.bestChain > c.bestChain) c.bestChain = g.bestChain;
+    track("endless_finish", { game: "deep-dive", depth: m, answers: hits });
+    const actx = { depth: 0, tiers: g.results.map((r) => r.tier), diveChain: g.bestChain, allScored: false, dives: c.dives, streak: c.streak, best: 0, place: 0, endless: hits };
+    const got = ACH.filter((a) => !c.achievements.includes(a.id) && a.test(actx));
+    got.forEach((a) => c.achievements.push(a.id));
+    save(); pushStats();
+    panel.innerHTML = "";
+    const wrap = el("div", "dd-results dd-endresults");
+    wrap.appendChild(el("p", "dd-count", "Endless dive"));
+    const finalEl = el("p", "dd-final", "0 m"); wrap.appendChild(finalEl);
+    { const dur = 900, t0 = performance.now(); const tick = (now) => { const k = Math.min(1, (now - t0) / dur); finalEl.textContent = fmtM(Math.round(m * (1 - (1 - k) * (1 - k)))); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+    wrap.appendChild(el("p", "dd-zone", `${hits} ${hits === 1 ? "answer" : "answers"} · ${zoneFor(m, true).name}${isBest && prev ? " · new personal best!" : ""}`));
+    if (!isBest && prev) wrap.appendChild(el("p", "dd-endgap", `${fmtM(prev - m)} short of your best, ${fmtM(prev)}.`));
+    const rr = rarestOf(g), rs = rareStat(rr);
+    if (rr && rs) {
+      const hero = el("div", "dd-rarest");
+      hero.innerHTML = `<span class="dd-rarest-kick">${ico("gem")} Your rarest answer</span><span class="dd-rarest-ans">“${escapeHtml(rr.answer)}”</span>`
+        + `<span class="dd-rarest-stat">${rs.charAt(0).toUpperCase() + rs.slice(1)}${rr.share != null && rr.total ? ` <span class="muted">(${rr.total.toLocaleString("en-GB")} answers)</span>` : ""}</span>`
+        + `<span class="dd-rarest-q">${mathHtml(rr.prompt)}</span>`;
+      wrap.appendChild(hero);
+    }
+    if (got.length) {
+      const nb = el("div", "dd-unlocked dd-unlocked-compact");
+      nb.appendChild(el("p", "dd-unlocked-ttl", got.length === 1 ? "Badge unlocked!" : `${got.length} badges unlocked!`));
+      const r = el("div", "dd-unlocked-row");
+      got.slice(0, 3).forEach((a) => { const b = el("div", "dd-badge is-new"); b.title = a.desc; b.innerHTML = `<span class="dd-badge-ico">${a.icon}</span><span class="dd-badge-name">${escapeHtml(a.label)}</span>`; r.appendChild(b); });
+      nb.appendChild(r); wrap.appendChild(nb);
+    }
+    // Again first; then today's daily if it's still to play, else the next one.
+    const keep = el("div", "dd-keep");
+    const again = el("button", "btn primary dd-keep-go", "Dive again ▼");
+    again.addEventListener("click", () => startEndless(again, "again", false));
+    keep.appendChild(again); wrap.appendChild(keep);
+    const nextUp = el("div", "dd-nextup");
+    if (!divedToday()) {
+      const td = el("button", "btn ghost dd-end-daily", savedRun() ? "Carry on today's daily dive ▼" : "Play today's daily dive ▼");
+      td.addEventListener("click", () => startDaily(td)); nextUp.appendChild(td);
+    } else { const tz = el("div", "dl-teaser-mount"); nextUp.appendChild(tz); renderDailyTeaser(tz, "deep-dive"); }
+    const row = el("div", "dojo-editbtns");
+    const share = el("button", "btn", "Share");
+    const rareLine = rr && rs ? `🤿 My rarest answer to “${plainPrompt(rr.prompt)}”: ${rs}.\n` : "";
+    const text = () => `Deep Dive Endless — ${fmtM(m)}\n${hits} ${hits === 1 ? "answer" : "answers"} before I ran out of air.\n${rareLine}How long can you last?\nhttps://${CFG.shareUrl}/?endless=1&s=1`;
+    share.addEventListener("click", async () => {
+      track("share", { game: "deep-dive", kind: "endless", rare: rareLine ? 1 : 0 });
+      try { if (navigator.share) { await navigator.share({ text: text() }); return; } } catch { return; }
+      try { await navigator.clipboard.writeText(text()); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share"), 1600); } catch { share.textContent = "Copy failed"; }
+    });
+    const back = el("button", "btn ghost", "Back");
+    back.addEventListener("click", () => { wantEndless = true; renderLobby(); });
+    const picture = pictureButton({
+      row, game: "deep-dive", name: "endless-dive-result.jpg", text,
+      draw: () => ({ game: "dive", kick: "Deep Dive Endless", big: fmtM(m), sub: `${hits} ${hits === 1 ? "answer" : "answers"} before the air ran out`, squares: [],
+        line: rr && rs ? [`My rarest answer to “${plainPrompt(rr.prompt)}”`, rs.charAt(0).toUpperCase() + rs.slice(1)] : null, ask: "How long can you last?", url: "spindecks.app/deep-dive", pal: palUrl(myPalId()) }),
+    });
+    row.append(share, picture, back);
+    // With today's daily still to play, that comes before the buttons; the next daily's teaser after.
+    if (divedToday()) wrap.append(row, nextUp); else wrap.append(nextUp, row);
+    if (SUPABASE_ENABLED && m > 0) {
+      const sub = el("div", "dd-submit");
+      const hero = el("p", "dd-rankhero"); hero.hidden = true;
+      const board = makeBoard("endless"); board.classList.add("dd-board-hero");
+      board.onLoaded = (info, scope) => {
+        if (!info || info.youIdx < 0) { hero.hidden = true; return; }
+        hero.hidden = false;
+        hero.innerHTML = `<span class="dd-rankhero-n">#${info.youIdx + 1}</span><span class="dd-rankhero-t">${scope === "all" ? "on the all-time board" : `of ${info.total}${info.total >= 50 ? "+" : ""} Endless dives ${scope === "today" ? "today" : "this week"}`}</span>`;
+      };
+      const status = el("p", "dd-substatus muted", "");
+      const r = el("div", "dd-submitrow");
+      const nameIn = el("input", "dojo-input dd-nameinput"); nameIn.maxLength = 24; nameIn.value = (c.name || "").trim() || randomDiverName();
+      const send = el("button", "btn", "Rename & re-post"); r.append(nameIn, send);
+      const post = async (nm) => {
+        c.name = nm; save(); send.disabled = nameIn.disabled = true; status.classList.remove("ok"); status.textContent = "Posting your dive to the leaderboard…";
+        try { await submitDiveScore({ name: nm, depth: m, mode: "random", board: "endless" }); status.textContent = `Posted as ${nm} ✓`; status.classList.add("ok"); board.setScope("today"); board.refresh({ name: nm, depth: m }); }
+        catch { status.textContent = "Couldn't post — tap to try again."; }
+        send.disabled = nameIn.disabled = false;
+      };
+      const repost = () => { const nm = nameIn.value.trim(); if (!nm) { nameIn.focus(); return; } post(nm); };
+      send.addEventListener("click", repost); nameIn.addEventListener("keydown", (e) => { if (e.key === "Enter") repost(); });
+      sub.append(hero, board, status, r); wrap.appendChild(sub);
+      post(nameIn.value.trim() || randomDiverName());
+    }
+    const fold = el("details", "dd-breakfold");
+    fold.innerHTML = `<summary><span>All ${g.results.length} questions</span></summary>`;
+    const list = el("div", "dd-breakdown");
+    g.results.forEach((r, i) => {
+      const t = r.tier >= 0 ? TIERS[r.tier] : null, p = g.prompts[i] || {}, b = el("div", "dd-brow");
+      b.innerHTML = `<span class="dd-bnum">${i + 1}</span><span class="dd-bq">${mathHtml(r.prompt)}</span><span class="dd-ba"><span class="dd-batxt">${r.answer ? escapeHtml(r.answer) : "<i>—</i>"}</span></span>`
+        + `<span class="dd-bt ${t ? "dd-" + t.cls : "dim"}">${t ? t.name + " · +" + r.gain + " m" + (r.mult > 1 ? ` ×${r.mult.toFixed(1)}` : "") : "0 m"}</span>`;
+      if (!t && p.top && p.top.length) b.appendChild(el("p", "dd-bmiss", `${BULB} You could've said ${p.top.slice(0, 3).map((x) => `<b>${escapeHtml(x.replace(/\s*\([^)]*\)\s*$/, ""))}</b>`).join(", ")}`));
+      list.appendChild(b);
+    });
+    fold.appendChild(list); wrap.appendChild(fold);
+    panel.appendChild(wrap);
+    try { const hd = document.querySelector("header"), top = panel.getBoundingClientRect().top - (hd ? hd.offsetHeight : 0) - 8; if (top < 0) window.scrollBy({ top, behavior: "instant" }); } catch {}
     fx(sound.fanfare);
   }
 

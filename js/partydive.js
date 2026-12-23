@@ -6,15 +6,15 @@
 // It's just for fun: nothing goes on a leaderboard, touches a streak or feeds
 // the daily's rarity, and it never uses a question from the coming dailies.
 // Loaded by js/deepdive.js when someone opens it (or by /deep-dive/?party=1).
-import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261217i";
-import { DIVE_CORE } from "./deepdive.js?v=20261217i";
-import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261217i";
-import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261217i";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217i";
-import { dayNumber } from "./dailies.js?v=20261217i";
-import { PALS, palUrl } from "./pals.js?v=20261217i";
-import { ico, medal } from "./art.js?v=20261217i";
-import { track } from "./track.js?v=20261217i";
+import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261217j";
+import { DIVE_CORE } from "./deepdive.js?v=20261217j";
+import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261217j";
+import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261217j";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217j";
+import { dayNumber } from "./dailies.js?v=20261217j";
+import { PALS, palUrl } from "./pals.js?v=20261217j";
+import { ico, medal } from "./art.js?v=20261217j";
+import { track } from "./track.js?v=20261217j";
 
 const { TIERS, GK, gkFactory, crowdTier, canonAnswer, pkOf, diveDayPlan } = DIVE_CORE;
 const MIN = 2, MAX = 6, KEY = "spindeck.party", KEEP_MS = 6 * 3600e3;
@@ -53,7 +53,7 @@ const ALL_Q = new Map([...POOLS.F, ...POOLS.X, ...POOLS.N].map((q) => [q.text, q
 async function comingUp() {
   const out = new Set(), day = dayNumber();
   let shoal = null;
-  try { shoal = (await import("./shoal.js?v=20261217i")).shoalPlanFor; } catch {}
+  try { shoal = (await import("./shoal.js?v=20261217j")).shoalPlanFor; } catch {}
   for (let d = day - 1; d <= day + 6; d++) for (const f of [...diveDayPlan(d), ...(shoal ? shoal(d) : [])]) out.add(f);
   return out;
 }
@@ -402,7 +402,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null }
     w.appendChild(own);
     w.appendChild(btn("ghost pp-out", "Back to Deep Dive", () => { clear(); onExit(); }));
     fx(sound.fanfare);
-    if (topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261217i").then((m) => m.burst(150)).catch(() => {});
+    if (topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261217j").then((m) => m.burst(150)).catch(() => {});
   }
 
   setup();
