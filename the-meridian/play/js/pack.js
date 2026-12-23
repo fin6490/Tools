@@ -143,7 +143,7 @@ function painted(pk, m, tint, k = 1) { // k -1: the other hand
   if (m.bi !== undefined) { g.setAttribute("skinIndex", new THREE.BufferAttribute(at(m.bi, Uint8Array, nv * 4), 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(at(m.bw, Uint8Array, nv * 4), 4, true)); }
   if (m.o !== undefined) g.morphAttributes.position = [place3(m.o)]; return g;
 }
-const filled = (mat, fill) => { mat.onBeforeCompile = (q) => { q.uniforms.uFill = fill; q.fragmentShader = q.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uFill;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * uFill; diffuseColor.rgb *= 0.8;"); }; return mat; }; // the light that comes back off the walls
+const filled = (mat, fill) => { mat.onBeforeCompile = (q) => { q.uniforms.uFill = fill; q.fragmentShader = q.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uFill;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * uFill; diffuseColor.rgb *= 0.8;").replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nfloat shut = smoothstep(0.0, 0.02, max(vColor.r, vColor.g)); reflectedLight.directSpecular *= shut; reflectedLight.indirectSpecular *= shut;"); }; return mat; }; // the light that comes back off the walls
 /* Your own hands (the-meridian/art/hands.py): for each side, k 1 or -1, a hand with weights for the finger joints and a sleeve. */
 export async function buildHands(url) {
   const pk = await fetchPack(url), one = new THREE.Color(1, 1, 1), by = (n) => pk.meshes.find((m) => m.n === n), fill = { value: 0.1 };
