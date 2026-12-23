@@ -8,16 +8,16 @@
 // drops out can come straight back in. The host is whoever joined first and is
 // still there. Just for fun: nothing goes on a leaderboard or near a streak, and
 // the names and answers are deleted within a day.
-import { US } from "./locale.js?v=20261217n";
-import { el, escapeHtml } from "./quizkit.js?v=20261217n";
-import { DIVE_CORE } from "./deepdive.js?v=20261217n";
-import { PARTY, startParty } from "./partydive.js?v=20261217n";
-import { diveRoom, diveStats, logDiveStep } from "./supa.js?v=20261217n";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217n";
-import { dayNumber } from "./dailies.js?v=20261217n";
-import { qrSvg } from "./qr.js?v=20261217n";
-import { ico } from "./art.js?v=20261217n";
-import { track } from "./track.js?v=20261217n";
+import { US } from "./locale.js?v=20261217o";
+import { el, escapeHtml } from "./quizkit.js?v=20261217o";
+import { DIVE_CORE } from "./deepdive.js?v=20261217o";
+import { PARTY, startParty } from "./partydive.js?v=20261217o";
+import { diveRoom, diveStats, logDiveStep } from "./supa.js?v=20261217o";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217o";
+import { dayNumber } from "./dailies.js?v=20261217o";
+import { qrSvg } from "./qr.js?v=20261217o";
+import { ico } from "./art.js?v=20261217o";
+import { track } from "./track.js?v=20261217o";
 
 const { whenLists, listsFor, pkOf } = DIVE_CORE;
 const { load, store, LENGTHS, FIRST_PALS, PAL_IDS, ALL_Q, reduced, xmasSeason, comingUp, pickQuestions, gainsOf, totalsOf,
@@ -417,7 +417,7 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
       w.appendChild(own);
     }
     fx(sound.fanfare);
-    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261217n").then((m) => m.burst(150)).catch(() => {});
+    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261217o").then((m) => m.burst(150)).catch(() => {});
     const update = () => {
       const here = roster(), few = here.length < 2;
       again.hidden = !isHost() || few;

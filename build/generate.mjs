@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217n" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217o" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -63,7 +63,7 @@ function appHead(path) {
 }
 
 // The header picture each game draws first (js/deepsea-art.js), fetched early.
-const HERO_ART = { "/deep-dive/": "dive", "/math-krillion/": "dive", "/maths-hivemind/": "reef", "/maths-connections/": "connections", "/daily-angle/": "angle", "/maths-1-percent-quiz/": "ladder" };
+const HERO_ART = { "/deep-dive/": "dive", "/math-krillion/": "dive", "/maths-hivemind/": "reef", "/maths-connections/": "connections", "/daily-angle/": "angle", "/maths-1-percent-quiz/": "ladder", "/maths-daily-quiz/": "axiom", "/maths-grid/": "mathsgrid", "/emoji-algebra/": "emojialgebra", "/maths-pips/": "pips", "/chess-puzzle/": "chess" };
 
 function head({ title, description, canonicalPath, jsonld = [], noindex = false }) {
   const url = SITE.origin + canonicalPath;
@@ -71,7 +71,7 @@ function head({ title, description, canonicalPath, jsonld = [], noindex = false 
   // share the site-wide card.
   const slug = canonicalPath.replace(/^\/|\/$/g, "") || "home";
   const own = existsSync(join(ROOT, "assets", "og", slug + ".jpg"));
-  const img = own ? `${SITE.origin}/assets/og/${slug}.jpg?v=3` : SITE.origin + "/assets/og-image.png?v=5";
+  const img = own ? `${SITE.origin}/assets/og/${slug}.jpg?v=4` : SITE.origin + "/assets/og-image.png?v=5";
   const ld = jsonld.map((o) => `<script type="application/ld+json">\n${JSON.stringify(o, null, 2)}\n</script>`).join("\n");
   return `<meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />

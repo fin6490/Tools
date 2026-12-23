@@ -7,13 +7,13 @@
 // answer and graded so it needs the right amount of thinking. Score: 1000,
 // less 50 a slip, 100 a hint and 1 per 2 seconds after the first 30 (never
 // below 50). Random practice puzzles at any level.
-import { el, escapeHtml } from "./quizkit.js?v=20261217n";
-import { getState, save } from "./storage.js?v=20261217n";
-import * as sound from "./sound.js?v=20261217n";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217n";
-import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini } from "./dailies.js?v=20261217n";
-import { enabled as supaEnabled } from "./supa.js?v=20261217n";
-import { track, shareLink } from "./track.js?v=20261217n";
+import { el, escapeHtml } from "./quizkit.js?v=20261217o";
+import { getState, save } from "./storage.js?v=20261217o";
+import * as sound from "./sound.js?v=20261217o";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217o";
+import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini, lobbyHero, howToPlay } from "./dailies.js?v=20261217o";
+import { enabled as supaEnabled } from "./supa.js?v=20261217o";
+import { track, shareLink } from "./track.js?v=20261217o";
 
 const GAME = "axiom-daily";
 const COLS = 7, ROWS = 9;
@@ -302,18 +302,24 @@ export function initAxiomDaily(root) {
     g = null;
     const day = dayNumber(), lv = levelForDay(day), LV = day >= AXD_V2_DAY ? LEVELS2 : LEVELS;
     const card = el("div", "axd-lobby");
+    card.appendChild(lobbyHero("axiom"));
     card.appendChild(el("p", "dojo-eyebrow", "Maths daily quiz"));
-    card.appendChild(el("h2", "dojo-title", `Axiom Daily <span class="dojo-title-sub">(maths daily quiz)</span>`));
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME);
-    card.appendChild(el("p", "dojo-lede", "A crossword made of sums. Each line across or down is an equation, and some tiles are missing. Finish the grid using <b>only the tiles in the tray</b> (watch out, a few are decoys) so every equation is true."));
-    card.appendChild(sampleFig());
+    card.appendChild(el("h2", "dojo-title", "Axiom Daily"));
+    card.appendChild(el("p", "dojo-lede", "A crossword made of sums. Fill the gaps from your tray so every line comes true."));
     const sd = savedDaily();
-    card.appendChild(el("p", "axd-level", `Today: <b>${LV[lv].name}</b> <span class="muted">(${WEEKDAYS[lv]}'s level · ${LV === LEVELS2 ? "a warm-up on Monday, fiendish by Sunday" : "gentle on Monday, fiendish by Sunday"})</span>`));
     const btns = el("div", "mg-lobby-btns");
     const go = el("button", "btn primary dojo-begin", sd && sd.over ? "See today's result" : sd ? "Carry on with today's grid" : "▶ Play today's quiz");
     go.addEventListener("click", () => { fx(sound.beep); startDaily(); });
     btns.appendChild(go);
     card.appendChild(btns);
+    card.appendChild(el("p", "axd-level", `Today: <b>${LV[lv].name}</b> <span class="muted">(${WEEKDAYS[lv]}'s level · ${LV === LEVELS2 ? "a warm-up on Monday, fiendish by Sunday" : "gentle on Monday, fiendish by Sunday"})</span>`));
+    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME);
+    card.appendChild(howToPlay([
+      "Each line across or down is an <b>equation</b>, and some of its tiles are missing.",
+      "Tap a tile, then a gap. Tap a placed tile to take it back.",
+      "Use <b>only the tiles in your tray</b>. Watch out: a few are decoys.",
+      "A line that doesn't work costs 50 points and a hint costs 100. Quicker is better too.",
+    ]));
     const prac = el("div", "axd-prac");
     prac.appendChild(el("span", "muted", "Practice:"));
     [0, 3, 6].forEach((l) => {
@@ -329,15 +335,6 @@ export function initAxiomDaily(root) {
     renderPuzzleBoard(lb, { game: GAME, day, preview: true });
     panel.appendChild(card);
   }
-  // A little worked example for the lobby (not today's puzzle).
-  function sampleFig() {
-    const fig = el("div", "axd-sample");
-    fig.setAttribute("aria-hidden", "true");
-    const row = (cells) => `<div class="axd-srow">${cells.map((c) => `<span class="axd-s ${c[0]}">${c[1]}</span>`).join("")}</div>`;
-    fig.innerHTML = row([["n", "6"], ["o", "×"], ["slot", "?"], ["o", "="], ["n", "24"]]) + `<span class="axd-sarrow">tray:</span>` + row([["t", "3"], ["t on", "4"], ["t", "5"]]);
-    return fig;
-  }
-
   /* ----- game ----- */
   function newGame(mode, puzzle, day) {
     return { mode, day, p: puzzle, place: {}, locked: [], slips: 0, hints: 0, startedAt: Date.now(), secs: 0, over: false, solved: false, score: 0, selTile: null, selSlot: null, bad: new Set() };
