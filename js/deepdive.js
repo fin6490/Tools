@@ -9,29 +9,29 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217h";
-import { getState, save } from "./storage.js?v=20261217h";
-import * as sound from "./sound.js?v=20261217h";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217h";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217h";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217h";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217h";
-import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217h";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217h";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261217h";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217h";
-import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217h";
-import { pictureButton } from "./resultpic.js?v=20261217h";
-import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261217h";
-import { GK_BANK } from "./divebank.js?v=20261217h";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217h";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261217h";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217i";
+import { getState, save } from "./storage.js?v=20261217i";
+import * as sound from "./sound.js?v=20261217i";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217i";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217i";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217i";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217i";
+import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217i";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217i";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261217i";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217i";
+import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217i";
+import { pictureButton } from "./resultpic.js?v=20261217i";
+import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261217i";
+import { GK_BANK } from "./divebank.js?v=20261217i";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217i";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261217i";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217h";
-import { track, shareLink } from "./track.js?v=20261217h";
-import { renderYesterday } from "./yesterday.js?v=20261217h";
-import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261217h";
-import { renderReminder } from "./remind.js?v=20261217h";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217i";
+import { track, shareLink } from "./track.js?v=20261217i";
+import { renderYesterday } from "./yesterday.js?v=20261217i";
+import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261217i";
+import { renderReminder } from "./remind.js?v=20261217i";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1075,7 +1075,7 @@ function gkMatcher(groups, exact) {
     return best ? hit(best) : { tier: -1, word: "" };
   };
 }
-const gkFactory = (e) => ({ cat: "gk", lvl: e.lvl, fam: e.fam, from: e.from || 0, until: e.until || 0, make: () => {
+const gkFactory = (e) => ({ cat: "gk", lvl: e.lvl, fam: e.fam, text: e.text, from: e.from || 0, until: e.until || 0, make: () => {
   const groups = e.g.map((w, i) => [i, w]);
   const match = gkMatcher(groups, e.exact);
   return { text: e.text, example: e.example, score: (raw) => match(raw).tier, match, norm: numify, deep: deepFromGroups(groups), top: topFromGroups(groups), tiers: tiersOf(groups) };
@@ -1417,7 +1417,9 @@ const dayLabel = (day) => new Date(Date.UTC(2026, 0, 1) + (day - 1) * 86400000).
 const diveDailyFactories = (day) => (day >= GK_DAY ? gkPlanForDay(day).filter((f) => f.cat !== "gk") : dealFactories(mulberry32(ymdOfDay(day)), factoriesForDay(day)));
 // Shoal deals the same general-knowledge line-up (most common answer wins),
 // skipping whatever Deep Dive has that day.
-export const DIVE_CORE = { FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS };
+export const DIVE_CORE = { FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS,
+  // …and with Pass the phone (js/partydive.js), the group game on one phone.
+  TIERS, GK, gkFactory, crowdTier, diveDayPlan };
 
 // The sea a dive sinks through: sunlight shafts and shoals near the surface,
 // silhouettes in the twilight, glowing life in the dark, then canyon walls
@@ -1637,6 +1639,7 @@ function createDive(root, CFG) {
       else { g.results.push({ answer: null, tier: -1, gain: 0, prompt: g.prompts[g.i].text, why: "time" }); g.chain = 0; g.i++; g.resumedLate = true; }
     }
     prepDive(g);
+    g.started = true; // logged when it first began
     if (g.resumedLate) { logStep(g, g.i, "time"); saveRun(g, 0); }
     logStep(g, g.i, "resume");
     track("dive_resume", { game: "deep-dive", at: g.i });
@@ -1877,6 +1880,24 @@ function createDive(root, CFG) {
     b.addEventListener("click", () => { fx(sound.beep); renderArchive(); });
     return b;
   }
+  // Pass the phone: 2 to 6 players round one phone (js/partydive.js, loaded when asked for).
+  const PARTY_ON = ARCHIVE_ON;
+  async function openParty(from) {
+    stopTimer(); game = null; panel.classList.remove("dd-classmode");
+    panel.innerHTML = `<p class="muted dd-boardload">Loading…</p>`;
+    try {
+      const m = await import("./partydive.js?v=20261217i");
+      m.startParty(panel, { fx, sound, from, onExit: () => renderLobby(), daily: divedToday() ? null : () => startDaily() });
+    } catch { renderLobby("Couldn't load Pass the phone. Check your connection and try again."); }
+  }
+  function partyEntry() {
+    if (!PARTY_ON) return null;
+    const b = el("button", "dd-archentry dd-partyentry");
+    b.type = "button";
+    b.innerHTML = `<span class="dd-archentry-ico" aria-hidden="true">${ico("phone")}</span><span class="dd-archentry-body"><b>Pass the phone</b><span>2 to 6 players, one phone: the rarest answer wins</span></span><span class="dd-archentry-go" aria-hidden="true">→</span>`;
+    b.addEventListener("click", () => { fx(sound.beep); openParty("lobby"); });
+    return b;
+  }
   // Friend leagues: members see theirs; everyone else gets the invitation.
   function leagueEntry() {
     if (!ARCHIVE_ON || !SUPABASE_ENABLED) return null;
@@ -2083,6 +2104,7 @@ function createDive(root, CFG) {
     const resumeLine = el("p", "dd-resumeline"); resumeLine.hidden = true;
     card.appendChild(resumeLine);
     card.appendChild(streakNote());
+    { const pe = partyEntry(); if (pe) card.appendChild(pe); }
     { const ae = archiveEntry(); if (ae) card.appendChild(ae); }
     { const le = leagueEntry(); if (le) card.appendChild(le); }
     if (SUPABASE_ENABLED && myClass()) card.appendChild(classBox());
@@ -2251,9 +2273,12 @@ function createDive(root, CFG) {
     // position (and its idle animation) carries on; only the card is rebuilt.
     if (!g.scene) { g.scene = diveScene(); const s = seaStage(g.scene, "dd-stage"); g.stage = s.stage; g.slot = s.content; if (g.depth) g.scene.set(g.depth); }
     if (g.i === 0 && !g.results.length && !g.started) { g.started = true; logStep(g, 0, "start"); }
+    // A new diver's very first prompt has no clock: they're still working out how
+    // the game goes, and nearly half were running out of time or passing on it.
+    const noClock = !!(g.firstDive && g.i === 0 && !g.classMode && !g.archive);
     // The prompt's clock starts now (or carries on, after a resume part-way through it).
     g.openAt = g.resumeOpenAt || Date.now(); g.resumeOpenAt = 0;
-    saveRun(g, g.openAt);
+    saveRun(g, noClock ? 0 : g.openAt);
     if (g.stage.parentNode !== panel) { panel.innerHTML = ""; panel.appendChild(g.stage); }
     g.slot.innerHTML = "";
     const wrap = el("div", "dd-dive");
@@ -2275,6 +2300,14 @@ function createDive(root, CFG) {
     // Class mode (projector): no clock, bigger text, so a class can talk it over.
     panel.classList.toggle("dd-classmode", !!g.classMode);
     if (g.classMode) { bar.hidden = true; wrap.appendChild(el("p", "dd-classnote", "Class mode · no timer. Agree an answer, then type it in.")); }
+    if (noClock) {
+      bar.hidden = true;
+      const note = el("div", "dd-firstnote");
+      note.innerHTML = `<p class="dd-firstnote-ttl"><b>No clock on your first one.</b> Any right answer scores. The rarer it is, the deeper you sink:</p>`
+        + `<p class="dd-firstdemo" style="--w:14%"><span>Name a fruit: <b>apple</b></span><i></i><em>100 m</em></p>`
+        + `<p class="dd-firstdemo deep" style="--w:85%"><span>Name a fruit: <b>lychee</b></span><i></i><em>850 m</em></p>`;
+      wrap.appendChild(note);
+    }
     if (p.svg) { const fig = el("div", "dd-figure"); fig.innerHTML = p.svg; wrap.appendChild(fig); }
     wrap.appendChild(el("div", "dd-prompt", mathHtml(p.text)));
 
@@ -2292,7 +2325,7 @@ function createDive(root, CFG) {
     g.slot.appendChild(wrap);
 
     panel.querySelector("#ddQuit").addEventListener("click", () => {
-      if (runOn(g)) { if (confirm("Leave this dive? It's saved, so you can carry on later today. (The clock on this prompt keeps running.)")) { stopTimer(); renderLobby(); } return; }
+      if (runOn(g)) { if (confirm("Leave this dive? It's saved, so you can carry on later today." + (noClock ? "" : " (The clock on this prompt keeps running.)"))) { stopTimer(); renderLobby(); } return; }
       if (confirm("End this dive?")) renderLobby();
     });
     setTimeout(() => input.focus(), 30);
@@ -2351,6 +2384,7 @@ function createDive(root, CFG) {
         if (deeper.length) hint = `${BULB} ${res.tier >= 0 ? "Deeper" : "You could've said"}: ${deeper.map((x) => `<b>${escapeHtml(x)}</b>`).join(" · ")}`;
       } else if (p.deep) hint = p.deep;
       if (hint) card.appendChild(el("p", "qf-hint", hint));
+      if (noClock) card.appendChild(el("p", "dd-firstclock", `From here you get ${SECS} seconds for each one.`));
       const last = g.i + 1 >= N_PROMPTS;
       const next = el("button", "btn primary qf-next", last ? "See your dive ▸" : "Next prompt ▸");
       card.appendChild(next);
@@ -2422,8 +2456,8 @@ function createDive(root, CFG) {
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
     pass.addEventListener("click", () => { breakChain(); finish({ answer: null, tier: -1, gain: 0, prompt: p.text, why: "pass" }); });
 
-    // 25-second clock (none in class mode)
-    if (g.classMode) return;
+    // 25-second clock (none in class mode, or on a new diver's first prompt)
+    if (g.classMode || noClock) return;
     const start = g.openAt;
     const tick = () => {
       if (pauseAt || done) return;
@@ -2827,7 +2861,9 @@ function createDive(root, CFG) {
 
   // /deep-dive/?day=355 (an archive share link) opens the archive at that dive.
   const qDay = ARCHIVE_ON ? parseInt(new URLSearchParams(location.search).get("day"), 10) : NaN;
-  if (archiveDays().includes(qDay)) renderArchive(qDay); else renderLobby();
+  // /deep-dive/?party=1 opens Pass the phone.
+  if (PARTY_ON && /[?&]party=1\b/.test(location.search)) { renderLobby(); openParty("link"); }
+  else if (archiveDays().includes(qDay)) renderArchive(qDay); else renderLobby();
   syncStats();
 }
 
