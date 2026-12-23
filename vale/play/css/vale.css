@@ -419,3 +419,6 @@ body { font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; 
 .intro .btn.ghost, .end .btn.ghost { color: var(--ink); border-color: rgba(255, 255, 255, .28); } .end h2 { letter-spacing: 0; font-weight: 600; font-size: 26px; }
 .stripe { width: 44px; height: 3px; border-radius: 2px; background: var(--red); box-shadow: 0 0 14px var(--red); }
 .loading { background: radial-gradient(circle at 50% 45%, #16090d, #030305 65%); } .loading b { font-family: var(--sans); font-weight: 500; letter-spacing: .2em; text-indent: .2em; } .loading p { font-family: var(--sans); }
+
+/* what the pull is about to do: on its own plate, so it reads over the room */
+@media (max-aspect-ratio: 4/5) { .d-read .tot:not(.big) { background: rgba(8, 7, 10, .72); border-radius: 12px; padding: 6px 12px; backdrop-filter: blur(3px); } }

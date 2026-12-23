@@ -316,7 +316,7 @@ export function setArm(fitted, n = 3) {
 }
 export function raiseArm(up = true, ms = 600) {
   const a = W.arm; if (!a) return Promise.resolve();
-  const p0 = a.g.position.toArray(), r0 = [a.g.rotation.x, a.g.rotation.y, a.g.rotation.z], to = up ? a.up : a.rest;
+  const p0 = a.g.position.toArray(), r0 = [a.g.rotation.x, a.g.rotation.y, a.g.rotation.z], to = up ? (W.camera.aspect < 0.8 && W.focus?.unit ? { p: [0.02, -0.40, -0.40], r: a.up.r } : a.up) : a.rest; // on a phone, just the fingertips: the unit is what you're looking at
   return tween(ms, (k) => { a.g.position.set(lerp(p0[0], to.p[0], k), lerp(p0[1], to.p[1], k), lerp(p0[2], to.p[2], k)); a.g.rotation.set(lerp(r0[0], to.r[0], k), lerp(r0[1], to.r[1], k), lerp(r0[2], to.r[2], k)); });
 }
 
