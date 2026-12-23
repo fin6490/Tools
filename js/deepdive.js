@@ -9,28 +9,28 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217d";
-import { getState, save } from "./storage.js?v=20261217d";
-import * as sound from "./sound.js?v=20261217d";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217d";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217d";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217d";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217d";
-import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217d";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217d";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261217d";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217d";
-import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217d";
-import { readT, currentPal, palSvg } from "./pals.js?v=20261217d";
-import { GK_BANK } from "./divebank.js?v=20261217d";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217d";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261217d";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217e";
+import { getState, save } from "./storage.js?v=20261217e";
+import * as sound from "./sound.js?v=20261217e";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217e";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217e";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217e";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217e";
+import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217e";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217e";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261217e";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217e";
+import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217e";
+import { readT, currentPal, palSvg } from "./pals.js?v=20261217e";
+import { GK_BANK } from "./divebank.js?v=20261217e";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217e";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261217e";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217d";
-import { track, shareLink } from "./track.js?v=20261217d";
-import { renderYesterday } from "./yesterday.js?v=20261217d";
-import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261217d";
-import { renderReminder } from "./remind.js?v=20261217d";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217e";
+import { track, shareLink } from "./track.js?v=20261217e";
+import { renderYesterday } from "./yesterday.js?v=20261217e";
+import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261217e";
+import { renderReminder } from "./remind.js?v=20261217e";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -38,7 +38,8 @@ const DEPTH_CAP = 15000; // leaderboard clamp (matches the dive_scores migration
 
 // The diver: a little submersible with your pal at the porthole (Pinch the
 // Lobster until you've earned one), drawn fresh each time for unique ids.
-const SUB = (cls = "") => { let id = "lobster"; try { id = currentPal(readT()) || "lobster"; } catch {} return subSvg(palSvg(id), cls); };
+const myPal = () => { let id = "lobster"; try { id = currentPal(readT()) || "lobster"; } catch {} return palSvg(id); };
+const SUB = (cls = "") => subSvg(myPal(), cls);
 
 // Maths facts & history — the surprising, the niche and the famous. Shown while
 // you dive and on the results screen.
@@ -2011,7 +2012,7 @@ function createDive(root, CFG) {
     const card = el("div", "dd-lobby");
     const hero = el("div", "dd-hero");
     hero.innerHTML = `
-      ${heroHtml(SUB())}
+      ${heroHtml(myPal())}
       <p class="dojo-eyebrow">${escapeHtml(CFG.eyebrow)}</p>
       <h2 class="dojo-title dd-hero-ttl">${escapeHtml(CFG.title)}${CFG.titleSub ? ` <span class="dojo-title-sub">${escapeHtml(CFG.titleSub)}</span>` : ""}</h2>`;
     card.appendChild(hero);
