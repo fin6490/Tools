@@ -57,6 +57,7 @@ export function initWorld(host) {
   let last = performance.now();
   const loop = (now) => {
     const dt = Math.min(64, now - last); last = now;
+    adapt(now);   // before anything's drawn: changing size wipes the picture
     runTweens(now);
     W.frame?.(dt, now);
     // lamp flicker
@@ -67,7 +68,6 @@ export function initWorld(host) {
     applyCamera(now);
     mixLights(now); W.frames = (W.frames || 0) + 1;
     W.post.render(scene, camera, now / 1000);
-    adapt(now);
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);

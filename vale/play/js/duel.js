@@ -3,12 +3,12 @@
 // shows you where it'll bite; you spin, then nudge, hold and re-pull, sacrifice
 // and bleed, use your serums; then cash in. The bonds score straight off its
 // Core, then it bites, and your front row blocks with its Hide.
-import * as E from "./engine.js?v=vd7";
-import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vd7";
-import { specHTML, specInfo, famHue } from "./specs.js?v=vd7";
-import { BOT } from "./story.js?v=vd7";
-import { S } from "./sfx.js?v=vd7";
-import * as FX from "./fx.js?v=vd7";
+import * as E from "./engine.js?v=vd8";
+import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vd8";
+import { specHTML, specInfo, famHue } from "./specs.js?v=vd8";
+import { BOT } from "./story.js?v=vd8";
+import { S } from "./sfx.js?v=vd8";
+import * as FX from "./fx.js?v=vd8";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -1,7 +1,7 @@
 // specs.js — a specimen drawn as a little card: the creature (two halves of
 // two creatures for a chimera), its family colours, Pulse, Bite/Hide, sigils.
 import { sprite } from "../../../hadal/play/js/sprites.js";
-import { SIG, RES, resOf, FAM_HUE } from "./data.js?v=vd7";
+import { SIG, RES, resOf, FAM_HUE } from "./data.js?v=vd8";
 
 // The modelled creature; the old pixel sprite only if its picture won't load.
 export const artURL = (id) => `/art/creatures/${id}.webp?v=c1`;

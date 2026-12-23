@@ -55,7 +55,7 @@ const GLIMPSE = {
   copies: (g, w, h) => { room(g, w, h, "#7a8686", "#222828"); for (const x of [6, 16, 46]) { g.fillStyle = "#5a6a70"; g.fillRect(x, 32, 7, 12); g.fillStyle = "#c8b8a0"; g.fillRect(x + 2, 27, 4, 4); } },
   core: (g, w, h) => { room(g, w, h, "#6a1a14", "#1a0806"); g.fillStyle = "#1a1e1c"; g.fillRect(3, 14, 10, 34); g.fillRect(51, 14, 10, 34); g.fillStyle = "#d8302a"; for (let y = 18; y < 46; y += 5) { g.fillRect(6, y, 2, 2); g.fillRect(55, y + 2, 2, 2); } g.fillStyle = "#ff3020"; g.beginPath(); g.arc(32, 22, 4, 0, 7); g.fill(); },
 };
-const LAMP = { open: 0x4ad06a, sealed: 0xc0392b, locked: 0xc0392b, cleared: 0x5a86b0, again: 0xe0a030 };
+const LAMP = { open: 0x14c050, sealed: 0xb80e06, locked: 0xb80e06, cleared: 0x2a70c0, again: 0xe08a08 };
 
 // left wall, right wall, the far end
 const PLACE = {
@@ -151,7 +151,7 @@ function buildDoor(g, pod) {
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.025), basic({ color: 0xfff0b0 })); glow.position.set(0, 0.012, 0.05); glow.rotation.x = -Math.PI / 2; d.add(glow);
     const behind = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 1.98), basic({ color: 0x0a0806 })); behind.position.set(0, 1.0, 0.004); d.add(behind);
     d.add(leaf);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), basic({ color: LAMP.sealed })); lamp.position.set(0.62, 1.9, 0.04); d.add(lamp);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 12), basic({ color: LAMP.sealed })); lamp.position.set(0.62, 1.9, 0.04); d.add(lamp);
     Object.assign(C.doors, { [pod.key]: { d, leaf, lamp, centre: 1.0, wood: true } });
     skinned("leaf_room", leaf, { pack: "corridor" }); skinned("door_room", d, { pack: "corridor", world: true, keep: [leaf, lamp, glow, behind] });
     buildKeypad(d, pod, -0.8, 1.15);
@@ -169,7 +169,7 @@ function buildDoor(g, pod) {
     d.add(leaf);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.15), mat({ map: toTex(cnv(64, 16, (c, w, h) => { speckle(c, w, h, "#c8c0a8", 40); stencil(c, `POD ${pod.num}`, 32, 9, 10, "#2a2a24"); })) }));
     sign.position.set(0, frame.position.y + r + 0.26, 0.01); d.add(sign);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), basic({ color: LAMP.sealed })); lamp.position.set(r + 0.2, frame.position.y + r * 0.8, 0.04); d.add(lamp);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 12), basic({ color: LAMP.sealed })); lamp.position.set(r + 0.2, frame.position.y + r * 0.8, 0.04); d.add(lamp);
     view.material.map.dispose(); new THREE.TextureLoader().load(new URL(`../assets/see_${pod.key}.webp?v=n0l`, import.meta.url).href, (t) => { t.encoding = THREE.sRGBEncoding; view.material.map = t; view.material.color.setScalar(0.8); });
     skinned("leaf_" + pod.key, leaf, { pack: "corridor" }); skinned("door_" + pod.key, d, { pack: "corridor", world: true, keep: [leaf, view, sign, lamp] });
     C.doors[pod.key] = { d, leaf, lamp, centre: frame.position.y };
@@ -194,7 +194,7 @@ function buildKeypad(d, pod, x, y) {
   const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.13), mat({ color: 0x1e2624 })); bracket.position.z = -0.075; k.add(bracket);
   const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.065), mat({ map: toTex(cnv(48, 12, (c, w, h) => { speckle(c, w, h, "#c8c0a8", 20); stencil(c, "CODE", 24, 7, 8, "#2a2a24"); })) }));
   lab.position.set(0, 0.1, 0.016);
-  const led = new THREE.Mesh(new THREE.CircleGeometry(0.014, 8), basic({ color: 0x5a1a14 })); led.position.set(0.11, -0.11, 0.016);
+  const led = new THREE.Mesh(new THREE.CircleGeometry(0.009, 20), basic({ color: 0x5a1a14 })); led.position.set(0.11, -0.11, 0.016);
   k.add(plate, lab, led);
   const wheels = [], cvs = [], val = [0, 0, 0, 0];
   for (let i = 0; i < 4; i++) {
