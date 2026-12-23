@@ -6,7 +6,7 @@
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from "node:fs";
 import { dirname, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SITE, TOOLS, HUB, PAGES } from "./content.mjs";
+import { SITE, TOOLS, HUB, PAGES, US_DIVE } from "./content.mjs";
 import { VIEW_FILES } from "../js/views.js";
 import { ico } from "../js/art.js";
 import { LANDING } from "./landing.mjs";
@@ -14,7 +14,7 @@ import { LANDING } from "./landing.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217j" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217k" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -51,6 +51,10 @@ const SITE_JS = `<script type="module" src="/js/site.js?v=${SITE.token}"></scrip
 const APPS = {
   "/deep-dive/": { manifest: "/deep-dive/app.webmanifest", icon: "/assets/deep-dive-apple.png", title: "Deep Dive" },
 };
+APPS["/math-krillion/"] = APPS["/deep-dive/"];
+// One game at two addresses, British and American: each names the other.
+const ALTERNATES = `\n<link rel="alternate" hreflang="en-us" href="${SITE.origin}/math-krillion/" />\n<link rel="alternate" hreflang="en-gb" href="${SITE.origin}/deep-dive/" />\n<link rel="alternate" hreflang="x-default" href="${SITE.origin}/deep-dive/" />`;
+const HREFLANG = { "/deep-dive/": ALTERNATES, "/math-krillion/": ALTERNATES };
 function appHead(path) {
   const a = APPS[path];
   if (!a) return `<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />\n<link rel="manifest" href="/site.webmanifest" />`;
@@ -58,7 +62,7 @@ function appHead(path) {
 }
 
 // The header picture each game draws first (js/deepsea-art.js), fetched early.
-const HERO_ART = { "/deep-dive/": "dive", "/maths-hivemind/": "reef", "/maths-connections/": "connections", "/daily-angle/": "angle", "/maths-1-percent-quiz/": "ladder" };
+const HERO_ART = { "/deep-dive/": "dive", "/math-krillion/": "dive", "/maths-hivemind/": "reef", "/maths-connections/": "connections", "/daily-angle/": "angle", "/maths-1-percent-quiz/": "ladder" };
 
 function head({ title, description, canonicalPath, jsonld = [], noindex = false }) {
   const url = SITE.origin + canonicalPath;
@@ -74,7 +78,7 @@ function head({ title, description, canonicalPath, jsonld = [], noindex = false 
 <meta name="description" content="${esc(description)}" />
 ${noindex ? '<meta name="robots" content="noindex, nofollow" />\n' : ""}<meta name="author" content="SpinDecks" />
 <meta name="theme-color" content="#17131d" />
-<link rel="canonical" href="${url}" />
+<link rel="canonical" href="${url}" />${HREFLANG[canonicalPath] || ""}
 
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="SpinDecks" />
@@ -882,10 +886,10 @@ function toolCopy(t) {
   // Keep the heading and a one-line intro visible; tuck the detail (steps,
   // who-it's-for, FAQ) behind one quiet toggle so the tool itself stays the
   // focus. All the copy stays in the DOM for search engines.
-  const related = relatedFor(t.slug)
+  const related = relatedFor(t.base || t.slug)
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
-      const name = rt.nav || rt.h1.replace(/ —.*/, "");
+      const nav = rt.nav || rt.h1.replace(/ —.*/, ""), name = t.lang === "en-US" ? nav.replace(/\bMaths\b/g, "Math").replace(/\bmaths\b/g, "math") : nav;
       const shot = shotImg(s);
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
@@ -931,7 +935,7 @@ function relatedFor(slug) {
 }
 
 function toolJsonLd(t) {
-  const grp = HUB_CATS.find((c) => c.slugs.includes(t.slug));
+  const grp = HUB_CATS.find((c) => c.slugs.includes(t.base || t.slug));
   const isUtility = grp && (grp.label === "Classroom pickers" || grp.label === "Scoreboards & timers");
   const app = {
     "@context": "https://schema.org",
@@ -942,7 +946,7 @@ function toolJsonLd(t) {
     applicationCategory: isUtility ? "UtilitiesApplication" : "GameApplication",
     operatingSystem: "Any",
     browserRequirements: "Requires JavaScript",
-    inLanguage: "en-GB",
+    inLanguage: t.lang || "en-GB",
     isAccessibleForFree: true,
     offers: { "@type": "Offer", price: "0", priceCurrency: "GBP" },
     publisher: { "@type": "Organization", name: "SpinDecks", url: SITE.origin + "/" },
@@ -1002,12 +1006,12 @@ function toolPage(t) {
   files.delete("app.js");
   const preload = [...files].map((f) => `\n<link rel="modulepreload" href="/js/${f}?v=${T}" />`).join("");
   return `<!doctype html>
-<html lang="en">
+<html lang="${t.lang || "en"}">
 <head>
 ${h}${preload}
 </head>
 <body>
-<div id="app" data-view="${t.view}">
+<div id="app" data-view="${t.view}"${t.base ? ' data-alt="1"' : ""}>
   ${topbar(t.view)}
 ${activate(t.view)}
 ${MODALS}
@@ -1530,10 +1534,10 @@ ${SW_REG}
 /* ---------- sitemap / robots ---------- */
 
 // Pages with a fresh daily puzzle — crawl them daily, rank them a touch higher.
-const DAILY_SLUGS = new Set(["daily", "daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-hivemind", "deep-dive", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "emoji-algebra"]);
+const DAILY_SLUGS = new Set(["daily", "daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-hivemind", "deep-dive", "math-krillion", "maths-connections", "maths-pips", "chess-puzzle", "lexicon", "emoji-algebra"]);
 function sitemap() {
   const lastmod = new Date().toISOString().slice(0, 10);
-  const urls = ["/", "/daily/", "/league/", "/class-leaderboard/", "/the-meridian/", "/hadal/", ...TOOLS.filter((t) => !t.hidden).flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), ...LANDING.map(([p]) => "/" + p.slug + "/"), "/about/", "/privacy/", "/terms/"];
+  const urls = ["/", "/daily/", "/league/", "/class-leaderboard/", "/the-meridian/", "/hadal/", ...TOOLS.filter((t) => !t.hidden).flatMap((t) => ["/" + t.slug + "/", ...(t.extraPaths || [])]), "/" + US_DIVE.slug + "/", ...LANDING.map(([p]) => "/" + p.slug + "/"), "/about/", "/privacy/", "/terms/"];
   const body = urls
     .map((u) => {
       const slug = u.replace(/^\/|\/$/g, "");
@@ -1564,7 +1568,7 @@ write("league/index.html", leaguePage());
 write("the-meridian/index.html", highRollerPage());
 write("hadal/index.html", hadalPage());
 write("js/routes.js", routesJs());
-for (const t of TOOLS) write(`${t.slug}/index.html`, toolPage(t));
+for (const t of [...TOOLS, US_DIVE]) write(`${t.slug}/index.html`, toolPage(t));
 write("privacy/index.html", staticPage(PAGES.privacy, PRIVACY_BODY));
 write("terms/index.html", staticPage(PAGES.terms, TERMS_BODY));
 write("about/index.html", staticPage(PAGES.about, ABOUT_BODY));
