@@ -4,7 +4,7 @@
 // a lamp over it (green: open, red: sealed, blue: been in, amber: open again),
 // and MOTHER's own door at the far end. Uses the page's global THREE.
 /* global THREE */
-import { W, ROOM, toTex, tween, ease } from "./world.js?v=n0j";
+import { W, ROOM, toTex, tween, ease } from "./world.js?v=n0k";
 
 export const CX = -1.1;                     // the corridor runs straight back from the hatch
 const HW = 1.2, H = 2.5;                    // half-width and height

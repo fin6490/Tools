@@ -281,6 +281,8 @@ function furnish1() {
   housing(0, 1.89, Math.PI, 17, true);
   plane(2.4, 0.4, B({ map: tex(signTex("SUBJECT HOUSING 17", "", 512, 96, "#b5122c", "#f2f2ee")) }), 0, 2.72, 1.88, Math.PI);
   housing(-1.89, 0.2, Math.PI / 2, 16); housing(-1.89, -2.2, Math.PI / 2, 15); housing(1.89, 0.2, -Math.PI / 2, 18); housing(1.89, -2.2, -Math.PI / 2, 19);
+  // Joyce's plate, from the Meridian's bedsit, washed and left outside 19 with its foil folded on top
+  addTo(S, new THREE.CylinderGeometry(0.14, 0.09, 0.025, 20), L({ color: 0xe8e4da }), 1.62, 0.014, -2.2); addTo(S, new THREE.BoxGeometry(0.1, 0.012, 0.1), L({ color: 0xb8c0c8 }), 1.62, 0.033, -2.2).rotation.y = 0.4;
   sign("VALE BIOMECHANICS", "INTAKE · FLOOR 1 · AUTHORISED STAFF ONLY", 1.88, 1.9, -6.5, -Math.PI / 2, 2.6, 0.62);
 
   // --- the fitting bay: the cradle, its lamp, the dead researcher, a tank ---
