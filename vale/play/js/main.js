@@ -2,16 +2,16 @@
 // the complex. Everything laid over the 3D: the HUD, what's said, the fitting
 // bay, the labs (breed, splice, mutate, clone, graft), the tanks, the units and
 // their fights, the panels, death and the next copy, the lift.
-import * as E from "./engine.js?v=ve1";
-import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=ve1";
-import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, glance, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=ve1";
-import { runDuel, itemPic } from "./duel.js?v=ve1";
-import * as ST from "./stage.js?v=ve1";
-import { specHTML, specInfo, artURL } from "./specs.js?v=ve1";
-import { runEvent } from "./puzzles.js?v=ve1";
-import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=ve1";
-import * as T from "./story.js?v=ve1";
-import { checkAccess } from "./access.js?v=ve1";
+import * as E from "./engine.js?v=ve2";
+import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG, KITS } from "./data.js?v=ve2";
+import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, glance, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=ve2";
+import { runDuel, itemPic } from "./duel.js?v=ve2";
+import * as ST from "./stage.js?v=ve2";
+import { specHTML, specInfo, artURL } from "./specs.js?v=ve2";
+import { runEvent } from "./puzzles.js?v=ve2";
+import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=ve2";
+import * as T from "./story.js?v=ve2";
+import { checkAccess } from "./access.js?v=ve2";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -121,7 +121,7 @@ function label(id) {
   switch (id) {
     case "set17": return "Door 17";
     case "door15": case "door16": case "door18": case "door19": return `Look through door ${id.slice(4)}`;
-    case "cradle": { const M = E.metaOf(run); return run.machine ? (run.copy > 1 || M.residue ? `The cradle remembers · ✦${M.residue}` : "The cradle (empty)") : "The cradle"; }
+    case "cradle": { const M = E.metaOf(run); return run.machine ? (run.copy > 1 || M.residue ? `The cradle remembers · ${M.residue} residue` : "The cradle (empty)") : "The cradle"; }
     case "note": return "The woman by the cradle";
     case "logo": return "The VALE mark";
     case "gas": return run.solved.gas ? "The gas valves (done)" : "The gas valves";
@@ -217,16 +217,27 @@ function chooseHeir() {
     };
   });
 }
+// from the second copy on: three of them in the bay, and one arm
+function chooseKit() {
+  return new Promise((res) => {
+    const T0 = { ...run, bag: [], tank: [] };
+    const card = ([k, K]) => { const t = { ...T0, specs: {}, machine: null, next: 1, meta: { ...E.metaOf(run), heir: null }, stats: run.stats, dead: {} }; E.fitMachine(t, k); const o = E.oddsOf(t, 400, true);
+      const show = [...new Map(t.machine.strands.flat().map((u) => [t.specs[u].sp, u])).values()].slice(0, 6);
+      return `<button class="slot kit" data-k="${k}"><small>SYMBIONT ${K.mk}</small><b>${K.name}</b><div class="kit-sp">${show.map((u) => specHTML(t.specs[u], { mini: true })).join("")}</div><p>${K.text}</p><div class="dl"><span>Ordinary pull</span> <b>${fmt(o.mid)}</b></div><div class="dl"><span>Gets through to you</span> <b>${o.hurt}</b> Body a pull</div></button>`; };
+    const el = sheet(`<h3>Three in the cradle</h3><p class="muted">Each one was grown differently. They all turn towards your arm. You only have the one port.</p><div class="slots">${Object.entries(KITS).map(card).join("")}</div>`, "wide");
+    el.onclick = (e) => { const b = e.target.closest("[data-k]"); if (!b) return; closeSheet(); res(b.dataset.k); };
+  });
+}
 // the cradle: what every copy before you left, and what to spend it on
 function remembers() {
   const M = E.metaOf(run);
   const heir = M.heir ? `<div class="slot slot-${M.heir.type === "organ" ? "organ" : "spec"} heir">${heirHTML(M.heir)}<p class="muted small">Every new copy wakes with it${E.perk(run, "heir") ? `, ${E.perk(run, "heir") === 1 ? "a little" : "much"} stronger` : ""}. A dying copy can swap it.</p></div>` : `<p class="muted">Nothing yet. When a copy dies, it can leave one thing for the next.</p>`;
   const rows = Object.entries(PERKS).map(([k, p]) => {
     const l = E.perk(run, k), c = E.perkCost(run, k), ok = E.canBuyPerk(run, k);
-    return `<div class="perk"><div><b>${p.name}</b> <span class="lv">${"●".repeat(l)}${"○".repeat(p.cost.length - l)}</span><p>${p.text(Math.max(1, l))}</p>${l && c != null ? `<p class="muted small">Next: ${p.text(l + 1)}</p>` : ""}</div><button class="btn ${ok ? "primary" : "ghost"} small" data-perk="${k}" ${ok ? "" : "disabled"}>${c == null ? "Full" : `✦ ${c}`}</button></div>`;
+    return `<div class="perk"><div><b>${p.name}</b> <span class="lv">${"●".repeat(l)}${"○".repeat(p.cost.length - l)}</span><p>${p.text(Math.max(1, l))}</p>${l && c != null ? `<p class="muted small">Next: ${p.text(l + 1)}</p>` : ""}</div><button class="btn ${ok ? "primary" : "ghost"} small" data-perk="${k}" ${ok ? "" : "disabled"}>${c == null ? "Full" : `<i class="rs"></i> ${c}`}</button></div>`;
   }).join("");
   const known = Object.keys(M.known).filter((k) => UNITS[k]).map((k) => UNITS[k].name).join(", ");
-  const el = sheet(`<h3>The cradle remembers</h3><p class="muted">Under the glass, a list of every copy before you, each with a date and a time and the word FLATLINE. What they left is still in the grid.</p><p class="have">✦ <b>${M.residue} residue</b> to spend · ${M.earned} left by every copy so far</p>
+  const el = sheet(`<h3>The cradle remembers</h3><p class="muted">Under the glass, a list of every copy before you, each with a date and a time and the word FLATLINE. What they left is still in the grid.</p><p class="have"><i class="rs"></i> <b>${M.residue} residue</b> to spend · ${M.earned} left by every copy so far</p>
     <h4>Heirloom</h4>${heir}<h4>Spend it</h4><div class="perks">${rows}</div>
     ${known ? `<p class="muted small">Known units start with ${Math.round(KNOWN_CUT * 100)}% less Core: ${known}.</p>` : ""}<div class="row-btns"><button class="btn primary" id="rX">Done</button></div>`, "wide");
   el.onclick = (e) => {
@@ -242,15 +253,15 @@ async function cradle() {
   W.busy++;
   await focusOn("cradle", 1.7);
   W.busy--;
-  await story(run.story.died ? T.FIT_AGAIN(copyShown()) : T.FIT_FIRST(copyShown()));
-  E.fitMachine(run); run.story.fitted = 1;
+  let kit = "shoal";
+  if (run.copy > 1) kit = await chooseKit(); else await story(T.FIT_FIRST(copyShown()));
+  E.fitMachine(run, kit); run.story.fitted = 1;
   setCradle(true); hud(); save();
   S.level(); shake(0.06, 400);
   W.busy++; await unfocus(); await raiseArm(true, 600); await wait(700); await raiseArm(false, 500); W.busy--;
-  if (!run.story.howto) { await story(T.HOWTO); run.story.howto = 1; save(); }
   const M = E.metaOf(run);
   if (M.heir) toast(M.heir.type === "spec" ? `The last copy's <b>${M.heir.s.name}</b> is on strand 1.` : `The last copy's <b>${ORGANS[M.heir.id].name}</b> is grafted in.`, 3600);
-  else toast("The Symbiont's on your arm. \uE003 to look at it.", 3200);
+  else toast(run.copy > 1 ? "The Symbiont's on your arm. \uE003 to look at it." : "It's on your arm, and it's hungry. <b>ORDERLY</b> is in Reception, on the right.", 4200);
   if (run.copy > 1 || M.residue) { await wait(600); remembers(); }
 }
 
@@ -283,43 +294,56 @@ async function unitUse(id) {
   if (UNITS[id].boss && !E.floorClear(run)) { const left = E.floorOf(run).units.filter((k) => !run.dead[k]).length; return say(id === "original" ? T.ORIGINAL_WAIT(left) : id === "gardener" ? T.GARDENER_WAIT(left) : T.CURATOR_WAIT(left)); }
   return fight(id);
 }
-async function fight(id) {
+async function fight(id, resume = false) {
   W.busy++;
   closeSheet();
   S.relay(); document.body.classList.add("staged");
   await ST.openStage(id);
-  const res = await runDuel(run, id, ui);
+  const res = await runDuel(run, id, ui, resume);
   if (res === "won") {
-    const rw = E.winFight(run);
+    const first = !run.kills && run.copy === 1, rw = E.winFight(run); run.after = id;
     setUnit(id, "dead"); save(); hud();
     await ST.closeStage(); document.body.classList.remove("staged");
     W.busy--;
     const extra = [rw.over ? `+${rw.over} overkill` : "", rw.fast ? `+${rw.fast} for a pull to spare` : ""].filter(Boolean).join(", ");
     const lines = [`You pull the Symbiont's teeth out of ${UNITS[id].name}'s port. <b>+${rw.bio} Biomass</b>${extra ? ` <small>(${extra})</small>` : ""}, <b>+${rw.cells} power cells</b>.`];
-    lines.push(`The grid keeps a little of this: <b>+${rw.residue} ✦ residue</b>${rw.firstKill ? `. Every copy after you will know ${UNITS[id].name}: it starts with ${Math.round(KNOWN_CUT * 100)}% less Core.` : "."}`);
+    lines.push(`The grid keeps a little of this: <b>+${rw.residue} <i class="rs"></i> residue</b>${rw.firstKill ? `. Every copy after you will know ${UNITS[id].name}: it starts with ${Math.round(KNOWN_CUT * 100)}% less Core.` : "."}`);
     for (const h of rw.hatched) lines.push(`An egg in the brood tank splits. <b>${h.name}</b> crawls out${h.mutation ? `, changed: ${h.mutation.name.toLowerCase()}` : ""}, and goes ${h.at.tank ? "into your holding tank" : `onto strand ${h.at.strand + 1}`}.`);
     for (const b of rw.bred) lines.push(`The Spawning Bed twitches. <b>${b.name}</b> is born ${b.at.tank ? "into the tank" : `on strand ${b.at.strand + 1}`}.`);
     if (rw.hungry) lines.push(rw.hungry.ate ? `The Symbiont's hungry and you've no Biomass. It eats your <b>${rw.hungry.ate}</b>.` : `The Symbiont feeds: <b>−${rw.hungry.fed} Biomass</b>, one for each strand.`);
     await say(lines);
     if (rw.picks === 0) await say([`The chest's welded itself shut. Whatever was in there, it's keeping.`]);
-    await salvage();
-    hud();
-    if (id === "original") { await story(T.ENDING40(copyShown())); run.story.won40 = 1; save(); return ending(); }
-    if (UNITS[id].boss) { setLift(true); await story(id === "gardener" ? T.ENDING2(copyShown()) : T.ENDING(copyShown())); run.story[id === "gardener" ? "lift2" : "lift"] = 1; save(); W.busy++; await openLift(); W.busy--; }
-    else if (E.floorClear(run) && !run.story["cleared" + floorNo()]) { run.story["cleared" + floorNo()] = 1; save(); await say([floorNo() === 40 ? "At the end of the corridor, the hum of the cables changes. Nothing on this floor draws on the chair now but the chair itself." : `Down at the end of the corridor, the LOCKDOWN sign stutters. The lift's drawing from one machine now: ${UNITS[bossOf()].name}'s.`]); }
-    } else if (res === "lost") {
-    E.loseFight(run);
-    await chooseHeir();
-    await story(T.DEATH(copyShown(), E.metaOf(run).residue));
-    run = E.nextCopy(run); run.story.wake = 1; save();
-    location.reload();
-    return;
+    await afterWin(id);
+    if (first && !run.story.grow) { run.story.grow = 1; save(); await say(T.GROW); }
+  } else if (res === "lost") {
+    E.loseFight(run); run.killer = id; save();
+    return dying();
   } else {
     await ST.closeStage(); document.body.classList.remove("staged");
     W.busy--;
   }
   hud(); refreshPrompt();
 }
+// what's in its chest, and what's said over it. A reload in the middle comes back here
+async function afterWin(id) {
+    await salvage();
+    hud(); delete run.after;
+    if (id === "original") { await story(T.ENDING40(copyShown())); run.story.won40 = 1; save(); return ending(); }
+    if (UNITS[id].boss) { setLift(true); await story(id === "gardener" ? T.ENDING2(copyShown()) : T.ENDING(copyShown())); run.story[id === "gardener" ? "lift2" : "lift"] = 1; save(); W.busy++; await openLift(); W.busy--; }
+    else if (E.floorClear(run) && !run.story["cleared" + floorNo()]) { run.story["cleared" + floorNo()] = 1; save(); await say([floorNo() === 40 ? "At the end of the corridor, the hum of the cables changes. Nothing on this floor draws on the chair now but the chair itself." : `Down at the end of the corridor, the LOCKDOWN sign stutters. The lift's drawing from one machine now: ${UNITS[bossOf()].name}'s.`]); }
+    save(); hud(); refreshPrompt();
+}
+async function dying() {
+  const id = run.killer, st = run.stats;
+  await chooseHeir();
+  const worn = E.setGrudge(run, id); save();
+  const tip = !(st.bred + st.spliced + st.mutated + (st.lab || 0)) ? T.TIP.labs : !st.earthed && run.kills ? T.TIP.cable : T.TIP[id] || "";
+  await story(T.DEATH(copyShown(), E.metaOf(run).residue, tip, worn && { unit: UNITS[id].name, name: worn.s.name }));
+  again();
+}
+// the next copy: straight back in, no title in the way
+function again() { run = E.nextCopy(run); run.story.wake = 1; W.focus = null; Object.assign(W, { x: -4.3, z: -4.6, yaw: -1.6, pitch: 0 }); go(); }
+function go() { save(); try { sessionStorage.setItem("vale.go", "1"); } catch {} location.reload(); }
 const ui = {
   stage: ST, setChest: (id, cols) => setUnitChest(id, cols), shake: (a) => shake(a), save: () => { save(); hud(); }, confirm,
   info: (html, actions) => info(html, actions), get copy() { return copyShown(); },
@@ -330,12 +354,14 @@ const fmt = (x) => Math.round(x).toLocaleString("en-GB");
 function deltaHTML(was, now) {
   if (!was || !now) return "";
   const d = now.mid - was.mid, pc = was.mid ? Math.round((d / was.mid) * 100) : 0;
+  const h0 = was.hurt, h1 = now.hurt, dh = h0 != null && h1 != null ? h1 - h0 : 0;
+  const guard = Math.abs(dh) >= 0.1 ? `<div class="dl ${dh < 0 ? "up" : "down"}"><span>Gets through to you</span> ${h0} → <b>${h1}</b> <em>Body a pull</em></div>` : "";
   const ks0 = BOND_ORDER.some((k) => Math.abs((now.kinds[k] || 0) - (was.kinds[k] || 0)) >= 4);
-  if (!d && !ks0) return `<div class="dl same"><span>Ordinary pull</span> <em>unchanged: it helps another way</em></div>`;
+  if (!d && !ks0) return guard || `<div class="dl same"><span>Ordinary pull</span> <em>unchanged: it helps another way</em></div>`;
   const head = d ? `<div class="dl ${d > 0 ? "up" : "down"}"><span>Ordinary pull</span> ${fmt(was.mid)} → <b>${fmt(now.mid)}</b> <em>${d > 0 ? "▲" : "▼"}${Math.abs(pc)}%</em></div>` : `<div class="dl same"><span>Ordinary pull</span> ${fmt(now.mid)} <em>no change</em></div>`;
   const ks = BOND_ORDER.map((k) => [k, was.kinds[k] || 0, now.kinds[k] || 0]).filter(([, x, y]) => Math.abs(y - x) >= 4)
     .map(([k, x, y]) => `<span class="k-${k}">${BONDS[k].name} ${x}→${y}%</span>`).join(" ");
-  return head + (ks ? `<div class="dk">${ks}</div>` : "");
+  return head + guard + (ks ? `<div class="dk">${ks}</div>` : "");
 }
 function offerHTML(o, i, was) {
   let tag = "", body = "", cls = o.type;
@@ -346,6 +372,7 @@ function offerHTML(o, i, was) {
   if (o.type === "serum") { tag = "Serum"; body = `<b>${itemPic(o.id)} ${SERUMS[o.id].name}</b><p>${SERUMS[o.id].text}</p>`; }
   if (o.type === "heal") { tag = "Patch you up"; body = `<b>+4 max Body, and full</b><p>Body ${run.body}/${run.bodyMax} → ${run.bodyMax + 4}/${run.bodyMax + 4}.</p>`; cls = "serum"; }
   if (o.type === "spec") { const s = ghost(o.sp); tag = "Specimen"; body = sp(s, `Pulse ${s.pulse} · Hide ${s.hide} · Bite ${s.bite}<br>${o.swap != null ? `Replaces the <b>${o.swapName}</b> on strand ${o.strand + 1} (it goes to your tank).` : o.strand != null ? `Onto strand ${o.strand + 1}.` : "Into your tank."}`); }
+  if (o.type === "back") { tag = "Yours"; body = sp({ ...o.s, uid: 0, clone: false, tumour: 0 }, `The last copy's, out of its chest. Take it back: Pulse ${o.s.pulse} · Hide ${o.s.hide} · Bite ${o.s.bite}.`); cls = "organ"; }
   if (o.type === "clone") { const s = run.specs[o.uid]; tag = "Free clone"; body = sp(s, `A second <b>${s.name}</b>, on the same strand. Copies make Clone bonds.`); cls = "lab"; }
   if (o.type === "splice") { const A = run.specs[o.a], B = run.specs[o.b], p = E.splicePreview(run, o.a, o.b); const look = ghost(p.sp); Object.assign(look, p); tag = "Free splice"; body = sp(look, `<b>${A.name}</b> + <b>${B.name}</b>: Pulse ${p.pulse} · Hide ${p.hide} · Bite ${p.bite}. The ${B.name} is used up.`); cls = "lab"; }
   return `<button class="slot slot-${cls} ${E.canSalvage(run, i) ? "" : "full"}" data-i="${i}"><small>${tag}</small>${body}${deltaHTML(was, o.now)}</button>`;
@@ -371,7 +398,7 @@ function salvage() {
 
 // ---- the labs ----
 // what a piece of lab work would do to an ordinary pull, before you pay for it
-const prev = (o) => `<div class="prev">${deltaHTML(E.oddsOf(run), E.offerOdds(run, o))}</div>`;
+const prev = (o) => `<div class="prev">${deltaHTML(E.oddsOf(run, 400, true), E.offerOdds(run, o, 400, true))}</div>`;
 const station = (title, body, extra = "") => sheet(`<h3>${title}</h3>${oddsHTML()}${body}<div class="row-btns">${extra}<button class="btn ghost" id="sMach">\uE003 Your Symbiont</button><button class="btn primary" id="sX">Done</button></div>`, "wide");
 function stationClicks(el, handlers) {
   el.onclick = async (e) => {
@@ -412,7 +439,7 @@ function vat() {
       const u = await pickSpec("Clone which?", (x) => E.canClone(run, x), `${COST.clone}\uE001 each.`); if (u == null) return vat();
       const s = run.specs[u];
       if (!(await confirm(`<div class="pair">${specHTML(s)}</div><p>Clone the <b>${s.name}</b> for <b>${E.cloneCost(run, u)}\uE001</b>?</p>${prev({ type: "clone", uid: u })}`, "Clone it", "Not yet"))) return vat();
-      const got = E.cloneSpec(run, u);
+      const got = E.cloneSpec(run, u); run.stats.lab = 1;
       if (!got) { S.bad(); toast("Nowhere to put a copy."); return vat(); }
       S.level(); save(); hud(); toast(`A second ${s.name}: ${got.at.tank ? "in your holding tank" : `on strand ${got.at.strand + 1}`}.`, 2800);
       vat();
@@ -422,7 +449,7 @@ function vat() {
 // the splicer: two become one chimera
 function splicer() {
   const tum = Object.values(run.specs).some((s) => s.tumour && E.where(run, s.uid));
-  const el = station("The splicer · splice", `<p>A steel arm over a slab, with a needle at the end of it as fine as a hair. Lay two specimens under it and it stitches them into one <b>chimera</b>: both families, the best of their numbers, and up to three sigils (it keeps the pairs that <b>resonate</b>).</p><p>The second one is used up. Splicing costs <b>${COST.splice}\uE001</b>. It can also cut a tumour out, for ${COST.mutate}\uE001.</p>${bioLine()}`,
+  const el = station("The splicer · splice", `<p>A steel arm over a slab, with a needle at the end of it as fine as a hair. Lay two specimens under it and it stitches them into one <b>chimera</b>: both families, the stronger one's Pulse plus half the other's, the better Bite and Hide, and up to three sigils (it keeps the pairs that <b>resonate</b>).</p><p>The second one is used up. Splicing costs <b>${COST.splice}\uE001</b>. It can also cut a tumour out, for ${COST.mutate}\uE001.</p>${bioLine()}`,
     `<button class="btn ghost" id="sCut" ${tum ? "" : "disabled"}>Cut out a tumour</button><button class="btn primary" id="sSplice">Choose two to splice</button>`);
   stationClicks(el, {
     sSplice: async () => {
@@ -488,7 +515,7 @@ function sequencer() {
 function graftTable() {
   const m = run.machine;
   const organ = (o, i, inBag) => `<div class="organ"><div><b>${ORGANS[o.id].name}</b> <span class="lv">${"●".repeat(o.l)}${"○".repeat(3 - o.l)}</span><p>${E.organText(o)}</p></div><div class="ob">${inBag
-    ? `<button class="btn primary small" data-gr="${i}" ${m.organs.length < m.slots ? "" : "disabled"}>Graft in</button>`
+    ? m.organs.length < m.slots ? `<button class="btn primary small" data-gr="${i}">Graft in</button>` : `<button class="btn primary small" data-sw="${i}">Swap in</button>`
     : `${o.l < 3 ? `<button class="btn primary small" data-fd="${i}" ${E.canFeed(run, i) ? "" : "disabled"}>Feed · ${E.feedCost(o)}\uE001${feedGain(i)}</button>` : `<span class="muted small">Full grown</span>`}<button class="btn ghost small" data-ug="${i}" ${run.bag.length < 3 ? "" : "disabled"}>Take out</button>`}</div></div>`;
   const base = E.oddsOf(run);
   const gain = (o) => { const r = E.offerOdds(run, o, 300); if (!r || !base.mid) return ""; const pc = Math.round(((r.mid - base.mid) / base.mid) * 100); return pc ? ` <em class="${pc > 0 ? "good" : "bad"}">${pc > 0 ? "▲" : "▼"}${Math.abs(pc)}%</em>` : ""; };
@@ -501,10 +528,15 @@ function graftTable() {
       <button class="btn ${E.canGrowStrand(run) ? "primary" : "ghost"}" id="sStrand" ${E.canGrowStrand(run) ? "" : "disabled"}>${m.strands.length >= 5 ? "Five strands: it's full grown" : `Grow a ${nth}th strand · ${sc}\uE002${gain({ type: "strand" })}`}</button>
       <button class="btn ${E.canAddSlot(run) ? "primary" : "ghost"}" id="sSlot" ${E.canAddSlot(run) ? "" : "disabled"}>${m.slots >= MAX_SLOTS ? "Every organ slot open" : `Open an organ slot · ${COST.slot}\uE002`}</button></div>
     <p class="muted small">A 4th strand lets bonds run four long (Pulse ×1.5, +2 Surge); a 5th, five long (×2, +4). Each strand costs 1\uE001 more to feed after every fight.</p>`);
-  el.onclick = (e) => {
+  el.onclick = async (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled) { if (e.target === el) closeSheet(); return; }
     if (b.id === "sX") return closeSheet();
     if (b.id === "sMach") { closeSheet(); return machine(); }
+    if (b.dataset.sw != null) {
+      const i = +b.dataset.sw, a = await info(`<h4>${ORGANS[run.bag[i].id].name}</h4><p>${E.organText(run.bag[i])}</p><p class="muted">Every slot's full. Which one comes out, into the jar?</p>`, m.organs.map((o, k) => ({ id: `o${k}`, label: ORGANS[o.id].name })));
+      if (a && E.swapOrgan(run, i, +a.slice(1))) { S.level(); save(); hud(); toast("One out, one in."); }
+      return graftTable();
+    }
     let ok = false, msg = "";
     if (b.dataset.fd != null) { ok = E.feedOrgan(run, +b.dataset.fd); msg = "It swells. Grown."; }
     else if (b.dataset.gr != null) { ok = E.graft(run, +b.dataset.gr); msg = "Grafted. The Symbiont shudders and takes it."; }
@@ -512,7 +544,7 @@ function graftTable() {
     else if (b.id === "sStrand") { ok = E.growStrand(run); msg = "A new strand pushes out of its back, with specimens already budding on it."; }
     else if (b.id === "sSlot") { ok = E.addSlot(run); msg = "Room for another organ."; }
     else return;
-    if (ok) { S.level(); save(); hud(); toast(msg, 2600); } else S.bad();
+    if (ok) { run.stats.lab = 1; S.level(); save(); hud(); toast(msg, 2600); } else S.bad();
     closeSheet(); graftTable();
   };
 }
@@ -544,7 +576,7 @@ function machine(tab = "strands", sel = null) {
   } else {
     body = `<p class="muted">${run.serums.length}/${MAX_SERUMS} on your belt. Most are for fights.</p><div class="items">${run.serums.map((id, i) => `<div class="item">${itemPic(id)}<div><b>${SERUMS[id].name}</b><p>${SERUMS[id].text}</p></div><button class="btn ${E.serumUsable(run, i) ? "primary" : "ghost"} small" data-use="${i}" ${E.serumUsable(run, i) ? "" : "disabled"}>Use</button></div>`).join("") || "<p>Empty.</p>"}</div>`;
   }
-  const el = sheet(`<h3>\uE003 The Symbiont</h3><p class="have">Body <b>${run.body}/${run.bodyMax}</b> · \uE001 <b>${run.bio}</b> · \uE002 <b>${run.cells}</b> · ✦ <b>${E.metaOf(run).residue}</b> · it eats ${m.strands.length}\uE001 after every fight</p><div class="tabs">${tabs.map(([k, n]) => `<button class="${k === tab ? "on" : ""}" data-t="${k}">${n}</button>`).join("")}</div>${body}<div class="row-btns"><button class="btn primary" id="mX">Done</button></div>`, "wide");
+  const el = sheet(`<h3>\uE003 The Symbiont</h3><p class="have">Body <b>${run.body}/${run.bodyMax}</b> · \uE001 <b>${run.bio}</b> · \uE002 <b>${run.cells}</b> · <i class="rs"></i> <b>${E.metaOf(run).residue}</b> · it eats ${m.strands.length}\uE001 after every fight</p><div class="tabs">${tabs.map(([k, n]) => `<button class="${k === tab ? "on" : ""}" data-t="${k}">${n}</button>`).join("")}</div>${body}<div class="row-btns"><button class="btn primary" id="mX">Done</button></div>`, "wide");
   el.onclick = async (e) => {
     if (e.target === el) return closeSheet();
     const t = e.target.closest("button, .sp"); if (!t) return;
@@ -613,7 +645,7 @@ async function ascend(to, title, sub, text, q) {
   const M = E.metaOf(run); M.floor = Math.max(M.floor || 1, to);
   run.story["arrived" + (to === 2 ? "" : to)] = 0; save();
   await wait(2000);
-  location.reload();
+  go();
 }
 async function lift() {
   if (floorNo() === 1) {
@@ -647,11 +679,12 @@ async function ending() {
     <div class="row-btns"><button class="btn ghost" id="eBack">Back out</button><button class="btn primary" id="eNew">Start again as a new copy</button></div></div>`;
   el.hidden = false; W.busy++;
   el.querySelector("#eBack").onclick = () => { el.hidden = true; W.busy--; };
-  el.querySelector("#eNew").onclick = () => { run = E.nextCopy(run); run.story.wake = 1; save(); location.reload(); };
+  el.querySelector("#eNew").onclick = again;
 }
 
 // ---- starting up ----
 async function begin() {
+  document.title = "VALE";
   startAudio();
   $("#intro").hidden = true;
   const pos = run.pos ? { x: run.pos.x, z: run.pos.z, yaw: run.pos.yaw } : null;
@@ -672,10 +705,15 @@ async function begin() {
   setInterval(() => { if (!W.focus && !W.busy) save(); }, 3000);
   if (floorNo() === 40 && !run.story.arrived40) { await story(T.ARRIVE40(copyShown())); run.story.arrived40 = 1; save(); }
   else if (floorNo() === 2 && !run.story.arrived) { await story(T.ARRIVE(copyShown())); run.story.arrived = 1; save(); }
-  else if (run.story.wake) { await story(T.AGAIN(copyShown())); delete run.story.wake; run.story.intro = 1; save(); }
+  else if (run.phase === "dead") return dying();
+  else if (run.fight) return fight(run.fight.unit, true);
+  else if (run.after) { const id = run.after; if (id === "original" || UNITS[id].boss || run.salvage) await afterWin(id); else { delete run.after; save(); } }
+  else if (run.salvage) await salvage();
+  else if (run.story.wake) { await story(T.AGAIN(copyShown())); delete run.story.wake; run.story.intro = 1; save(); return cradle(); }
   else if (!run.story.intro) { await story(T.INTRO); run.story.intro = 1; save(); }
 }
 function wire() {
+  addEventListener("pointerdown", startAudio, { capture: true }); // after a reload, sound waits for a touch
   $("#useBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); use(); });
   $("#machBtn").onclick = () => { if (!W.busy && !W.focus && run?.machine) { S.click(); machine(); } };
   $("#muteBtn").onclick = () => { setMuted(!isMuted()); $("#muteBtn").classList.toggle("off", isMuted()); };
@@ -696,6 +734,8 @@ function wire() {
   run = load();
   if (!run) { run = E.newRun(); save(); $("#newBtn").hidden = true; $("#startBtn").textContent = "Step out of the bedsit"; }
   else { $("#startBtn").textContent = "Carry on"; $("#newBtn").hidden = false; }
-  $("#startBtn").disabled = false;
+  $("#startBtn").disabled = false; E.relink(run);
   window.__vale = { get run() { return run; }, set run(r) { run = r; }, E, W, POIS, hud, save, fight, onUse, closeSheet };
+  let straight = false; try { straight = sessionStorage.getItem("vale.go") === "1"; sessionStorage.removeItem("vale.go"); } catch {}
+  if (straight) begin();
 })();

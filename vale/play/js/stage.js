@@ -3,7 +3,7 @@
 // and the fuses are modelled in Blender (vale/art/table.py); the lamp is a real
 // light, so it swings and what it lights swings with it.
 /* global THREE */
-import { buildPack, makeRooms, dimmed } from "./pack.js?v=ve1";
+import { buildPack, makeRooms, dimmed } from "./pack.js?v=ve2";
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

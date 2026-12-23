@@ -7,29 +7,16 @@ export function copyNo() {
 const n = (x) => x.toLocaleString("en-GB");
 
 export const INTRO = [
-  { k: "THE FRONT DOOR", t: ["It shuts behind you with a sigh, like an airlock.", "You're not on the landing. You're in a corridor: white tiles, a red stripe at waist height, strip lights, half of them dead. Somewhere an alarm is going, slowly, like it's been going for years."] },
-  { k: "SUBJECT HOUSING 17", t: ["You turn round. Your front door is set into a white wall, in a row of front doors, all the same. 15. 16. 17. 18. 19. Stencilled over yours, in red: <b>SUBJECT HOUSING 17</b>.", "The bedsit was a set. Built in here, under the lights, for you to sit in."] },
-  { k: "INTAKE", t: ["A sign on the wall: <b>VALE BIOMECHANICS · INTAKE · FLOOR 1</b>.", "The port in your forearm is warm. It's pulling, very slightly, towards a doorway on the left. <b>FITTING BAY</b>."] },
+  { k: "SUBJECT HOUSING 17", t: ["The front door shuts behind you like an airlock. This isn't the landing. White tiles, a red stripe, a row of front doors all the same: 15, 16, <b>17</b>, 18, 19. The bedsit was a set, built in here for you to sit in.", "The port in your forearm is warm. It's pulling towards a doorway on the left. <b>FITTING BAY</b>."] },
 ];
 export const AGAIN = (copy) => [
-  { k: `COPY ${n(copy)}`, t: ["You come to on the floor of the corridor, in front of door 17, in a dressing gown that isn't yours. Or is. The door's shut behind you.", "Your arm itches. The port's blinking. You've done this before; you can feel the shape of it, like a word on the tip of your tongue."] },
-  { k: "INTAKE", t: ["The units are back at their posts, as if nothing happened. For them, nothing did.", "The fitting bay is on the left. There's always another Symbiont in the cradle. They grow them."] },
+  { k: `COPY ${n(copy)}`, t: ["You come to standing up, in the fitting bay, in a dressing gown that isn't yours. Or is. You've done this before; you can feel the shape of it.", "The units are back at their posts, as if nothing happened. This time there's more than one thing in the cradle."] },
 ];
 export const FIT_FIRST = (copy) => [
-  { k: "THE CRADLE", t: ["In a glass cradle under a surgical lamp, something is breathing.", "It's alive: red, wet, the length of a forearm, with three ribbed strands along its back like a spine. Things are growing on the strands. Little creatures, curled up, asleep."] },
-  { k: "SPECIMENS", t: ["You know them. Krill. A lanternfish. A hermit crab in a shell that used to be a diver's helmet.", "From the deep. From the dreams. HADAL was never a dream: it was a breeding programme, and you were playing with its stock."] },
-  { k: "THE BITE", t: ["It turns towards your arm like a plant towards a window.", "You let it. It wraps your forearm, finds the port, and bites. It doesn't hurt. That's the worst part."] },
-  { k: "BONDED", t: [`A screen on the cradle wakes: <b>SYMBIONT MK-0 · BONDED · SUBJECT 17 · COPY ${n(copy)}</b>.`, "Its heart finds your heartbeat and keeps it. It's yours now. Or you're its. Somewhere down the corridor, a unit has heard it wake."] },
+  { k: "THE CRADLE", t: ["Under a surgical lamp, something red and wet is breathing. Little creatures grow along its back in rows, asleep. You know them, from the deep, from the dreams: <b>HADAL</b> was a breeding programme.", `It turns to your arm like a plant to a window. You let it. It finds the port, and bites. <b>SYMBIONT MK-0 · BONDED · COPY ${n(copy)}</b>. Down the corridor on the right, something has heard it wake.`] },
 ];
-export const FIT_AGAIN = (copy) => [
-  { k: "THE CRADLE", t: ["Another Symbiont in the cradle, freshly grown, the same three strands, the same sleeping creatures.", `It bites. <b>SYMBIONT MK-0 · BONDED · COPY ${n(copy)}</b>. It feels like coming home.`] },
-];
-export const HOWTO = [
-  { k: "THE SYMBIONT", t: ["Each strand on its back is a reel of living specimens. When it spins you see three rows.", "Lines run left to right across the strands. Three or more that <b>bond</b> score: <b>Kin</b> are one family, a <b>Chain</b> has Hide rising or falling every step, a <b>Clone</b> is one species, and the rarer ones are worth far more. Each bond scores <b>Pulse × Surge</b>."] },
-  { k: "THE RACE", t: ["A unit has a <b>Core</b>. Every pull, what you score comes straight off it: no cap. Drain it to zero and the unit's dead.", "You get <b>4 pulls</b>. After that it's overtime, and it bites harder every pull."] },
-  { k: "ITS TEETH", t: ["Before you pull, it shows you where it'll bite, and how hard: the \uE005 over your lanes.", "Your <b>front row</b> blocks with its Hide. Whatever gets past comes off your <b>Body</b>. An open lane takes the lot.", "Whatever it bites bites back: its <b>Bite ×15</b> comes off the Core."] },
-  { k: "CHEATING IT", t: ["You get Charge every pull. Nudge a strand for 1: for a bond, or to put a thick shell in front of a bite. Hold some and re-pull the rest for 2.", "Short? Tap a specimen to <b>sacrifice</b> it for 2 (it grows back after the fight), or <b>bleed</b> into the machine.", "Then grow it. The labs on this floor breed, splice, mutate and clone. Copies of one species make Clones come up more often."] },
-];
+// said once, after the first thing you kill
+export const GROW = ["That was the easy one. The rest are bigger, so grow the thing on your arm.", "The labs on this floor <b>splice</b>, <b>mutate</b>, <b>breed</b>, <b>clone</b> and <b>graft</b>. Each one shows what it'd do to an ordinary pull before you pay."];
 
 // the units
 export const BOT = {
@@ -38,6 +25,33 @@ export const BOT = {
   sentry: { hello: ["SENTRY: CONTAINMENT BREACH. SPECIMEN OUT OF TANK.", "SENTRY: YOU ARE A SPECIMEN. RETURN TO YOUR TANK."], win: "SENTRY: BREACH... CONTAINED... NOT...", lose: "SENTRY: SPECIMEN CONTAINED." },
   custodian: { hello: (copy) => [`CUSTODIAN: FILE 17. THERE ARE ${n(copy - 1)} FILES UNDER THIS NUMBER.`, "CUSTODIAN: ONE MORE WILL NOT BE MISSED."], win: "CUSTODIAN: FILE... CLOSED...", lose: "CUSTODIAN: FILED." },
   curator: { hello: ["THE CURATOR: SUBJECT 17. YOU WERE OUR BEST PERFORMER. EVERY SPIN, EVERY NIGHT, FOR YEARS.", "THE CURATOR: THE GRID IS HUNGRY. GO BACK TO YOUR CHAIR, OR GO INTO MY TANKS."], win: "THE CURATOR: THE GRID... WILL... STARVE...", lose: "THE CURATOR: BACK INTO THE TANK." },
+};
+// what a unit says as the fuse goes: [you took a live one, you were earthed, it took a live one]
+export const BARK = {
+  orderly: ["PLEASE REMAIN SEATED.", "THAT IS NOT PERMITTED.", "I WILL BE... FILING THIS."],
+  scrubber: ["STERILISED.", "MISSED A SPOT.", "WATER IN THE... WIRING."],
+  sentry: ["COMPLIANCE.", "YOU ARE NOT RATED FOR THAT.", "BREACH. BREACH."],
+  custodian: ["NOTED. IN RED.", "THIS IS NOT IN YOUR FILE.", "MY PAGES."],
+  curator: ["THERE. THAT IS WHAT YOU ARE FOR.", "YOU ALWAYS WERE LUCKY.", "CAREFUL. THAT IS EXPENSIVE."],
+  warden: ["COLDER NOW.", "STILL WARM. HOW.", "I FEEL... SPRING."],
+  pruner: ["SNIP.", "YOU GREW BACK.", "THAT WAS A LIVING BRANCH."],
+  handler: ["DELICIOUS.", "YOU ARE HOLDING OUT ON ME.", "TOO MUCH. TOO MUCH."],
+  assayer: ["RESULT: FLESH.", "ANOMALY.", "RECALIBRATING."],
+  gardener: ["FROST, LITTLE SEVENTEEN.", "HARDY. I BRED YOU HARDY.", "MY ROSES."],
+  accountant: ["PAYMENT RECEIVED.", "I WILL ADD THAT TO WHAT YOU OWE.", "A LOSS. I DO NOT BOOK LOSSES."],
+  linesman: ["THAT IS WHAT THE GRID FEELS LIKE.", "WHO TAUGHT YOU TO EARTH?", "OVERLOAD."],
+  nightwatch: ["I HEARD THAT.", "WHERE DID YOU GO?", "TOO BRIGHT."],
+  butler: ["DO MIND THE CARPET, SIR.", "VERY GOOD, SIR.", "I SEEM TO HAVE SPILLED."],
+  original: ["i know. i know.", "i used to do that.", "oh. i felt that."],
+};
+// what the last copy worked out too late
+export const TIP = {
+  labs: "The last copy never touched the labs. Two power cells and a little Biomass, spent early, are worth more than any pull.",
+  cable: "The last copy never once put the cable on itself. When most of the rack is dead, that's the safe side: nothing the unit does can land.",
+  orderly: "Nudge a thick shell in front of the teeth, and it can't touch you.", scrubber: "It bites one lane, hard. One thick shell in the right place stops all of it.", sentry: "It clamps a strand and bites two lanes. Look at the front row before you look at the bonds.",
+  custodian: "It opens with one live and three dead. Put the cable on yourself.", curator: "It soaks up the first 300 of every pull. Few big ones beat many small ones.",
+  warden: "A frozen strand can still be nudged.", pruner: "It grows back every pull. Save your Charge, then end it in one.", handler: "Everything that gets through feeds it. Block, or be earthed.", assayer: "Small bonds do nothing to it. Grow one line that's long.", gardener: "It changes its trick every pull, always in the same order.",
+  accountant: "It takes a quarter of everything. Bring four thirds.", linesman: "It drains your Charge first. A pull with the Lantern Eye, or Adrenaline, still gets to nudge.", nightwatch: "You can't see where it'll bite, so don't leave a thin lane.", butler: "What gets bitten gets eaten. Put your worst in front.", original: "It's never hurt twice by the same kind of bond. Bring two kinds.",
 };
 export const NO_MACHINE = {
   orderly: "ORDERLY's visor turns to you. SUBJECT 17. NO SYMBIONT DETECTED. RETURN TO HOUSING. It doesn't move to stop you. You're not worth it yet.",
@@ -66,9 +80,8 @@ export const ENDING = (copy) => [
   { k: "THE CURATOR", t: ["THE CURATOR goes over backwards. The tanks in its chest crack and empty across the lobby floor, and the things that were in them flop and gasp and go still.", "Its visor keeps scrolling one line: <i>FLOOR 40 · FLOOR 40 · FLOOR 40</i>."] },
   { k: "THE LIFT", t: ["The lamp over the lift goes green. The seal lets go with a clang. Inside, one button is lit.", `<b>FLOOR 2 · GENETICS</b>. Copy ${n(copy)} gets in.`] },
 ];
-export const DEATH = (copy, residue = 0) => [
-  { k: "FLATLINE", t: ["The Symbiont drinks the last of you. The strands slow. The lights go long, then go.", `Up the cables, the grid takes it. Not all of it. <b>✦ ${residue} residue</b> waits at the cradle.`] },
-  { k: "SOMEWHERE ELSE", t: ["A door in a white corridor. Behind it, a bedsit. In the chair, someone opens their eyes.", `<b>COPY ${n(copy + 1)}</b>`] },
+export const DEATH = (copy, residue = 0, tip = "", worn = null) => [
+  { k: "FLATLINE", t: ["The Symbiont drinks the last of you. The strands slow. The lights go long, then go.", ...(worn ? [`Before the dark, you see <b>${worn.unit}</b> reach into it and take out your <b>${worn.name}</b>, and put it in its own chest. <b>Beat it, and it's yours again.</b>`] : []), `Up the cables, the grid takes the rest. Not all of it: <b><i class="rs"></i> ${residue} residue</b> waits at the cradle for <b>COPY ${n(copy + 1)}</b>.${tip ? ` So does one thought: <i>${tip}</i>` : ""}`] },
 ];
 
 // ---- floor 2: Genetics ----
