@@ -1,4 +1,4 @@
-"""Tileable surface textures (colour, normal, roughness) for VALE, made with numpy.
+"""Tileable surface textures (colour, normal, roughness), made with numpy.
    python textures.py OUTDIR"""
 import numpy as np, sys, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter

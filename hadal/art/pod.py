@@ -1,7 +1,7 @@
 """HADAL's pod, modelled in Blender.  python pod.py TEXDIR OUTDIR [quick|view out.png cam...]
 Named nodes hang off the game's own objects, so everything still swings, turns and tips."""
 import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../vale/art"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../art/kit"))
 from shell import *
 import bake
 TOP = .74

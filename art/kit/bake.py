@@ -1,8 +1,6 @@
-"""Turns a Blender scene built from lib/props into what the game loads:
+"""Turns a Blender scene built from lib/props into what a game loads:
    NAME.bin   gzip: u32 json length, json, then raw vertex/index buffers
-   NAME_l.webp / NAME_p.webp / NAME_u.webp   light on the shell, on the props, on the units
-Every surface's light is worked out by Cycles and stored; the game only adds
-reflections. Coordinates: the game is Y up, so blender (x, y, z) = game (x, -z, y)."""
+   NAME_l.webp / NAME_p.webp / NAME_u.webp   baked light"""
 from lib import *
 import numpy as np, json, gzip, struct, time, sys, os
 from PIL import Image

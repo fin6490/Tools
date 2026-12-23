@@ -5,7 +5,7 @@
 Built from The Meridian's own bedsit and town (the-meridian/art), because that's whose memory it is. Holes in the picture
 (the window, the screens) are where the game shows something live behind it. Coordinates are the game's: x, y up, z towards you."""
 import sys, os, json, tempfile
-HERE = os.path.dirname(os.path.abspath(__file__)); ARGS = sys.argv[1:]; MER = os.path.join(HERE, "../../the-meridian/art"); sys.path[:0] = [HERE, MER, os.path.join(HERE, "../../vale/art")]
+HERE = os.path.dirname(os.path.abspath(__file__)); ARGS = sys.argv[1:]; MER = os.path.join(HERE, "../../the-meridian/art"); sys.path[:0] = [HERE, MER, os.path.join(HERE, "../../art/kit")]
 TEXD, OUT, PLACES = ARGS[0], ARGS[1], ARGS[2].split(","); VIEW = len(ARGS) > 3 and ARGS[3] == "view"
 f_ = os.path.join(tempfile.gettempdir(), "r17_none.json"); open(f_, "w").write("{}"); sys.argv = ["x", f_, OUT, "none"]
 import iso as Z                                         # the town's kit

@@ -1,4 +1,4 @@
-"""Shared Blender helpers for VALE's models. Z up, things face -Y."""
+"""Shared Blender helpers. Z up, things face -Y."""
 import bpy, bmesh, math
 from mathutils import Vector, Matrix
 from math import sin, cos, pi, radians
