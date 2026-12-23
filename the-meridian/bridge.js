@@ -26,6 +26,15 @@ H.ready = (async () => {
   if (!s || !(s.premium || s.owner)) return home();
   try { supa.logPlay && supa.logPlay("meridian"); } catch {}
   Object.assign(H, { pending: false, premium: (s.premium || s.owner) && s.chat !== false && !s.offline, owner: !!s.owner, left: s.left, cap: s.cap });
+  // the owner's account may load a draft of what comes after the last door; it's kept on the server, and nobody else is handed it
+  if (H.owner) H.doorReady = (async () => {
+    const K = "spindeck.hr.door";
+    try {
+      const r = await fetch(H.chatUrl.replace("highroller-chat", "owner-notes"), { method: "POST", headers: { Authorization: "Bearer " + tok, apikey: H.anon, "Content-Type": "application/json" }, body: JSON.stringify({ key: "door" }) });
+      if (r.ok) { H.door = (await r.json()).body; localStorage.setItem(K, JSON.stringify(H.door)); return; }
+    } catch {}
+    try { H.door = JSON.parse(localStorage.getItem(K) || "null"); } catch {}
+  })();
   if (!s.offline) try { localStorage.setItem(OK_KEY, JSON.stringify({ at: Date.now(), premium: !!s.premium, owner: !!s.owner, cap: s.cap })); } catch {}
   // the owner's personal story layer switches on once we know it's them
   if (H.owner && typeof Me !== "undefined" && Me.apply) Me.apply();
