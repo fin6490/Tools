@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261217c";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261217g";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -319,8 +319,9 @@ export async function topDiveScores({ limit = 12, scope = "all", board = "ks3" }
 }
 
 // Everyone's daily dive on a past puzzle day (UTC), deepest first, one row per
-// device (a rename re-posts, so keep each device's deepest). For the archive's
-// "where you'd have ranked". [] offline or on error.
+// device (a rename re-posts, so keep each device's deepest), with this browser's
+// own row marked `me`. For the archive's "where you'd have ranked" and the next
+// day's final placing. [] offline or on error.
 export async function diveDayBoard(day) {
   try {
     const t0 = new Date(Date.UTC(2026, 0, 1) + ((day | 0) - 1) * 86400000).toISOString();
@@ -328,11 +329,11 @@ export async function diveDayBoard(day) {
     const q = `select=name,depth,device_id&mode=eq.daily&created_at=gte.${t0}&created_at=lt.${t1}&order=depth.desc&limit=3000`;
     const res = await fetch(`${SUPABASE_URL}/rest/v1/dive_scores?${q}`, { headers: { apikey: SUPABASE_ANON_KEY } });
     if (!res.ok) return [];
-    const rows = await res.json(), seen = new Set(), out = [];
+    const rows = await res.json(), seen = new Set(), out = [], mine = deviceId();
     for (const r of Array.isArray(rows) ? rows : []) {
       const k = r.device_id || "n:" + r.name;
       if (seen.has(k)) continue;
-      seen.add(k); out.push({ name: r.name, depth: r.depth | 0 });
+      seen.add(k); out.push({ name: r.name, depth: r.depth | 0, me: !!r.device_id && r.device_id === mine });
     }
     return out;
   } catch { return []; }

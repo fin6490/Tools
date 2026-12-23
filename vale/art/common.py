@@ -31,9 +31,18 @@ def arm():
     ball("sore", .030, (0, -.02, .028), mat("sore", (.42, .10, .09), .35), a, scale=(1, 1, .42), seg=24); loft("port", [(.036, .0165, .0165), (.0425, .0185, .0185), (.0455, .0165, .0165), (.0455, .0105, .0105), (.040, .0095, .0095)], M("chrome"), a, seg=28, loc=(0, -.02, 0), cap=False); rod("hole", (0, -.02, .037), (0, -.02, .0405), .0098, M("black"), a, seg=20)
     for i in range(6): t = 2 * pi * i / 6; tube("st", [(.0165 * cos(t), -.02 + .0165 * sin(t), .0432), (.022 * cos(t), -.02 + .022 * sin(t), .0425), (.027 * cos(t), -.02 + .027 * sin(t), .0385)], .0009, M("black"), a, res=3, bres=1)
     l = empty("portLed", (0, 0, 0), a); l["node"] = "portLed"; ball("ld", .0032, (0, -.02, .0415), M("ledR"), l, seg=10)
+def plate():
+    """Joyce's plate, from the Meridian's bedsit: washed, with its foil folded on top. It's outside door 19"""
+    p = empty("plate"); p["node"] = "plate"; W_ = mat("china", (.80, .77, .70), .12, coat=.6); F = mat("foil", (.62, .64, .66), .24, 1, bump=.5, bscale=120)
+    loft("dish", [(0, .062, .062), (.006, .066, .066), (.009, .088, .088), (.022, .134, .134), (.0255, .1365, .1365), (.0255, .133, .133), (.0135, .090, .090), (.0105, .078, .078), (.0100, .02, .02), (.0100, .001, .001)], W_, p, seg=72)
+    for r in (.128, .1235): tube("line", [(r * cos(t), r * sin(t), .0236 - (.134 - r) * .32 + .0012) for t in [i * pi / 24 for i in range(49)]], .0009, mat("glaze", (.10, .22, .42), .2), p, res=1, bres=1)
+    q = random.Random(19)
+    for i, (w, d) in enumerate(((.104, .100), (.102, .098), (.099, .097))):
+        n = 14; V = [((u / n - .5) * w, (v / n - .5) * d, .0125 + i * .0034 + q.uniform(-.0008, .0008) + .0025 * (abs(u / n - .5) > .47 or abs(v / n - .5) > .47) * q.random()) for u in range(n + 1) for v in range(n + 1)]
+        me = bpy.data.meshes.new("foil"); me.from_pydata(V, [], [(a * (n + 1) + b, (a + 1) * (n + 1) + b, (a + 1) * (n + 1) + b + 1, a * (n + 1) + b + 1) for a in range(n) for b in range(n)]); me.materials.append(F); o = bpy.data.objects.new("foil", me); bpy.context.collection.objects.link(o); o.parent = p; o.rotation_euler = (0, 0, .4 + .03 * i); o.modifiers.new("s", "SOLIDIFY").thickness = .0016
 if __name__ == "__main__":
-    reset(); arm(); symbiont(); bpy.data.objects["sym"].location = (.6, 0, 0); bpy.data.objects["strand"].location = (1.1, 0, 0)
+    reset(); arm(); symbiont(); plate(); bpy.data.objects["plate"].location = (1.6, 0, 0); bpy.data.objects["sym"].location = (.6, 0, 0); bpy.data.objects["strand"].location = (1.1, 0, 0)
     for o in bpy.data.objects: o["room"] = "hand"
-    for x in (0, .6, 1.1): area((x + .25, -.25, 1.2), (x, 0, 0), .5, 7, (1, .97, .94)); area((x - .7, .3, .35), (x, 0, 0), .5, 2.4, (.7, .85, 1)); area((x, .2, -.8), (x, 0, 0), .8, 1.0, (.8, .85, 1))
+    for x in (0, .6, 1.1, 1.6): area((x + .25, -.25, 1.2), (x, 0, 0), .5, 7, (1, .97, .94)); area((x - .7, .3, .35), (x, 0, 0), .5, 2.4, (.7, .85, 1)); area((x, .2, -.8), (x, 0, 0), .8, 1.0, (.8, .85, 1))
     if len(sys.argv) > 3: shot(sys.argv[3], (.3, -.55, .75), (.28, .06, 0), 40, 700, 420, 20)
     else: export("common", sys.argv[2], props=1024, spp=24)

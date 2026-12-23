@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.last.outputs.page_url || steps.second.outputs.page_url || steps.first.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,6 +41,29 @@ jobs:
         with:
           path: .
 
+      # GitHub sometimes can't find the upload for a few seconds ("No artifacts
+      # named github-pages were found"), so try up to three times with a pause.
+      # Only the last try can fail the run.
       - name: Deploy to GitHub Pages
-        id: deployment
+        id: first
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Pause before the second try
+        if: steps.first.outcome == 'failure'
+        run: sleep 20
+
+      - name: Deploy, second try
+        id: second
+        if: steps.first.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Pause before the last try
+        if: steps.second.outcome == 'failure'
+        run: sleep 60
+
+      - name: Deploy, last try
+        id: last
+        if: steps.second.outcome == 'failure'
         uses: actions/deploy-pages@v4

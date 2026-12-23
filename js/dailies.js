@@ -9,14 +9,14 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml } from "./quizkit.js?v=20261217c";
-import { ico, medal, gameIcon } from "./art.js?v=20261217c";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217g";
+import { ico, medal, gameIcon } from "./art.js?v=20261217g";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261217c";
-import { myClass, classRoster } from "./classes.js?v=20261217c";
-import { track, shareLink } from "./track.js?v=20261217c";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261217g";
+import { myClass, classRoster } from "./classes.js?v=20261217g";
+import { track, shareLink } from "./track.js?v=20261217g";
 
 // The daily line-up. The first five ("the daily five") are the main games,
 // played in this order: each one's results point to the next. The other five
@@ -261,7 +261,7 @@ export async function renderDailyTeaser(mount, currentId) {
   const kicker = `Next up${pos ? ` · daily five ${pos}` : " · more dailies"}`;
   if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261217c");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261217g");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
@@ -270,6 +270,29 @@ export async function renderDailyTeaser(mount, currentId) {
       a.innerHTML = `<span class="dl-teaser-fig" aria-hidden="true">${ANGLE_TEST.angleSvg(pz)}</span><span class="dl-teaser-body"><span class="dl-teaser-kicker">${gameIcon("angle")} ${kicker}</span><span class="dl-teaser-q">How big is this angle?</span><span class="dl-teaser-sub">Today's Daily Angle: guess it in six tries, then draw angles by eye, pick the bigger one and spot the right angle.</span><span class="btn primary dl-teaser-go">Play the Angle →</span></span>`;
       mount.appendChild(a);
       return;
+    } catch {}
+  }
+  // Shoal's first question, right here: type an answer and the game opens on it.
+  if (next.id === "shoal") {
+    try {
+      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261217g");
+      const day = dayNumber(), p = firstPrompt(day);
+      if (p) {
+        const f = el("form", "dl-teaser dl-first");
+        f.innerHTML = `<span class="dl-first-art" aria-hidden="true"></span><span class="dl-teaser-kicker">${gameIcon("shoal")} ${kicker} · Shoal</span>`
+          + `<label class="dl-first-q" for="dlFirstIn">${mathHtml(p.text)}</label>`
+          + `<span class="dl-first-tip">This time the <b>most common</b> answer wins. What would most people say?</span>`
+          + `<span class="dl-first-row"><input id="dlFirstIn" class="dojo-input" type="text" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Most people would say…" /><button class="btn primary" type="submit">Play Shoal →</button></span>`;
+        f.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const v = f.querySelector("input").value.trim();
+          try { if (v) sessionStorage.setItem(FIRST_KEY, JSON.stringify({ day, a: v })); } catch {}
+          track("next_game", { to: "shoal", from: currentId || "", where: v ? "first_answer" : "first_card" });
+          location.href = next.href;
+        });
+        mount.appendChild(f);
+        return;
+      }
     } catch {}
   }
   const a = el("a", "dl-teaser dl-teaser-plain");

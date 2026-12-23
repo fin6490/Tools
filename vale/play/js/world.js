@@ -5,9 +5,9 @@
 // Walk with WASD / the arrows / the stick on the left of a phone; drag to
 // look; E, Space, the hand button or a tap to use what the prompt names.
 /* global THREE */
-import { makePost } from "./post.js?v=vd5";
-import { buildPack, makeRooms, shootRoom, jarMat, sacMat } from "./pack.js?v=vd5";
-const VER = "vd5";
+import { makePost } from "./post.js?v=vd7";
+import { buildPack, makeRooms, shootRoom, jarMat, sacMat } from "./pack.js?v=vd7";
+const VER = "vd7";
 
 export const W = { pois: [], units: {}, tanks: {}, solids: [], busy: 0, keys: new Set(), yaw: 0, pitch: 0, x: 0, z: 0.4, walk: 0, hazes: [], time: { value: 0 } };
 const tweens = new Set();
@@ -227,6 +227,10 @@ function dress1() {
   W.terminal = screen(["RECORDS", "SUBJECTS: 40", "OUTPUT: 3.1 MW", "SOLAR: N/A"], "#8ab0ff", 0.6, 0.38, -9.458 + 0.12, 1.26, -43, H);
   screen(["SURGERY", "PATIENT: —", "PULSE: 0"], "#ff6a5a", 0.7, 0.44, 9.818, 1.6, -44.2, -H);
   const dry = symbiont(3, 1.3, true); dry.position.set(3.95, 0.02, -48.0); dry.rotation.y = 0.6; W.scene.add(dry);
+  // Joyce's plate, from the Meridian's bedsit, washed and left outside 19 with its foil folded on top
+  const dark = tex(cnv(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 6, 32, 32, 32); r.addColorStop(0, "rgba(0,0,0,.75)"); r.addColorStop(0.55, "rgba(0,0,0,.45)"); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }));
+  plane(0.4, 0.4, B({ map: dark, transparent: true, depthWrite: false }), 1.62, 0.006, -2.2, 0, -H);
+  const pl = W.common.find("plate").clone(true); pl.position.set(1.62, 0.008, -2.2); pl.rotation.y = 0.5; W.scene.add(pl);
   liftParts(); for (const x of [-3.6, 3.6]) plane(1.9, 1.9, G(0.9, { map: tex(logoTex()) }), x, 1.8, -64.82);
   sign("LOCKDOWN", "LIFT DRAWS FROM 4 UNITS", 0, 2.72, -52.74, 0, 1.6, 0.42, 1.1, "#b5122c", "#ffffff");
 }
