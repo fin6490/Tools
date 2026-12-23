@@ -4689,6 +4689,8 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 :root[data-theme="light"] .dd-stat-val { color: #0b769c; }
 :root[data-theme="light"] .dd-unlocked-ttl { color: #8a5a00; }
 :root[data-theme="light"] .dl-gcard.done .dl-gcard-go { color: #1c7a3c; }
+:root[data-theme="light"] .tr-prog.got { color: #1c7a3c; }
+:root[data-theme="light"] .tr-pick.is-mine { color: #8a5a00; }
 :root[data-theme="light"] .dd-tomorrow .rm-mount, :root[data-theme="light"] .sh-tomorrow .rm-mount,
 :root[data-theme="light"] .dd-tomorrow .rm, :root[data-theme="light"] .sh-tomorrow .rm,
 :root[data-theme="light"] .dd-tomorrow .rm :is(.rm-line, .rm-when, .rm-quickline), :root[data-theme="light"] .sh-tomorrow .rm :is(.rm-line, .rm-when, .rm-quickline) { color: var(--ink); }
