@@ -36,7 +36,7 @@ def lino(name, seed):
     col = np.where(c[..., None] > 0, np.array((.115, .135, .125)), np.array((.56, .52, .41))) * (.78 + .4 * mar)[..., None]; col = mixc(col, (.24, .20, .13), w * .42); col = mixc(col, (.05, .04, .03), (1 - ins) * .8 + ss(.68, .76, n) * .5); save(name, col, ins * .4 + n * .15, np.clip(.24 + .3 * w + .15 * n, .06, 1), 2.2)
 if __name__ == "__main__":
     X.OUT = sys.argv[1]; os.makedirs(X.OUT, exist_ok=True); pids = []
-    for f in (lambda: paper("paper", 211), lambda: pile("pile", (.20, .135, .085), 223), lambda: artex("artex", 227), lambda: btile("btile", 229), lambda: lino("lino", 233), lambda: plaster("damp", (.36, .44, .36), 1, 239)):
+    for f in (lambda: paper("paper", 211), lambda: pile("pile", (.36, .25, .165), 223), lambda: artex("artex", 227), lambda: btile("btile", 229), lambda: lino("lino", 233), lambda: plaster("damp", (.36, .44, .36), 1, 239)):
         pid = os.fork()
         if pid == 0: f(); os._exit(0)
         pids.append(pid)
