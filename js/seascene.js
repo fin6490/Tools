@@ -7,8 +7,8 @@
 // seabed to the sunlit surface as it gathers fish. Every scoring answer pans the
 // world, so each one visibly moves you.
 
-import { el, escapeHtml } from "./quizkit.js?v=20261217c";
-import { SEA } from "./art.js?v=20261217c";
+import { el, escapeHtml } from "./quizkit.js?v=20261217g";
+import { DS } from "./deepsea-art.js?v=20261217g";
 
 const reduced = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
 
@@ -37,7 +37,7 @@ export function createSeaScene(o) {
   world.style.height = H + "px";
   world.style.setProperty("--sea-water", `linear-gradient(180deg, ${grad.join(", ")})`);
   let html = `<div class="sea-water"></div>`
-    + `<div class="sea-sky" style="height:${SKY}px"><span class="sea-cloud c1">${SEA.cloud}</span><span class="sea-cloud c2">${SEA.cloud}</span></div>`
+    + `<div class="sea-sky" style="height:${SKY}px"><span class="sea-cloud c1">${DS.cloud()}</span><span class="sea-cloud c2">${DS.cloud()}</span></div>`
     + `<div class="sea-surface" style="top:${SKY - 4}px"></div>`;
   bands.forEach((b) => {
     const top = Math.min(y(b.at), y(b.to)), h = Math.abs(y(b.to) - y(b.at));

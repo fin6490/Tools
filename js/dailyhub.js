@@ -2,11 +2,14 @@
 // the dailies you've finished today, shows today's progress, and (on /daily/)
 // draws the combined Daily Champion leaderboard, syncing ticks from the server
 // so games played in their own app (Lobster Pots) count too.
-import { DAILIES, dailyDone, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261217c";
-import { renderCabinet } from "./trophies.js?v=20261217c";
-import { renderReminder } from "./remind.js?v=20261217c";
-import { myClass, classUrl } from "./classes.js?v=20261217c";
-import { myLeagues, leagueUrl } from "./leagues.js?v=20261217c";
+import { DAILIES, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261217g";
+import { renderCabinet } from "./trophies.js?v=20261217g";
+import { renderReminder } from "./remind.js?v=20261217g";
+import { myClass, classUrl } from "./classes.js?v=20261217g";
+import { myLeagues, leagueUrl } from "./leagues.js?v=20261217g";
+import { renderResultLine } from "./diveresult.js?v=20261217g";
+import { getState } from "./storage.js?v=20261217g";
+import { currentPal, readT, palSvg } from "./pals.js?v=20261217g";
 
 function paintTicks() {
   const done = dailyDone();
@@ -23,8 +26,22 @@ function paintTicks() {
   });
 }
 
-paintTicks();
-document.addEventListener("spindeck:daily-done", paintTicks);
+// The home page picture: today's dive, then how you did and what's next.
+function paintHubDive() {
+  const a = document.querySelector("[data-hub-dive]"); if (!a) return;
+  const set = (k, t) => { const e = a.querySelector(`[data-hub-${k}]`); if (e) e.textContent = t; };
+  const port = a.querySelector("[data-hub-pal]"); if (port && !port.firstChild) { let id = "lobster"; try { id = currentPal(readT()) || id; } catch {} port.innerHTML = palSvg(id); }
+  const day = dayNumber(), done = dailyDone(), me = done["deep-dive"], next = nextDaily("deep-dive", done);
+  a.dataset.dlTo = me && next ? next.id : "deep-dive"; a.dataset.dlFrom = "home"; a.dataset.dlWhere = "picture";
+  if (!me) { set("kick", `Today's Deep Dive · #${day}`); return; }
+  set("kick", `Dive #${day} · done ✓`);
+  set("ttl", me.score > 0 ? `You reached ${Number(me.score).toLocaleString("en-GB")}\u00a0m` : "Today's dive is done");
+  if (next) { a.href = next.href; set("go", `Next: ${next.short} →`); } else { a.href = "/daily/"; set("go", "See today's board →"); }
+}
+
+paintTicks(); paintHubDive();
+document.addEventListener("spindeck:daily-done", () => { paintTicks(); paintHubDive(); });
+renderResultLine(document.getElementById("dailyResult"), getState().deepdive);
 renderSetCard(document.getElementById("dailySetCard"));
 renderReminder(document.getElementById("dailyReminder"), { source: "daily-page" });
 // Through December and the first week of January: the festive days and the Christmas Quiz.

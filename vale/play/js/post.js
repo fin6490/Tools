@@ -20,7 +20,11 @@ void main() {
   c += texture2D(tSrc, vUv - uDir * 3.2307692).rgb * 0.0702703;
   gl_FragColor = vec4(c, 1.0);
 }`;
-const COMP = `uniform sampler2D tScene; uniform sampler2D tB1; uniform sampler2D tB2; uniform float uBloom; uniform float uExpo; uniform float uTime; uniform vec3 uTint; uniform float uVig; varying vec2 vUv;
+// The eye: one pixel that remembers how bright what you're looking at is, and drifts towards it.
+const METER = `uniform sampler2D tSrc; uniform float uK; void main(){ float s = 0.0, w = 0.0;
+  for (int i = 0; i < 9; i++) for (int j = 0; j < 9; j++) { vec2 u = (vec2(float(i), float(j)) + 0.5) / 9.0; float k = 1.0 - 0.6 * length(u - 0.5); vec3 c = min(texture2D(tSrc, u).rgb, vec3(4.0)); s += k * log(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004)); w += k; }
+  gl_FragColor = vec4(vec3(exp(s / w)), uK); }`;
+const COMP = `uniform sampler2D tEye; uniform float uKey; uniform sampler2D tScene; uniform sampler2D tB1; uniform sampler2D tB2; uniform float uBloom; uniform float uExpo; uniform float uTime; uniform vec3 uTint; uniform float uVig; varying vec2 vUv;
 vec3 aces(vec3 x) { x *= 0.6; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 vec3 toSRGB(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c)); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -28,7 +32,7 @@ void main() {
   vec3 c = texture2D(tScene, vUv).rgb;
   vec3 b = texture2D(tB1, vUv).rgb * 0.7 + texture2D(tB2, vUv).rgb * 0.9;
   c += b * uBloom;
-  c = aces(c * uExpo);
+  c = aces(c * uExpo * clamp(pow(uKey / max(texture2D(tEye, vec2(0.5)).r, 0.002), 0.45), 0.5, 1.65));
   // grade: cool shadows, warm the mids a touch
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   c = mix(c, c * uTint, (1.0 - l) * 0.35);
@@ -52,8 +56,10 @@ export function makePost(renderer) {
   const mat = (frag, u) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms: u, depthTest: false, depthWrite: false });
   const bright = mat(BRIGHT, { tSrc: { value: null }, uThresh: { value: 0.85 } });
   const blur = mat(BLUR, { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } });
-  const comp = mat(COMP, { tScene: { value: null }, tB1: { value: null }, tB2: { value: null }, uBloom: { value: 0.9 }, uExpo: { value: 1.15 }, uTime: { value: 0 }, uTint: { value: new THREE.Vector3(0.86, 0.95, 1.12) }, uVig: { value: 1.25 } });
-  const P = { scene: null, a1: null, b1: null, a2: null, b2: null, w: 1, h: 1, on: true, comp, bright };
+  const comp = mat(COMP, { tEye: { value: null }, uKey: { value: 0.11 }, tScene: { value: null }, tB1: { value: null }, tB2: { value: null }, uBloom: { value: 0.9 }, uExpo: { value: 1.15 }, uTime: { value: 0 }, uTint: { value: new THREE.Vector3(0.86, 0.95, 1.12) }, uVig: { value: 1.25 } });
+  const meter = mat(METER, { tSrc: { value: null }, uK: { value: 1 } }); meter.transparent = true;
+  const eye = rt(1, 1); let lastT = -1; comp.uniforms.tEye.value = eye.texture;
+  const P = { eye, scene: null, a1: null, b1: null, a2: null, b2: null, w: 1, h: 1, on: true, comp, bright };
   P.setSize = (w, h) => {
     for (const k of ["scene", "a1", "b1", "a2", "b2"]) P[k]?.dispose();
     P.w = w; P.h = h;
@@ -66,6 +72,8 @@ export function makePost(renderer) {
     if (!P.on) { renderer.setRenderTarget(null); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.render(scene, camera); return; }
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.setRenderTarget(P.scene); renderer.render(scene, camera);
+    meter.uniforms.tSrc.value = P.scene.texture; meter.uniforms.uK.value = lastT < 0 || P.blink ? 1 : Math.min(1, Math.max(0, t - lastT) * 2.2); lastT = t; P.blink = false;
+    const ac = renderer.autoClear; renderer.autoClear = false; pass(meter, eye); renderer.autoClear = ac;
     bright.uniforms.tSrc.value = P.scene.texture; pass(bright, P.a1);
     blur.uniforms.tSrc.value = P.a1.texture; blur.uniforms.uDir.value.set(1 / P.a1.width, 0); pass(blur, P.b1);
     blur.uniforms.tSrc.value = P.b1.texture; blur.uniforms.uDir.value.set(0, 1 / P.a1.height); pass(blur, P.a1);

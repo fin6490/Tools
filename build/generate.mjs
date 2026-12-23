@@ -13,7 +13,7 @@ import { LANDING } from "./landing.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217c" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217g" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -56,13 +56,16 @@ function appHead(path) {
   return `<link rel="apple-touch-icon" href="${a.icon}" />\n<meta name="apple-mobile-web-app-title" content="${a.title}" />\n<link rel="manifest" href="${a.manifest}" />`;
 }
 
+// The header picture each game draws first (js/deepsea-art.js), fetched early.
+const HERO_ART = { "/deep-dive/": "dive", "/maths-hivemind/": "reef" };
+
 function head({ title, description, canonicalPath, jsonld = [], noindex = false }) {
   const url = SITE.origin + canonicalPath;
   // Pages with their own share picture (assets/og/<slug>.jpg) use it; the rest
   // share the site-wide card.
-  const slug = canonicalPath.replace(/^\/|\/$/g, "");
-  const own = slug && existsSync(join(ROOT, "assets", "og", slug + ".jpg"));
-  const img = own ? `${SITE.origin}/assets/og/${slug}.jpg?v=1` : SITE.origin + "/assets/og-image.png?v=5";
+  const slug = canonicalPath.replace(/^\/|\/$/g, "") || "home";
+  const own = existsSync(join(ROOT, "assets", "og", slug + ".jpg"));
+  const img = own ? `${SITE.origin}/assets/og/${slug}.jpg?v=2` : SITE.origin + "/assets/og-image.png?v=5";
   const ld = jsonld.map((o) => `<script type="application/ld+json">\n${JSON.stringify(o, null, 2)}\n</script>`).join("\n");
   return `<meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -87,7 +90,7 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow" />\n' : ""}<meta na
 <meta name="twitter:image" content="${img}" />
 
 <link rel="stylesheet" href="/css/styles.css?v=${T}" />
-${FAVICON}
+${HERO_ART[canonicalPath] ? `<link rel="preload" as="image" href="/assets/art/${HERO_ART[canonicalPath]}.webp?v=1" />\n` : ""}${FAVICON}
 ${appHead(canonicalPath)}
 ${THEME_INIT}
 ${GROW}
@@ -203,6 +206,11 @@ function simpleHeader() {
   </header>`;
 }
 
+// Our other site: an AI maths tutor for GCSE and A level. Linked from the footer
+// on every page, and with a line on the pages for those students (tripMaths: "GCSE").
+const TRIP_MATHS = "https://www.tripmaths.com/";
+const tripMathsLine = (level) => `<p class="trip-line">Want help with the maths itself? <a href="${TRIP_MATHS}" target="_blank" rel="noopener">Trip Maths</a> is our AI maths tutor for ${level}: practice that adapts to you, and a tutor that talks the method through. Free to start.</p>`;
+
 function footer() {
   const footerLabels = {
     "wheel-of-names": "Wheel of names",
@@ -269,6 +277,7 @@ function footer() {
         <a href="/emoji-maths-puzzles/">Emoji maths puzzles</a>
         <a href="/games-like-pointless/">Games like Pointless</a>
         <a href="/family-fortunes-game-online/">Family Fortunes-style game</a>
+        <a href="${TRIP_MATHS}" target="_blank" rel="noopener">Trip Maths: AI maths tutor</a>
         <a href="/about/">About</a>
         <a href="/privacy/">Privacy</a>
         <a href="/terms/">Terms</a>
@@ -882,7 +891,7 @@ function toolCopy(t) {
     .join("\n          ");
   return `<section class="tool-copy">
       <h1>${t.h1}</h1>
-      <p class="tool-intro">${t.intro}</p>
+      <p class="tool-intro">${t.intro}</p>${t.tripMaths ? "\n      " + tripMathsLine(t.tripMaths) : ""}
       <details class="tool-more">
         <summary>How to use it, who it's for &amp; FAQ</summary>
         <div class="tool-more-body">
@@ -1124,11 +1133,16 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main">
   <h1>${HUB.h1}</h1>
+  <a class="hub-dive" href="/deep-dive/" data-hub-dive>
+    <img class="hub-dive-bg" src="/assets/art/dive.webp?v=1" width="1320" height="600" alt="" fetchpriority="high" />
+    <span class="hub-dive-sub" aria-hidden="true"><img src="/assets/art/sub.webp?v=1" width="520" height="400" alt="" /><span class="hub-dive-pal" data-hub-pal></span></span>
+    <span class="hub-dive-txt"><span class="hub-dive-kick" data-hub-kick>Today's Deep Dive</span><span class="hub-dive-ttl" data-hub-ttl>Think of an answer nobody else will</span><span class="btn primary hub-dive-go" data-hub-go>Play free →</span></span>
+  </a>
   <p class="lede">${HUB.intro}</p>
   <a class="hub-card hr-feature dl-feature" href="/daily/">
     <span class="hr-badge dl-badge">Daily · new every day</span>
     <span class="hub-card-title">Today's daily puzzles</span>
-    <span class="hub-card-desc">The daily five, played in order: Deep Dive, Shoal, Connections, Angle and Percentile. Five more dailies and a Lobster Pots bonus if you want more, and a Daily Champion board for everyone. <b class="dl-feature-prog" data-daily-progress></b></span>
+    <span class="hub-card-desc">Deep Dive, Shoal, Connections, Angle and Percentile: about fifteen minutes in all, the same for everyone, with a Daily Champion board. <b class="dl-feature-prog" data-daily-progress></b></span>
   </a>
   <a class="hub-card hr-feature starter-feature" href="/reveal-cards/?starter=1">
     <span class="hr-badge starter-badge">Starter</span>
@@ -1197,6 +1211,7 @@ ${simpleHeader()}
 <main class="static-main hub-main daily-main">
   <h1>Daily puzzles</h1>
   <p class="lede">New puzzles every day, the same for everyone. Start with the daily five: Deep Dive, Shoal, Connections, Angle and Percentile, about fifteen minutes in all, each one pointing to the next. Five more dailies and a Lobster Pots bonus are here when you want more. Everything counts towards the Daily Champion board, and every daily changes at midnight UK time.</p>
+  <div id="dailyResult"></div>
   <div id="dailySetCard" class="dl-setcard"></div>
   <div id="dailyReminder" class="rm-mount"></div>
   <div id="dailyFestive" class="dl-festive-mount"></div>
@@ -1435,7 +1450,7 @@ const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you 
   <p>On your first visit we ask whether we can count your visit. <strong>Only if you tap Allow</strong> do we load Google Analytics 4, which tells us how many people visit and which pages and games they use: the pages you view, roughly where you are (country and city), your device and browser type, and how you arrived (for example from a search or a link someone shared). It also counts simple game events, such as starting, finishing or sharing a daily puzzle, with no answers, names or scores attached. It sets two first-party cookies (<code>_ga</code> and <code>_ga_M654FHMPRG</code>) that last up to two years. Google Analytics 4 doesn't log or store IP addresses, and we've turned off Google signals and ad personalisation, so nothing is used for advertising. If you tap No thanks, Google Analytics isn't loaded at all. We may share overall visit figures (never anything that identifies you) with partners such as Mediavine. Google's own explanation is at <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">How Google uses information from sites that use its services</a>.</p>
   <p><span id="consentStatus" class="muted"></span> <button type="button" class="btn" id="consentReset">Change my choice</button></p>
   <h2>Daily reminders</h2>
-  <p>If you turn on a daily reminder and choose <strong>notifications</strong>, your browser gives us a push address (a long web address at your browser's push service, run by Google, Mozilla, Apple or Microsoft) and two encryption keys. We store those with the hour you picked, your time zone and your device's random ID, so we can send one reminder a day at that time, and skip it on days this device has already played. The message is encrypted so only your browser can read it. Tap <em>Turn off</em> where you set it up, or block notifications for SpinDecks in your browser, and the subscription is deleted (we also delete it when the push service tells us it no longer exists). If you choose <strong>Add to my calendar</strong> instead, a calendar file is downloaded to your device and we store nothing.</p>
+  <p>If you turn on a daily reminder and choose <strong>notifications</strong>, your browser gives us a push address (a long web address at your browser's push service, run by Google, Mozilla, Apple or Microsoft) and two encryption keys. We store those with the hour you picked, your time zone and your device's random ID, so we can send one reminder a day at that time, and skip it on days this device has already played. If this device posted a Deep Dive score the day before, the reminder can say where it finished. The message is encrypted so only your browser can read it. Tap <em>Turn off</em> where you set it up, or block notifications for SpinDecks in your browser, and the subscription is deleted (we also delete it when the push service tells us it no longer exists). If you choose <strong>Add to my calendar</strong> instead, a calendar file is downloaded to your device and we store nothing.</p>
   <h2>Save and share buttons (Grow)</h2>
   <p>The heart and share buttons in the corner of the screen come from Grow, run by Mediavine. Grow loads on every page so the buttons work. It checks roughly where you are to apply the right privacy rules, and it records basic visit and button use. If you use it to save pages, you can create a Grow account; that account and the data Grow collects are covered by <a href="https://www.mediavine.com/legal-and-privacy-center/" target="_blank" rel="noopener">Mediavine's privacy policy</a>, not this one.</p>
   <h2>The one thing we do collect</h2>
@@ -1477,6 +1492,8 @@ const ABOUT_BODY = `  <p class="lede">SpinDecks is a growing set of simple, fast
   <p>SpinDecks is a static site, so it costs very little to run, and every tool is free to use. An optional Pro tier adds extras like cloud sync and custom branding, and tips are always welcome.</p>
   <h2>Your data is yours</h2>
   <p>Your wheels, lists and settings live only in your browser. There’s one-tap export/import if you want to move them between devices, and shareable links that encode a wheel into the URL — no server involved.</p>
+  <h2>Our other site</h2>
+  <p><a href="${TRIP_MATHS}" target="_blank" rel="noopener">Trip Maths</a> is our AI maths tutor for GCSE and A level: practice that adapts to you, exam-style papers marked straight away, and a tutor that talks the method through. It's free to start, with a paid Premium plan.</p>
   <h2>Get in touch</h2>
   <p>Ideas, bugs or requests are welcome at <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>. If SpinDecks saves you time, you can <a href="https://ko-fi.com/spindecks" target="_blank" rel="noopener">leave a tip</a> — entirely optional.</p>`;
 
@@ -1555,7 +1572,7 @@ for (let h = 6; h <= 22; h++) {
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SpinDecks//Daily reminder//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     "BEGIN:VEVENT", `UID:spindecks-daily-${hh}@spindecks.app`, "DTSTAMP:20261222T000000Z", `DTSTART:20261223T${hh}0000`, "DURATION:PT15M", "RRULE:FREQ=DAILY",
     "SUMMARY:SpinDecks daily five",
-    "DESCRIPTION:Deep Dive\\, Shoal\\, Connections\\, Angle and Percentile.",
+    "DESCRIPTION:See where yesterday's dive finished\\, then play today's five.",
     "URL:https://spindecks.app/daily/?r=2",
     "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:SpinDecks daily five", "TRIGGER:PT0M", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR",

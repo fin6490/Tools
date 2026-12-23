@@ -3,9 +3,9 @@
 // plain shapes built here are what the game moves and taps, and each baked piece
 // hangs off the one it belongs to. The card table lives in table.js.
 /* global THREE */
-import { TEX, toTex, portholeView } from "./tex.js?v=n0j";
-import { buildPack, makeRooms, shootRoom } from "./pack.js?v=n0j";
-import { makePost } from "./post.js?v=n0j";
+import { TEX, toTex, portholeView } from "./tex.js?v=n0l";
+import { buildPack, makeRooms, shootRoom } from "./pack.js?v=n0l";
+import { makePost } from "./post.js?v=n0l";
 
 export const W = {};
 const tweens = new Set();
@@ -119,7 +119,7 @@ const POD_BOX = { pod: [-3.2, -2.6, 3.2, 4.0, 2.8], cor: [-2.3, 4.06, 0.1, 15.56
 export async function loadPod(onStep = () => {}) {
   W.rooms = makeRooms(POD_BOX); const room = (W.room = W.rooms.pod);
   room.env = shootRoom(W.renderer, new THREE.Scene(), room); room.shot = false;
-  const pk = (W.pack = await buildPack(W.renderer, W.scene, ASSETS, "pod", "n0j", W.rooms, onStep));
+  const pk = (W.pack = await buildPack(W.renderer, W.scene, ASSETS, "pod", "n0l", W.rooms, onStep));
   dressIn(pk, "pod");
   for (const o of W.plain || []) o.visible = false;
   mixLights(0); reflect(); return pk;
@@ -132,12 +132,12 @@ export function dressRoom(key, group) {
   dressed = key; const shells = (pk, on) => pk?.root.traverse((m) => { if (m.userData.k === "shell") m.visible = on; });
   shells(W.pack, true); if (!key) { W.stale = true; return; }
   const o = (packs[key] ||= {});
-  o.p ||= buildPack(W.renderer, group, ASSETS, key, "n0j", W.rooms).then((pk) => { o.pk = pk; dressIn(pk, key); }).catch((e) => { console.warn(key, e.message); });
+  o.p ||= buildPack(W.renderer, group, ASSETS, key, "n0l", W.rooms).then((pk) => { o.pk = pk; dressIn(pk, key); }).catch((e) => { console.warn(key, e.message); });
   return o.p.then(() => { if (dressed === key && o.pk) { shells(W.pack, false); W.stale = true; } });
 }
 // The corridor behind the hatch, fetched once you've found your way out (or are about to).
 export function dressCorridor(group, plain, flick) {
-  return (packs.corridor ||= buildPack(W.renderer, group, ASSETS, "corridor", "n0j", W.rooms).then((pk) => {
+  return (packs.corridor ||= buildPack(W.renderer, group, ASSETS, "corridor", "n0l", W.rooms).then((pk) => {
     dressIn(pk, "corridor"); for (const o of plain) o.visible = false;
     const room = W.rooms.cor; W.cor = { room, flick: pk.find("strip1") }; mixLights(0); shootRoom(W.renderer, W.scene, room, []); return pk;
   }).catch((e) => { console.warn("corridor:", e.message); packs.corridor = null; }));
