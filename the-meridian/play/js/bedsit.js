@@ -633,6 +633,8 @@ const L3 = (() => {
       const bulb = glow('bulb'); bulb.material.color.copy(g.bulbMesh.material.color).multiplyScalar(day ? .2 : 1); g.bulbMesh = bulb; const lit = [glow('strip'), glow('bulk')], k0 = g.stripM.emissiveIntensity;
       g.stripM = { k: k0, set emissiveIntensity(k) { this.k = k; for (const o of lit) o && o.material.color.setScalar(Math.max(.05, k / .9)); }, get emissiveIntensity() { return this.k; } }; g.stripM.emissiveIntensity = k0;
       g.mwGlass.position.x -= .004; for (const s of [-1, 1]) { const l = new THREE.SpotLight(0xdceaff, 0, 2.6, .9, .8, 1.2); l.position.set(RW - .56 + (s < 0 ? -.75 : 0), 1.35, 2.05); l.target.position.set(s < 0 ? RW : 3.6, s < 0 ? .7 : .1, 2.05); g.scene.add(l, l.target); (g.fridgeSpots ||= []).push(l); }
+      { const t = g.torch = new THREE.SpotLight(0xdfe8ff, 0, 6.5, .62, .75, 1.3); g.scene.add(t, t.target); }
+      if (S().free) for (const m of g.mess) m.visible = false;
       if (day) { for (const m of g.mess) m.visible = false; for (const s of g.slats) s.visible = false; g.cord.visible = false; }
       g.rooms = rooms; g.pack = pk; mixRooms(); g.renderer.shadowMap.needsUpdate = true;
       const hide = [g.mirror, g.you]; for (const k of ['bed', 'bath']) P.shootRoom(g.renderer, g.scene, rooms[k], hide);
@@ -641,7 +643,10 @@ const L3 = (() => {
   const mixC = typeof THREE === 'undefined' ? null : [0, 1, 2].map(() => new THREE.Color());
   function mixRooms() { // each lamp's colour now, times its own light in the bake
     if (!G.rooms) return; const [a, b, c] = mixC, set = (m) => m.set(a.r, b.r, c.r, a.g, b.g, c.g, a.b, b.b, c.b);
-    a.copy(G.bulb.color).multiplyScalar(G.bulb.intensity / 1.15); b.copy(G.tvLight.color).multiplyScalar(G.tvLight.intensity / .55); c.copy(G.outside.color).multiplyScalar(G.outside.intensity / .3 * .45); if (G.day) c.setRGB(2.9, 2.85, 2.7); set(G.rooms.bed.mix);
+    const off = G.off && !G.day; a.copy(G.bulb.color).multiplyScalar(G.bulb.intensity / 1.15); b.copy(G.tvLight.color).multiplyScalar(G.tvLight.intensity / .55); c.copy(G.outside.color).multiplyScalar(G.outside.intensity / .3 * .45); if (G.day) c.setRGB(2.9, 2.85, 2.7); if (off) b.setRGB(.012, .014, .02); set(G.rooms.bed.mix);
+    // with the electric off, the only light is the phone in your hand, and it goes where you look
+    if (G.torch) { G.torch.intensity = off ? 2.6 * G.tvLight.intensity : 0; if (off) { const p = G.tvLight.position, cp = Math.cos(G.pitch || 0); G.torch.position.copy(p); G.torch.target.position.set(p.x - Math.sin(G.yaw) * cp, p.y + Math.sin(G.pitch || 0), p.z - Math.cos(G.yaw) * cp); } }
+    for (const r of [G.rooms.bed, G.rooms.bath]) r.tint.setScalar(off ? .05 : 1);
     const open = G.door ? G.door.t : 0; b.copy(a).multiplyScalar(open); if (G.day) b.setRGB(.9 * open, .9 * open, .85 * open); a.setRGB(.95, .98, 1).multiplyScalar(G.bathL.intensity / 1.5); c.setRGB(0, 0, 0); set(G.rooms.bath.mix);
     if (G.fridgeSpots) for (const l of G.fridgeSpots) l.intensity = (G.fridgeL ? G.fridgeL.intensity : G.fridgeIn.emissiveIntensity * 2) * 1.6;
   }

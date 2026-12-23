@@ -25,7 +25,8 @@ def handle(p, L, axis, e):   # a D handle
     a = {"y": (0, L / 2, 0), "x": (L / 2, 0, 0), "z": (0, 0, L / 2)}[axis[0]]; o = {"X": (-.028, 0, 0), "Z": (0, 0, .028), "z": (0, 0, -.028)}[axis[1]]; P0, P1 = [tuple(p[i] + s * a[i] for i in range(3)) for s in (-1, 1)]; TB([P0, tuple(P0[i] + o[i] for i in range(3)), tuple(P1[i] + o[i] for i in range(3)), P1], .0055, M("chrome"), e)
 
 def shell_():
-    for (w, x, z, ry) in ((RW, RW / 2, 0, 0), (RW, RW / 2, RD_, pi)): F((x, 0, z), w, RH, ry, "paper", "bed", 1.7)
+    F((RW / 2, 0, 0), RW, RH, 0, "paper", "bed", 1.7)
+    for x0, x1, y0 in ((0, 4.6, 0), (5.5, RW, 0), (4.6, 5.5, 2.05)): F(((x0 + x1) / 2, y0, RD_), x1 - x0, RH - y0, pi, "paper", "bed", 1.7)   # with a hole for the front door
     # left wall round the window (z 2.75-3.85, y 1.05-2.05); right wall round the bathroom door
     for z0, z1, y0, y1 in ((0, 2.75, 0, RH), (3.85, RD_, 0, RH), (2.75, 3.85, 0, 1.05), (2.75, 3.85, 2.05, RH)): F((0, y0, (z0 + z1) / 2), z1 - z0, y1 - y0, pi / 2, "paper", "bed", 1.7)
     for z0, z1, y0 in ((0, DZ0, 0), (DZ1, RD_, 0), (DZ0, DZ1, 2.04)): F((RW, y0, (z0 + z1) / 2), z1 - z0, RH - y0, -pi / 2, "paper", "bed", 1.7)
