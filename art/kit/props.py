@@ -1,5 +1,4 @@
-"""Furniture and fittings for VALE. Every prop is built at the origin facing -Y
-(into the room) under an empty, then put() somewhere in game coordinates."""
+"""Props and materials the games share."""
 from bake import *
 import random
 R = random.Random(17)
@@ -88,27 +87,6 @@ def door_frame(side, z0, z1, dark=False):
     box("head", (w + .10, .36, .26), (0, 0, 2.5), W, e, .02); box("hin", (w - .1, .38, .05), (0, 0, 2.36), S, e, .006); box("sill", (w - .1, .3, .012), (0, 0, .008), S, e, .003); box("signb", (1.98, .05, .42), (0, -.205, 2.74), M("dark"), e, .012)
     for q in (-1, 1): box("led", (.02, .008, .5), (q * (w / 2 - .02), -.174, 1.5), M("ledA" if dark else "ledB"), e, .002)
     return put(e, x, c, -side * pi / 2)
-
-def housing_door(x, z, ry, lit=False):
-    e = group("hd"); box("fr", (1.24, .16, 2.28), (0, .06, 1.14), M("greyL"), e, .02); box("dr", (1.0, .08, 2.1), (0, -.03, 1.06), M("white"), e, .025)
-    for zz in (.35, 1.02): box("pn", (.78, .02, .5), (0, -.072, zz), M("white"), e, .03)
-    box("wf", (.36, .03, .42), (0, -.072, 1.6), M("steel"), e, .012); box("wg", (.27, .01, .33), (0, -.085, 1.6), M("lampW") if lit else mat("dimW", (.05, .03, .01), emit=(1, .5, .16), k=.35), e, .004)
-    for k in range(3): rod("bar", (-.09 + k * .09, -.098, 1.43), (-.09 + k * .09, -.098, 1.77), .007, M("steel"), e, seg=8, bevel=0)
-    rod("hw", (.38, -.07, 1.0), (.38, -.13, 1.0), .02, M("steel"), e); tube("hh", [(.38, -.13, 1.0), (.33, -.14, 1.0), (.24, -.13, .985)], .012, M("chrome"), e); box("lk", (.13, .05, .2), (.55, -.07, 1.15), M("dark"), e, .008); ball("ll", .01, (.55, -.1, 1.2), M("ledR"), e, seg=8); box("plb", (.94, .03, .26), (0, -.03, 2.42), M("dark"), e, .008)
-    box("slot", (.32, .03, .05), (0, -.082, .72), M("black"), e, .006); return put(e, x, z, ry)
-
-def tank(key, x, z, s=1, empty_=False, col=(.10, .75, .58)):
-    """a specimen tank: the game floats something in it and lights the water"""
-    e = group("tank"); r, h = .42, 2.0
-    loft("base", [(0, r + .13, r + .13), (.05, r + .13, r + .13), (.08, r + .08, r + .08), (.17, r + .07, r + .07), (.2, r + .03, r + .03)], M("steel"), e, seg=36, sub=0, bevel=.008); loft("cap", [(h + .16, r + .03, r + .03), (h + .19, r + .07, r + .07), (h + .32, r + .07, r + .07), (h + .37, r + .02, r + .02), (h + .40, .16, .16)], M("steel"), e, seg=36, bevel=.008)
-    for i in range(10): a = 2 * pi * i / 10; rod("bt", ((r + .1) * cos(a), (r + .1) * sin(a), .05), ((r + .1) * cos(a), (r + .1) * sin(a), .075), .016, M("chrome"), e, seg=6, bevel=0)
-    for i in range(3): a = 2 * pi * i / 3 + pi / 2; rod("post", ((r + .04) * cos(a), (r + .04) * sin(a), .17), ((r + .04) * cos(a), (r + .04) * sin(a), h + .2), .018, M("steel"), e, seg=10)
-    loft("gls", [(.2, r + .004, r + .004), (h + .17, r + .004, r + .004)], M("glass"), e, seg=36, cap=False)
-    rod("ring", (0, 0, .2), (0, 0, .215), r * .9, mat("ringglow", (0, 0, 0), emit=(.15, 1, .75), k=5), e, seg=32, bevel=0)
-    lp = glow(col, 1.6, "tank"); loft("wl", [(.25, .16, .16), (h, .16, .16)], lp, e, seg=10)
-    tube("h1", [(.1, .1, h + .38), (.2, .3, h + .62), (.15, .42, h + .9)], .035, M("rubber"), e); tube("h2", [(-.12, .05, h + .38), (-.22, .3, h + .55), (-.2, .42, h + .9)], .024, M("red"), e)
-    box("pl", (.24, .03, .13), (0, -r - .085, .125), M("dark"), e, .008, rot=(radians(-8), 0, 0)); box("pls", (.17, .01, .06), (0, -r - .103, .127), M("led"), e, .002, rot=(radians(-8), 0, 0))
-    q = r * s + .1; solid(x - q, z - q, x + q, z + q); return put(e, x, z, 0, 0, s)
 
 def figure(name, J, m, parent=None, sub=2, vox=.011):
     """a body from joints: J = {name: ((x,y,z), radius, parent joint)} skinned into one form"""

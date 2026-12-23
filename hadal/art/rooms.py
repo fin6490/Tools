@@ -1,7 +1,7 @@
 """The Corridor's pods, furnished.  python rooms.py TEXDIR OUTDIR key [quick|view PREFIX name,cam...]
 Built in the same hull as your cabin; positions match hadal/play/js/podrooms.js."""
 import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../vale/art")); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../art/kit")); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pod import *
 import pod, bake, someone
 from mathutils import Vector
