@@ -495,7 +495,7 @@ export function serumUsable(run, i) {
   const f = run.fight;
   if (it.when === "any") return run.serums[i] === "coagulant" ? run.body < run.bodyMax : !f || f.st === "spun";
   if (it.when === "fight") return !!f && f.st !== "won" && f.st !== "lost";
-  if (it.fuse && !(f?.fuses.length && f.known1 == null)) return false;
+  if (it.fuse && !(f?.fuses.length && (id === "puller" || f.known1 == null))) return false; // test one, don't like it, pull it
   if (id === "puller" && f.fuses.length < 2) return false;
   if (it.when === "spun") return !!f && f.st === "spun" && !(id === "lead" && f.lead);
   return false;
@@ -510,7 +510,7 @@ export function useSerum(run, i, target) {
   else if (id === "mutagen") { if (!run.specs[target]) return false; const r = mutateNow(run, target); run.serums.splice(i, 1); return r; }
   else if (id === "sedative") f.sedated = true;
   else if (id === "tester") f.known1 = f.fuses[0];
-  else if (id === "puller") { const live = f.fuses.shift(); run.serums.splice(i, 1); return { fuse: live }; }
+  else if (id === "puller") { const live = f.fuses.shift(); f.known1 = null; run.serums.splice(i, 1); return { fuse: live }; }
   else if (id === "lead") f.lead = true;
   run.serums.splice(i, 1);
   return true;

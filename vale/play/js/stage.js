@@ -7,7 +7,7 @@ import { buildPack, makeRooms, dimmed } from "./pack.js?v=vd9";
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const Z = 0.78, FY = 0.8045; // the table's top, and a fuse lying on the rubber
+const VISOR = 1.39, Z = 0.78, FY = 0.8045; // the table's top, and a fuse lying on the rubber
 const T = { pack: null, g: null, on: false, spent: [], laid: [], smoke: [], swing: 0, sv: 0, power: 1, want: 1, tell: 0, kick: 0 };
 export const stage = T;
 let W = null, tw = null;
@@ -39,7 +39,7 @@ export async function loadStage(world, assets, ver, tween) {
 // ---- lay the table ----
 export async function openStage(id) {
   const u = W.units[id], U = u.g.position, yaw = u.g.rotation.y, F = [Math.sin(yaw), Math.cos(yaw)]; // the way it faces is where you sit
-  const tall = W.camera.aspect < 0.8, big = u.boss ? 0.16 : 0;
+  const tall = W.camera.aspect < 0.8, big = u.seated ? 0.34 : u.boss ? 0.16 : 0;
   T.unit = u; T.id = id; T.at = "it"; T.big = big;
   T.home = { pos: u.g.position.clone(), rot: u.g.rotation.clone(), arms: [u.armL, u.armR].map((a) => a && a.rotation.clone()) };
   const eye = new THREE.Vector3(U.x + F[0] * (1.70 + big), tall ? 1.52 : 1.46, U.z + F[1] * (1.70 + big));
@@ -58,7 +58,8 @@ export async function openStage(id) {
   at(T.breaker, tall ? 0.27 : 0.47, tall ? -0.31 : -0.10); T.leadIt.position.copy(T.breaker.position); T.leadMe.position.copy(T.breaker.position);
   at(T.strap, -0.40, 0.30); at(T.junk, 0, 0); at(T.lamp, 0, -0.02, tall ? 1.98 : 1.93); T.leadIt.visible = true; T.leadMe.visible = false;
   T.back.position.set(-1.1, 2.3, -2.0); T.back.target.position.set(0, 1.1, -0.8); T.red.position.set(0, 1.30, -0.42);
-  if (!u.seated) { u.g.position.y = -0.36 - big * 0.6; u.g.rotation.x = 0.17; for (const [i, a] of [u.armL, u.armR].entries()) if (a) { a.rotation.x = u.arm0[i].x - 0.62; a.rotation.z = u.arm0[i].z + (i ? -0.10 : 0.10); } }
+  // whatever its size, it looks you in the eye
+  if (!u.seated) { u.g.rotation.x = 0.17; u.g.updateMatrixWorld(true); const eyes = new THREE.Box3().setFromObject(u.face || u.head).getCenter(v).y; u.g.position.y = Math.max(-0.95, Math.min(-0.2, VISOR - eyes)); T.eyes = eyes; for (const [i, a] of [u.armL, u.armR].entries()) if (a) { a.rotation.x = u.arm0[i].x - 0.62; a.rotation.z = u.arm0[i].z + (i ? -0.10 : 0.10); } }
   // your arm, strapped down in front of you
   const a = W.arm?.g; if (a) { T.armWas = { p: a.position.toArray(), r: a.rotation.clone(), s: a.scale.x }; T.g.add(a); a.position.set(tall ? -0.24 : -0.40, Z + 0.062, 0.33); a.rotation.set(0.02, 0, 0); a.scale.setScalar(1); }
   wire(tall ? -0.24 : -0.40);
@@ -71,7 +72,7 @@ export async function openStage(id) {
 // the other cable: out of the breaker, across the table, and round your wrist
 function wire(ax) {
   T.cuff?.parent?.remove(T.cuff); const g = (T.cuff = new THREE.Group()), b = T.breaker.position, V = (x, y, z) => new THREE.Vector3(x, y, z), w = V(ax + 0.03, Z + 0.040, 0.13);
-  const path = new THREE.CatmullRomCurve3([V(b.x - 0.02, Z + 0.055, b.z + 0.09), V(b.x - 0.05, Z + 0.012, b.z + 0.17), V(b.x - 0.22, Z + 0.011, 0.20), V((b.x + ax) / 2 + 0.04, Z + 0.011, 0.24), V(ax + 0.125, Z + 0.03, 0.16), V(ax + 0.09, Z + 0.042, 0.13)]);
+  const path = new THREE.CatmullRomCurve3([V(b.x - 0.02, Z + 0.055, b.z + 0.09), V(b.x - 0.05, Z + 0.012, b.z + 0.17), V(b.x - 0.11, Z + 0.011, 0.19), V((b.x + ax) / 2 + 0.04, Z + 0.011, 0.24), V(ax + 0.125, Z + 0.03, 0.16), V(ax + 0.09, Z + 0.042, 0.13)]);
   const cab = new THREE.MeshStandardMaterial({ color: 0x0a1f26, roughness: 0.5 }), cop = new THREE.MeshStandardMaterial({ color: 0x3c1c0b, roughness: 0.4, metalness: 0.3 });
   const add = (geo, m) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   add(new THREE.TubeGeometry(path, 60, 0.0095, 10), cab);
@@ -95,7 +96,7 @@ const slot = () => new THREE.Vector3(T.breaker.position.x - 0.045, Z + 0.19, T.b
 function clearFuses() { for (const o of [...T.laid, ...T.spent, ...T.smoke]) (o.isSprite ? o : o).parent?.remove(o); T.laid = []; T.spent = []; T.smoke = []; }
 const make = (live) => { const f = T.proto[live ? "live" : "dead"].clone(true); f.visible = true; f.rotation.set(0, 0, 0); T.g.add(f); return f; };
 // look down at the table, or back up at it
-export function look(where) { T.lift = where === "table" ? (T.tall ? 0.03 : 0.02) : where === "lever" ? (T.tall ? 0.10 : 0.07) : T.tall ? 0.215 : 0.17; }
+export function look(where) { T.lift = where === "table" ? (T.tall ? 0.03 : 0.02) : where === "lever" ? (T.tall ? 0.10 : 0.07) : T.unit?.seated ? (T.tall ? 0.15 : 0.085) : T.tall ? 0.215 : 0.17; }
 // so many live, so many dead, laid out for you to count
 export async function layRack(live, dead, onEach) {
   if (!T.on) return;
@@ -119,7 +120,7 @@ function puff(p, n = 5, col = 0x4a443a) {
 // a spent one jumps out and lies where you can see it: that's how you keep count
 export async function spitFuse(live, smoke = true) {
   if (!T.on) return;
-  const f = make(live), s = slot(), i = T.spent.length, x = -0.30 + (i % 8) * 0.066, z = 0.06 + (i % 2) * 0.012, spin = 9 + Math.random() * 5; T.spent.push(f);
+  const f = make(live), s = slot(), i = T.spent.length, x = T.tall ? -0.09 + (i % 6) * 0.052 : -0.22 + (i % 8) * 0.062, z = 0.04 + (i % 2) * 0.012, spin = 9 + Math.random() * 5; T.spent.push(f);
   if (live) f.traverse((o) => { if (o.isMesh && o.userData.k === "emit") { o.material = o.material.clone(); T.ember = { m: o.material, t: 1 }; } });
   if (smoke) puff(s, live ? 8 : 3);
   await tw(420, (k) => { f.position.set(lerp(s.x, x, k), lerp(s.y, FY, k * k) + Math.sin(k * Math.PI) * 0.22, lerp(s.z, z, k)); f.rotation.set(spin * (1 - k), (i % 2 ? 0.12 : -0.08) * k, 0); });

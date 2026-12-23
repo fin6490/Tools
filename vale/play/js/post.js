@@ -6,7 +6,8 @@
 const VERT = `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const BRIGHT = `uniform sampler2D tSrc; uniform float uThresh; uniform float uMax; varying vec2 vUv;
 void main() {
-  vec3 c = texture2D(tSrc, vUv).rgb; c *= min(1.0, uMax / max(0.001, max(c.r, max(c.g, c.b)))); // one hot pixel mustn't bloom into a block
+  vec3 c = texture2D(tSrc, vUv).rgb; if (!(c.r + c.g + c.b < 1e5)) c = vec3(0.0); // not a number: it'd spread
+  c *= min(1.0, uMax / max(0.001, max(c.r, max(c.g, c.b)))); // one hot pixel mustn't bloom into a block
   float l = max(c.r, max(c.g, c.b));
   float k = smoothstep(uThresh, uThresh + 0.6, l);
   gl_FragColor = vec4(c * k, 1.0);
@@ -32,6 +33,7 @@ void main() {
   vec3 c = texture2D(tScene, vUv).rgb;
   // a fight's seen through a worse camera: the colours come apart at the edges
   if (uGrit > 0.01) { vec2 o = (vUv - 0.5) * dot(vUv - 0.5, vUv - 0.5) * 0.020 * uGrit; c.r = texture2D(tScene, vUv + o).r; c.b = texture2D(tScene, vUv - o).b; }
+  if (!(c.r + c.g + c.b < 1e5)) c = vec3(0.0);
   vec3 b = texture2D(tB1, vUv).rgb * 0.7 + texture2D(tB2, vUv).rgb * 0.9;
   c += b * uBloom;
   c = aces(c * uExpo * clamp(pow(uKey / max(texture2D(tEye, vec2(0.5)).r, 0.002), 0.45), 0.5, 1.65));

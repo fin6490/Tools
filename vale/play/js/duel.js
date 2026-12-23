@@ -132,8 +132,8 @@ export function runDuel(run, uid, ui) {
         el.read.innerHTML = `<div class="bnds">${rows || `<div class="bnd none">No bonds: scrap ${n(p.raw)}</div>`}${cut ? `<div class="bnd none">${cut}</div>` : ""}</div>${early ? `<div class="ways"><div class="way sure kill"><small>YOUR BONDS ALONE</small><b>KILLS IT</b><span class="good">NO FUSE</span></div></div>` : `<div class="ways">${plate(true)}${plate(false)}</div>`}`;
       } else if (f.st === "aim") {
         const total = f.intent.reduce((a, x) => a + x.bite, 0);
-        if (E.trickNow(f) === "dark") el.read.innerHTML = `<div class="tot">It's dark. Something is going to bite, somewhere. Put your thickest shells in front.</div>`;
-        else el.read.innerHTML = `<div class="tot">${f.intent.length ? `It means to bite <b>${f.intent.length === 1 ? `lane ${f.intent[0].c + 1}` : `lanes ${f.intent.map((x) => x.c + 1).join(" & ")}`}</b> for <b class="bad">${total}</b>. Block with your front row's Hide.` : "It's not biting this pull."}</div>`;
+        if (E.trickNow(f) === "dark") el.read.innerHTML = `<div class="tot">It'll bite somewhere. Thick shells in front.</div>`;
+        else el.read.innerHTML = `<div class="tot">${f.intent.length ? `Bites <b>${f.intent.length === 1 ? `lane ${f.intent[0].c + 1}` : `lanes ${f.intent.map((x) => x.c + 1).join(" & ")}`}</b> for <b class="bad">${total}</b>. Your front row blocks.` : "It's not biting this pull."}</div>`;
       } else if (!p) el.read.innerHTML = "";
       el.lines.innerHTML = "";
       controls();

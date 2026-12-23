@@ -5,7 +5,7 @@
 import * as E from "./engine.js?v=vd9";
 import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=vd9";
 import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, glance, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vd9";
-import { runDuel } from "./duel.js?v=vd9";
+import { runDuel, itemPic } from "./duel.js?v=vd9";
 import * as ST from "./stage.js?v=vd9";
 import { specHTML, specInfo, artURL } from "./specs.js?v=vd9";
 import { runEvent } from "./puzzles.js?v=vd9";
@@ -342,7 +342,7 @@ function offerHTML(o, i, was) {
   if (o.type === "organ") { tag = "Organ"; body = `<b>${ORGANS[o.id].name}</b><p>${ORGANS[o.id].text(1, { n: 0 })}</p><p class="muted">${run.machine.organs.length < run.machine.slots ? "Grafted straight in." : "Into a jar: graft it at Surgery."}</p>`; }
   if (o.type === "feed") { const g = run.machine.organs[o.i]; tag = "Grow an organ"; body = `<b>${ORGANS[g.id].name} ${"●".repeat(g.l + 1)}${"○".repeat(2 - g.l)}</b><p>${ORGANS[g.id].text(g.l + 1, g)}</p>`; cls = "organ"; }
   if (o.type === "strand") { tag = "Grow a strand"; body = `<b>A ${run.machine.strands.length + 1}th strand</b><p>Bonds can run ${run.machine.strands.length + 1} long: bigger Pulse, more Surge. It costs 1\uE001 more to feed.</p>`; cls = "organ"; }
-  if (o.type === "serum") { tag = "Serum"; body = `<b>${SERUMS[o.id].icon} ${SERUMS[o.id].name}</b><p>${SERUMS[o.id].text}</p>`; }
+  if (o.type === "serum") { tag = "Serum"; body = `<b>${itemPic(o.id)} ${SERUMS[o.id].name}</b><p>${SERUMS[o.id].text}</p>`; }
   if (o.type === "heal") { tag = "Patch you up"; body = `<b>+4 max Body, and full</b><p>Body ${run.body}/${run.bodyMax} → ${run.bodyMax + 4}/${run.bodyMax + 4}.</p>`; cls = "serum"; }
   if (o.type === "spec") { const s = ghost(o.sp); tag = "Specimen"; body = sp(s, `Pulse ${s.pulse} · Hide ${s.hide} · Bite ${s.bite}<br>${o.swap != null ? `Replaces the <b>${o.swapName}</b> on strand ${o.strand + 1} (it goes to your tank).` : o.strand != null ? `Onto strand ${o.strand + 1}.` : "Into your tank."}`); }
   if (o.type === "clone") { const s = run.specs[o.uid]; tag = "Free clone"; body = sp(s, `A second <b>${s.name}</b>, on the same strand. Copies make Clone bonds.`); cls = "lab"; }
@@ -540,7 +540,7 @@ function machine(tab = "strands", sel = null) {
   } else if (tab === "organs") {
     body = `<p class="muted">${m.organs.length}/${m.slots} slots. Grafting and feeding happen at Surgery.</p><div class="organs">${m.organs.map(orgRow).join("") || "<p>None yet.</p>"}</div>${run.bag.length ? `<h4>In jars</h4><div class="organs">${run.bag.map(orgRow).join("")}</div>` : ""}${run.eggs.length ? `<h4>Eggs</h4><div class="eggs">${eggsHTML()}</div>` : ""}`;
   } else {
-    body = `<p class="muted">${run.serums.length}/${MAX_SERUMS} on your belt. Most are for fights.</p><div class="items">${run.serums.map((id, i) => `<div class="item"><span class="ico">${SERUMS[id].icon}</span><div><b>${SERUMS[id].name}</b><p>${SERUMS[id].text}</p></div><button class="btn ${E.serumUsable(run, i) ? "primary" : "ghost"} small" data-use="${i}" ${E.serumUsable(run, i) ? "" : "disabled"}>Use</button></div>`).join("") || "<p>Empty.</p>"}</div>`;
+    body = `<p class="muted">${run.serums.length}/${MAX_SERUMS} on your belt. Most are for fights.</p><div class="items">${run.serums.map((id, i) => `<div class="item">${itemPic(id)}<div><b>${SERUMS[id].name}</b><p>${SERUMS[id].text}</p></div><button class="btn ${E.serumUsable(run, i) ? "primary" : "ghost"} small" data-use="${i}" ${E.serumUsable(run, i) ? "" : "disabled"}>Use</button></div>`).join("") || "<p>Empty.</p>"}</div>`;
   }
   const el = sheet(`<h3>\uE003 The Symbiont</h3><p class="have">Body <b>${run.body}/${run.bodyMax}</b> · \uE001 <b>${run.bio}</b> · \uE002 <b>${run.cells}</b> · ✦ <b>${E.metaOf(run).residue}</b> · it eats ${m.strands.length}\uE001 after every fight</p><div class="tabs">${tabs.map(([k, n]) => `<button class="${k === tab ? "on" : ""}" data-t="${k}">${n}</button>`).join("")}</div>${body}<div class="row-btns"><button class="btn primary" id="mX">Done</button></div>`, "wide");
   el.onclick = async (e) => {

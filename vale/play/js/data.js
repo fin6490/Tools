@@ -257,7 +257,7 @@ export const TRICKS = {
   shove: { name: "Shove", text: "After you spin, it shoves one of your strands a step." },
   clamp: { name: "Clamp", text: "Clamps one of your strands every pull: no nudges or holds on it." },
   harvest: { name: "Harvest", text: "Takes your best specimen in the window out of every pull: it neither scores nor blocks." },
-  firewall: { name: "Firewall", text: "Every time you cash in, the first 300 is soaked up." },
+  firewall: { name: "Firewall", text: "Every pull, the first 300 is soaked up." },
 };
 export const FLOORS = {
   1: { name: "INTAKE", units: ["orderly", "scrubber", "sentry", "custodian"], boss: "curator" },
