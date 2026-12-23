@@ -10,7 +10,7 @@ import { submitPromoFeedback } from "./supa.js?v=20261217j";
 
 const DISMISS_KEY = "spindeck.promo.dismissed";
 const SENT_KEY = "spindeck.promo.sent";
-const NAMES = { vale: "VALE", meridian: "The Meridian", hadal: "HADAL" };
+const NAMES = { meridian: "The Meridian", hadal: "HADAL" };
 
 function injectStyles() {
   if (document.getElementById("promo-css")) return;
