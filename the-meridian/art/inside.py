@@ -1,6 +1,8 @@
 """Every room in the town, from the game's own maps: python inside.py maps.json OUTDIR room[,room...] [px=72] [samples=48]"""
 from mk import *
-A = sys.argv[1:]; M = json.load(open(A[0])); OUT = A[1]; KEYS = A[2].split(","); PX = int(A[3]) if len(A) > 3 else 72; SPP = int(A[4]) if len(A) > 4 else 48; G = M["G"]
+MAIN = __name__ == "__main__"; A = sys.argv[1:]
+if MAIN: M = json.load(open(A[0])); OUT = A[1]; KEYS = A[2].split(","); PX = int(A[3]) if len(A) > 3 else 72; SPP = int(A[4]) if len(A) > 4 else 48; G = M["G"]
+else: KEYS = []; G = {"WOOD": 0}
 C = lambda n, c, r=.5, **k: mat(n, hexc(c), r, **k)
 def kit():
     global iron, steel, brass, wood, dark, white, black, leafm, bulb, red, oak, felt, chalk, cream, leather, gilt, pot, greyg

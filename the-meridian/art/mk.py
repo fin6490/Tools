@@ -7,7 +7,9 @@ import bpy, bmesh
 from lib import *
 T = radians(50); SY = 1 / cos(T); UP = sin(T)          # UP: how much of a tile one unit of height covers on the screen
 W = lambda x, y, z=0: (x, -y * SY, z)                   # map tile (y down) to world
-hexc = lambda h: tuple((int(h[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5))
+def hexc(h):
+    h = h if len(h) > 4 else "#" + "".join(q * 2 for q in h[1:])                 # "#abc" too
+    return tuple((int(h[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5))
 def hsh(x, y, s=0):                                     # the game's own hash, so what's scattered lands where it did
     i32 = lambda n: (n & 0xffffffff) - (1 << 32) * ((n >> 31) & 1)
     n = i32(int(x) * 374761393 + int(y) * 668265263 + int(s) * 2147483647); n = i32((n ^ ((n & 0xffffffff) >> 13 if n >= 0 else n >> 13)) * 1274126177)

@@ -844,7 +844,7 @@ body[data-screen="table"] #toasts, body[data-screen="slots"] #toasts, body[data-
 
 /* drawn portraits */
 .pt { display: inline-block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; line-height: 0; vertical-align: middle; }
-.pt svg { width: 100%; height: 100%; display: block; }
+.pt svg, .bust { width: 100%; height: 100%; display: block; object-fit: cover; }
 .portrait { overflow: hidden; padding: 0; background: #223; }
 .seat-face, .pk-face, .duel-face { overflow: hidden; }
 .mi .pt { width: 38px; height: 38px; }
