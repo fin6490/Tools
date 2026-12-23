@@ -47,7 +47,7 @@ def table(t):
     for i in range(3 + (x + y) % 3): a = pi * (i + .7) / (3.4 + (x + y) % 3); X2, Y2 = X + 2.02 * cos(a), yb - 1.86 * sin(a); stool(X2, -Y2 / SY, "#6a1a20", .58)
     light(x + w / 2, y + .9, 2.4, 34)
 def slot(p, i):
-    X, Y, _ = P_(p["x"] + .56, p["y"] + .6); e = empty("sl", (X, Y, 0)); e.rotation_euler = (0, 0, -.75); col = ("#7a1424", "#14306a", "#5a1a6a", "#0f5a44")[i % 4]; b = mat("sm" + col, hexc(col), .25, coat=.8)
+    X, Y, _ = P_(p["x"] + .52, p["y"] + .75); e = empty("sl", (X, Y, 0)); e.rotation_euler = (0, 0, -.6); e.scale = (1.32,) * 3; col = ("#7a1424", "#14306a", "#5a1a6a", "#0f5a44")[i % 4]; b = mat("sm" + col, hexc(col), .25, coat=.8)
     box("a", (.62, .56, .72), (0, 0, .36), b, e, r=.04); box("b", (.6, .46, .62), (0, .05, 1.02), black, e, r=.04); box("t", (.62, .3, .34), (0, .08, 1.5), b, e, r=.06); box("sc", (.46, .02, .32), (0, -.185, 1.08), mat("sld", (.02, .02, .03), .1, coat=1), e, r=.01)
     for k in range(3): c = ("#ffd23a", "#ff4a4a", "#5affa0", "#ffffff")[(i + k * 3) % 4]; box("rl", (.13, .015, .26), (-.15 + k * .15, -.195, 1.08), glow("rl" + c, c, 1.6, 1.6), e, r=.02); box("rk", (.13, .017, .05), (-.15 + k * .15, -.196, 1.08), black, e, r=.005)
     box("tp", (.5, .015, .22), (0, -.075, 1.5), glow("stop" + "abcd"[i % 4], ("#ffb040", "#5ad0ff", "#ff70d0", "#70ff9a")[i % 4], 5, 5), e, r=.02); box("dk", (.6, .26, .06), (0, -.27, .76), steel, e, r=.02, rot=(.25, 0, 0)); [rod("bt", (-.18 + k * .12, -.3, .78), (-.18 + k * .12, -.3, .815), .035, glow("sbt", "#ff5a3a", 3, 3) if k else bulb, e, seg=12) for k in range(4)]; box("ty", (.4, .12, .05), (0, -.32, .22), steel, e, r=.02); [box("tr", (.02, .02, .7), (a * .3, -.28, .36), gilt, e, r=.004) for a in (-1, 1)]; rod("lv", (.34, .02, .85), (.38, -.04, 1.25), .016, steel, e, seg=8); ball("lk", .04, (.38, -.04, 1.27), red, e, seg=12); ball("bc", .05, (0, .08, 1.71), glow("beac", "#ffe080", 9, 9), e, seg=12)
@@ -207,7 +207,7 @@ def room(m):
         if flat: furn(p, m); continue
         with tall(p["y"] + p.get("h", 1) - .2, t + k):
             if t == "furn": furn(p, m)
-            elif t == "slot": slot(p, p["y"])
+            elif t == "slot": slot(p, p["y"] // 2) if p["y"] % 2 else None   # one machine to two tiles: one each was a heap
             elif t == "counter":
                 x, y, h = p["x"], p["y"], p["h"]; X = x + .5; yc = y + h / 2 + .1; L = h * SY - .2; Yc = P_(0, yc)[1]; box("b", (.6, L, .96), (X - .05, Yc, .5), dark, r=.02); box("bt", (.82, L + .1, .09), (X, Yc, 1.02), C("bart", "#6a2c14", .12, coat=1), r=.035, bseg=4); [box("bp", (.03, L / 6 - .2, .6), (X + .26, Yc - L / 2 + L * (i + .5) / 6, .5), wood, r=.02) for i in range(6)]; rod("br", (X + .42, Yc - L / 2 + .1, .2), (X + .42, Yc + L / 2 - .1, .2), .025, brass, seg=12)
                 for i in range(3): Y = Yc - L / 2 + 1.2 + i * 2.6; rod("tp", (X - .12, Y, 1.06), (X - .12, Y, 1.4), .05, brass, seg=16); [(rod("th", (X - .12, Y + a, 1.32), (X + .04, Y + a, 1.32), .018, brass, seg=8), rod("tk", (X - .12, Y + a, 1.4), (X - .12, Y + a, 1.58), .022, (red, black, oak)[i], seg=8, r2=.03)) for a in (-.12, .12)]; box("tb", (.06, .34, .07), (X - .12, Y, 1.38), brass, r=.02); [rod("gl", (X + .16, Y + .7 + a, 1.06), (X + .16, Y + .7 + a, 1.22), .05, mat("beer", hexc("#d8922a"), .08, coat=1), seg=14) for a in (0, .22)]; rod("fo", (X + .16, Y + .7, 1.22), (X + .16, Y + .7, 1.25), .052, white, seg=14)
@@ -217,7 +217,13 @@ def room(m):
         with tall(tb["y"] + tb["h"] - .1, "table" + tb["game"]): table(tb)
     decor(m)
     for L in m["labels"]:   # the name over the back wall, lit
-        c = th.get("accent") or "#ffe9a8"; ven = bool(m.get("venue")); z = wallz(L["y"]) + (.28 if ven else .4); t = text("nm", L["text"], .44 if ven else .36, (L["x"], YW - .16, z), (pi / 2, 0, 0), glow("nm", c, 11 if ven else 6, 11)); bpy.context.view_layer.update(); ww = t.dimensions.x; box("nb", (ww + .5, .06, .62 if ven else .5), (L["x"], YW - .1, z), black, r=.04); [box("ne", (ww + .56, .08, .03), (L["x"], YW - .1, z + a * (.31 if ven else .25)), gilt, r=.005) for a in (-1, 1)]; light(L["x"], 2.5, z, 6, c)
+        c = th.get("accent") or "#ffe9a8"; ven = bool(m.get("venue")); k = 1 if ven else .74; z = wallz(L["y"]) + .28 if ven else H - .22; fwd = .16 if ven else .5
+        t = text("nm", L["text"], .44 if ven else .25, (L["x"], YW - fwd, z), (pi / 2, 0, 0), glow("nm", c, 11 if ven else 6, 11)); bpy.context.view_layer.update(); ww = t.dimensions.x; x = L["x"]
+        if not ven:     # the walls of the rooms are full: hang it from the top, in front, wherever it covers least
+            busy = [(p["x"], p["x"] + p.get("w", 1), 3 if p.get("kind") == "neon" else 1) for p in m["props"] if p["y"] <= 2 and p.get("kind") not in ("rug", None)]; h = ww / 2 + .15
+            x = min((i / 4 for i in range(int(4 * (1.1 + h)), int(4 * (wd - 1.1 - h)) + 1)), key=lambda q: sum(v * max(0, min(e, q + h) - max(o, q - h)) for o, e, v in busy) + abs(q - wd / 2) * .06); t.location.x = x
+            [rod("nh", (x + a * ww * .4, YW - fwd + .02, z + .1), (x + a * ww * .4, YW, H - .02), .012, brass, seg=8) for a in (-1, 1)]
+        hh2 = .31 if ven else .19; box("nb", (ww + .5 * k, .06, hh2 * 2), (x, YW - fwd + .06, z), black, r=.03); [box("ne", (ww + .5 * k + .06, .08, .03), (x, YW - fwd + .06, z + a * hh2), gilt, r=.005) for a in (-1, 1)]; light(x, 2.5, z, 6, c)
 for key in KEYS:
     GLOWS.clear(); TALL.clear(); LAMPS.clear(); sc = reset(); kit(); m = M[key]; m.setdefault("theme", {}); room(m); wd, hh = m["w"], m["h"]; name = key.replace(":", "_")
     for loc, e, c, r in LAMPS: l = bpy.data.lights.new("p", "POINT"); l.energy = e * .8; l.color = hexc(c); l.shadow_soft_size = r; o = link(bpy.data.objects.new("p", l)); o.location = loc
