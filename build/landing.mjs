@@ -274,7 +274,7 @@ const POINTLESS_FAQ = [
   ["Is Deep Dive the official Pointless game?", "No. Deep Dive is our own game. It isn't connected to, or endorsed by, the Pointless TV show or its makers. It just shares the idea that the rarer your right answer, the better."],
   ["How is rarity worked out?", "By what other players really answer. Every prompt starts from a list of likely answers, and once enough people have played, the crowd's own answers decide what counts as rare. An answer nobody listed is checked automatically."],
   ["Is it free? Do I need an account?", "It's free, and there's nothing to sign up for. It runs in the browser on phones, tablets, laptops and school Chromebooks."],
-  ["Is there a new game every day?", "Yes. The daily dive is seven new prompts, the same for everyone, with a daily leaderboard. Random dives are there for extra practice any time."],
+  ["Is there a new game every day?", "Yes. The daily dive is seven new prompts, the same for everyone, with a daily leaderboard. After that, <a href=\"/deep-dive/?endless=1\">Endless dive</a> keeps the questions coming until you've missed three."],
   ["Can I play it with a class?", "Yes. Tap <b>For teachers</b> in Deep Dive and start in class mode: no timer and bigger text, so the class can debate each prompt and agree the rarest answer together."],
   ["What's \"maths Krillion\"?", "It's what a lot of people search for to find Deep Dive. The prompts are numbers, shapes and counting in films, songs, places, sport and history, so it's general knowledge with a maths twist."],
 ];
