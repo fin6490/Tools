@@ -48,8 +48,15 @@ function patch(m, room, frag, key) {
 function litMat(tex, room) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: K, envMapIntensity: 1 });
   m.defines = { ...m.defines, HAS_SPEC: 1 };
-  return patch(m, room, (f) => f.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColor = vSpec.rgb * vSpec.rgb; material.roughness = clamp(vSpec.a, 0.05, 1.0); material.diffuseColor *= 0.6 * dot(texture2D(emissiveMap, vUv).rgb, vec3(1.0));")
+  return patch(m, room, (f) => f.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColor = vSpec.rgb * vSpec.rgb; material.roughness = clamp(vSpec.a, 0.05, 1.0); vec3 bk = texture2D(emissiveMap, vUv).rgb; material.diffuseColor = 1.25 * bk / (0.28 + max(bk.r, max(bk.g, bk.b)));")
     .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= uTint;"), "vlit");
+}
+// the same material, darker: a plain clone would lose its shader
+export function dimmed(m, r, g, b) {
+  const c = m.clone(), k = `vec3(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)})`;
+  c.defines = { ...m.defines };
+  c.onBeforeCompile = (s, q) => { m.onBeforeCompile(s, q); s.fragmentShader = s.fragmentShader.replace("material.diffuseColor = 1.25", `material.specularColor *= 0.5 * ${k}; material.diffuseColor = ${k} * 1.25`).replace("totalEmissiveRadiance *= uTint;", `totalEmissiveRadiance *= uTint * ${k};`); };
+  c.customProgramCacheKey = () => m.customProgramCacheKey() + k; return c;
 }
 function shellMat(set, lm, room) {
   const m = new THREE.MeshStandardMaterial({ map: set.c, normalMap: set.n, roughnessMap: set.r, metalnessMap: set.r, roughness: 1, metalness: 1, lightMap: lm, lightMapIntensity: K * Math.PI, envMapIntensity: 1 });

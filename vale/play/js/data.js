@@ -137,36 +137,43 @@ export const SERUMS = {
   dart: { name: "Neurotoxin dart", when: "spun", text: "Its bites this pull do nothing.", icon: "\uE00B" },
   hormone: { name: "Growth hormone", when: "spun", pick: "mine", text: "A specimen in your window gets +6 Pulse for the fight.", icon: "▲" },
   mutagen: { name: "Mutagen shot", when: "any", pick: "any", text: "Mutate a specimen now, at the mutagen bath's odds.", icon: "\uE00C" },
+  tester: { name: "Fuse tester", when: "spun", fuse: true, text: "Tells you whether the next fuse is live.", icon: "◎" },
+  puller: { name: "Fuse puller", when: "spun", fuse: true, text: "Pulls the next fuse out of the rack. You see what it was.", icon: "⊓" },
+  lead: { name: "Jump lead", when: "spun", text: "This pull, a live fuse hits three times, not twice. On you, it hurts double.", icon: "∿" },
   sedative: { name: "Sedative", when: "fight", text: "The unit's trick stops for the rest of the fight.", icon: "\uE00D" },
 };
 export const SERUM_POOL = Object.keys(SERUMS);
 export const MAX_SERUMS = 5;
 
+// The fuses. Each unit has the racks it always opens with, [live, dead]; after
+// those it makes them up. The first one it ever shows you is one of each.
+export const FUSE = { jolt: 2, lead: 3, shock: 5, earth: 1, rack: [[2, 2], [2, 3], [3, 2]] };
+
 // The units: VALE's security AI, each running on a machine like yours, with
 // specimens in jars on its strands. They spin first. Floor 1, Intake.
 export const UNITS = {
   orderly: {
-    name: "ORDERLY", title: "intake orderly unit", room: "Reception", core: 300, bio: 4, cells: 2, bites: { n: 1, lo: 3, hi: 4 },
+    name: "ORDERLY", title: "intake orderly unit", room: "Reception", core: 800, bio: 4, cells: 2, bites: { n: 1, lo: 4, hi: 5 },
     strands: [["windupcrab", "ragdoll", "hookfish", "choirboy"], ["rivetfish", "windupcrab", "ragdoll", "ivdrip"], ["picklejar", "choirboy", "windupcrab", "attendant"]],
     organs: [], trick: null, col: "#cfd6dc",
   },
   scrubber: {
-    name: "SCRUBBER", title: "decontamination unit", room: "Decontamination", core: 850, bio: 5, cells: 2, bites: { n: 1, lo: 4, hi: 5, more: 1 },
+    name: "SCRUBBER", title: "decontamination unit", room: "Decontamination", core: 1600, bio: 5, cells: 2, bites: { n: 1, lo: 6, hi: 7, more: 1 },
     strands: [["pilchards", "slicer", "pilchards", "censer", "barracuda"], ["slicer", "rustcrab", "censer", "hookfish"], ["pilchards", "censer", "barracuda", "slicer", "rustcrab"]],
     organs: [{ id: "heart", l: 1 }], trick: "shove", col: "#7fd6c4",
   },
   sentry: {
-    name: "SENTRY", title: "containment sentry", room: "Containment", core: 2000, bio: 5, cells: 3, bites: { n: 2, lo: 3, hi: 5 },
+    name: "SENTRY", title: "containment sentry", room: "Containment", core: 3600, bio: 5, cells: 3, bites: { n: 2, lo: 5, hi: 7 },
     strands: [["drone", "keycard", "rivetfish", "drone", "icepick"], ["keycard", "drone", "icepick", "saltedeel"], ["drone", "rivetfish", "lampeel", "icepick", "keycard"]],
     organs: [{ id: "venom", l: 1 }], trick: "clamp", col: "#ffd166",
   },
   custodian: {
-    name: "CUSTODIAN", title: "records custodian", room: "Records", core: 3200, bio: 6, cells: 3, bites: { n: 2, lo: 4, hi: 6 },
+    name: "CUSTODIAN", title: "records custodian", room: "Records", core: 4800, bio: 6, cells: 3, bites: { n: 2, lo: 6, hi: 8 },
     strands: [["stillcopy", "sleeper", "stillcopy", "thawed", "outline"], ["stillcopy", "outline", "sleeper", "ivdrip"], ["sleeper", "stillcopy", "thawed", "clipboard", "outline"]],
     organs: [{ id: "ink", l: 1 }], trick: "harvest", col: "#b9a7ff",
   },
   curator: {
-    name: "THE CURATOR", title: "intake supervisor, guarding the lift", room: "Lift lobby", core: 10000, bio: 12, cells: 6, bites: { n: 2, lo: 4, hi: 6, more: 1 }, firewall: 300, boss: true,
+    name: "THE CURATOR", title: "intake supervisor, guarding the lift", room: "Lift lobby", core: 12500, bio: 12, cells: 6, bites: { n: 2, lo: 5, hi: 7, more: 1 }, firewall: 300, boss: true,
     strands: [["angler", "viperfish", "dragonfish", "angler", "loosejaw"], ["viperfish", "angler", "grenadier", "lampeel", "viperfish"], ["dragonfish", "barreleye", "angler", "viperfish", "chimaera"], ["angler", "lampeel", "viperfish", "swallower", "gulper"]],
     organs: [{ id: "heart", l: 2 }, { id: "ink", l: 2 }, { id: "venom", l: 1 }], trick: "firewall", col: "#ff3b5c",
   },
@@ -174,27 +181,27 @@ export const UNITS = {
 // Floor 2, Genetics: the breeding programme's own floor, and its own security.
 Object.assign(UNITS, {
   warden: {
-    name: "WARDEN", title: "cold store warden", room: "Cold Store", core: 16000, bio: 7, cells: 3, bites: { n: 2, lo: 5, hi: 7 },
+    name: "WARDEN", title: "cold store warden", room: "Cold Store", core: 23000, bio: 7, cells: 3, bites: { n: 2, lo: 6, hi: 8 },
     strands: [["frostlouse", "freezer", "thawed", "icepick", "frostlouse"], ["saltedeel", "frostlouse", "glasssponge", "freezer"], ["icepick", "thawed", "frostlouse", "saltedeel", "glasssponge"]],
     organs: [{ id: "venom", l: 2 }], trick: "frost", col: "#9fe6ff",
   },
   pruner: {
-    name: "PRUNER", title: "hatchery pruning unit", room: "Hatchery", core: 17000, bio: 7, cells: 3, bites: { n: 2, lo: 5, hi: 8 },
+    name: "PRUNER", title: "hatchery pruning unit", room: "Hatchery", core: 24000, bio: 7, cells: 3, bites: { n: 2, lo: 6, hi: 9 },
     strands: [["fry", "broodocto", "child", "fry", "bobbit"], ["matron", "fry", "spare", "broodocto"], ["bobbit", "child", "fry", "matron", "spare"]],
     organs: [{ id: "heart", l: 2 }], trick: "regrow", regrow: 0.1, col: "#ffb36a",
   },
   handler: {
-    name: "HANDLER", title: "quarantine handler", room: "Quarantine", core: 26000, bio: 8, cells: 4, bites: { n: 3, lo: 4, hi: 6, more: 1 },
+    name: "HANDLER", title: "quarantine handler", room: "Quarantine", core: 36000, bio: 8, cells: 4, bites: { n: 3, lo: 5, hi: 7, more: 1 },
     strands: [["lamprey", "hagfish", "mantis", "scaleworm", "lamprey"], ["isopod", "smoker", "lamprey", "hagfish"], ["mantis", "scaleworm", "isopod", "smoker", "hagfish"]],
     organs: [{ id: "venom", l: 1 }, { id: "heart", l: 1 }], trick: "leech", leech: 40, col: "#c4ff6a",
   },
   assayer: {
-    name: "ASSAYER", title: "archive assayer", room: "Archive", core: 34000, bio: 8, cells: 4, bites: { n: 2, lo: 6, hi: 8 },
+    name: "ASSAYER", title: "archive assayer", room: "Archive", core: 48000, bio: 8, cells: 4, bites: { n: 2, lo: 7, hi: 9 },
     strands: [["lens", "mirrorshard", "standin", "outline", "lens"], ["mimic", "lens", "coelacanth", "standin"], ["outline", "standin", "mirrorshard", "lens", "coelacanth"]],
     organs: [{ id: "ink", l: 2 }], trick: "plating", plating: 150, col: "#e0e0ff",
   },
   gardener: {
-    name: "THE GARDENER", title: "head of genetics, guarding the lift to floor 40", room: "Genetics lobby", core: 55000, bio: 16, cells: 8, bites: { n: 2, lo: 6, hi: 8, more: 1 }, boss: true,
+    name: "THE GARDENER", title: "head of genetics, guarding the lift to floor 40", room: "Genetics lobby", core: 75000, bio: 16, cells: 8, bites: { n: 2, lo: 7, hi: 9, more: 1 }, boss: true,
     plating: 200, leech: 40, regrow: 0.07,
     strands: [["giantsquid", "vampsquid", "frilled", "giantsquid", "oarfish"], ["goblinshark", "siphonophore", "gulper", "vampsquid", "frilled"], ["crownthorns", "giantsquid", "oarfish", "goblinshark", "siphonophore"], ["vampsquid", "gulper", "frilled", "crownthorns", "giantsquid"]],
     organs: [{ id: "heart", l: 3 }, { id: "ink", l: 2 }, { id: "venom", l: 2 }], trick: "cycle", col: "#7affc8",
@@ -203,32 +210,39 @@ Object.assign(UNITS, {
 // Floor 40, Executive: where the original is kept, and what keeps it.
 Object.assign(UNITS, {
   accountant: {
-    name: "ACCOUNTANT", title: "grid accounts unit", room: "Accounts", core: 45000, bio: 9, cells: 4, bites: { n: 2, lo: 6, hi: 9 },
+    name: "ACCOUNTANT", title: "grid accounts unit", room: "Accounts", core: 64000, bio: 9, cells: 4, bites: { n: 2, lo: 7, hi: 10 },
     strands: [["bookie", "slip", "fruitmachine", "bookie", "ballastweight"], ["slip", "bookie", "ada", "fruitmachine"], ["fruitmachine", "ballastweight", "slip", "bookie", "ada"]],
     organs: [{ id: "ink", l: 2 }], trick: "levy", levy: 0.25, col: "#ffd27a",
   },
   linesman: {
-    name: "LINESMAN", title: "switchgear linesman", room: "Switchgear", core: 38000, bio: 9, cells: 4, bites: { n: 2, lo: 6, hi: 9, more: 1 },
+    name: "LINESMAN", title: "switchgear linesman", room: "Switchgear", core: 54000, bio: 9, cells: 4, bites: { n: 2, lo: 7, hi: 10, more: 1 },
     strands: [["fuse", "override", "lens", "bilgepump", "fuse"], ["keycard", "fuse", "smoker", "override"], ["override", "bilgepump", "fuse", "keycard", "lens"]],
     organs: [{ id: "venom", l: 2 }], trick: "static", static: 2, col: "#6ae0ff",
   },
   nightwatch: {
-    name: "NIGHTWATCH", title: "executive security", room: "Security", core: 100000, bio: 10, cells: 4, bites: { n: 3, lo: 5, hi: 8 },
+    name: "NIGHTWATCH", title: "executive security", room: "Security", core: 140000, bio: 10, cells: 4, bites: { n: 3, lo: 6, hi: 9 },
     strands: [["nightlight", "lamplighter", "drowned", "candle", "nightlight"], ["visitor", "nightlight", "candle", "lamplighter"], ["drowned", "candle", "visitor", "nightlight", "lamplighter"]],
     organs: [{ id: "heart", l: 2 }], trick: "dark", col: "#8a8aff",
   },
   butler: {
-    name: "BUTLER", title: "the original's butler", room: "Dining Room", core: 150000, bio: 10, cells: 4, bites: { n: 2, lo: 7, hi: 10 },
+    name: "BUTLER", title: "the original's butler", room: "Dining Room", core: 205000, bio: 10, cells: 4, bites: { n: 2, lo: 8, hi: 11 },
     strands: [["cook", "tenant", "occupant", "matron", "cook"], ["pewcrab", "cook", "tenant", "occupant"], ["occupant", "matron", "cook", "pewcrab", "tenant"]],
     organs: [{ id: "heart", l: 2 }, { id: "venom", l: 1 }], trick: "gorge", col: "#e8e0d0",
   },
   original: {
-    name: "THE ORIGINAL", title: "subject 17, retained", room: "The chair", core: 130000, bio: 20, cells: 8, bites: { n: 2, lo: 6, hi: 9, more: 1 }, boss: true,
+    name: "THE ORIGINAL", title: "subject 17, retained", room: "The chair", core: 180000, bio: 20, cells: 8, bites: { n: 2, lo: 7, hi: 10, more: 1 }, boss: true,
     strands: [["first", "mirrorshard", "standin", "first", "outline"], ["mirrorshard", "first", "spare", "standin", "mirrorshard"], ["outline", "standin", "first", "mirrorshard", "spare"], ["first", "spare", "mirrorshard", "outline", "first"]],
     organs: [{ id: "heart", l: 3 }, { id: "ink", l: 3 }, { id: "venom", l: 2 }], trick: "mirror", col: "#ff2a3a",
-    phase2: { name: "THE GRID", title: "what the original was plugged into", core: 150000, bites: { n: 3, lo: 7, hi: 10, more: 1 }, trick: "cycle", cycle: ["static", "levy", "gorge", "dark"], levy: 0.25, static: 2, col: "#ffffff" },
+    phase2: { name: "THE GRID", title: "what the original was plugged into", core: 200000, bites: { n: 3, lo: 8, hi: 11, more: 1 }, trick: "cycle", cycle: ["static", "levy", "gorge", "dark"], levy: 0.25, static: 2, col: "#ffffff" },
   },
 });
+// the racks they open with: how each of them likes to play
+for (const [k, r] of Object.entries({
+  orderly: [[1, 1], [1, 2], [2, 1]], scrubber: [[1, 2], [2, 2]], sentry: [[2, 2], [1, 3], [3, 1]], custodian: [[1, 3], [3, 1]], curator: [[2, 3], [3, 3], [4, 2]],
+  warden: [[1, 2], [2, 3]], pruner: [[3, 1], [1, 3]], handler: [[2, 2], [3, 2]], assayer: [[2, 4], [4, 2]], gardener: [[3, 3], [2, 4], [4, 2]],
+  accountant: [[2, 5], [3, 4]], linesman: [[4, 2], [3, 1]], nightwatch: [[3, 3], [2, 3]], butler: [[1, 4], [4, 1]], original: [[4, 4], [2, 5], [5, 2]],
+})) UNITS[k].fuses = r;
+
 export const TRICKS = {
   levy: { name: "Levy", text: "Takes a quarter of every cash-in off the top, before it reaches the Core." },
   static: { name: "Static", text: "Drains 2 Charge at the start of every pull." },
@@ -243,7 +257,7 @@ export const TRICKS = {
   shove: { name: "Shove", text: "After you spin, it shoves one of your strands a step." },
   clamp: { name: "Clamp", text: "Clamps one of your strands every pull: no nudges or holds on it." },
   harvest: { name: "Harvest", text: "Takes your best specimen in the window out of every pull: it neither scores nor blocks." },
-  firewall: { name: "Firewall", text: "Every time you cash in, the first 300 is soaked up." },
+  firewall: { name: "Firewall", text: "Every pull, the first 300 is soaked up." },
 };
 export const FLOORS = {
   1: { name: "INTAKE", units: ["orderly", "scrubber", "sentry", "custodian"], boss: "curator" },
