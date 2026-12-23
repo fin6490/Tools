@@ -3,7 +3,7 @@
 // and the fuses are modelled in Blender (vale/art/table.py); the lamp is a real
 // light, so it swings and what it lights swings with it.
 /* global THREE */
-import { buildPack, makeRooms, dimmed } from "./pack.js?v=vd9";
+import { buildPack, makeRooms, dimmed } from "./pack.js?v=ve0";
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -146,7 +146,7 @@ export async function throwLever(live, onMe, cues = {}) {
 // ---- every frame ----
 export function tickStage(t, dt) {
   const P = W.post?.comp.uniforms; const dark = T.on ? 1 : T.dark || 0;
-  if (P) { P.uCut.value = T.cut ? 0 : 1; T.grit = lerp(T.grit || 0, T.on ? 1 : 0, Math.min(1, dt * 5)); P.uGrit.value = T.grit; W.post.bright.uniforms.uMax.value = T.on ? 2.6 : 60; T.flash = Math.max(0, (T.flash || 0) - dt * 3.2); P.uFlash.value = T.flash * (T.at === "me" ? 0.9 : 0.35); }
+  if (P) { P.uCut.value = T.cut ? 0 : 1; T.grit = lerp(T.grit || 0, T.on ? 1 : 0.42, Math.min(1, dt * 5)); P.uGrit.value = T.grit; W.post.bright.uniforms.uMax.value = T.on ? 2.6 : 60; T.flash = Math.max(0, (T.flash || 0) - dt * 3.2); P.uFlash.value = T.flash * (T.at === "me" ? 0.9 : 0.35); }
   if (dark > 0) for (const r of Object.values(W.rooms)) { r.tint0 ||= r.tint.clone(); r.tint.copy(r.tint0).multiplyScalar(lerp(1, 0.034, dark)); }
   else if (T.was) for (const r of Object.values(W.rooms)) if (r.tint0) { r.tint.copy(r.tint0); r.tint0 = null; }
   T.was = dark > 0;

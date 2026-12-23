@@ -4,12 +4,12 @@
 // and bleed, use your serums; then cash in. The bonds score straight off its
 // Core, then the lever goes and the next fuse blows, live or dead, and then it
 // bites, and your front row blocks with its Hide.
-import * as E from "./engine.js?v=vd9";
-import { UNITS, TRICKS, BONDS, SERUMS, ORGANS, FUSE } from "./data.js?v=vd9";
-import { specHTML, specInfo, famHue } from "./specs.js?v=vd9";
-import { BOT } from "./story.js?v=vd9";
-import { S, bedStart, bedStop, bedMood, bedHush } from "./sfx.js?v=vd9";
-import * as FX from "./fx.js?v=vd9";
+import * as E from "./engine.js?v=ve0";
+import { UNITS, TRICKS, BONDS, SERUMS, ORGANS, FUSE } from "./data.js?v=ve0";
+import { specHTML, specInfo, famHue } from "./specs.js?v=ve0";
+import { BOT } from "./story.js?v=ve0";
+import { S, bedStart, bedStop, bedMood, bedHush } from "./sfx.js?v=ve0";
+import * as FX from "./fx.js?v=ve0";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -24,7 +24,7 @@ const RULES = `<div class="rules"><h4>BEFORE WE START</h4><ol>
   <li>Then you throw the lever, and the next <b>fuse</b> blows. It showed you how many are <b class="lv">live</b> and how many are <b class="dd">dead</b>. Nobody knows the order.</li>
   <li>Cable on <b>IT</b>: a live one <b>doubles</b> what you just did.</li>
   <li>Cable on <b>YOU</b>: a dead one <b>earths</b> you, and nothing it does this pull lands. A live one stops your heart: −${FUSE.shock} Body.</li>
-  <li>Then it bites where it said it would. Keep count.</li></ol></div>`;
+  <li>Then it bites where it said it would. Keep count: whatever's left when it goes down, you can throw at its chest.</li></ol></div>`;
 export function runDuel(run, uid, ui) {
   return new Promise((resolve) => {
     const def = UNITS[uid];
@@ -60,6 +60,7 @@ export function runDuel(run, uid, ui) {
             <button class="btn ghost" id="dFlee">Unplug</button>
             <button class="btn ghost" id="dBleed">Bleed</button>
             <button class="btn" id="dRe">Re-pull</button>
+            <button class="btn" id="dAgain" hidden></button>
             <button class="btn primary" id="dGo">Pull</button>
           </div>
         </div>
@@ -356,6 +357,7 @@ export function runDuel(run, uid, ui) {
       } else { say(lines.lose, "bad"); el.clash.innerHTML = `<span class="tag big bad">FLATLINE</span>`; }
       el.go.disabled = false; el.go.textContent = res === "won" ? "Take what's in it" : "…"; if (res === "lost") { ecg.flat = 99; S.out(); if (ST?.stage) ST.stage.want = 0.08; }
       el.go.dataset.end = res;
+      if (res === "won" && E.canEncore(run)) { const L = E.liveLeft(f), N = f.fuses.length, a = $("#dAgain"); $(".d-btns").classList.add("again"); a.hidden = false; a.innerHTML = `Throw it again<small><b class="lv">live ${L}/${N}</b>: take two · <b class="dd">dead ${N - L}/${N}</b>: it locks</small>`; el.go.textContent = "Take one"; say(`${N === 1 ? "There's a fuse" : `There are ${N} fuses`} left in there. The cable's still on its chest.`, "warn"); rack(); }
       FX.stamp(el.clash.querySelector(".tag.big"));
       if (res === "won") { FX.burst(FX.centreOf($("#dCore").parentElement), "#ffc94a", 40, 420); ui.shake?.(0.08); }
       if (res === "lost") setTimeout(() => close(res), 1800);
@@ -372,6 +374,15 @@ export function runDuel(run, uid, ui) {
     root.onclick = async (e) => {
       const b = e.target.closest("button");
       if (b?.id === "dGo" && b.dataset.end) return close(b.dataset.end);
+      if (b?.id === "dAgain" && !anim) {
+        anim = true; b.hidden = true; el.go.disabled = true; $(".d-btns").classList.remove("again"); el.clash.innerHTML = ""; el.read.innerHTML = ""; ST.clampStage("it");
+        const live = E.encore(run); say("One more.", "warn"); document.body.classList.add("hush"); ST.look("lever");
+        await ST.throwLever(live, false, { hush: S.hush, live: S.live, dead: S.dud });
+        document.body.classList.remove("hush"); ST.look("unit"); rack();
+        el.clash.innerHTML = `<span class="tag big ${live ? "live" : "dead"}">${live ? "LIVE" : "DEAD"}</span>`; FX.stamp(el.clash.querySelector(".tag.big"));
+        say(live ? "The chest blows open. Take two." : "Nothing. Then a clunk, as the chest locks.", live ? "good" : "bad"); if (live) S.power(true); else S.bad();
+        el.go.textContent = live ? "Take two" : "Get up"; el.go.disabled = false; anim = false; return;
+      }
       if (anim || ended) return;
       const cell = e.target.closest(".sp");
       if (b?.id === "dGo") {

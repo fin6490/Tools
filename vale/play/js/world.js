@@ -5,10 +5,10 @@
 // Walk with WASD / the arrows / the stick on the left of a phone; drag to
 // look; E, Space, the hand button or a tap to use what the prompt names.
 /* global THREE */
-import { makePost } from "./post.js?v=vd9";
-import { buildPack, makeRooms, shootRoom, jarMat, sacMat } from "./pack.js?v=vd9";
-import { loadStage, tickStage, stage } from "./stage.js?v=vd9";
-const VER = "vd9";
+import { makePost } from "./post.js?v=ve0";
+import { buildPack, makeRooms, shootRoom, jarMat, sacMat } from "./pack.js?v=ve0";
+import { loadStage, tickStage, stage } from "./stage.js?v=ve0";
+const VER = "ve0";
 
 export const W = { pois: [], units: {}, tanks: {}, solids: [], busy: 0, keys: new Set(), yaw: 0, pitch: 0, x: 0, z: 0.4, walk: 0, hazes: [], time: { value: 0 } };
 const tweens = new Set();
