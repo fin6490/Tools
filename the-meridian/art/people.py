@@ -85,7 +85,9 @@ for f, step in enumerate((0, 1, -1)):
             if di == "up" and n in ("eyes", "white", "brows", "mouth", "tie", "bow", "chain", "beard_goatee", "beard_stache", "shades", "glasses"): continue
             for q, objs in L.items():
                 for o in objs: o.hide_render = not (q in CORE or q == n); o.is_holdout = q != n
-            p = f"{TMP}/{n}-{di}{f}.png"; render(p, SPP, view="Standard"); im = Image.open(p); bb = im.getbbox()
+            p = f"{TMP}/{n}-{di}{f}.png"
+            if not (os.environ.get("RESUME") and os.path.exists(p)): render(p, SPP, view="Standard")
+            im = Image.open(p); bb = im.getbbox()
             if bb: cells.append((n, f"{di}{f}", im.crop(bb), bb[0], bb[1]))
     for objs in L.values():
         for o in objs: bpy.data.objects.remove(o)

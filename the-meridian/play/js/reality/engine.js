@@ -110,7 +110,7 @@ const R3 = (() => {
       const d = th.kind === 'wall' ? th.x + th.y - .2 : (th.o && th.o.depth != null ? th.o.depth : th.box ? th.box[2] + th.box[3] - .5 : rail ? rail[2] + rail[3] - .5 : th.x + th.y + .5);
       const b = th.kind === 'wall' ? null : th.box || th.foot || rail || (UPRIGHT.has(th.kind) ? [th.x - .2, th.y - .2, th.x + .2, th.y + .2] : null);
       // a stool, a chair, a bin: placed in front of or behind the long things round it (a bar, a counter, a building) the way people are, not by one depth number
-      if (b && th.kind !== 'wall' && !(th.o && th.o.depth != null) && b[2] - b[0] <= 1.2 && b[3] - b[1] <= 1.2) { points.push({ d, th, x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2 }); continue; }
+      if (b && th.kind !== 'wall' && !(th.o && th.o.depth != null) && b[2] - b[0] <= 1.2 && b[3] - b[1] <= 1.2) { points.push({ d: SEAT.has(th.kind) ? th.x + th.y - .3 : d, th, x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2 }); continue; } // whoever's on a seat is drawn over it
       boxes.push({ d, th, b });
     }
     points.push({ d: P.x + P.y, me: true, x: P.x, y: P.y });
@@ -159,6 +159,7 @@ const R3 = (() => {
       ctx.restore();
     }
   }
+  const SEAT = new Set(['stool', 'chair', 'barstool', 'wheelchair']);
   const UPRIGHT = new Set(['stool', 'chair', 'bin', 'lamp', 'plant', 'hydrant', 'mailbox', 'trafficlight', 'stopsign', 'floorlamp', 'ivstand', 'coatrack', 'cafetable', 'grave', 'tree', 'phone', 'column']); // small things that stand up, with no footprint of their own
   function drawMe(t) {
     const [sx, sy] = toScreen(P.x, P.y);

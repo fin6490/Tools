@@ -216,7 +216,9 @@ if __name__ == "__main__":
         w = worn(n)
         for k, objs in L.items():
             for o in objs: o.hide_render = not (k in w or k == n); o.is_holdout = k != n
-        p = f"{TMP}/{n}.png"; render(p, SPP, view="Standard"); im = Image.open(p); bb = im.getbbox()
+        p = f"{TMP}/{n}.png"
+        if not (os.environ.get("RESUME") and os.path.exists(p) and os.path.getmtime(p) > os.path.getmtime(__file__)): render(p, SPP, view="Standard")
+        im = Image.open(p); bb = im.getbbox()
         if bb: cells.append((n, im.crop(bb), bb[0], bb[1]))
     cells.sort(key=lambda c: -c[1].height); SW = 2048; x = y = h = 0; J = {}; pos = []
     for n, im, ox, oy in cells:

@@ -10,7 +10,7 @@ const Busts = (() => {
   const dye = hex => css(rgb(hex).map(v => 26 + v * .95)); // plaster isn't white and nothing is quite black
   function layers(L) {
     const out = [], add = (n, col, o = {}) => out.push([n, col, o]), H = dye(L.hair || '#2b1d14'), sh = dye(L.shirt || '#2f3e5c'), skin = L.skin || '#e0ac69', hat = L.hat, grey = /^#([c-f])\w?\1?/i.test(L.hair || '');
-    add('skin', mul(skin, 1.12)); add('eyes', '#fbf7f0'); add('iris', L.eyes || (grey ? '#5a7a92' : '#6a4424')); add('pupil', '#101010'); add('glint', '#ffffff');
+    add('skin', css(rgb(skin).map((v, i) => v * [1.24, 1.10, 1.06][i])), { s: .07, blush: 1 }); add('eyes', '#fbf7f0'); add('iris', L.eyes || (grey ? '#5a7a92' : '#6a4424')); add('pupil', '#101010'); add('glint', '#ffffff');
     add(L.lips ? 'lashes' : 'lash', '#1c1412'); add(L.lips ? 'brows_thin' : 'brows', grey ? '#8a8480' : mix(L.hair || '#2b1d14', '#1a100a', .35)); add(L.lips ? 'lips' : 'mouth', L.lips ? '#c04a56' : mul(skin, .48));
     if (L.age) add('age', mul(skin, .66)); if (L.stubble && !L.beard) add('beard_stubble', H, { a: .34 });
     const c = L.collar;
@@ -32,10 +32,12 @@ const Busts = (() => {
   function draw(L, bg) {
     const S = J.px, cv = document.createElement('canvas'), t = document.createElement('canvas'); cv.width = cv.height = t.width = t.height = S; const c = cv.getContext('2d'), g = t.getContext('2d');
     const b = c.createRadialGradient(S * .36, S * .28, S * .05, S * .5, S * .5, S * .75); b.addColorStop(0, mix(bg, '#ffffff', .26)); b.addColorStop(.55, mix(bg, '#101018', .22)); b.addColorStop(1, mix(bg, '#08080c', .62)); c.fillStyle = b; c.fillRect(0, 0, S, S);
+    const near = L.hat === 'top' || L.hat === 'chef' || L.style === 'beehive' ? 1.04 : 1.22; c.translate(S / 2, S * .30); c.scale(near, near); c.translate(-S / 2, -S * .30); // faces are often shown very small: come in close
     for (const [n, col, o] of layers(L)) {
       const a = J.at[n]; if (!a) continue; const put = () => g.drawImage(img, a[0], a[1], a[2], a[3], a[4], a[5], a[2], a[3]);
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, S, S); put(); g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, S, S);
       if (o.s) { g.globalCompositeOperation = 'screen'; g.globalAlpha = o.s; put(); g.globalAlpha = 1; } // shine keeps its own colour
+      if (o.blush) for (const [x, y, r, a] of [[.40, .345, .055, .20], [.535, .345, .055, .16], [.445, .325, .035, .18]]) { const q = g.createRadialGradient(S * x, S * y, 0, S * x, S * y, S * r); q.addColorStop(0, `rgba(214,70,50,${a})`); q.addColorStop(1, 'rgba(214,70,50,0)'); g.globalCompositeOperation = 'source-over'; g.fillStyle = q; g.fillRect(0, 0, S, S); }
       g.globalCompositeOperation = 'destination-in'; put();
       if (o.hat) { g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fillRect(0, 0, S, S * .22); } // no hair through the crown of a hat
       c.globalAlpha = o.a || 1; c.drawImage(t, 0, 0); c.globalAlpha = 1;

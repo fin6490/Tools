@@ -130,7 +130,9 @@ if __name__ == "__main__":
                 w = under(n)
                 for k, objs in L.items():
                     for o in objs: o.hide_render = not (k in w or k == n); o.is_holdout = k != n
-                p = f"{TMP}/{n}-{di}-{pose}.png"; render(p, SPP, view="Standard"); im = Image.open(p); bb = im.getbbox()
+                p = f"{TMP}/{n}-{di}-{pose}.png"
+                if not (os.environ.get("RESUME") and os.path.exists(p)): render(p, SPP, view="Standard")
+                im = Image.open(p); bb = im.getbbox()
                 if bb: cells.append((n, f"{di}{pose}", im.crop(bb), bb[0], bb[1]))
         for objs in L.values():
             for o in objs: bpy.data.objects.remove(o)
