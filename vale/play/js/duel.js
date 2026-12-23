@@ -4,12 +4,12 @@
 // and bleed, use your serums; then cash in. The bonds score straight off its
 // Core, then the lever goes and the next fuse blows, live or dead, and then it
 // bites, and your front row blocks with its Hide.
-import * as E from "./engine.js?v=ve0";
-import { UNITS, TRICKS, BONDS, SERUMS, ORGANS, FUSE } from "./data.js?v=ve0";
-import { specHTML, specInfo, famHue } from "./specs.js?v=ve0";
-import { BOT } from "./story.js?v=ve0";
-import { S, bedStart, bedStop, bedMood, bedHush } from "./sfx.js?v=ve0";
-import * as FX from "./fx.js?v=ve0";
+import * as E from "./engine.js?v=ve1";
+import { UNITS, TRICKS, BONDS, SERUMS, ORGANS, FUSE } from "./data.js?v=ve1";
+import { specHTML, specInfo, famHue } from "./specs.js?v=ve1";
+import { BOT } from "./story.js?v=ve1";
+import { S, bedStart, bedStop, bedMood, bedHush } from "./sfx.js?v=ve1";
+import * as FX from "./fx.js?v=ve1";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

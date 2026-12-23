@@ -2,16 +2,16 @@
 // the complex. Everything laid over the 3D: the HUD, what's said, the fitting
 // bay, the labs (breed, splice, mutate, clone, graft), the tanks, the units and
 // their fights, the panels, death and the next copy, the lift.
-import * as E from "./engine.js?v=ve0";
-import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=ve0";
-import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, glance, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=ve0";
-import { runDuel, itemPic } from "./duel.js?v=ve0";
-import * as ST from "./stage.js?v=ve0";
-import { specHTML, specInfo, artURL } from "./specs.js?v=ve0";
-import { runEvent } from "./puzzles.js?v=ve0";
-import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=ve0";
-import * as T from "./story.js?v=ve0";
-import { checkAccess } from "./access.js?v=ve0";
+import * as E from "./engine.js?v=ve1";
+import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=ve1";
+import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, glance, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=ve1";
+import { runDuel, itemPic } from "./duel.js?v=ve1";
+import * as ST from "./stage.js?v=ve1";
+import { specHTML, specInfo, artURL } from "./specs.js?v=ve1";
+import { runEvent } from "./puzzles.js?v=ve1";
+import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=ve1";
+import * as T from "./story.js?v=ve1";
+import { checkAccess } from "./access.js?v=ve1";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
