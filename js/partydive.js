@@ -58,15 +58,19 @@ async function comingUp() {
   return out;
 }
 // Least recently played first, at random among the ones this phone hasn't had.
-function chooseQ(kind, used, seen, skip) {
+function chooseQ(kind, used, seen, skip, freshOnly) {
   const fams = new Set(used.map((q) => q.fam).filter(Boolean));
   const free = POOLS[kind].filter((q) => !used.includes(q) && !(q.f && skip.has(q.f)));
   const ok = free.filter((q) => !fams.has(q.fam));
-  return shuffle(ok.length ? ok : free).sort((a, b) => seen.lastIndexOf(a.text) - seen.lastIndexOf(b.text))[0] || null;
+  const best = shuffle(ok.length ? ok : free).sort((a, b) => seen.lastIndexOf(a.text) - seen.lastIndexOf(b.text))[0] || null;
+  return freshOnly && best && seen.includes(best.text) ? null : best;
 }
+// A fresh question of the kind asked for, else a fresh one of another kind, else an old one.
+const nextQ = (k, used, seen, skip) => chooseQ(k, used, seen, skip, true) || chooseQ("F", used, seen, skip, true)
+  || chooseQ("N", used, seen, skip, true) || chooseQ(k, used, seen, skip) || chooseQ("N", used, seen, skip);
 function pickQuestions(n, xmas, seen, skip) {
   const out = [];
-  for (const k of MIX[xmas ? "xmas" : "plain"][n]) { const q = chooseQ(k, out, seen, skip) || chooseQ("N", out, seen, skip); if (q) out.push(q); }
+  for (const k of MIX[xmas ? "xmas" : "plain"][n]) { const q = nextQ(k, out, seen, skip); if (q) out.push(q); }
   return out;
 }
 
@@ -137,7 +141,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null }
     });
     const set = (i, m, gain) => {
       lanes[i].style.setProperty("--y", (5 + 60 * Math.sqrt(Math.min(1, m / (nq * 1000)))).toFixed(1));
-      lanes[i].querySelector("i").textContent = nq ? fmtM(m) : "";
+      lanes[i].querySelector("i").textContent = !nq ? "" : players.length > 4 && m >= 1000 ? m.toLocaleString("en-GB") : fmtM(m);
       if (gain) { const pop = el("span", "pp-pop", "+" + fmtM(gain)); lanes[i].appendChild(pop); setTimeout(() => pop.remove(), 1500); }
     };
     return { box, set, lead: (ids) => lanes.forEach((l, i) => l.classList.toggle("is-lead", ids.includes(i))) };
@@ -251,7 +255,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null }
     w.appendChild(el("div", "dd-prompt pp-q", escapeHtml(p.text)));
     w.appendChild(btn("primary pp-big", `${name(first)} answers first ▸`, () => { fx(sound.beep); ask([], 0); }));
     w.appendChild(btn("ghost pp-swap", "Swap this question", () => {
-      const others = G.q.map((t) => ALL_Q.get(t)), q = chooseQ(p.kind, others, S.seen, skip) || chooseQ("N", others, S.seen, skip);
+      const others = G.q.map((t) => ALL_Q.get(t)), q = nextQ(p.kind, others, S.seen, skip);
       if (!q) return;
       G.q[i] = q.text; const np = q.make(); np.pk = pkOf(np.text); np.kind = q.kind; prompts[i] = np;
       store(S); track("party_swap", {}); readout();
