@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261217l";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261217m";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -509,7 +509,7 @@ export async function gradeDiveAnswer({ theme, prompt, tiers, answer, pk, ans })
 const STEP_OUTCOMES = new Set(["start", "hit", "miss", "pass", "time", "resume", "finish"]);
 export function logDiveStep({ day, mode, step, outcome, first = false }) {
   if (!SUPABASE_ENABLED || !STEP_OUTCOMES.has(outcome)) return;
-  const row = { day: day | 0, mode: mode === "daily" || mode === "party" || mode === "endless" ? mode : "random", device_id: deviceId(), step: Math.max(0, Math.min(20, step | 0)), outcome, first_dive: !!first };
+  const row = { day: day | 0, mode: mode === "daily" || mode === "party" || mode === "endless" || mode === "room" ? mode : "random", device_id: deviceId(), step: Math.max(0, Math.min(20, step | 0)), outcome, first_dive: !!first };
   if (row.device_id.length < 8 || row.day < 1) return;
   try {
     fetch(`${SUPABASE_URL}/rest/v1/dive_steps`, {
@@ -518,6 +518,22 @@ export function logDiveStep({ day, mode, step, outcome, first = false }) {
       body: JSON.stringify(row), keepalive: true,
     }).catch(() => {});
   } catch {}
+}
+
+/* ---------- Deep Dive: live rooms ----------
+   Everything a room does goes through one database function, dive_room()
+   (supabase/dive_rooms.sql). `token` is this browser's private key to its seat. */
+export async function diveRoom(what, code, token, p = {}) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 9000);
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/dive_room`, {
+      method: "POST", signal: stop.signal,
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_do: what, p_code: code || "", p_token: token, p }),
+    });
+    if (!res.ok) throw new Error("room " + res.status);
+    return await res.json();
+  } finally { clearTimeout(t); }
 }
 
 /* ---------- Deep Dive: what everyone said ----------
