@@ -743,6 +743,8 @@ a.tab { display: block; }
   padding-bottom: 8px; border-bottom: 2px solid var(--line);
 }
 .hub-cat .hub-grid { margin-top: 0; }
+.hub-grid .hr-feature { margin: 0; }
+@media (min-width: 560px) { .hub-daily .hub-grid { grid-template-columns: 1fr 1fr; } }
 .notfound { text-align: center; }
 
 @media (max-width: 640px) {
@@ -2602,6 +2604,14 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .conn-how { text-align: left; max-width: 520px; margin: 18px auto; background: var(--card-2, var(--panel, #241a2e)); border: 1px solid var(--line, #3a2e49); border-radius: 12px; padding: 14px 18px; }
 .conn-how-ttl { font-weight: 800; margin: 0 0 8px; }
 .conn-how-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: .92rem; color: var(--muted, #b9a9c9); line-height: 1.45; }
+/* Start screens of Connections, Angle and Percentile: picture, play, folded rules */
+.lobby-hero { aspect-ratio: 1320 / 600; width: 100%; max-width: 560px; margin: 0 auto 14px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line, #3a2e49); background: linear-gradient(#6fd0f2, #1d86d6 55%, #0f3f86); }
+.lobby-hero img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.conn-lobby .dojo-begin, .ang-lobby .dojo-begin { margin: 16px auto; }
+.lobby-how { text-align: left; max-width: 520px; margin: 14px auto; border: 1px solid var(--line, #3a2e49); border-radius: 12px; background: var(--card-2, var(--panel, #241a2e)); }
+.lobby-how summary { padding: 12px 16px; font-weight: 800; cursor: pointer; }
+.lobby-how ul { margin: 0; padding: 0 18px 14px 34px; display: flex; flex-direction: column; gap: 7px; font-size: .92rem; color: var(--muted, #b9a9c9); line-height: 1.45; }
+.lobby-how b { color: var(--ink); }
 .conn-stats { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
 .conn-stat { background: var(--card-2, var(--panel, #241a2e)); border: 1px solid var(--line, #3a2e49); border-radius: 10px; padding: 8px 18px; display: flex; flex-direction: column; min-width: 72px; }
 .conn-stat-v { font-size: 1.3rem; font-weight: 900; }
@@ -3295,12 +3305,10 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 @media (max-width: 420px) { .dl-dot { font-size: 10px; } }
 
 /* Hub + /daily/ page */
-.dl-feature { border-color: var(--accent-2); background: linear-gradient(135deg, var(--panel), color-mix(in srgb, var(--accent-2) 14%, transparent)); }
-.dl-feature .hub-card-title { color: var(--accent-2); }
-.dl-badge { background: linear-gradient(90deg, #8ef0e0, var(--accent-2)); color: var(--accent-2-ink); }
-.dl-feature-prog { color: var(--gold); }
 .hub-cat-link { float: right; font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--gold); text-decoration: none; }
 .hub-cat-link:hover { text-decoration: underline; }
+.hub-daily-prog { margin: -4px 0 12px; font-size: 14px; font-weight: 700; color: var(--gold); }
+.hub-daily-prog:empty { display: none; }
 .hub-premium-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .hub-premium-grid .hr-feature { margin: 0; }
 [data-daily-id] { position: relative; }
@@ -3331,7 +3339,6 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 
 /* Daily Angle */
 .ang-lobby { text-align: center; max-width: 560px; margin: 0 auto; }
-.ang-peek { width: 170px; margin: 4px auto 12px; opacity: .9; }
 .ang-game { max-width: 560px; margin: 0 auto; }
 .ang-fig { width: min(320px, 82vw); margin: 4px auto 0; }
 .ang-svg { width: 100%; height: auto; display: block; overflow: visible; }
@@ -3561,7 +3568,6 @@ b.dd-t0, b.dd-t1, b.dd-t2, b.dd-t3, b.dd-t4, b.dd-t5 { padding: 2px 10px; border
 .pc-lobby, .pc-game, .pc-results { max-width: 620px; margin: 0 auto; }
 .pc-lobby .dojo-title, .pc-lobby .dojo-eyebrow, .pc-lobby .dojo-lede { text-align: center; }
 .pc-lobby-row { display: flex; gap: 18px; align-items: center; justify-content: center; margin: 12px 0; }
-.pc-rules { margin: 0; padding-left: 18px; font-size: 14px; color: var(--ink-dim); display: grid; gap: 6px; max-width: 330px; }
 .pc-lobby-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 14px 0 6px; }
 .pc-ladder { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; flex: 0 0 auto; }
 .pc-rung { width: 54px; padding: 3px 0; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); text-align: center; font-family: var(--mono); font-size: 12px; font-weight: 800; color: var(--ink-dim); }

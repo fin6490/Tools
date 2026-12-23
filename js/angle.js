@@ -6,14 +6,14 @@
 // diagram so you can see your estimates, with a short note on the angle type.
 // Practice mode deals endless random angles and has a protractor overlay for
 // learning. Seeded by date, resumes on refresh, one go a day, shared daily board.
-import { el, escapeHtml } from "./quizkit.js?v=20261217g";
-import { getState, save } from "./storage.js?v=20261217g";
-import * as sound from "./sound.js?v=20261217g";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217g";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261217g";
-import { enabled as supaEnabled, puzzleDayRows, myDeviceId } from "./supa.js?v=20261217g";
-import { renderAngle2, ANGLE2_DAY, ANGLE_SPOT_DAY } from "./angle2.js?v=20261217g";
-import { track, shareLink } from "./track.js?v=20261217g";
+import { el, escapeHtml } from "./quizkit.js?v=20261217h";
+import { getState, save } from "./storage.js?v=20261217h";
+import * as sound from "./sound.js?v=20261217h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217h";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero, howToPlay } from "./dailies.js?v=20261217h";
+import { enabled as supaEnabled, puzzleDayRows, myDeviceId } from "./supa.js?v=20261217h";
+import { renderAngle2, ANGLE2_DAY } from "./angle2.js?v=20261217h";
+import { track, shareLink } from "./track.js?v=20261217h";
 
 const MAX_GUESSES = 6;
 
@@ -170,27 +170,28 @@ export function initAngle(root) {
   function renderLobby() {
     panel.innerHTML = "";
     const card = el("div", "ang-lobby");
+    card.appendChild(lobbyHero("angle"));
     card.appendChild(el("p", "dojo-eyebrow", "Maths · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Daily Angle"));
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "angle");
-    card.appendChild(el("p", "dojo-lede", todayIsGen2()
-      ? (localDayOf(dateSeed()) >= ANGLE_SPOT_DAY
-        ? "Four quick rounds, the same for everyone: <b>guess</b> the angle in six tries, <b>draw</b> three angles by eye, pick the <b>bigger</b> angle as they get closer, then <b>spot it</b>: four close angles, which one is the number? Up to 1000 points."
-        : "Four quick rounds, the same for everyone: <b>guess</b> the angle in six tries, <b>draw</b> three angles by eye, spot the <b>bigger</b> angle as they get closer, then <b>find x</b> with the angle facts. Up to 1000 points.<br><b>New from tomorrow:</b> round 4 becomes <b>Spot it</b>: four close angles, tap the one that matches the number. Try it now in practice.")
-      : "Guess the angle in six tries. Each guess tells you how close you are and whether it's <b>bigger</b> or <b>smaller</b>.<br><b>New from tomorrow:</b> four rounds a day: <b>guess</b> it, <b>draw</b> angles by eye, spot the <b>bigger</b> one, then <b>find x</b>. Try them now in practice."));
-    const peek = el("div", "ang-peek");
-    peek.innerHTML = angleSvg(anglePuzzle(424242));
-    card.appendChild(peek);
+    card.appendChild(el("p", "dojo-lede", "Four quick rounds with angles, all by eye. How close can you get?"));
     const d = cfg();
     const doneToday = d.game && d.game.seed === dateSeed() && d.game.over;
-    const go = el("button", "btn primary dojo-begin", doneToday ? "See today's result" : "▶ Play today's angle");
+    const go = el("button", "btn primary dojo-begin", doneToday ? "See today's result" : d.game && d.game.seed === dateSeed() ? "Carry on with today's angle" : "▶ Play today's angle");
     go.addEventListener("click", () => { fx(sound.beep); if (doneToday || (d.game && d.game.seed === dateSeed())) resumeOrLobby(); else startGame(false); });
     card.appendChild(go);
+    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "angle");
+    card.appendChild(howToPlay([
+      "<b>Guess</b> the angle in six tries. Each guess says how close you are, and whether it's bigger or smaller.",
+      "<b>Draw</b> three angles by eye.",
+      "Pick the <b>bigger</b> of two angles as they get closer and closer.",
+      "<b>Spot it</b>: four close angles, which one is the number?",
+      "Up to 1000 points in all. It's the same four rounds for everyone, and new every day.",
+    ]));
     const sr = el("div", "conn-stats");
     const tile = (v, l) => `<div class="conn-stat"><span class="conn-stat-v">${v}</span><span class="conn-stat-l">${l}</span></div>`;
     sr.innerHTML = tile(d.played, "Played") + tile(d.solved, "Solved") + tile(d.streak || 0, "Streak");
     card.appendChild(sr);
-    const practice = el("button", "btn ghost conn-practice", todayIsGen2() ? "Practice all four rounds (not scored)" : "✨ Try the new four rounds (practice)");
+    const practice = el("button", "btn ghost conn-practice", "Practice all four rounds (not scored)");
     practice.addEventListener("click", () => { fx(sound.beep); startGame(true); });
     card.appendChild(practice);
     const lbMount = el("div", "ang-board-lb"); card.appendChild(lbMount);

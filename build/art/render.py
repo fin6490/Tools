@@ -2,7 +2,7 @@
     python render.py <name> <out.png> [width] [samples]
 Sprites (clear background): sub fish tang turtle jelly jelly2 shark whale manta dolphin angler chest
     ship sailboat wreck anchor squid snailfish isopod siphon lanternfish fry gull eyes cloud vents
-Scenes: dive reef divetall reeftall · reefstrip (clear background)
+Scenes: dive reef divetall reeftall connections angle ladder · reefstrip (clear background)
 pack.py turns the results into assets/art/*.webp."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -166,6 +166,7 @@ def cliff():
 
 if name == 'reefstrip': reefstrip()
 elif name == 'cliff': cliff()
+elif name in ('connections', 'angle', 'ladder'): import lobbies; getattr(lobbies, name)(); render(out, W, round(W * 600 / 1320), SPP)
 elif name.startswith(('dive', 'reef')):
     tall = name.endswith('tall'); (dive if name.startswith('dive') else reef)(tall); render(out, W, round(W * 1.25) if tall else round(W * 600 / 1320), SPP)
 else: sprite()
