@@ -6,7 +6,7 @@ import * as E from "./engine.js?v=vd5";
 import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=vd5";
 import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vd5";
 import { runDuel } from "./duel.js?v=vd5";
-import { specHTML, specInfo, spriteCanvas } from "./specs.js?v=vd5";
+import { specHTML, specInfo, artURL } from "./specs.js?v=vd5";
 import { runEvent } from "./puzzles.js?v=vd5";
 import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=vd5";
 import * as T from "./story.js?v=vd5";
@@ -663,7 +663,7 @@ async function begin() {
   setCradle(!!run.machine);
   setLift(!!run.dead[bossOf()]);
   if (run.dead[bossOf()]) openLift();
-  for (const [k, tier] of Object.entries(TANKS)) { const t = E.tankOffer(run, k, tier); setTank(k, spriteCanvas(t.sp), t.done); }
+  for (const [k, tier] of Object.entries(TANKS)) { const t = E.tankOffer(run, k, tier); setTank(k, artURL(t.sp), t.done); }
   hud(); save();
   setInterval(() => { if (!W.focus && !W.busy) save(); }, 3000);
   if (floorNo() === 40 && !run.story.arrived40) { await story(T.ARRIVE40(copyShown())); run.story.arrived40 = 1; save(); }

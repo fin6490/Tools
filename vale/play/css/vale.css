@@ -133,8 +133,8 @@ body.hurt::after { content: ""; position: fixed; inset: 0; background: radial-gr
 .sp { position: relative; height: var(--h); border-radius: 9px; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer;
   background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--f1) 38%, #170a0e) 0%, #12070a 78%);
   border: 2px solid var(--f1); border-right-color: var(--f2); border-bottom-color: var(--f2); transition: transform .12s, box-shadow .12s, filter .2s; }
-.sp .im { position: relative; width: 82%; height: 74%; }
-.sp .im img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.sp .im { position: relative; width: 96%; height: 90%; }
+.sp .im img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .sp .im:has(img.b) img:first-child { clip-path: inset(0 50% 0 0); }
 .sp .im img.b { clip-path: inset(0 0 0 50%); }
 .sp .pv { position: absolute; left: 3px; top: 2px; font-size: clamp(10px, calc(var(--h) * .22), 16px); font-weight: 900; color: var(--gold); text-shadow: 0 1px 2px #000, 0 0 4px #000; line-height: 1; }

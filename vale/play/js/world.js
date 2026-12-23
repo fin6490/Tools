@@ -182,13 +182,13 @@ function haze() {
 function tank(key, x, z, s = 1, col = 0x1fae90) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); W.scene.add(g);
   const water = new THREE.Mesh(new THREE.CylinderGeometry(0.405, 0.405, 1.92, 28, 1, true), waterMat(col)); water.position.y = 1.19; g.add(water); water.renderOrder = 1;
-  const spec = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.56), B({ transparent: true, alphaTest: 0.5, side: THREE.DoubleSide })); spec.position.y = 1.25; g.add(spec);
+  const spec = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.56), B({ transparent: true, depthWrite: false, side: THREE.DoubleSide })); spec.renderOrder = 0; spec.position.y = 1.25; g.add(spec);
   W.tanks[key] = { g, water, spec, t: Math.random() * 6 };
 }
-export function setTank(key, spriteCanvas, done) {
+export function setTank(key, url, done) {
   const t = W.tanks[key]; if (!t) return;
-  if (spriteCanvas) { const tx = new THREE.CanvasTexture(spriteCanvas); tx.magFilter = THREE.NearestFilter; tx.encoding = THREE.sRGBEncoding; t.spec.material.map = tx; t.spec.material.needsUpdate = true; }
-  t.spec.visible = !done && !!spriteCanvas; t.water.material.uniforms.uK.value = done ? 0.12 : 1;
+  if (url && t.url !== url) { t.url = url; new THREE.TextureLoader().load(url, (tx) => { tx.encoding = THREE.sRGBEncoding; tx.anisotropy = W.aniso; t.spec.material.map = tx; t.spec.material.needsUpdate = true; t.got = true; t.spec.visible = !t.done; }); }
+  t.done = done; t.spec.visible = !done && !!t.got; t.water.material.uniforms.uK.value = done ? 0.12 : 1;
 }
 // lit from the ring at the bottom, thick at the edges, bubbles going up
 function waterMat(col, k = 1) {
@@ -449,6 +449,9 @@ function animate(t, dt) {
 }
 function applyCamera() {
   const c = W.camera;
+  // in a fight the reels cover the bottom half, so the unit stands in the top half
+  const up = W.lift = lerp(W.lift || 0, W.focus?.unit && W.camera.aspect < 0.8 ? 0.2 : 0, 0.08), sz = W.host;
+  if (up > 0.002) c.setViewOffset(sz.clientWidth, sz.clientHeight, 0, sz.clientHeight * up, sz.clientWidth, sz.clientHeight); else if (c.view) c.clearViewOffset();
   if (W.focus) { c.position.copy(W.focus.pos); c.rotation.set(W.focus.pitch, W.focus.yaw, 0, "YXZ"); return; }
   const bob = Math.sin(W.walk) * 0.025;
   c.position.set(W.x, EYE + bob, W.z);
@@ -555,7 +558,7 @@ export async function focusOn(id, dist = 2.3, ms = 750) {
   const from = new THREE.Vector3(W.x, EYE, W.z);
   let y0 = W.yaw; while (yaw1 - y0 > Math.PI) y0 += Math.PI * 2; while (yaw1 - y0 < -Math.PI) y0 -= Math.PI * 2;
   const p0 = W.pitch, p1 = p.unit ? -0.02 : -0.18;
-  W.focus = { pos: from.clone(), yaw: y0, pitch: p0, back: { x: W.x, z: W.z, yaw: W.yaw, pitch: W.pitch } };
+  W.focus = { unit: !!p.unit, pos: from.clone(), yaw: y0, pitch: p0, back: { x: W.x, z: W.z, yaw: W.yaw, pitch: W.pitch } };
   W.keys.clear(); W.stick = null; if (W.stickEl) W.stickEl.hidden = true;
   await tween(ms, (k) => { W.focus.pos.lerpVectors(from, to, k); W.focus.yaw = lerp(y0, yaw1, k); W.focus.pitch = lerp(p0, p1, k); });
 }
