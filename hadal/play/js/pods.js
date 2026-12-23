@@ -192,7 +192,7 @@ export const ENDINGS = [
   { id: "surface", label: "Go up", title: "THE SURFACE", pages: [
     { day: "The lift", text: "There's a lift behind the core. Nobody's used it since the flood. It takes forty minutes to go eleven kilometres, and your ears never stop ringing." },
     { day: "Dawn", text: "You come up into grey morning on a flat grey sea. The air is so big it frightens you. There's no city up here. There never was. Just the sea, and a boat, waiting." },
-    { day: "The boat", text: "VALE HOLDINGS on the side, and under it, smaller, THE MERIDIAN TRUST. A man in a good coat helps you aboard and wraps you in a blanket. 'The first one up,' he says. 'The board will be delighted.' He checks a clipboard. 'Copy 4111. We'll need you to sign some things.'" },
+    { day: "The boat", text: "VALE HOLDINGS on the side, and under it, smaller, THE MERIDIAN TRUST. A man in a good coat helps you aboard and wraps you in a blanket. 'The first one up,' he says. 'The board will be delighted.' He checks a clipboard. 'Copy {N}. We'll need you to sign some things.'" },
     { day: "Behind you", text: "Behind you, the sea closes over the place where the lift came up. Somewhere eleven kilometres down, a lamp comes back on over a table, and there's a fresh chart on the felt." },
   ] },
   { id: "stay", label: "Take her place", title: "CARETAKER", pages: [
