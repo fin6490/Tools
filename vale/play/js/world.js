@@ -316,7 +316,7 @@ export function setArm(fitted, n = 3) {
 }
 export function raiseArm(up = true, ms = 600) {
   const a = W.arm; if (!a) return Promise.resolve();
-  const p0 = a.g.position.toArray(), r0 = [a.g.rotation.x, a.g.rotation.y, a.g.rotation.z], to = up ? (W.camera.aspect < 0.8 && W.focus?.unit ? { p: [0.02, -0.40, -0.40], r: a.up.r } : a.up) : a.rest; // on a phone, just the fingertips: the unit is what you're looking at
+  const p0 = a.g.position.toArray(), r0 = [a.g.rotation.x, a.g.rotation.y, a.g.rotation.z], to = up ? (W.camera.aspect < 0.8 && W.focus?.unit ? { p: [0.02, -0.40, -0.40], r: a.up.r } : wideFight() && W.focus?.unit ? { p: [-0.36, -0.42, -0.46], r: [0.8, -0.25, -0.1] } : a.up) : a.rest; // on a phone, just the fingertips: the unit is what you're looking at
   return tween(ms, (k) => { a.g.position.set(lerp(p0[0], to.p[0], k), lerp(p0[1], to.p[1], k), lerp(p0[2], to.p[2], k)); a.g.rotation.set(lerp(r0[0], to.r[0], k), lerp(r0[1], to.r[1], k), lerp(r0[2], to.r[2], k)); });
 }
 
@@ -447,11 +447,14 @@ function animate(t, dt) {
   for (const [i, b] of (W.blink || []).entries()) b.material.color.setHex(Math.sin(t * 3 + i * 1.7) > 0.2 ? 0xff3040 : 0x401010);
   if (W.screens && Math.random() < 0.05) { const sc = W.screens[Math.floor(Math.random() * W.screens.length)]; sc.material.color.setScalar(0.4 + Math.random() * 0.6); }
 }
+const wideFight = () => W.host.clientWidth >= 820 && W.camera.aspect > 1.15; // matches the wide fight in vale.css
 function applyCamera() {
   const c = W.camera; if (!W.busy) W.glance = false;
   // in a fight the reels cover the bottom half, so the unit stands in the top half
   const up = W.lift = lerp(W.lift || 0, W.camera.aspect < 0.8 ? (W.focus?.unit ? (W.focus.boss ? 0.14 : 0.2) : W.glance && W.busy ? 0.24 : 0) : 0, 0.08), sz = W.host;
-  if (up > 0.002) c.setViewOffset(sz.clientWidth, sz.clientHeight, 0, sz.clientHeight * up, sz.clientWidth, sz.clientHeight); else if (c.view) c.clearViewOffset();
+  // on a wide screen the reels are on the right, so the unit stands on the left
+  const side = W.side = lerp(W.side || 0, wideFight() && W.focus?.unit ? 0.2 : 0, 0.08);
+  if (up > 0.002 || side > 0.002) c.setViewOffset(sz.clientWidth, sz.clientHeight, sz.clientWidth * side, sz.clientHeight * up, sz.clientWidth, sz.clientHeight); else if (c.view) c.clearViewOffset();
   if (W.focus) { c.position.copy(W.focus.pos); c.rotation.set(W.focus.pitch, W.focus.yaw, 0, "YXZ"); return; }
   const bob = Math.sin(W.walk) * 0.025;
   c.position.set(W.x, EYE + bob, W.z);
