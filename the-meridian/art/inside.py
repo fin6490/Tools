@@ -72,11 +72,13 @@ def shelfunit(X0, X1, Y, kind):
             else: c = ("#e0b83a", "#c0392b", "#3a7ac0", "#efe6d0")[rr.randint(0, 3)]; box("bx", (.12, .16, rr.uniform(.18, .3)), (x, Y - .04, z + .13), C("bx" + c, c, .6), r=.004)
 def wallz(row): return (2 - row) / UP          # how high up the back wall something drawn on a map row hangs
 YW = -2 * SY                                    # the face of the back wall
-def on_wall(x, y, w=1, h=1): return x + w / 2, YW - .03, wallz(y + h * .47)
+def on_wall(x, y, w=1, h=1): return x + w / 2, YW - .03, max(wallz(y + h * .47), 1.62)
 def picture(X, z, w, h, i, fr=None):
     box("pf", (w, .05, h), (X, YW - .03, z), fr or gilt, r=.015); box("pi", (w - .12, .02, h - .12), (X, YW - .055, z), C(f"pic{i % 4}", ("#7da2c4", "#c9b48a", "#8a5a4a", "#5a7a5a")[i % 4], .6), r=0); box("ph", (w - .12, .022, (h - .12) * .4), (X, YW - .056, z - (h - .12) * .3), C(f"pih{i % 4}", ("#4a6a3a", "#8a6a4a", "#3a2a2a", "#2a4a4a")[i % 4], .6), r=0); rod("ps", (X + w * .2, YW - .06, z + h * .15), (X + w * .2, YW - .068, z + h * .15), h * .08, cream, seg=16)
 def furn(p, m):
     k, x, y, w, h = p["kind"], p["x"], p["y"], p["w"], p["h"]; X, Y, _ = P_(x + w / 2, y + h / 2 + .12); X0, X1 = x + .04, x + w - .04; WX, WY, WZ = on_wall(x, y, w, h); col = p.get("col")
+    if k in ("neon", "clock"): WZ = max(WZ, 2.05)
+    if k == "door": WZ = wallz(y + h * .47)
     if k == "hcounter" or k == "bar2": counter(X0, X1, Y, body=C("barb", "#4a1a10", .35, coat=.4) if k == "bar2" else None, top=C("bart", "#6a2c14", .15, coat=1) if k == "bar2" else None); till(X1 - .5, Y + .02, 1.06); (k == "bar2") and [bottle(X0 + .3 + i * .2, Y + .1, 1.06, i) for i in range(4)]; k == "hcounter" and (rod("bl", (X0 + .5, Y - .1, 1.06), (X0 + .5, Y - .1, 1.09), .06, brass, seg=18), ball("bb", .055, (X0 + .5, Y - .1, 1.1), brass), box("pd", (.26, .34, .02), (X0 + 1.05, Y - .05, 1.07), white, r=.004, rot=(0, 0, .15)))
     elif k == "desk":
         box("dt", (w - .08, .95, .07), (X, Y, .78), oak, r=.02); [box("dp", (.6, .85, .72), (a, Y, .38), dark, r=.015) for a in (X0 + .34, X1 - .34)]; [box("dd", (.5, .02, .18), (a, Y - .435, .2 + i * .22), wood, r=.01) for a in (X0 + .34, X1 - .34) for i in range(3)]; [rod("dk", (a, Y - .45, .2 + i * .22), (a, Y - .47, .2 + i * .22), .025, brass, seg=10) for a in (X0 + .34, X1 - .34) for i in range(3)]; box("bl", (.9, .55, .01), (X, Y - .1, .82), C("blot", "#1f4a34", .8), r=.004); box("pp", (.28, .38, .008), (X - .05, Y - .12, .832), white, r=0, rot=(0, 0, .1)); rod("lb", (X1 - .4, Y + .2, .82), (X1 - .4, Y + .2, .85), .1, brass, seg=20); rod("lp", (X1 - .4, Y + .2, .85), (X1 - .4, Y + .2, 1.15), .015, brass, seg=8); o = rod("ls", (X1 - .58, Y + .18, 1.18), (X1 - .22, Y + .18, 1.18), .08, glow("bank", "#2fbf6a", 1.6, 1.6), seg=18); light(x + w - .4, y + .6, .98, 5); chair(X, Y + .75, 0, "#4a1a14")
@@ -178,7 +180,7 @@ def decor(m):
         for i in range(0, wd - 2, 2): box("pn", (1.72, .05, 1.9), (i + 2, YW - .03, 1.35), dark, r=.02); box("pg", (1.5, .02, 1.66), (i + 2, YW - .06, 1.35), C("slk", "#241c16", .5, coat=.2), r=.01); [box("gl", (1.52, .02, .02), (i + 2, YW - .07, 1.35 + a * .83), gilt, r=0) for a in (-1, 1)]; [box("gl", (.02, .02, 1.66), (i + 2 + a * .75, YW - .07, 1.35), gilt, r=0) for a in (-1, 1)]; i % 6 == 2 and (loft("sc", [(0, .05, .05), (.2, .13, .13)], glow("sco", "#ffdca0", 7, 7), None, seg=20, loc=(i + 2, YW - .18, 1.6)), light(i + 2, 2.35, 1.85, 9))
 def room(m):
     th = m["theme"]; wd, hh = m["w"], m["h"]; kind = m["tiles"][5 * wd + 5]; id_ = m["id"]; H = 2 / UP; door = next(int(k.split(",")[0]) for k, d in m["doors"].items() if d.get("exit"))
-    wall = surf("wall", "brick" if id_ in ("r:cellar",) else "clap" if id_ in ("v:spur",) else "plain", th["wall"], tuple(c * .6 for c in hexc(th["wall"])), .75, bump=.35, wear=.35, scale=1.2); trim = C("trim", th["trim"], .35, metal=.8 if th["trim"].lower() == "#c9a14a" else 0); cap = C("cap", "#0f0b0a", .6)
+    wall = surf("wall", "brick" if id_ in ("r:cellar",) else "clap" if id_ in ("v:spur",) else "plain", th["wall"], tuple(c * .6 for c in hexc(th["wall"])), .75, bump=.35, wear=.35, scale=1.2); trim = C("trim", th["trim"], .35, metal=.8 if th["trim"].lower() == "#c9a14a" else 0); cap = mat("cap", tuple(c * .28 + .012 for c in hexc(th["wall"])), .7)
     # the floor
     if kind == G["WOOD"]: fl = surf("fl", "clap", "#8a5a33", "#5a381d", .42, scale=.8, bump=.35, wear=.5)
     elif kind == G["TILE"]: fl = None
@@ -217,8 +219,9 @@ def room(m):
 for key in KEYS:
     GLOWS.clear(); TALL.clear(); LAMPS.clear(); sc = reset(); kit(); m = M[key]; m.setdefault("theme", {}); room(m); wd, hh = m["w"], m["h"]; name = key.replace(":", "_")
     for loc, e, c, r in LAMPS: l = bpy.data.lights.new("p", "POINT"); l.energy = e * .8; l.color = hexc(c); l.shadow_soft_size = r; o = link(bpy.data.objects.new("p", l)); o.location = loc
-    dim = {"v:salon": .55, "r:cellar": .5, "r:office": .6, "r:club": .6, "v:spur": .75, "r:steak": .7}.get(key, 1); cold = key in ("r:store",)
-    for i in range(3): a = area((wd * (i + .5) / 3, -hh * .62 * SY, 9), (wd * (i + .5) / 3, -hh * .5 * SY, 0), 6, 900 * dim, hexc("#dfeeff" if cold else "#ffe0b4"))
-    bg = sc.world.node_tree.nodes["Background"]; bg.inputs[0].default_value = (.5, .45, .42, 1); bg.inputs[1].default_value = .18 * dim
+    dim = {"v:salon": .7, "r:cellar": .6, "r:office": .7, "r:club": .7, "v:spur": .85, "r:steak": .8}.get(key, 1); cold = key in ("r:store",)
+    for i in range(3):
+        for j in range(2): X, Y = wd * (i + .5) / 3, -hh * (.3 + .5 * j) * SY; area((X, Y - 1.5, 8), (X, Y, 0), 7, 620 * dim, hexc("#e6f2ff" if cold else "#fff0dc"))
+    bg = sc.world.node_tree.nodes["Background"]; bg.inputs[0].default_value = (.62, .6, .62, 1); bg.inputs[1].default_value = .55 * dim
     camera(wd, hh, PX); print(key, "cut-outs", len(TALL), "objects", len(bpy.data.objects), flush=True); os.makedirs(OUT, exist_ok=True); render(f"{OUT}/{name}.png", SPP, 0); indices(f"{OUT}/{name}_idx.png")
     from PIL import Image; Image.open(f"{OUT}/{name}.png").convert("RGB").save(f"{OUT}/{name}.webp", quality=84, method=6); json.dump({"px": PX, "up": cutouts(f"{OUT}/{name}_idx.png", [(f"{OUT}/{name}.png", f"{OUT}/{name}_up.webp")], OUT, PX)}, open(f"{OUT}/{name}.json", "w"), separators=(",", ":"))
