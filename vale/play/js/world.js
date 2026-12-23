@@ -5,9 +5,9 @@
 // Walk with WASD / the arrows / the stick on the left of a phone; drag to
 // look; E, Space, the hand button or a tap to use what the prompt names.
 /* global THREE */
-import { makePost } from "./post.js?v=vd7";
-import { buildPack, makeRooms, shootRoom, jarMat, sacMat } from "./pack.js?v=vd7";
-const VER = "vd7";
+import { makePost } from "./post.js?v=vd8";
+import { buildPack, makeRooms, shootRoom, jarMat, sacMat } from "./pack.js?v=vd8";
+const VER = "vd8";
 
 export const W = { pois: [], units: {}, tanks: {}, solids: [], busy: 0, keys: new Set(), yaw: 0, pitch: 0, x: 0, z: 0.4, walk: 0, hazes: [], time: { value: 0 } };
 const tweens = new Set();
@@ -372,6 +372,7 @@ export async function initWorld(host, opts = {}) {
   let last = performance.now();
   const loop = (now) => {
     W.raf = requestAnimationFrame(loop);
+    adapt(now);   // before anything's drawn: changing size wipes the picture
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     for (const t of tweens) { const k = Math.min(1, (now - t.start) / t.ms); t.fn(t.ez(k), k); if (k >= 1) { tweens.delete(t); t.res(); } }
     if (!W.focus) step(dt);
@@ -379,7 +380,6 @@ export async function initWorld(host, opts = {}) {
     applyCamera();
     updatePrompt();
     W.post.render(scene, camera, now / 1000);
-    adapt(now);
   };
   W.raf = requestAnimationFrame(loop);
   return W;

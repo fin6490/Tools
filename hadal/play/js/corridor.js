@@ -4,7 +4,8 @@
 // a lamp over it (green: open, red: sealed, blue: been in, amber: open again),
 // and MOTHER's own door at the far end. Uses the page's global THREE.
 /* global THREE */
-import { W, ROOM, toTex, tween, ease } from "./world.js?v=n0k";
+import { fine, worn } from "./font.js?v=n0l";
+import { replaced, skinned, dressCorridor, W, ROOM, toTex, tween, ease } from "./world.js?v=n0l";
 
 export const CX = -1.1;                     // the corridor runs straight back from the hatch
 const HW = 1.2, H = 2.5;                    // half-width and height
@@ -14,12 +15,9 @@ const EYE = 1.55;
 
 const mat = (o) => new THREE.MeshLambertMaterial(o);
 const basic = (o) => new THREE.MeshBasicMaterial(o);
-function cnv(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; draw(g, w, h); return c; }
-function speckle(g, w, h, base, n = 300) {
-  g.fillStyle = base; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < n; i++) { g.fillStyle = Math.random() < 0.5 ? "rgba(0,0,0,.14)" : "rgba(200,220,210,.06)"; g.fillRect(Math.random() * w | 0, Math.random() * h | 0, 1, 1); }
-}
-function stencil(g, text, x, y, size, col) { g.fillStyle = col; g.font = `bold ${size}px monospace`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, x, y); }
+function cnv(w, h, draw) { const c = fine(w, h); const g = c.getContext("2d"); draw(g, w, h); return c; }
+const speckle = worn;
+function stencil(g, text, x, y, size, col) { g.fillStyle = col; g.font = `600 ${size}px "Zilla Slab", Georgia, serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, x, y); }
 
 // A flat wall with round holes cut in it, its texture laid on like a plane's.
 export function holedWall(w, h, holes, material) {
@@ -57,7 +55,7 @@ const GLIMPSE = {
   copies: (g, w, h) => { room(g, w, h, "#7a8686", "#222828"); for (const x of [6, 16, 46]) { g.fillStyle = "#5a6a70"; g.fillRect(x, 32, 7, 12); g.fillStyle = "#c8b8a0"; g.fillRect(x + 2, 27, 4, 4); } },
   core: (g, w, h) => { room(g, w, h, "#6a1a14", "#1a0806"); g.fillStyle = "#1a1e1c"; g.fillRect(3, 14, 10, 34); g.fillRect(51, 14, 10, 34); g.fillStyle = "#d8302a"; for (let y = 18; y < 46; y += 5) { g.fillRect(6, y, 2, 2); g.fillRect(55, y + 2, 2, 2); } g.fillStyle = "#ff3020"; g.beginPath(); g.arc(32, 22, 4, 0, 7); g.fill(); },
 };
-const LAMP = { open: 0x4ad06a, sealed: 0xc0392b, locked: 0xc0392b, cleared: 0x5a86b0, again: 0xe0a030 };
+const LAMP = { open: 0x14c050, sealed: 0xb80e06, locked: 0xb80e06, cleared: 0x2a70c0, again: 0xe08a08 };
 
 // left wall, right wall, the far end
 const PLACE = {
@@ -78,7 +76,7 @@ export function buildCorridor(pods) {
     const old = W.backWall, w = ROOM.x * 2;
     const cut = holedWall(w, ROOM.y, [[-CX, HATCH_Y - ROOM.y / 2, HOLE]], old.material);
     cut.position.copy(old.position); cut.rotation.copy(old.rotation);
-    W.scene.remove(old); W.scene.add(cut); W.backWall = cut;
+    W.scene.remove(old); W.scene.add(replaced(cut)); W.backWall = cut;
   }
   const wallTex = (rx) => { const t = toTex(cnv(128, 128, (c, w, h) => { speckle(c, w, h, "#24403b", 900); c.fillStyle = "#0e1c1a"; c.fillRect(0, 0, 128, 2); c.fillRect(0, 0, 2, 128); c.fillStyle = "#4a6a60"; for (let y = 6; y < 128; y += 20) { c.fillRect(5, y, 2, 2); c.fillRect(121, y, 2, 2); } c.fillStyle = "#3a5a50"; c.fillRect(0, 92, 128, 3); }), [rx, 1.2]); return mat({ map: t }); };
   const sideMat = wallTex(LEN / 2.2), endMat = wallTex(1.1);
@@ -125,6 +123,8 @@ export function buildCorridor(pods) {
   for (const z of [Z0 + 2.6, Z0 + 7.4]) { const l = new THREE.PointLight(0xcfe8de, 0.9, 4.6, 1.6); l.position.set(CX, H - 0.3, z); g.add(l); }
   const red = new THREE.PointLight(0xff3020, 0.5, 3.2, 2); red.position.set(CX, 1.8, Z1 - 0.8); g.add(red);
 
+  // the plain shell steps aside when the modelled one arrives
+  C.plain = g.children.filter((o) => o !== ours && !o.isLight); skinned("door_ours", ours, { pack: "corridor", world: true });
   for (const p of pods) buildDoor(g, p);
   W.scene.add(g);
   // one strip light that can't make its mind up
@@ -151,8 +151,9 @@ function buildDoor(g, pod) {
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.025), basic({ color: 0xfff0b0 })); glow.position.set(0, 0.012, 0.05); glow.rotation.x = -Math.PI / 2; d.add(glow);
     const behind = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 1.98), basic({ color: 0x0a0806 })); behind.position.set(0, 1.0, 0.004); d.add(behind);
     d.add(leaf);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), basic({ color: LAMP.sealed })); lamp.position.set(0.62, 1.9, 0.04); d.add(lamp);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 12), basic({ color: LAMP.sealed })); lamp.position.set(0.62, 1.9, 0.04); d.add(lamp);
     Object.assign(C.doors, { [pod.key]: { d, leaf, lamp, centre: 1.0, wood: true } });
+    skinned("leaf_room", leaf, { pack: "corridor" }); skinned("door_room", d, { pack: "corridor", world: true, keep: [leaf, lamp, glow, behind] });
     buildKeypad(d, pod, -0.8, 1.15);
   } else {
     const frame = new THREE.Mesh(new THREE.TorusGeometry(r + 0.05, 0.07, 6, 20), mat({ color: 0x4a4f44 })); frame.position.set(0, at.big ? 1.2 : HATCH_Y, 0.02); d.add(frame);
@@ -168,7 +169,9 @@ function buildDoor(g, pod) {
     d.add(leaf);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.15), mat({ map: toTex(cnv(64, 16, (c, w, h) => { speckle(c, w, h, "#c8c0a8", 40); stencil(c, `POD ${pod.num}`, 32, 9, 10, "#2a2a24"); })) }));
     sign.position.set(0, frame.position.y + r + 0.26, 0.01); d.add(sign);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), basic({ color: LAMP.sealed })); lamp.position.set(r + 0.2, frame.position.y + r * 0.8, 0.04); d.add(lamp);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 12), basic({ color: LAMP.sealed })); lamp.position.set(r + 0.2, frame.position.y + r * 0.8, 0.04); d.add(lamp);
+    view.material.map.dispose(); new THREE.TextureLoader().load(new URL(`../assets/see_${pod.key}.webp?v=n0l`, import.meta.url).href, (t) => { t.encoding = THREE.sRGBEncoding; view.material.map = t; view.material.color.setScalar(0.8); });
+    skinned("leaf_" + pod.key, leaf, { pack: "corridor" }); skinned("door_" + pod.key, d, { pack: "corridor", world: true, keep: [leaf, view, sign, lamp] });
     C.doors[pod.key] = { d, leaf, lamp, centre: frame.position.y };
     if (pod.key !== "nursery") buildKeypad(d, pod, at.big ? -0.95 : -(r + 0.4), frame.position.y);
   }
@@ -191,7 +194,7 @@ function buildKeypad(d, pod, x, y) {
   const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.13), mat({ color: 0x1e2624 })); bracket.position.z = -0.075; k.add(bracket);
   const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.065), mat({ map: toTex(cnv(48, 12, (c, w, h) => { speckle(c, w, h, "#c8c0a8", 20); stencil(c, "CODE", 24, 7, 8, "#2a2a24"); })) }));
   lab.position.set(0, 0.1, 0.016);
-  const led = new THREE.Mesh(new THREE.CircleGeometry(0.014, 8), basic({ color: 0x5a1a14 })); led.position.set(0.11, -0.11, 0.016);
+  const led = new THREE.Mesh(new THREE.CircleGeometry(0.009, 20), basic({ color: 0x5a1a14 })); led.position.set(0.11, -0.11, 0.016);
   k.add(plate, lab, led);
   const wheels = [], cvs = [], val = [0, 0, 0, 0];
   for (let i = 0; i < 4; i++) {
@@ -207,6 +210,7 @@ function buildKeypad(d, pod, x, y) {
   for (let i = 0; i < 4; i++) kp.paint(i);
   C.keypads[pod.key] = kp;
 }
+export const dress = () => dressCorridor(C.group, C.plain);
 export const hasKeypad = (key) => !!C.keypads[key];
 export const wheelCode = (key) => C.keypads[key]?.val.join("") || "";
 export function turnWheel(key, i) {

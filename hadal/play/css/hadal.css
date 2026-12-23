@@ -1,3 +1,6 @@
+@font-face { font-family: "Zilla Slab"; font-weight: 400; font-display: swap; src: url(../fonts/zilla-400.woff2) format("woff2"); }
+@font-face { font-family: "Zilla Slab"; font-weight: 600 700; font-display: swap; src: url(../fonts/zilla-600.woff2) format("woff2"); }
+@font-face { font-family: "Special Elite"; font-display: swap; src: url(../fonts/elite.woff2) format("woff2"); }
 /* HADAL — the pod is rendered in 3D (canvas); this styles the overlays on top. */
 :root {
   --ink: #d8e4dc;
@@ -5,7 +8,10 @@
   --amber: #d9a441;
   --green: #7fbf8a;
   --line: rgba(160, 200, 190, .22);
-  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --mono: "Zilla Slab", Rockwell, Georgia, serif;
+  --type: "Special Elite", "Courier New", monospace;
+  --plate: linear-gradient(180deg, rgba(20, 42, 44, .92), rgba(7, 18, 20, .94));
+  --brass: linear-gradient(180deg, #f3d48c, #c8923a 48%, #9a6620);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: #020809; color: var(--ink); font-family: var(--mono); overflow: hidden; }
@@ -14,10 +20,7 @@ button { font: inherit; }
 [hidden] { display: none !important; }
 
 .stage { position: fixed; inset: 0; }
-.stage canvas.world { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
-/* scanlines over everything */
-body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 20; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .09) 0 1px, transparent 1px 3px); }
-
+.stage canvas.world { display: block; }
 .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: max(8px, env(safe-area-inset-top)) 12px 4px; font-size: 12px; pointer-events: none; }
 .topbar > * { pointer-events: auto; }
 .home { color: var(--muted); text-decoration: none; white-space: nowrap; }
@@ -100,10 +103,10 @@ body[data-scene="corridor"] .run-only { display: none; }
 .overlay { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 50% 40%, rgba(5, 20, 24, .78), rgba(1, 4, 5, .96)); }
 .logbook { z-index: 32; }
 .book { width: min(460px, 92vw); background: #d9ceb0; color: #2a2218; border-radius: 4px; padding: 22px 24px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.6), inset 0 0 40px rgba(120,90,40,.25); border-left: 10px solid #5a2a22; text-align: left; }
-.book-kicker { margin: 0 0 6px; font: 700 11px/1 system-ui, sans-serif; letter-spacing: .14em; color: #7a5a3a; }
+.book-kicker { margin: 0 0 6px; font: 700 11px/1 "Zilla Slab", Georgia, serif; letter-spacing: .14em; color: #7a5a3a; }
 .book h3 { margin: 0 0 10px; font: 700 22px/1.2 Georgia, "Times New Roman", serif; color: #3a2218; }
 .book #logText { margin: 0 0 16px; min-height: 9em; font: 17px/1.6 Georgia, "Times New Roman", serif; color: #2a2218; }
-.book-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font: 13px system-ui, sans-serif; color: #6a5a48; }
+.book-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font: 13px "Zilla Slab", Georgia, serif; color: #6a5a48; }
 .book .btn { color: #2a2218; border-color: #8a7a5a; background: rgba(255,255,255,.25); }
 .book .btn.primary { width: 100%; background: #5a2a22; color: #f0e6cc; border-color: #5a2a22; }
 .book .btn:disabled { opacity: .35; }
@@ -122,7 +125,7 @@ body[data-scene="corridor"] .run-only { display: none; }
 .card-info .stats { color: #a9b8b2; margin-bottom: 8px; }
 .card-info .stats b { color: #fff; }
 .card-info .sig { display: flex; gap: 9px; align-items: flex-start; margin-top: 7px; }
-.card-info .sig canvas { width: 27px; height: 27px; image-rendering: pixelated; flex: none; background: #d8d0b8; border-radius: 4px; padding: 3px; }
+.card-info .sig canvas { width: 27px; height: 27px; flex: none; background: #d8d0b8; border-radius: 4px; padding: 3px; }
 .card-info .sig b { color: #f0c46a; }
 .card-info .none { color: #8a9a94; font-style: italic; }
 .card-info .mods { margin-top: 8px; color: #9fd6e0; }
@@ -177,13 +180,13 @@ body[data-scene="corridor"] .run-only { display: none; }
 .card-info .sig.combo { padding-left: 36px; }
 .codex { position: fixed; inset: 0; z-index: 60; background: rgba(2, 8, 9, .82); display: flex; align-items: center; justify-content: center; padding: 14px; }
 .codex[hidden] { display: none; }
-.codex-box { max-width: 720px; max-height: 88vh; overflow: auto; background: #10262a; border: 2px solid #c08a2e; border-radius: 10px; padding: 16px 18px; color: #efe6cc; font: 14px/1.4 system-ui, sans-serif; }
+.codex-box { max-width: 720px; max-height: 88vh; overflow: auto; background: #10262a; border: 2px solid #c08a2e; border-radius: 10px; padding: 16px 18px; color: #efe6cc; font: 14px/1.4 "Zilla Slab", Georgia, serif; }
 .codex-box h2 { margin: 0 0 4px; font: 700 20px Georgia, serif; color: #f0c46a; }
 .codex-box h3 { margin: 14px 0 6px; font: 700 15px Georgia, serif; color: #f0c46a; }
 .codex-box p.muted { margin: 0 0 8px; color: #a9b8b2; font-size: 13px; }
 .codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 14px; }
 .codex-row { display: flex; gap: 9px; align-items: flex-start; }
-.codex-row canvas { width: 27px; height: 27px; image-rendering: pixelated; flex: none; background: #d8d0b8; border-radius: 4px; padding: 3px; }
+.codex-row canvas { width: 27px; height: 27px; flex: none; background: #d8d0b8; border-radius: 4px; padding: 3px; }
 .codex-row b { color: #f0c46a; }
 .codex-row.combo b { color: #ffd77a; }
 .codex-row .pair { display: flex; gap: 3px; flex: none; }
@@ -201,3 +204,40 @@ body:not([data-scene="battle"]) .omen { display: none; }
 .book #logText.grilled { background: repeating-linear-gradient(90deg, rgba(150,112,52,.22) 0 3px, rgba(176,138,62,.16) 3px 6px); border-radius: 4px; }
 .book #logText.grilled .cov { color: rgba(42,34,24,.1); }
 .book #logText.grilled .hole { color: #1b1208; background: #f3e6c0; border-radius: 3px; box-shadow: 0 0 0 1px rgba(90,60,20,.5); padding: 0 1px; }
+
+/* ---------- brass, enamel and typed paper ---------- */
+html, body { font-size: 15px; }
+.mother-text { font-family: var(--type); font-size: clamp(15px, 2.5vw, 19px); color: #ffe6b4; text-shadow: 0 0 18px rgba(233, 164, 60, .45), 0 1px 3px #000, 0 0 3px #000; }
+.who { font-size: 11px; }
+.ada-text { font-family: var(--type); font-style: normal; font-size: 14px; }
+.title { font-weight: 600; font-size: 15px; background: var(--brass); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 1px #000); }
+.tbtn { font-size: 12px; border-radius: 5px; background: var(--plate); }
+.btn { font-size: 15px; font-weight: 600; border: 1px solid #38565a; border-radius: 6px; background: var(--plate); box-shadow: inset 0 1px 0 rgba(190, 230, 225, .16), 0 2px 5px rgba(0, 0, 0, .5); transition: transform .08s, border-color .15s, filter .15s; }
+.btn:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .6); }
+.btn.primary { background: var(--brass); color: #241504; border-color: #6e4614; text-shadow: 0 1px 0 rgba(255, 236, 180, .55); box-shadow: inset 0 1px 0 rgba(255, 246, 214, .8), inset 0 -2px 3px rgba(80, 44, 6, .35), 0 3px 8px rgba(0, 0, 0, .55); }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.08); border-color: #6e4614; }
+.score, .hud, .detail, .card-info { background: var(--plate); border: 1px solid #3a5558; box-shadow: inset 0 1px 0 rgba(190, 230, 225, .12), 0 6px 18px rgba(0, 0, 0, .5); }
+.detail, .card-info { font-size: 14px; }
+.card-info h3 { font-size: 19px; font-weight: 600; color: #ffe9bc; }
+.score .lab { font-size: 11px; letter-spacing: .1em; }
+.score .pips i { width: 12px; height: 12px; border-radius: 50%; border-color: rgba(216, 228, 220, .35); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .7); }
+.score .you .pips i.on { background: radial-gradient(circle at 35% 28%, #fff, #a8bcb8 55%, #56706c); border-color: #20302e; }
+.score .her .pips i.on { background: radial-gradient(circle at 35% 28%, #fff0c4, #dca03a 55%, #7a4c10); border-color: #38230a; }
+.score .you.danger .pips i.on { background: radial-gradient(circle at 35% 28%, #ffd8cc, #dd5a44 55%, #6e1c10); border-color: #38100a; }
+.hint { font-size: 13px; }
+.card-info .sig canvas, .codex-row canvas { background: linear-gradient(180deg, #ece0c0, #cbbb92); box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.codex-box { background: linear-gradient(180deg, #14302f, #0a1b1d); border: 1px solid #a87a30; box-shadow: 0 0 0 4px #0a1517, 0 0 0 5px #6e4c18, 0 20px 60px #000; font-size: 15px; }
+.overlay h1 { font-weight: 600; background: var(--brass); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 2px 2px #000) drop-shadow(0 0 26px rgba(217, 150, 50, .35)); }
+.overlay h2 { font-weight: 600; }
+.overlay p { font-size: 16px; } .overlay p.small, .overlay .kicker { font-size: 13px; }
+.book { border-radius: 3px 8px 8px 3px; background: radial-gradient(120% 90% at 50% 40%, #eadfbf, #cfbf95 78%, #a88f5e); }
+.book #logText { font-family: var(--type); font-size: 16px; }
+.omen { font-size: 13px; }
+@media (max-width: 640px) { .btn { font-size: 14px; } .detail, .card-info { font-size: 13px; } }
+@media (max-width: 480px) { .score .pips i { width: 10px; height: 10px; } }
+
+/* the title: the pod, lit, behind it */
+#intro { background: radial-gradient(ellipse 62% 58% at 50% 46%, rgba(3, 12, 14, .82), rgba(3, 12, 14, .55) 60%, rgba(1, 4, 5, .72) 100%); }
+#intro .panel { text-shadow: 0 1px 3px #000, 0 0 16px #000; }
+/* a hint is read over a lit paper chart, so it brings its own dark */
+.hint:not(:empty) { width: fit-content; max-width: min(92vw, 620px); margin: 0 auto; padding: 5px 13px; border-radius: 7px; background: rgba(5, 16, 18, .84); color: #cfe0da; text-shadow: none; }

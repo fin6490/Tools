@@ -4,13 +4,14 @@
 // they give the four numbers for the next door down the corridor. The answers are
 // rolled once per save, so they can't be looked up. Uses the page's global THREE.
 /* global THREE */
-import { W, toTex, tween, ease } from "./world.js?v=n0k";
-import { part, roomGroup } from "./podrooms.js?v=n0k";
+import { fine } from "./font.js?v=n0l";
+import { W, toTex, tween, ease } from "./world.js?v=n0l";
+import { part, roomGroup } from "./podrooms.js?v=n0l";
 
 const mat = (o) => new THREE.MeshLambertMaterial(o);
 const basic = (o) => new THREE.MeshBasicMaterial(o);
-function canvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; return c; }
-function txt(g, s, x, y, size, col, align = "center") { g.fillStyle = col; g.font = `bold ${size}px monospace`; g.textAlign = align; g.textBaseline = "middle"; g.fillText(s, x, y); }
+function canvas(w, h) { const c = fine(w, h); const g = c.getContext("2d"); return c; }
+function txt(g, s, x, y, size, col, align = "center") { g.fillStyle = col; g.font = `600 ${size}px "Zilla Slab", Georgia, serif`; g.textAlign = align; g.textBaseline = "middle"; g.fillText(s, x, y); }
 function paintOn(mesh, w, h, draw) {
   const c = canvas(w, h); draw(c.getContext("2d"), w, h);
   const t = toTex(c); const old = mesh.material;
@@ -145,8 +146,8 @@ function buildNursery(D) {
 }
 function buildChapel(D) {
   const board = part("chapel", "board");
-  if (board) paintOn(board, 48, 84, (c, w, h) => { c.fillStyle = "#2a1a10"; c.fillRect(0, 0, w, h); txt(c, "HYMNS", 24, 6, 7, "#c8a040"); D.rows.forEach((n, i) => { c.fillStyle = "#e8dcc0"; c.fillRect(6, 12 + i * 14, 36, 11); txt(c, String(n), 24, 18 + i * 14, 9, "#2a1a10"); }); txt(c, "AND THE", 24, 72, 7, "#c8a040"); txt(c, "NEXT", 24, 79, 7, "#c8a040"); });
-  const row = dialRow("chapel", "hymn", "locker", { faces: [1, 2, 3, 4].map(DIGITS), at: [-2.95, 0.93, -0.705], step: [0, 0, -0.13], size: [0.11, 0.14, 0.025], ry: LEFT, tilt: 0 });
+  if (board) paintOn(board, 48, 84, (c, w, h) => { c.fillStyle = "#2a1a10"; c.fillRect(0, 0, w, h); txt(c, "HYMNS", 24, 6, 7, "#c8a040"); D.rows.forEach((n, i) => { c.fillStyle = "#e8dcc0"; c.fillRect(6, 11 + i * 11.4, 36, 10); txt(c, String(n), 24, 16.4 + i * 11.4, 8.5, "#2a1a10"); }); txt(c, "AND THE NEXT", 24, 60.5, 5.6, "#c8a040"); });
+  const row = dialRow("chapel", "hymn", "locker", { faces: [1, 2, 3, 4].map(DIGITS), at: [-2.872, 0.935, -0.705], step: [0, 0, -0.13], size: [0.11, 0.14, 0.025], ry: LEFT, tilt: 0 });
   if (done("chapel", 1)) row.set(D.next);
   // the organ's ten keys, numbered
   const g = roomGroup("chapel"); P.pp.keys = [];
@@ -183,7 +184,11 @@ function buildLarder(D) {
   if (face) { P.pp.faceCv = paintOn(face, 32, 32, () => {}); paintScale(0); }
   // the cold room's dial, frosted over until the defrost runs
   const row = dialRow("larder", "cold", "locker", { faces: [DIGITS(), DIGITS()], at: [-3.05, 1.34, -0.83], step: [0, 0, -0.14], size: [0.11, 0.14, 0.03], ry: LEFT, col: "#dfe8ec", ink: "#1a2a34", bodyCol: 0x5a6a74 });
-  const frost = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.24), mat({ color: 0xeef8ff, transparent: true, opacity: 0.88 }));
+  const rime = () => { const cv = document.createElement("canvas"); cv.width = 288; cv.height = 192; const c = cv.getContext("2d"); let n = 7; const r = () => (n = (n * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 260; i++) { const a = r() * 6.28, k = Math.sqrt(r()) * 0.8, x = 144 + Math.cos(a) * 128 * k, y = 96 + Math.sin(a) * 84 * k, q = 12 + r() * 22, g2 = c.createRadialGradient(x, y, 0, x, y, q); g2.addColorStop(0, "rgba(226,240,250,.34)"); g2.addColorStop(1, "rgba(210,232,248,0)"); c.fillStyle = g2; c.fillRect(x - q, y - q, q * 2, q * 2); }
+    c.lineCap = "round"; for (let i = 0; i < 120; i++) { const a = r() * 6.28, k = 0.35 + r() * 0.5, x = 144 + Math.cos(a) * 130 * k, y = 96 + Math.sin(a) * 86 * k, t = r() * 6.28; for (let j = 0; j < 6; j++) { const l = 4 + r() * 11; c.strokeStyle = `rgba(245,252,255,${0.15 + r() * 0.4})`; c.lineWidth = 0.6 + r(); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(t + j * 1.047) * l, y + Math.sin(t + j * 1.047) * l); c.stroke(); } }
+    const m = new THREE.CanvasTexture(cv); m.encoding = THREE.sRGBEncoding; return m; };
+  const frost = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.30), mat({ map: rime(), transparent: true, side: THREE.DoubleSide }));
   frost.position.set(-3.025, 1.34, -0.9); frost.rotation.y = LEFT; g.add(frost); P.pp.frost = frost;
   asPP(frost, "larder", "cold", "locker", -1);
   if (done("larder", 1)) { frost.visible = false; D.w.forEach((_, k) => { if (sumSet(D, k)) moveTin(k, true, false); }); }
@@ -209,7 +214,7 @@ function moveTin(k, on, animate = true) {
 }
 function buildCopies(D) {
   paintMirror(D);
-  const row = dialRow("copies", "files", "locker", { faces: [DIGITS(), DIGITS(), DIGITS()], at: [-2.86, 1.48, -0.76], step: [0, 0, -0.14], size: [0.11, 0.14, 0.03], ry: LEFT, col: "#e8ecec", ink: "#202828", bodyCol: 0x4a5050 });
+  const row = dialRow("copies", "files", "locker", { faces: [DIGITS(), DIGITS(), DIGITS()], at: [-2.765, 1.48, -0.76], step: [0, 0, -0.14], size: [0.11, 0.14, 0.03], ry: LEFT, col: "#e8ecec", ink: "#202828", bodyCol: 0x4a5050 });
   if (done("copies", 1)) { row.set(D.s); openDrawer(false); }
   (part("copies", "bodies") || []).forEach((b, i) => asPP(b, "copies", "body", "bunk", i));
 }
@@ -217,31 +222,47 @@ function paintMirror(D) {
   const glass = part("copies", "glass"); if (!glass) return;
   paintOn(glass, 64, 104, (c, w, h) => {
     c.save(); c.translate(w, 0); c.scale(-1, 1);   // everything in it is the wrong way round
-    c.fillStyle = "#a8bcbc"; c.fillRect(0, 0, w, h);
-    c.fillStyle = "#94a8a8"; c.fillRect(0, 74, w, 30);
+    // the room behind you, dim and a little fogged, with the three of them sitting in it
+    const gr = (x0, y0, x1, y1, ...st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach((k, i) => g.addColorStop(i / (st.length - 1), k)); return g; };
+    c.fillStyle = gr(0, 0, 0, 76, "#12211f", "#24403a", "#1a2f2b"); c.fillRect(0, 0, w, 76);
+    c.strokeStyle = "rgba(8,16,15,.7)"; c.lineWidth = 0.7; for (const x of [11, 33, 55]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 74); c.stroke(); } c.beginPath(); c.moveTo(0, 24); c.lineTo(w, 24); c.stroke();
+    c.fillStyle = gr(0, 74, 0, h, "#0d1514", "#1c2624"); c.fillRect(0, 74, w, h - 74);
+    const lamp = c.createRadialGradient(32, 12, 1, 32, 26, 46); lamp.addColorStop(0, "rgba(200,232,222,.42)"); lamp.addColorStop(1, "rgba(200,232,222,0)"); c.fillStyle = lamp; c.fillRect(0, 0, w, h);
     const empty = beaten("copies") ? D.odd : -1;
     for (let i = 0; i < 3; i++) {
-      const x = 10 + i * 22;
-      c.fillStyle = "#6a7a80"; c.fillRect(x - 7, 52, 14, 26); c.fillRect(x - 8, 70, 16, 4);
-      if (i !== empty) { c.fillStyle = "#5a6a70"; c.fillRect(x - 5, 40, 10, 14); c.fillStyle = "#c8b8a0"; c.fillRect(x - 3, 32, 7, 8); }
-      txt(c, D.s[i], x, 63, 11, "#e8ece8");
+      const x = 11 + i * 21, path = (f, fill) => { c.beginPath(); f(); c.closePath(); c.fillStyle = fill; c.fill(); };
+      c.fillStyle = "rgba(0,0,0,.4)"; c.beginPath(); c.ellipse(x, 93, 10, 2.4, 0, 0, 7); c.fill();
+      c.strokeStyle = "#8d9b9a"; c.lineWidth = 0.7; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x + s * 7.6, 42); c.lineTo(x + s * 7.6, 74); c.lineTo(x + s * 8.6, 93); c.stroke(); }
+      path(() => c.roundRect(x - 7.6, 40, 15.2, 31, 2), gr(x - 8, 0, x + 8, 0, "#1c2a2a", "#33494a", "#182424"));
+      path(() => c.roundRect(x - 8.2, 70, 16.4, 4, 1.2), "#2a3c3c");
+      if (i !== empty) {
+        const skin = gr(x - 4, 0, x + 4, 0, "#6d5344", "#c49a7c", "#8a6a54"), gown = gr(x - 8, 0, x + 8, 0, "#6d8482", "#c2d2cc", "#7b918e");
+        for (const s of [-1, 1]) path(() => { c.moveTo(x + s * 0.8, 72); c.lineTo(x + s * 5.6, 72); c.lineTo(x + s * 5, 92); c.lineTo(x + s * 2, 92); }, skin);
+        path(() => { c.moveTo(x - 6.6, 66); c.lineTo(x + 6.6, 66); c.lineTo(x + 6.4, 79); c.quadraticCurveTo(x, 81, x - 6.4, 79); }, gown);
+        path(() => { c.moveTo(x - 1.8, 41); c.bezierCurveTo(x - 5, 42.5, x - 8, 43, x - 8.4, 48); c.lineTo(x - 8.8, 55); c.lineTo(x - 5.8, 55.6); c.lineTo(x - 6.2, 70); c.lineTo(x + 6.2, 70); c.lineTo(x + 5.8, 55.6); c.lineTo(x + 8.8, 55); c.lineTo(x + 8.4, 48); c.bezierCurveTo(x + 8, 43, x + 5, 42.5, x + 1.8, 41); }, gown);
+        for (const s of [-1, 1]) path(() => { c.moveTo(x + s * 8.6, 55); c.lineTo(x + s * 6, 55.4); c.lineTo(x + s * 5, 68); c.lineTo(x + s * 7.4, 69); }, skin);
+        path(() => c.roundRect(x - 1.7, 37, 3.4, 5.4, 1), "#8e6e58"); path(() => c.ellipse(x, 33.6, 3.7, 4.9, 0, 0, 7), skin);
+        path(() => { c.moveTo(x - 4.1, 34); c.bezierCurveTo(x - 5, 26, x + 5, 26, x + 4.1, 34); c.bezierCurveTo(x + 3.4, 30.6, x + 1, 30.4, x - 0.6, 30.8); c.bezierCurveTo(x - 2.6, 31, x - 3.4, 32, x - 4.1, 34); }, "#1d1613");
+        c.fillStyle = "#1a1210"; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(x + s * 1.5, 33.9, 0.62, 0.42, 0, 0, 7); c.fill(); } c.fillRect(x - 1, 36.4, 2, 0.35);
+        txt(c, D.s[i], x, 59.5, 11.5, "#16302e");
+      } else txt(c, D.s[i], x, 57, 11.5, "#a9bcb8");
     }
+    const sheen = c.createLinearGradient(0, 0, w, h); sheen.addColorStop(0, "rgba(210,235,230,.20)"); sheen.addColorStop(0.35, "rgba(210,235,230,.03)"); sheen.addColorStop(0.55, "rgba(210,235,230,.12)"); sheen.addColorStop(1, "rgba(210,235,230,.02)"); c.fillStyle = sheen; c.fillRect(0, 0, w, h);
     if (empty >= 0) { c.globalAlpha = 0.75; txt(c, D.last, 32, 16, 16, "#f4f8f8"); c.globalAlpha = 1; }
     c.restore();
   });
 }
 function openDrawer(animate) {
-  const files = part("copies", "files"); if (!files) return;
-  const front = files.children.filter((m) => m.position.y > 1.1 && m.position.x > -2.75);
-  for (const m of front) { const x0 = m.position.x; if (animate) tween(600, (e) => { m.position.x = x0 + e * 0.22; }, ease.out); else m.position.x = x0 + 0.22; }
+  const d = part("copies", "drawer"); if (!d) return;
+  if (animate) tween(700, (e) => { d.position.x = e * 0.24; }, ease.out); else d.position.x = 0.24;
 }
 function buildCore(D) {
-  // the levers' numbers, painted on the plate behind them
-  const plate = part("core", "plate");
-  if (plate) paintOn(plate, 96, 96, (c, w, h) => { c.fillStyle = "#4a3a2a"; c.fillRect(0, 0, w, h); for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) { const y = 0.75 + r * 0.28, z = -1.35 + k * 0.18; const cx = ((-0.3 - z) / 1.2) * 96, cy = ((1.8 - y) / 1.2) * 96; txt(c, String((3 - r) * 6 + (5 - k) + 1), cx, cy - 9, 8, "#d8c890"); } });
   P.pp.levers = part("core", "levers") || [];
   P.pp.pulled = new Set();
-  P.pp.levers.forEach((lv, j) => { const r = Math.floor(j / 6), k = j % 6; lv.userData.num = (3 - r) * 6 + (5 - k) + 1; asPP(lv, "core", "lever", "locker", j); });
+  P.pp.levers.forEach((lv, j) => { const r = Math.floor(j / 6), k = j % 6; lv.userData.num = (3 - r) * 6 + (5 - k) + 1; asPP(lv, "core", "lever", "locker", j);
+    // its number, on a brass tag over it that catches what light there is
+    const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.062), basic({ color: 0xffffff })); paintOn(tag, 20, 12.4, (c, w, h) => { c.fillStyle = "#1c120a"; c.fillRect(0, 0, w, h); c.fillStyle = "#c89a4c"; c.fillRect(0.5, 0.5, w - 1, h - 1); txt(c, String(lv.userData.num), 10, 6.8, 9.5, "#1a0e06"); });
+    tag.position.set(lv.position.x - 0.022, lv.position.y + 0.125, lv.position.z); tag.rotation.y = LEFT; lv.parent.add(tag); });
   if (done("core", 1)) for (const lv of P.pp.levers) if (D.levers.includes(lv.userData.num)) pullLever(lv, true, false);
   const row = dialRow("core", "log", "galley", { faces: [DIGITS(), DIGITS(), DIGITS()], at: [1.42, 0.66, 3.24], step: [-0.12, 0, 0], size: [0.1, 0.13, 0.03], ry: BACK, col: "#0a1e10", ink: "#4ad06a", bodyCol: 0x1a1e1c });
   if (done("core", 2)) row.set(D.reds.join(""));
@@ -262,7 +283,7 @@ function setLeds(D) {
 function paintScreen(D) {
   const scr = part("core", "screen"); if (!scr) return;
   const lines = done("core", 2) ? ["ROOM 17 ACCESS", `${pad2(D.first)} _ _`, "REST: SEE EYE"] : done("core", 1) ? ["FAULTS PER RACK,", "FROM THE DOOR:", "> _ _ _"] : ["CARETAKER UNIT 7", "LOG 4111", "> _"];
-  paintOn(scr, 48, 32, (c) => { c.fillStyle = "#041208"; c.fillRect(0, 0, 48, 32); c.fillStyle = "#4ad06a"; c.font = "5px monospace"; lines.forEach((l, i) => c.fillText(l, 3, 8 + i * 8)); });
+  paintOn(scr, 48, 32, (c) => { c.fillStyle = "#041208"; c.fillRect(0, 0, 48, 32); c.fillStyle = "#4ad06a"; c.font = "4.4px monospace"; lines.forEach((l, i) => c.fillText(l, 3, 8 + i * 8)); });
   scr.material = basic({ map: scr.material.map });
 }
 function pullLever(lv, on, animate = true) {

@@ -1,18 +1,19 @@
-// tex.js — every texture in HADAL is painted here on small canvases and shown
-// with nearest-neighbour filtering, so the pod reads as chunky pixel art.
+// tex.js — the pod's drawn surfaces: the cards, MOTHER's registry, labels, and
+// what's beyond the porthole. The cards' creatures are modelled in Blender (art/).
 /* global THREE */
-import { SIGILS, ZONES, CARDS, COMBOS, combosOf } from "./cards.js?v=n0k";
-import { drawText, drawTextC, drawTextR, drawIcon, iconSize, textWidth, wrap } from "./font.js?v=n0k";
-import { sprite } from "./sprites.js?v=n0k";
+import { SIGILS, ZONES, CARDS, COMBOS, combosOf } from "./cards.js?v=n0l";
+import { drawText, drawTextC, drawTextR, drawIcon, iconSize, textWidth } from "./font.js?v=n0l";
+import { sprite } from "./sprites.js?v=n0l";
 
 export const CARD_W = 88, CARD_H = 124; // texture pixels
 
 function canvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
 export function toTex(c, rep) {
   const t = new THREE.CanvasTexture(c);
-  t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.NearestFilter;
-  t.generateMipmaps = false;
+  c.tex = t;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = c.width >= 128 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+  t.generateMipmaps = c.width >= 128; t.anisotropy = 4;
   t.encoding = THREE.sRGBEncoding;
   if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
   return t;
@@ -34,80 +35,91 @@ function shade(hex, k) { // k<0 darker, k>0 lighter
   return `rgb(${r},${g},${b})`;
 }
 
-function paper(g, x0, y0, w, h, base, seedStr) {
-  g.fillStyle = base; g.fillRect(x0, y0, w, h);
-  const r = hashRng(seedStr || base);
-  for (let i = 0; i < w * h * 0.06; i++) { g.fillStyle = r() < 0.55 ? "rgba(60,40,20,.09)" : "rgba(255,255,240,.10)"; g.fillRect(x0 + Math.floor(r() * w), y0 + Math.floor(r() * h), 1, 1); }
-  // a water stain or two
-  for (let i = 0; i < 2; i++) { const cx = x0 + r() * w, cy = y0 + r() * h, rad = 4 + r() * 9; g.fillStyle = "rgba(90,70,40,.07)"; for (let a = 0; a < 40; a++) { const t = r() * 6.28, d = rad * Math.sqrt(r()); g.fillRect(Math.floor(cx + Math.cos(t) * d), Math.floor(cy + Math.sin(t) * d), 1, 1); } }
+// ---- the creatures, painted onto the cards as they arrive ----
+const ART = new Map();
+export function art(id) {
+  if (!ART.has(id)) {
+    const im = new Image(), rec = { im, ok: false, then: [] }; ART.set(id, rec); im.decoding = "async";
+    im.onload = () => { rec.ok = true; for (const f of rec.then.splice(0)) f(); };
+    im.onerror = () => { rec.then.length = 0; };
+    im.src = `/art/creatures/${id}.webp?v=c1`;
+  }
+  return ART.get(id);
 }
-
-const PAPER = { player: "#e4d9bd", foe: "#cbc4b0", Drowned: "#c3ccb6", Machine: "#b8bab4", Air: "#cfe6ea" };
+const PAPER = { player: "#e6dabb", foe: "#cdc4ac", Drowned: "#c5ceb6", Machine: "#bcbdb4", Air: "#d2e8ec" };
+// card stock: fibres, foxing, a darker edge where hands have been
+const STOCK = new Map();
+function stock(base, seedStr) {
+  const n = parseInt(seedStr.length % 4, 10) + base; if (STOCK.has(n)) return STOCK.get(n);
+  const c = canvas(352, 496), g = c.getContext("2d"), r = hashRng(n), w = 352, h = 496;
+  g.fillStyle = base; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { const x = r() * w, y = r() * h, a = r() * 6.3, l = 2 + r() * 9; g.strokeStyle = r() < 0.55 ? "rgba(70,45,20,.07)" : "rgba(255,255,240,.12)"; g.lineWidth = 0.7; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+  for (let i = 0; i < 5; i++) { const x = r() * w, y = r() * h, d = 16 + r() * 60, q = g.createRadialGradient(x, y, d * 0.5, x, y, d); q.addColorStop(0, "rgba(110,76,34,.05)"); q.addColorStop(0.86, "rgba(110,76,34,.13)"); q.addColorStop(1, "rgba(110,76,34,0)"); g.fillStyle = q; g.fillRect(0, 0, w, h); }
+  const v = g.createRadialGradient(w / 2, h / 2, w * 0.42, w / 2, h / 2, h * 0.66); v.addColorStop(0, "rgba(60,36,12,0)"); v.addColorStop(1, "rgba(60,36,12,.42)"); g.fillStyle = v; g.fillRect(0, 0, w, h);
+  STOCK.set(n, c); return c;
+}
+function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
 // The face of a card. Everything you need is on it: name, Breath cost (the
 // bubbles), portrait, sigil icons, attack (fang) and health (heart).
-export function paintCard(c, card, { foe = false, hurt = false, boost = 0 } = {}) {
-  const g = c.getContext("2d");
-  const w = CARD_W, h = CARD_H;
-  g.imageSmoothingEnabled = false;
-  g.clearRect(0, 0, w, h);
-  const hue = ZONES[card.zone]?.hue || "#777777";
+export function paintCard(c, card, opts = {}) {
+  const { foe = false, hurt = false, boost = 0 } = opts, turn = (c.painted = (c.painted || 0) + 1);
+  const g = c.getContext("2d"), w = CARD_W, h = CARD_H, S = c.width / w;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.scale(S, S); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  const hue = ZONES[card.zone]?.hue || "#777777", INK = "#231a10", BAD = "#a3271f", GOOD = "#2c6a30";
   const base = card.id === "bubble" ? PAPER.Air : card.zone === "Drowned" ? PAPER.Drowned : card.zone === "Machine" ? PAPER.Machine : foe ? PAPER.foe : PAPER.player;
-  // edge, then paper
-  g.fillStyle = "#1a140e"; g.fillRect(0, 0, w, h);
-  paper(g, 1, 1, w - 2, h - 2, base, card.id + (foe ? "f" : ""));
-  g.fillStyle = "rgba(255,255,240,.35)"; g.fillRect(2, 2, w - 4, 1); g.fillRect(2, 2, 1, h - 4);
-  g.fillStyle = "rgba(40,25,10,.25)"; g.fillRect(2, h - 3, w - 4, 1); g.fillRect(w - 3, 2, 1, h - 4);
-  // name — squeezed horizontally to fit the card if it would overrun the edge
-  const name = (card.short || card.name).toUpperCase();
-  const avail = w - 6, nw = textWidth(name, 1);
-  if (nw > avail) {
-    g.save(); g.translate(w / 2, 0); g.scale(avail / nw, 1);
-    drawText(g, name, -nw / 2, 5, "#1b1a16", 1);
-    g.restore();
-  } else {
-    drawTextC(g, name, w / 2, 5, "#1b1a16");
-  }
-  // portrait
-  const px = 5, py = 15, pw = 78, ph = 58;
-  g.fillStyle = "#1a140e"; g.fillRect(px - 1, py - 1, pw + 2, ph + 2);
-  for (let y = 0; y < ph; y++) {
-    const t = y / ph;
-    const a = shade(hue, -0.35 - t * 0.5), b = shade(hue, -0.45 - t * 0.5);
-    for (let x = 0; x < pw; x++) { g.fillStyle = (x + y) % 2 && (y % 6 < 3) ? b : a; g.fillRect(px + x, py + y, 1, 1); }
-  }
-  const r = hashRng(card.id + "snow");
-  for (let i = 0; i < 18; i++) { g.fillStyle = `rgba(220,240,240,${0.15 + r() * 0.3})`; g.fillRect(px + Math.floor(r() * pw), py + Math.floor(r() * ph), 1, 1); }
+  g.fillStyle = "#140e08"; g.fillRect(0, 0, w, h);
+  g.drawImage(stock(base, card.id), 0.8, 0.8, w - 1.6, h - 1.6);
+  // a printed rule all round, broken by the portrait
+  g.strokeStyle = foe ? "rgba(120,30,20,.55)" : "rgba(60,42,18,.45)"; g.lineWidth = 0.45; roundRect(g, 2.6, 2.6, w - 5.2, h - 5.2, 2.2); g.stroke();
+  // name, squeezed to fit if it would overrun the edge
+  const name = (card.short || card.name).toUpperCase(), avail = w - 11, nw = textWidth(name, 1.02);
+  g.save(); g.translate(w / 2, 0); if (nw > avail) g.scale(avail / nw, 1); drawTextC(g, name, 0, 5.0, INK, 1.02); g.restore();
+  // the portrait: a window on the water this one lives in
+  const px = 5, py = 15.5, pw = 78, ph = 58, r = hashRng(card.id + "snow");
+  g.save(); roundRect(g, px, py, pw, ph, 2); g.clip();
+  const sky = g.createLinearGradient(0, py, 0, py + ph); sky.addColorStop(0, shade(hue, -0.18)); sky.addColorStop(0.45, shade(hue, -0.52)); sky.addColorStop(1, shade(hue, -0.86)); g.fillStyle = sky; g.fillRect(px, py, pw, ph);
+  g.globalCompositeOperation = "screen";
+  for (let i = 0; i < 4; i++) { const x = px + 6 + r() * pw * 0.9, k = 5 + r() * 9, q = g.createLinearGradient(0, py, 0, py + ph * 0.85); q.addColorStop(0, "rgba(190,235,235,.20)"); q.addColorStop(1, "rgba(190,235,235,0)"); g.fillStyle = q; g.beginPath(); g.moveTo(x, py); g.lineTo(x + k, py); g.lineTo(x + k * 2.2 - 14, py + ph); g.lineTo(x - k * 0.6 - 14, py + ph); g.fill(); }
+  const mid = g.createRadialGradient(px + pw / 2, py + ph * 0.5, 2, px + pw / 2, py + ph * 0.5, 36); mid.addColorStop(0, shade(hue, 0.1)); mid.addColorStop(1, "rgba(0,0,0,0)"); g.globalAlpha = 0.42; g.fillStyle = mid; g.fillRect(px, py, pw, ph); g.globalAlpha = 1;
+  g.globalCompositeOperation = "source-over";
+  const snow = (n, k) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(225,245,245,${(0.12 + r() * 0.4) * k})`; g.beginPath(); g.arc(px + r() * pw, py + r() * ph, 0.12 + r() * 0.38, 0, 7); g.fill(); } };
+  snow(26, 1);
   if (card.phantom) {
-    for (let i = 0; i < 400; i++) { const v = Math.floor(r() * 120); g.fillStyle = `rgb(${v},${v + 10},${v + 10})`; g.fillRect(px + Math.floor(r() * pw), py + Math.floor(r() * ph), 1, 1); }
-    drawTextC(g, "?", w / 2, py + 15, "#5a2a2a", 4);
+    for (let i = 0; i < 900; i++) { const v = Math.floor(r() * 120); g.fillStyle = `rgba(${v},${v + 14},${v + 14},.75)`; g.fillRect(px + r() * pw, py + r() * ph, 0.4 + r() * 2.4, 0.35); }
+    drawTextC(g, "?", w / 2, py + 12, "#c04a3a", 4.6);
   } else {
-    const sp = sprite(card.id);
-    if (sp) g.drawImage(sp, px + 1, py + 1);
+    const a = art(card.id);
+    if (a.ok) { const k = Math.min((pw - 1) / a.im.naturalWidth, (ph - 1) / a.im.naturalHeight), iw = a.im.naturalWidth * k, ih = a.im.naturalHeight * k; g.shadowColor = "rgba(0,8,10,.55)"; g.shadowBlur = 5 * S; g.shadowOffsetY = 1.6 * S; g.drawImage(a.im, px + (pw - iw) / 2, py + (ph - ih) / 2, iw, ih); g.shadowColor = "transparent"; }
+    else {
+      // not here yet: a ghost of it for now, and paint again when it comes
+      a.then.push(() => { if (c.painted === turn) { paintCard(c, card, opts); if (c.tex) c.tex.needsUpdate = true; } });
+      const sp = sprite(card.id); if (sp) { g.globalAlpha = 0.35; g.imageSmoothingEnabled = false; g.drawImage(sp, px + 1, py + 1); g.imageSmoothingEnabled = true; g.globalAlpha = 1; } }
   }
+  snow(8, 1.3);
+  const vg = g.createRadialGradient(px + pw / 2, py + ph / 2, 26, px + pw / 2, py + ph / 2, 54); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,4,6,.62)"); g.fillStyle = vg; g.fillRect(px, py, pw, ph);
+  g.restore();
+  g.lineWidth = 1; g.strokeStyle = "#1a120a"; roundRect(g, px, py, pw, ph, 2); g.stroke(); g.lineWidth = 0.35; g.strokeStyle = foe ? "rgba(190,70,50,.8)" : "rgba(200,150,70,.85)"; roundRect(g, px + 0.85, py + 0.85, pw - 1.7, ph - 1.7, 1.4); g.stroke();
   // cost: one bubble per Breath, down the portrait's right edge
   for (let i = 0; i < card.cost; i++) {
-    const bx = px + pw - 8, by = py + 2 + i * 7;
-    g.fillStyle = "#0a1416"; g.fillRect(bx - 1, by - 1, 7, 7);
-    drawIcon(g, "bubble", bx, by, "#9fe3ee");
-    g.fillStyle = "#ffffff"; g.fillRect(bx + 1, by + 1, 1, 1);
+    const x = px + pw - 6.2, y = py + 6 + i * 8.2, q = g.createRadialGradient(x - 1.1, y - 1.3, 0.3, x, y, 3.7);
+    q.addColorStop(0, "#ffffff"); q.addColorStop(0.35, "#bdeef6"); q.addColorStop(0.8, "#3f9fb4"); q.addColorStop(1, "#155468");
+    g.fillStyle = "rgba(0,14,18,.55)"; g.beginPath(); g.arc(x, y + 0.4, 4.3, 0, 7); g.fill(); g.fillStyle = q; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill();
   }
   // sigils: icons, large enough to learn at a glance
-  const sig = card.sigils || [];
-  const sc = sig.length > 2 ? 1 : 2, iw = 9 * sc, gap = 4;
+  const sig = card.sigils || [], sc = sig.length > 2 ? 1.75 : 2.05, iw = 9 * sc, gap = 4.5;
   let sx = w / 2 - (sig.length * iw + (sig.length - 1) * gap) / 2;
   // sigils that resonate with each other are inked in gold
   const lit = new Set(combosOf(sig).flatMap((k) => [COMBOS[k].a, COMBOS[k].b]));
-  for (const s of sig) { drawIcon(g, s, Math.round(sx), 79, lit.has(s) ? "#a8700c" : "#2e261a", sc); sx += iw + gap; }
-  if (!sig.length) { g.fillStyle = "rgba(40,30,20,.18)"; g.fillRect(14, 87, w - 28, 1); }
+  for (const s of sig) { const y = 78 + (18.5 - iw) / 2; if (lit.has(s)) { g.fillStyle = "rgba(230,170,40,.28)"; g.beginPath(); g.arc(sx + iw / 2, y + iw / 2, iw * 0.66, 0, 7); g.fill(); } drawIcon(g, s, sx, y, lit.has(s) ? "#9a6208" : "#33271a", sc); sx += iw + gap; }
+  if (!sig.length) { g.fillStyle = "rgba(50,36,16,.32)"; g.fillRect(24, 87, w - 48, 0.5); g.beginPath(); g.moveTo(w / 2 - 2.6, 87.2); g.lineTo(w / 2, 84.8); g.lineTo(w / 2 + 2.6, 87.2); g.lineTo(w / 2, 89.6); g.fill(); }
   // attack and health
-  const atk = card.power + boost;
-  drawIcon(g, "attack", 6, 104, boost ? "#2f6d2f" : "#3a2f22", 2);
-  drawText(g, String(atk), 22, 101, boost ? "#2f6d2f" : "#1b1a16", 2);
-  drawIcon(g, "health", w - 20, 104, hurt ? "#a3271f" : "#7a2a24", 2);
-  drawTextR(g, String(card.hp), w - 24, 101, hurt ? "#a3271f" : "#1b1a16", 2);
+  const atk = card.power + boost; g.fillStyle = "rgba(50,36,16,.28)"; g.fillRect(7, 99.4, w - 14, 0.4);
+  drawIcon(g, "attack", 6.5, 103.5, boost ? GOOD : "#4a3420", 1.95); drawText(g, String(atk), 21.5, 103.2, boost ? GOOD : INK, 2.05);
+  drawIcon(g, "health", w - 20.2, 103.5, hurt ? BAD : "#8e2a22", 1.95); drawTextR(g, String(card.hp), w - 21.8, 103.2, hurt ? BAD : INK, 2.05);
   // MOTHER's cards carry her stamp
-  if (foe) { g.fillStyle = "rgba(150,30,20,.55)"; g.fillRect(w / 2 - 4, 100, 9, 1); g.fillRect(w / 2 - 4, 116, 9, 1); g.fillRect(w / 2 - 4, 100, 1, 17); g.fillRect(w / 2 + 4, 100, 1, 17); drawTextC(g, "M", w / 2 + 1, 105, "rgba(150,30,20,.6)"); }
+  if (foe) { g.save(); g.translate(w / 2, 110.4); g.rotate(-0.14); g.globalAlpha = 0.72; g.strokeStyle = "#9a2418"; g.lineWidth = 0.8; g.beginPath(); g.arc(0, 0, 6.4, 0, 7); g.stroke(); g.lineWidth = 0.35; g.beginPath(); g.arc(0, 0, 5.2, 0, 7); g.stroke(); drawTextC(g, "M", 0.1, -3.9, "#9a2418", 1.1); g.restore(); }
+  g.setTransform(1, 0, 0, 1, 0, 0);
 }
 
 // The back of an inspected card: its entry in the Thalassa marine registry.
@@ -232,26 +244,23 @@ function lighten(hex) {
   return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
 
-export function newCardCanvas() { return canvas(CARD_W, CARD_H); }
+export function newCardCanvas(k = 4) { return canvas(CARD_W * k, CARD_H * k); }
 export function newRegCanvas() { return canvas(REG_W, REG_H); }
 
-// Card back: MOTHER's crest on deep-water cloth.
+// Card back: MOTHER's crest, brass on deep-water cloth.
 export function cardBack() {
-  const c = canvas(CARD_W, CARD_H), g = c.getContext("2d"), w = CARD_W, h = CARD_H;
-  g.fillStyle = "#1a140e"; g.fillRect(0, 0, w, h);
-  g.fillStyle = "#10262a"; g.fillRect(1, 1, w - 2, h - 2);
-  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) if ((x + y) % 4 === 0) { g.fillStyle = "rgba(80,160,160,.10)"; g.fillRect(x, y, 1, 1); }
-  g.fillStyle = "#c08a2e"; g.fillRect(4, 4, w - 8, 1); g.fillRect(4, h - 5, w - 8, 1); g.fillRect(4, 4, 1, h - 8); g.fillRect(w - 5, 4, 1, h - 8);
-  g.fillStyle = "#7a5a1e"; g.fillRect(6, 6, w - 12, 1); g.fillRect(6, h - 7, w - 12, 1); g.fillRect(6, 6, 1, h - 12); g.fillRect(w - 7, 6, 1, h - 12);
-  // MOTHER's lens, in pixels
-  const cx = w / 2, cy = h / 2;
-  for (let y = -20; y <= 20; y++) for (let x = -20; x <= 20; x++) {
-    const d = Math.sqrt(x * x + y * y);
-    const col = d <= 4 ? "#3a1c04" : d <= 9 ? "#d9a441" : d <= 11 ? "#7a5a1e" : d <= 16 && d > 15 ? "#c08a2e" : d <= 20 && d > 19 ? "#7a5a1e" : null;
-    if (col) { g.fillStyle = col; g.fillRect(cx + x, cy + y, 1, 1); }
-  }
-  g.fillStyle = "#fff1c8"; g.fillRect(cx - 4, cy - 5, 2, 2);
-  drawTextC(g, "THALASSA", cx, h - 18, "#c08a2e");
+  const k = 4, c = canvas(CARD_W * k, CARD_H * k), g = c.getContext("2d"), w = CARD_W, h = CARD_H, cx = w / 2, cy = h / 2; g.scale(k, k);
+  g.fillStyle = "#120c07"; g.fillRect(0, 0, w, h);
+  const q = g.createRadialGradient(cx, cy, 6, cx, cy, 76); q.addColorStop(0, "#1d4a4c"); q.addColorStop(1, "#091a1e"); g.fillStyle = q; g.fillRect(0.8, 0.8, w - 1.6, h - 1.6);
+  g.strokeStyle = "rgba(120,200,196,.13)"; g.lineWidth = 0.35;
+  for (let y = -4; y < h + 8; y += 6) for (let x = (y / 6) % 2 ? 0 : 5; x < w + 8; x += 10) for (const r of [5, 3.2, 1.5]) { g.beginPath(); g.arc(x, y, r, Math.PI, 0); g.stroke(); }
+  const brass = g.createLinearGradient(0, 0, w, h); brass.addColorStop(0, "#f0cd7c"); brass.addColorStop(0.5, "#a8742a"); brass.addColorStop(1, "#e0b45c"); g.strokeStyle = g.fillStyle = brass;
+  g.lineWidth = 1.1; roundRect(g, 4, 4, w - 8, h - 8, 3); g.stroke(); g.lineWidth = 0.4; roundRect(g, 6.2, 6.2, w - 12.4, h - 12.4, 2); g.stroke();
+  for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2, r1 = i % 2 ? 25 : 29; g.beginPath(); g.moveTo(cx + Math.cos(a - 0.035) * 21, cy + Math.sin(a - 0.035) * 21); g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.lineTo(cx + Math.cos(a + 0.035) * 21, cy + Math.sin(a + 0.035) * 21); g.fill(); }
+  g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, 19.5, 0, 7); g.stroke(); g.lineWidth = 0.5; g.beginPath(); g.arc(cx, cy, 16.6, 0, 7); g.stroke();
+  const eye = g.createRadialGradient(cx - 3, cy - 4, 1, cx, cy, 13.5); eye.addColorStop(0, "#fff0c0"); eye.addColorStop(0.3, "#eeb246"); eye.addColorStop(0.8, "#8a4a10"); eye.addColorStop(1, "#3a1c04"); g.fillStyle = eye; g.beginPath(); g.arc(cx, cy, 13, 0, 7); g.fill();
+  g.fillStyle = "#1c0d02"; g.beginPath(); g.arc(cx, cy, 5, 0, 7); g.fill(); g.fillStyle = "rgba(255,250,230,.9)"; g.beginPath(); g.ellipse(cx - 4.4, cy - 5, 2.4, 1.5, -0.7, 0, 7); g.fill();
+  drawTextC(g, "THALASSA", cx, h - 21, "#dcae5c", 0.92); drawTextC(g, "HOUSING", cx, 14, "#dcae5c", 0.92);
   return toTex(c);
 }
 
@@ -305,14 +314,16 @@ export const TEX = {
     return toTex(c, [3, 3]);
   },
   slot: () => {
-    const c = canvas(36, 50), g = c.getContext("2d");
-    g.strokeStyle = "rgba(220,210,180,.35)"; g.setLineDash([3, 3]); g.strokeRect(1.5, 1.5, 33, 47);
+    // chalked onto the felt: corners and a faint ring
+    const c = canvas(288, 400), g = c.getContext("2d"); g.strokeStyle = "rgba(236,226,196,.55)"; g.lineWidth = 3.5; g.lineCap = "round";
+    for (const [x, y, dx, dy] of [[14, 14, 1, 1], [274, 14, -1, 1], [14, 386, 1, -1], [274, 386, -1, -1]]) { g.beginPath(); g.moveTo(x, y + dy * 44); g.quadraticCurveTo(x, y, x + dx * 10, y); g.lineTo(x + dx * 44, y); g.stroke(); }
+    g.strokeStyle = "rgba(236,226,196,.20)"; g.lineWidth = 2; roundRect(g, 14, 14, 260, 372, 12); g.stroke(); g.beginPath(); g.arc(144, 200, 46, 0, 7); g.stroke();
     return toTex(c);
   },
   label: (text, w = 128, h = 24, color = "#d9a441") => {
-    const c = canvas(w, h), g = c.getContext("2d");
-    g.font = "bold 14px monospace"; g.fillStyle = color; g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText(text, w / 2, h / 2 + 1);
+    const c = canvas(w * 4, h * 4), g = c.getContext("2d"); g.scale(4, 4);
+    g.font = '600 17px "Zilla Slab", Georgia, serif'; g.fillStyle = color; g.textAlign = "center"; g.textBaseline = "middle"; if ("letterSpacing" in g) g.letterSpacing = "2px";
+    g.fillText(text, w / 2, h / 2 + 1, w - 4);
     return toTex(c);
   },
 };

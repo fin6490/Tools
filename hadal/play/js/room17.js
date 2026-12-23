@@ -6,28 +6,28 @@
 // First person, one spot per place, turn and tap (it works the same on a phone).
 // Uses the page's global THREE; draws into its own canvas over the cabin.
 
+import { fine, worn } from "./font.js?v=n0l";
 const PI = Math.PI;
+const SLAB = '"Zilla Slab", Rockwell, Georgia, serif', HAND = '"Special Elite", "Courier New", monospace';
 const FACE = ["north", "east", "south", "west"];
 
-// ---- textures, drawn on small canvases and kept crisp ----
+// ---- textures: drawn in small units on fine canvases ----
 function canvasTex(w, h, draw) {
-  const c = document.createElement("canvas"); c.width = w; c.height = h;
-  const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+  const c = fine(w, h), g = c.getContext("2d");
   draw(g, w, h);
   const t = new THREE.CanvasTexture(c);
-  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.encoding = THREE.sRGBEncoding;
   t.userData = { c, g, draw };
   return t;
 }
 function noise(g, w, h, base, amt, n = 600) {
-  g.fillStyle = base; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${amt},${amt},${amt},${Math.random() * 0.12})`; g.fillRect(Math.random() * w | 0, Math.random() * h | 0, 2, 2); }
+  worn(g, w, h, base, n);
 }
-function label(g, text, x, y, { size = 10, col = "#222", font = "monospace", align = "center" } = {}) {
+function label(g, text, x, y, { size = 10, col = "#222", font = SLAB, align = "center" } = {}) {
   g.fillStyle = col; g.font = `bold ${size}px ${font}`; g.textAlign = align; g.textBaseline = "middle"; g.fillText(text, x, y);
 }
 function lines(g, list, x, y, { size = 7, col = "#333", lh = 9 } = {}) {
-  g.fillStyle = col; g.font = `${size}px monospace`; g.textAlign = "left"; g.textBaseline = "top";
+  g.fillStyle = col; g.font = `${size}px ${HAND}`; g.textAlign = "left"; g.textBaseline = "top";
   list.forEach((l, i) => g.fillText(l, x, y + i * lh));
 }
 const mat = (tex, extra = {}) => new THREE.MeshLambertMaterial({ map: tex, ...extra });
@@ -50,7 +50,7 @@ export function buildRoom17({ copyNo = 4111, onSay, sfx = {} }) {
   const root = document.createElement("div"); root.id = "room17";
   root.innerHTML = `<style>
 #room17{position:fixed;inset:0;z-index:60;background:#000;color:#e8e0cc;font-family:var(--mono,monospace);display:none;touch-action:none}
-#room17 canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#room17 canvas{position:absolute;inset:0;width:100%;height:100%;}
 #r17cap{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:min(680px,92vw);background:rgba(6,10,12,.86);border:1px solid #3a4a4a;border-radius:8px;padding:12px 16px;font-size:14px;line-height:1.5;display:none}
 #r17cap b{color:#d9a441}
 #r17where{position:absolute;left:14px;top:12px;font-size:12px;letter-spacing:.18em;color:#9fb8b8;text-transform:uppercase}
@@ -71,8 +71,8 @@ export function buildRoom17({ copyNo = 4111, onSay, sfx = {} }) {
   const cap = $("#r17cap"), bar = $("#r17bar"), where = $("#r17where");
 
   // ---- three ----
-  const renderer = new THREE.WebGLRenderer({ antialias: false });
-  renderer.setPixelRatio(1);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25;
   root.prepend(renderer.domElement);
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(68, 1, 0.05, 60);
@@ -80,10 +80,9 @@ export function buildRoom17({ copyNo = 4111, onSay, sfx = {} }) {
   const amb = new THREE.AmbientLight(0xffffff, 0.35); scene.add(amb);
   const bulb = new THREE.PointLight(0xffd8a0, 1.3, 9, 1.6); scene.add(bulb);
   scene.fog = new THREE.FogExp2(0x000000, 0.08);
-  const SCALE = 3; // render at a third of the size, then blow it up: pixels
   function resize() {
     const w = innerWidth, h = innerHeight;
-    renderer.setSize(Math.ceil(w / SCALE), Math.ceil(h / SCALE), false);
+    renderer.setSize(w, h, false);
     cam.aspect = w / h; cam.fov = w < h ? 86 : 68; cam.updateProjectionMatrix();
   }
   addEventListener("resize", resize);
