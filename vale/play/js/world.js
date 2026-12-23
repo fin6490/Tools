@@ -5,9 +5,9 @@
 // Walk with WASD / the arrows / the stick on the left of a phone; drag to
 // look; E, Space, the hand button or a tap to use what the prompt names.
 /* global THREE */
-import { makePost } from "./post.js?v=vd5";
-import { buildPack, makeRooms, shootRoom, jarMat } from "./pack.js?v=vd5";
-const VER = "vd5";
+import { makePost } from "./post.js?v=vd7";
+import { buildPack, makeRooms, shootRoom, jarMat, sacMat } from "./pack.js?v=vd7";
+const VER = "vd7";
 
 export const W = { pois: [], units: {}, tanks: {}, solids: [], busy: 0, keys: new Set(), yaw: 0, pitch: 0, x: 0, z: 0.4, walk: 0, hazes: [], time: { value: 0 } };
 const tweens = new Set();
@@ -217,7 +217,7 @@ function dress1() {
   tank("tankF", -7.35, -2.8); tank("tankC1", -9.1, -31, 1.25); tank("tankC2", -9.1, -37, 1.25); tank("tankG", 3.0, -37.3, 0.9); tank("x1", -9.2, -33, 1.1, 0x0f5a5a); tank("x2", -9.2, -35, 1.1, 0x0f5a5a);
   plane(1.7, 1.7, G(0.9, { map: tex(logoTex()) }), 6, 1.95, -8.152, Math.PI);
   sign("AMBIENT MIX", "VALVES · STAFF ONLY", -9.87, 2.35, -20.6, H, 1.2, 0.34, 0.6); W.gasWheel = node("gasWheel");
-  W.power = { eggs: [0, 1, 2].map((i) => meshOfKind(`egg${i}`, "emit")) };
+  W.power = { eggs: [0, 1, 2].map((i) => meshOfKind(`egg${i}`, "emit")) }; for (const e of W.power.eggs) if (e) e.material = sacMat(W.time);
   W.vatWater = vatWater(8.8, -24.2, 0x1fc8a4, 0.1); W.vatCopy = node("vatCopy");
   sign("FUSES", "", 2.27, 1.85, -25.3, H, 0.4, 0.14, 0.7);
   W.power.screen = screen(["INCUBATION", "POWER: OFF", "BROOD: 0/3"], "#ff6a5a", 0.8, 0.5, 9.818, 1.6, -20.5, -H);
@@ -227,6 +227,10 @@ function dress1() {
   W.terminal = screen(["RECORDS", "SUBJECTS: 40", "OUTPUT: 3.1 MW", "SOLAR: N/A"], "#8ab0ff", 0.6, 0.38, -9.458 + 0.12, 1.26, -43, H);
   screen(["SURGERY", "PATIENT: —", "PULSE: 0"], "#ff6a5a", 0.7, 0.44, 9.818, 1.6, -44.2, -H);
   const dry = symbiont(3, 1.3, true); dry.position.set(3.95, 0.02, -48.0); dry.rotation.y = 0.6; W.scene.add(dry);
+  // Joyce's plate, from the Meridian's bedsit, washed and left outside 19 with its foil folded on top
+  const dark = tex(cnv(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 6, 32, 32, 32); r.addColorStop(0, "rgba(0,0,0,.75)"); r.addColorStop(0.55, "rgba(0,0,0,.45)"); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }));
+  plane(0.4, 0.4, B({ map: dark, transparent: true, depthWrite: false }), 1.62, 0.006, -2.2, 0, -H);
+  const pl = W.common.find("plate").clone(true); pl.position.set(1.62, 0.008, -2.2); pl.rotation.y = 0.5; W.scene.add(pl);
   liftParts(); for (const x of [-3.6, 3.6]) plane(1.9, 1.9, G(0.9, { map: tex(logoTex()) }), x, 1.8, -64.82);
   sign("LOCKDOWN", "LIFT DRAWS FROM 4 UNITS", 0, 2.72, -52.74, 0, 1.6, 0.42, 1.1, "#b5122c", "#ffffff");
 }
@@ -316,7 +320,7 @@ export function setArm(fitted, n = 3) {
 }
 export function raiseArm(up = true, ms = 600) {
   const a = W.arm; if (!a) return Promise.resolve();
-  const p0 = a.g.position.toArray(), r0 = [a.g.rotation.x, a.g.rotation.y, a.g.rotation.z], to = up ? a.up : a.rest;
+  const p0 = a.g.position.toArray(), r0 = [a.g.rotation.x, a.g.rotation.y, a.g.rotation.z], to = up ? (W.camera.aspect < 0.8 && W.focus?.unit ? { p: [0.02, -0.40, -0.40], r: a.up.r } : wideFight() && W.focus?.unit ? { p: [-0.36, -0.42, -0.46], r: [0.8, -0.25, -0.1] } : a.up) : a.rest; // on a phone, just the fingertips: the unit is what you're looking at
   return tween(ms, (k) => { a.g.position.set(lerp(p0[0], to.p[0], k), lerp(p0[1], to.p[1], k), lerp(p0[2], to.p[2], k)); a.g.rotation.set(lerp(r0[0], to.r[0], k), lerp(r0[1], to.r[1], k), lerp(r0[2], to.r[2], k)); });
 }
 
@@ -336,7 +340,7 @@ export function openLift() { if (!W.liftDoorL) return Promise.resolve(); return 
 export function setPower(on) {
   const p = W.power; if (!p) return;
   if (on) W.rooms.incub.tint.set(1, 1, 1); else W.rooms.incub.tint.set(0.13, 0.2, 0.34);
-  for (const e of p.eggs) if (e) e.material.color.setScalar(on ? 1 : 0.06);
+  for (const e of p.eggs) if (e) e.material.uniforms.uK.value = on ? 1 : 0.07;
   W.vatWater.material.uniforms.uK.value = on ? 1 : 0.1;
   p.screen.material.map = tex(screenTex(on ? ["INCUBATION", "POWER: ON", "BROOD TANKS READY"] : ["INCUBATION", "POWER: OFF", "BROOD: 0/3"], on ? "#7fd6c4" : "#ff6a5a")); p.screen.material.needsUpdate = true;
   W.powered = on;
@@ -447,11 +451,14 @@ function animate(t, dt) {
   for (const [i, b] of (W.blink || []).entries()) b.material.color.setHex(Math.sin(t * 3 + i * 1.7) > 0.2 ? 0xff3040 : 0x401010);
   if (W.screens && Math.random() < 0.05) { const sc = W.screens[Math.floor(Math.random() * W.screens.length)]; sc.material.color.setScalar(0.4 + Math.random() * 0.6); }
 }
+const wideFight = () => W.host.clientWidth >= 820 && W.camera.aspect > 1.15; // matches the wide fight in vale.css
 function applyCamera() {
-  const c = W.camera;
+  const c = W.camera; if (!W.busy) W.glance = false;
   // in a fight the reels cover the bottom half, so the unit stands in the top half
-  const up = W.lift = lerp(W.lift || 0, W.focus?.unit && W.camera.aspect < 0.8 ? 0.2 : 0, 0.08), sz = W.host;
-  if (up > 0.002) c.setViewOffset(sz.clientWidth, sz.clientHeight, 0, sz.clientHeight * up, sz.clientWidth, sz.clientHeight); else if (c.view) c.clearViewOffset();
+  const up = W.lift = lerp(W.lift || 0, W.camera.aspect < 0.8 ? (W.focus?.unit ? (W.focus.boss ? 0.14 : 0.2) : W.glance && W.busy ? 0.24 : 0) : 0, 0.08), sz = W.host;
+  // on a wide screen the reels are on the right, so the unit stands on the left
+  const side = W.side = lerp(W.side || 0, wideFight() && W.focus?.unit ? 0.2 : 0, 0.08);
+  if (up > 0.002 || side > 0.002) c.setViewOffset(sz.clientWidth, sz.clientHeight, sz.clientWidth * side, sz.clientHeight * up, sz.clientWidth, sz.clientHeight); else if (c.view) c.clearViewOffset();
   if (W.focus) { c.position.copy(W.focus.pos); c.rotation.set(W.focus.pitch, W.focus.yaw, 0, "YXZ"); return; }
   const bob = Math.sin(W.walk) * 0.025;
   c.position.set(W.x, EYE + bob, W.z);
@@ -558,9 +565,15 @@ export async function focusOn(id, dist = 2.3, ms = 750) {
   const from = new THREE.Vector3(W.x, EYE, W.z);
   let y0 = W.yaw; while (yaw1 - y0 > Math.PI) y0 += Math.PI * 2; while (yaw1 - y0 < -Math.PI) y0 -= Math.PI * 2;
   const p0 = W.pitch, p1 = p.unit ? -0.02 : -0.18;
-  W.focus = { unit: !!p.unit, pos: from.clone(), yaw: y0, pitch: p0, back: { x: W.x, z: W.z, yaw: W.yaw, pitch: W.pitch } };
+  W.focus = { unit: !!p.unit, boss: !!W.units[id]?.boss, pos: from.clone(), yaw: y0, pitch: p0, back: { x: W.x, z: W.z, yaw: W.yaw, pitch: W.pitch } };
   W.keys.clear(); W.stick = null; if (W.stickEl) W.stickEl.hidden = true;
   await tween(ms, (k) => { W.focus.pos.lerpVectors(from, to, k); W.focus.yaw = lerp(y0, yaw1, k); W.focus.pitch = lerp(p0, p1, k); });
+}
+// turning to a machine as you use it, so it's what you see above its panel
+export function glance(id, ms = 450) {
+  const p = POIS.find((q) => q.id === id); if (!p || W.focus) return;
+  const y0 = W.yaw, p0 = W.pitch, d = ((Math.atan2(W.x - p.at[0], W.z - p.at[1]) - y0 + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+  W.glance = true; return tween(ms, (k) => { if (!W.focus) { W.yaw = y0 + d * k; W.pitch = lerp(p0, -0.3, k); } });
 }
 export async function unfocus(ms = 600) {
   const f = W.focus; if (!f) return;

@@ -4,14 +4,13 @@
 // they give the four numbers for the next door down the corridor. The answers are
 // rolled once per save, so they can't be looked up. Uses the page's global THREE.
 /* global THREE */
-import { fine } from "./font.js?v=n0j";
-import { W, toTex, tween, ease } from "./world.js?v=n0j";
-import { part, roomGroup } from "./podrooms.js?v=n0j";
+import { W, toTex, tween, ease } from "./world.js?v=n0k";
+import { part, roomGroup } from "./podrooms.js?v=n0k";
 
 const mat = (o) => new THREE.MeshLambertMaterial(o);
 const basic = (o) => new THREE.MeshBasicMaterial(o);
-function canvas(w, h) { const c = fine(w, h); const g = c.getContext("2d"); return c; }
-function txt(g, s, x, y, size, col, align = "center") { g.fillStyle = col; g.font = `600 ${size}px "Zilla Slab", Georgia, serif`; g.textAlign = align; g.textBaseline = "middle"; g.fillText(s, x, y); }
+function canvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; return c; }
+function txt(g, s, x, y, size, col, align = "center") { g.fillStyle = col; g.font = `bold ${size}px monospace`; g.textAlign = align; g.textBaseline = "middle"; g.fillText(s, x, y); }
 function paintOn(mesh, w, h, draw) {
   const c = canvas(w, h); draw(c.getContext("2d"), w, h);
   const t = toTex(c); const old = mesh.material;

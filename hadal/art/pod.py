@@ -6,7 +6,6 @@ from shell import *
 import bake
 TOP = .74
 def MH(n):
-    if not isinstance(n, str): return n
     d = dict(hull=dict(color=(.10, .19, .17), rough=.42, coat=.15, grime=1, bump=.05), rib=dict(color=(.055, .085, .078), rough=.45, metal=.4, grime=.9), con=dict(color=(.050, .062, .056), rough=.42, metal=.35, grime=.8), conF=dict(color=(.085, .105, .095), rough=.36, coat=.2, grime=.8),
         lock=dict(color=(.13, .19, .175), rough=.4, coat=.2, grime=1), oak=dict(color=(.105, .048, .022), rough=.34, coat=.45, grime=.7, bump=.15, bscale=18), oakD=dict(color=(.050, .024, .013), rough=.4, coat=.3, grime=.7), wool=dict(color=(.045, .13, .125), rough=.95, bump=.5, bscale=260), woolR=dict(color=(.34, .05, .035), rough=.95, bump=.5, bscale=260), tick=dict(color=(.50, .46, .36), rough=.95, bump=.2, bscale=180, grime=.4),
         felt=dict(color=(.028, .11, .082), rough=.98, bump=.35, bscale=420), verd=dict(color=(.13, .30, .26), rough=.5, metal=.3, grime=.9), iron=dict(color=(.11, .12, .115), rough=.42, metal=.85, grime=.8), tankG=dict(color=(.055, .20, .13), rough=.32, coat=.4, grime=.8), tankT=dict(color=(.04, .24, .19), rough=.28, coat=.5, grime=.6), bake=dict(color=(.012, .010, .009), rough=.18, coat=.8), amber=dict(color=(1, .62, .18), rough=.04, trans=1, alpha=.18), glassC=dict(color=(.70, .95, .95), rough=.03, trans=1, alpha=.10),
@@ -146,7 +145,7 @@ def fittings():
     # the porthole
     e = group("ph"); [torus(e, r, w, (0, y, 0), m, n=40) for r, w, y, m in ((.40, .055, -.02, "verd"), (.355, .028, -.05, "brass"), (.47, .022, -.005, "iron"))]; rod("fl", (0, .0, 0), (0, -.012, 0), .52, MH("hull"), e, seg=48); bolts(e, [(p[0], -.07, p[2]) for p in ringpts(.40, 12)], .020, "brass"); [(box("hg", (.11, .05, .07), (-.46, -.05, z), BR, e, .012), rod("hp", (-.50, -.07, z - .05), (-.50, -.07, z + .05), .013, I_, e)) for z in (-.12, .12)]; rod("dg", (.44, -.06, 0), (.56, -.09, 0), .018, BR, e); rod("dh", (.55, -.09, -.05), (.55, -.09, .05), .014, BR, e); put(e, 3.2, 1.55, -pi / 2, 1.45)
     # bunk
-    e = group("bunk", "bunk"); F_ = MH("rib")
+    e = group("bunk"); F_ = MH("rib")
     for x in (-.36, .36):
         for y in (-.90, .90): rod("lg", (x, y, 0), (x, y, .72 if y < 0 else .98), .024, F_, e); ball("lt", .028, (x, y, .73 if y < 0 else .99), BR, e, seg=14)
     [rod("sr", (x, -.9, .46), (x, .9, .46), .022, F_, e) for x in (-.36, .36)]; [rod("er", (-.36, y, z), (.36, y, z), .016, F_, e) for y, zs in ((-.9, (.46, .62)), (.9, (.46, .7, .92))) for z in zs]; [rod("hb", (-.24 + i * .12, .9, .46), (-.24 + i * .12, .9, .92), .008, F_, e, seg=10) for i in range(5)]
@@ -161,7 +160,7 @@ def fittings():
     for s in (-1, 1): box("bd", (.02, .95, .17), (s * .405, -.41, .53), MH("wool"), e, .01)
     # a kit bag and boots under it, a shelf over
     loft("kb", [(-.28, .10, .10), (-.26, .13, .13), (.2, .14, .14), (.27, .10, .10), (.30, .05, .05)], MH("olive"), e, seg=26, sub=1, loc=(.05, .45, .15)).rotation_euler = (pi / 2, 0, .2); [(loft("bt", [(0, .045, .10, 0, -.03), (.03, .047, .105, 0, -.03), (.08, .042, .085, 0, -.015), (.12, .040, .048, 0, .03), (.24, .044, .05, 0, .035), (.245, .036, .04, 0, .035), (.14, .03, .035, 0, .035)], M("leather"), e, seg=24, sub=1, loc=(.20 + i * .11, -.62 + i * .03, 0))) for i in range(2)]; put(e, -2.75, 1.75, pi / 2)
-    e = group("bsh", "bunkShelf"); box("s", (1.2, .16, .025), (0, -.08, 0), OK, e, .006); [box("sb", (.02, .14, .12), (x, -.07, -.06), I_, e, .006) for x in (-.5, .5)]; q = random.Random(6); x = -.52
+    e = group("bsh"); box("s", (1.2, .16, .025), (0, -.08, 0), OK, e, .006); [box("sb", (.02, .14, .12), (x, -.07, -.06), I_, e, .006) for x in (-.5, .5)]; q = random.Random(6); x = -.52
     for i in range(11): w = q.uniform(.022, .045); h = q.uniform(.15, .21); box("bk", (w, .12, h), (x + w / 2, -.07, .013 + h / 2), mat("H_bk%d" % (i % 5), [(.20, .035, .03), (.04, .10, .12), (.22, .15, .06), (.05, .08, .04), (.16, .13, .10)][i % 5], .6, grime=.6), e, .003, rot=(0, .10 if i == 7 else 0, 0)); x += w + .003 + (.02 if i == 7 else 0)
     ball("gl", .07, (.16, -.08, .10), mat("H_float", (.10, .34, .30), .08, coat=1), e, seg=24); put(e, -3.2, 1.75, pi / 2, 1.62)
     # locker, its door on a hinge
@@ -177,11 +176,11 @@ def fittings():
     for i in range(4):
         w = group("w", f"valveW{i}"); m = mat("H_vw%d" % i, [(.42, .02, .018), (.42, .28, .06), (.03, .22, .34), (.12, .24, .045)][i], .22, coat=.9, grime=.4); tube("t", [(.1 * cos(a), 0, .1 * sin(a)) for a in [2 * pi * k / 26 for k in range(26)]], .0145, m, w, res=3, cyclic=True); [tube("s", [(0, 0, 0), (.05 * cos(a), -.010, .05 * sin(a)), (.097 * cos(a), 0, .097 * sin(a))], .0085, m, w) for a in [2 * pi * k / 4 + .4 for k in range(4)]]; rod("h", (0, .02, 0), (0, -.022, 0), .020, BR, w); ball("n", .012, (0, -.024, 0), I_, w, seg=10); rod("mk", (0, -.012, .094), (0, -.017, .106), .005, MH("bone"), w, seg=8, bevel=0); v = Matrix.Rotation(-pi / 2, 3, "Z") @ Vector((-.39 + i * .26, -.07, .05)); put(w, 3.16 + v.x, -.85 - v.y, -pi / 2, 1.25 + v.z)
     # the hatch out
-    e = group("ht", "hatch"); [torus(e, r, w, (0, y, 1.05), m, n=44) for r, w, y, m in ((.565, .070, -.01, "verd"), (.505, .022, -.055, "rubber"), (.66, .025, .0, "iron"))]; bolts(e, [(p[0], -.075, p[2]) for p in ringpts(.575, 16, 1.05)], .021, "iron"); [box("dg", (.10, .06, .05), (.60 * cos(a), -.06, 1.05 + .60 * sin(a)), BR, e, .012, rot=(0, -a, 0)) for a in (.5, 1.1, -.5, -1.1)]; box("lb", (.12, .06, .12), (.68, -.01, 1.6), I_, e, .014); torus(e, .038, .007, (.68, -.045, 1.6), "brass", n=16); put(e, -1.1, 3.98, pi)
+    e = group("ht"); [torus(e, r, w, (0, y, 1.05), m, n=44) for r, w, y, m in ((.565, .070, -.01, "verd"), (.505, .022, -.055, "rubber"), (.66, .025, .0, "iron"))]; bolts(e, [(p[0], -.075, p[2]) for p in ringpts(.575, 16, 1.05)], .021, "iron"); [box("dg", (.10, .06, .05), (.60 * cos(a), -.06, 1.05 + .60 * sin(a)), BR, e, .012, rot=(0, -a, 0)) for a in (.5, 1.1, -.5, -1.1)]; box("lb", (.12, .06, .12), (.68, -.01, 1.6), I_, e, .014); torus(e, .038, .007, (.68, -.045, 1.6), "brass", n=16); put(e, -1.1, 3.98, pi)
     l = group("hl", "hatchLeaf"); D_ = loft("d", [(-.07, .49, .49), (-.02, .505, .505), (.0, .495, .495), (.018, .40, .40), (.05, .27, .27), (.066, .14, .14), (.070, .03, .03)], L_, l, seg=56, sub=1, loc=(.5, 0, 1.05)); D_.rotation_euler = (pi / 2, 0, 0); [box("rb", (.06, .035, .22), (.5 + .33 * cos(a), -.028, 1.05 + .33 * sin(a)), L_, l, .012, rot=(0, -a + pi / 2, 0)) for a in [2 * pi * i / 8 for i in range(8)]]; bolts(l, [(.5 + p[0], -.004, p[2]) for p in ringpts(.455, 16, 1.05)], .014, "iron")
     tube("w", [(.5 + .165 * cos(a), -.115, 1.05 + .165 * sin(a)) for a in [2 * pi * k / 28 for k in range(28)]], .017, BR, l, res=3, cyclic=True); [rod("ws", (.5, -.10, 1.05), (.5 + .163 * cos(a), -.115, 1.05 + .163 * sin(a)), .011, BR, l) for a in [2 * pi * k / 5 + .3 for k in range(5)]]; rod("wh", (.5, -.06, 1.05), (.5, -.135, 1.05), .034, I_, l, seg=20); [rod("dr", (.5 + .16 * cos(a), -.035, 1.05 + .16 * sin(a)), (.5 + .48 * cos(a), -.018, 1.05 + .48 * sin(a)), .013, I_, l) for a in [pi / 4 + i * pi / 2 for i in range(4)]]; text("wt", "KEEP SHUT", .050, (.5, -.0305, 1.37), (pi / 2 - .22, 0, 0), M("red"), l); put(l, -1.1 + .5, 3.98, pi)
     # the galley
-    e = group("ga", "galley"); box("ct", (1.44, .54, .045), (0, 0, .92), OK, e, .012, bseg=3); box("cb", (1.40, .46, .80), (0, .02, .48), MH("oakD"), e, .008); box("ki", (1.36, .40, .09), (0, .03, .045), MH("bake"), e, .004)
+    e = group("ga"); box("ct", (1.44, .54, .045), (0, 0, .92), OK, e, .012, bseg=3); box("cb", (1.40, .46, .80), (0, .02, .48), MH("oakD"), e, .008); box("ki", (1.36, .40, .09), (0, .03, .045), MH("bake"), e, .004)
     [(box("dr", (.42, .02, .50), (x, -.215, .34), OK, e, .012), box("di", (.30, .012, .38), (x, -.226, .34), DK, e, .010), ball("dk", .015, (x + (.15 if x < .3 else -.15), -.240, .40), BR, e, seg=14)) for x in (-.45, 0, .45)]; [(box("dw", (.42, .02, .16), (x, -.215, .73), OK, e, .012), ball("dk", .015, (x, -.235, .73), BR, e, seg=14)) for x in (-.45, .45)]; box("dv", (.42, .01, .17), (0, -.21, .73), MH("bake"), e, .004)
     box("sh", (1.42, .25, .035), (0, .12, 1.55), OK, e, .008); rod("rl", (-.70, 0, 1.60), (.70, 0, 1.60), .006, BR, e); [rod("rp", (x, 0, 1.565), (x, 0, 1.60), .006, BR, e) for x in (-.69, 0, .69)]; [box("bk", (.03, .20, .16), (x, .14, 1.46), I_, e, .01) for x in (-.6, .6)]
     # hob, kettle, sink, pans
@@ -204,4 +203,4 @@ if __name__ == "__main__":
         for v in sys.argv[i + 2:]:
             n, *p = v.split(","); p = list(map(float, p)); shot(f"{out}_{n}.png", (p[0], -p[2], p[1]), (p[3], -p[5], p[4]), p[6] if len(p) > 6 else 22, 720, 480, 24, .6, (0, 0, 0), 0); say(n)
     else:
-        bake.MIX[0] = True; quick = "quick" in sys.argv; export("pod", sys.argv[2], extra={}, **(dict(shell=1024, props=1024, spp=12) if quick else dict(shell=2048, props=2048, spp=12)))
+        bake.MIX[0] = True; quick = "quick" in sys.argv; export("pod", sys.argv[2], extra={}, **(dict(shell=1024, props=1024, spp=12) if quick else dict(shell=2048, props=2048, spp=24)))

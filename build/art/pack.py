@@ -1,0 +1,34 @@
+"""Turn render.py's PNGs into the site's pictures.
+    python pack.py <folder of PNGs>             writes assets/art/*.webp
+    python pack.py <folder of pals.py's PNGs> pals   writes assets/art/pals: each pal, the
+        thumbnail sheet (mini.webp) and the mouse cursors (cur/*.png)"""
+import os, re, sys
+from PIL import Image, ImageDraw
+
+src, root = sys.argv[1], os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'art')
+
+
+def pals():
+    """The order of the sheet is the order of PALS in js/pals.js, then the egg."""
+    names = [m for m in re.findall(r'^\s*\{ id: "(\w+)"', open(os.path.join(root, '..', '..', 'js', 'pals.js')).read(), re.M)] + ['egg']
+    out = os.path.join(root, 'pals'); os.makedirs(os.path.join(out, 'cur'), exist_ok=True); sheet = Image.new('RGBA', (64 * len(names), 64)); total = 0
+    for i, n in enumerate(names):
+        for f in (n, n + '_shut'):
+            if n == 'egg' and f != n: continue
+            im = Image.open(os.path.join(src, f + '.png')).convert('RGBA'); p = os.path.join(out, f + '.webp'); im.resize((224, 224), Image.LANCZOS).save(p, quality=84, method=6); total += os.path.getsize(p)
+            if f == n: sheet.paste(im.resize((62, 62), Image.LANCZOS), (64 * i + 1, 1)); base = im
+        if n == 'egg': continue
+        c = Image.new('RGBA', (34 * 4, 34 * 4)); d = ImageDraw.Draw(c); A = [(2, 2), (2, 19), (6.5, 14.8), (10, 22), (13, 20.6), (9.6, 13.6), (15.5, 13.4)]; q = base.resize((22 * 4, 22 * 4), Image.LANCZOS); c.paste(q, (12 * 4, 12 * 4), q)
+        d.polygon([(x * 4, y * 4) for x, y in A], fill='#ffffff'); d.line([(x * 4, y * 4) for x, y in A + A[:2]], fill='#000000', width=5, joint='curve'); c.resize((34, 34), Image.LANCZOS).save(os.path.join(out, 'cur', n + '.png'), optimize=True)
+    p = os.path.join(out, 'mini.webp'); sheet.save(p, quality=84, method=6); print(f'{len(names)} pals, {total / 1024:.0f} KB; sheet {os.path.getsize(p) / 1024:.0f} KB'); sys.exit()
+
+
+if len(sys.argv) > 2 and sys.argv[2] == 'pals': pals()
+QUALITY = {'dive': 80, 'reef': 80, 'divetall': 78, 'reeftall': 78, 'reefstrip': 82}
+os.makedirs(root, exist_ok=True); total = 0
+for f in sorted(os.listdir(src)):
+    n, ext = os.path.splitext(f)
+    if ext != '.png': continue
+    im = Image.open(os.path.join(src, f)); im = im.convert('RGBA' if im.mode == 'RGBA' else 'RGB'); p = os.path.join(root, n + '.webp')
+    im.save(p, quality=QUALITY.get(n, 86), method=6); total += os.path.getsize(p); print(f'{n:10} {im.width}x{im.height} {os.path.getsize(p) / 1024:.0f} KB')
+print(f'total {total / 1024:.0f} KB')

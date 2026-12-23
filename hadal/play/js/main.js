@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=n0j";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0j";
-import { fontReady, drawIcon } from "./font.js?v=n0j";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0j";
-import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0j";
+import * as E from "./engine.js?v=n0k";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0k";
+import { drawIcon } from "./font.js?v=n0k";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0k";
+import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0k";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -20,19 +20,19 @@ function setKeeper(podKey) {
   TB.setLensColour(k && k.name !== "MOTHER" ? k.col : null);
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=n0j";
-import * as R from "./run.js?v=n0j";
-import * as CH from "./chart.js?v=n0j";
-import * as A from "./audio.js?v=n0j";
-import { checkAccess } from "./access.js?v=n0j";
-import { initWorld, loadPod, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0j";
-import * as TB from "./table.js?v=n0j";
-import { setMood } from "./mood.js?v=n0j";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0j";
-import { buildRoom17 } from "./room17.js?v=n0j";
-import * as CO from "./corridor.js?v=n0j";
-import * as PR from "./podrooms.js?v=n0j";
-import * as PP from "./podpuzzles.js?v=n0j";
+import * as PZ from "./puzzles.js?v=n0k";
+import * as R from "./run.js?v=n0k";
+import * as CH from "./chart.js?v=n0k";
+import * as A from "./audio.js?v=n0k";
+import { checkAccess } from "./access.js?v=n0k";
+import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0k";
+import * as TB from "./table.js?v=n0k";
+import { setMood } from "./mood.js?v=n0k";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0k";
+import { buildRoom17 } from "./room17.js?v=n0k";
+import * as CO from "./corridor.js?v=n0k";
+import * as PR from "./podrooms.js?v=n0k";
+import * as PP from "./podpuzzles.js?v=n0k";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -152,8 +152,8 @@ function renderChoices() {
 // What a held card does, in words: its cost and stats, each special power
 // with its icon, and anything the run has done to it.
 function sigilIcon(name) {
-  const c = document.createElement("canvas"); c.width = c.height = 72;
-  drawIcon(c.getContext("2d"), name, 0, 0, "#1b1a16", 8);
+  const c = document.createElement("canvas"); c.width = c.height = 9;
+  drawIcon(c.getContext("2d"), name, 0, 0, "#1b1a16", 1);
   return c;
 }
 function showCardInfo(card, foe) {
@@ -1256,7 +1256,6 @@ async function enterCorridor(from = null) {
   curSpot = null; curClose = null; PZ.atSpot(null);
   setMood("corridor"); W.port && (W.port.view = "dark");
   setKeeper(null);
-  await Promise.race([CO.dress(), wait(6000)]);   // its furniture, if it isn't here yet
   let doors = doorStates();
   CO.setDoors(doors); CO.shutAll();
   for (const d of doors) if (d.state !== "locked" && CO.hasKeypad(d.key)) { CO.setWheels(d.key, PP.codeFor(d.key)); CO.keypadLit(d.key, true); }
@@ -1376,7 +1375,7 @@ async function enterCorridor(from = null) {
     // every pod is built the same as yours: the same table, someone else's light.
     // You come in through its door and cross the room to the table.
     W.tableView = "chart";
-    setMood(pod.key); setKeeper(pod.key); await Promise.race([PR.showRoom(pod.key), wait(6000)]); sawPod(pod.key);
+    setMood(pod.key); setKeeper(pod.key); PR.showRoom(pod.key); sawPod(pod.key);
     await arriveInPod();
     if (tok !== runToken) return;
     mode = "seated"; setNav();
@@ -1409,7 +1408,7 @@ async function explorePod(pod, tok) {
   if (tok !== runToken) return;
   CO.swing(pod.key, 0, 0);
   exploring = pod.key; curSpot = null;
-  setMood(pod.key); setKeeper(pod.key); await Promise.race([PR.showRoom(pod.key), wait(6000)]); sawPod(pod.key);
+  setMood(pod.key); setKeeper(pod.key); PR.showRoom(pod.key); sawPod(pod.key);
   await arriveInPod();
   mode = "standing"; facing = 0; setNav();
   ui.hint.textContent = hintNow();
@@ -2169,10 +2168,9 @@ ui.detail.addEventListener("click", () => { ui.detail.classList.remove("show"); 
 document.addEventListener("pointerdown", (e) => { if (e.target === W.cv) ui.detail.classList.remove("show"); });
 
 // A small hook for automated playtests.
-window.__hadal = { W, run: () => run, scene: () => scene, pick: (d) => onPick(d), busy: () => busy, waiting: () => !!topWaiter(), S: () => S, room17: () => R17 };
+window.__hadal = { run: () => run, scene: () => scene, pick: (d) => onPick(d), busy: () => busy, waiting: () => !!topWaiter(), S: () => S, room17: () => R17 };
 
 /* ---------- boot ---------- */
-await Promise.race([fontReady, new Promise((r) => setTimeout(r, 3000))]);   // labels are drawn once, so the lettering must be here first
 initWorld($("#stage"));
 const cabinFrom = W.scene.children.length;
 buildProps();
@@ -2213,14 +2211,10 @@ W.lampDim = 0.35;
 (async () => {
   const ok = await checkAccess();
   if (!ok) return;
-  // the modelled pod; if it can't be fetched, the plain shapes stay and it still plays
-  $("#startBtn").textContent = "Filling the ballast…";
-  await Promise.all([fontReady, loadPod((k) => { $("#startBtn").textContent = `Filling the ballast… ${Math.round(k * 100)}%`; }).catch((e) => console.warn("pod:", e.message))]);
   // A pod left part way through: wake up in that pod, with its keeper, not in MOTHER's cabin.
   let podSaved = R.loadPodRun();
   if (podSaved?.pod === "room") { R.clearRun(true); podSaved = null; }
-  if (podSaved) { setMood(podSaved.pod); setKeeper(podSaved.pod); await PR.showRoom(podSaved.pod); }
-  if (podSaved || PZ.escaped()) CO.dress();
+  if (podSaved) { setMood(podSaved.pod); setKeeper(podSaved.pod); PR.showRoom(podSaved.pod); }
   const btn = $("#startBtn");
   btn.disabled = false;
   btn.textContent = "Press to breathe";

@@ -3,12 +3,12 @@
 // shows you where it'll bite; you spin, then nudge, hold and re-pull, sacrifice
 // and bleed, use your serums; then cash in. The bonds score straight off its
 // Core, then it bites, and your front row blocks with its Hide.
-import * as E from "./engine.js?v=vd5";
-import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vd5";
-import { specHTML, specInfo, famHue } from "./specs.js?v=vd5";
-import { BOT } from "./story.js?v=vd5";
-import { S } from "./sfx.js?v=vd5";
-import * as FX from "./fx.js?v=vd5";
+import * as E from "./engine.js?v=vd7";
+import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vd7";
+import { specHTML, specInfo, famHue } from "./specs.js?v=vd7";
+import { BOT } from "./story.js?v=vd7";
+import { S } from "./sfx.js?v=vd7";
+import * as FX from "./fx.js?v=vd7";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -299,7 +299,7 @@ export function runDuel(run, uid, ui) {
         say(lines.win, "good"); S.blow();
         const over = Math.max(0, -f.core), spare = f.pulls - f.pull;
         const extra = [over >= 150 ? `overkill ${n(over)}` : "", spare >= 1 ? `${spare} pull${spare > 1 ? "s" : ""} to spare` : ""].filter(Boolean).join(" · ");
-        el.clash.innerHTML = `<span class="tag big">UNIT DOWN</span>${extra ? `<br><span class="good dmg sm">${extra}</span>` : ""}`;
+        el.clash.innerHTML = `<span class="tag big">UNIT DOWN</span>`; el.read.innerHTML = `<div class="tot"><b class="good">${extra || "clean kill"}</b></div>`;
       } else { say(lines.lose, "bad"); el.clash.innerHTML = `<span class="tag big bad">FLATLINE</span>`; }
       el.go.disabled = false; el.go.textContent = res === "won" ? "Take what's in it" : "…";
       el.go.dataset.end = res;

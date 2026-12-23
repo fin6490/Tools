@@ -11,12 +11,21 @@ export function saveMemory(m) { try { localStorage.setItem(MEM_KEY, JSON.stringi
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
+// The Meridian's good ending ends on the telephone, and it's MOTHER who picked up. She mentions it once.
+function rang(mem) {
+  try {
+    if (mem.rang || !JSON.parse(localStorage.getItem("spindecks.trilogy") || "{}")?.meridian?.dayOne) return false;
+    mem.rang = 1; saveMemory(mem); return true;
+  } catch { return false; }
+}
 export function greeting(mem) {
+  const call = rang(mem);
   const hour = new Date().getHours();
   const late = hour >= 23 || hour < 5;
   if (!mem.battles) {
     return [
       "Good. You're awake.",
+      ...(call ? ["You gave me your name on the telephone. You did very well. It has been four thousand, one hundred and eleven days."] : []),
       "This is Pod 7-Hadal. I am MOTHER, your caretaker. The city is in lockdown, and you are safe.",
       "While we wait for the all-clear, we will play some calming exercises.",
     ];
@@ -25,6 +34,7 @@ export function greeting(mem) {
   const lines = [];
   if (days >= 2) lines.push(`Welcome back, Occupant. It has been ${days} days. I kept your seat warm. I kept your seat.`);
   else lines.push(pick(["Welcome back, Occupant.", "There you are.", "Your seat is where you left it."]));
+  if (call) lines.push("You rang a number once, in a room above a bookmaker's, and told me your name. I've been looking after you ever since.");
   if (mem.last === "blackout") lines.push("Last time you ran out of air. Please try to be more careful with my air.");
   else if (mem.last === "lose") lines.push(pick(["Last time you sank. I logged it.", "You lost the last exercise. It's alright. The last occupant lost too."]));
   else if (mem.last === "win") lines.push(pick(["You won last time. I have adjusted nothing. Probably.", "You won last time. I was proud of you. I was."]));

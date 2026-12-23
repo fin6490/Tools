@@ -2,15 +2,15 @@
 // the complex. Everything laid over the 3D: the HUD, what's said, the fitting
 // bay, the labs (breed, splice, mutate, clone, graft), the tanks, the units and
 // their fights, the panels, death and the next copy, the lift.
-import * as E from "./engine.js?v=vd5";
-import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=vd5";
-import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vd5";
-import { runDuel } from "./duel.js?v=vd5";
-import { specHTML, specInfo, artURL } from "./specs.js?v=vd5";
-import { runEvent } from "./puzzles.js?v=vd5";
-import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=vd5";
-import * as T from "./story.js?v=vd5";
-import { checkAccess } from "./access.js?v=vd5";
+import * as E from "./engine.js?v=vd7";
+import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=vd7";
+import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, glance, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vd7";
+import { runDuel } from "./duel.js?v=vd7";
+import { specHTML, specInfo, artURL } from "./specs.js?v=vd7";
+import { runEvent } from "./puzzles.js?v=vd7";
+import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=vd7";
+import * as T from "./story.js?v=vd7";
+import { checkAccess } from "./access.js?v=vd7";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -180,6 +180,7 @@ async function onUse(id) {
     case "liftDown40": case "city": case "ledger": case "meter": case "monitors": case "table": case "window40": return say(L[id]);
   }
   if (!run.machine) return say("The station hums, waiting for a Symbiont to work on. You haven't got one.");
+  glance(id);
   switch (id) {
     case "incubator": return run.solved.fuse ? incubator() : say(L.noPower);
     case "vat": return run.solved.fuse ? vat() : say(L.noPower);
@@ -284,7 +285,7 @@ async function unitUse(id) {
 async function fight(id) {
   W.busy++;
   closeSheet();
-  await focusOn(id, UNITS[id].boss ? 3.4 : 2.4);
+  await focusOn(id, UNITS[id].boss ? (innerWidth < innerHeight * 0.8 ? 4.1 : 3.4) : 2.4);
   await raiseArm(true);
   const res = await runDuel(run, id, ui);
   if (res === "won") {

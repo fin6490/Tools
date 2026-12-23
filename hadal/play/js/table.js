@@ -3,9 +3,8 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease, skinned, replaced } from "./world.js?v=n0j";
-import { fine, worn, drawTextC, textWidth } from "./font.js?v=n0j";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=n0j";
+import { W, tween, lerp, ease } from "./world.js?v=n0k";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=n0k";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -26,10 +25,10 @@ export function buildTable() {
 
   // the table
   const top = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.06, 1.6), [mat({ color: 0x2a1e12 }), mat({ color: 0x2a1e12 }), mat({ map: TEX.table() }), mat({ color: 0x1a120a }), mat({ color: 0x2a1e12 }), mat({ color: 0x2a1e12 })]);
-  top.position.set(0, TOP - 0.03, -0.08); scene.add(replaced(top));
-  for (const [x, z] of [[-0.9, 0.6], [0.9, 0.6], [-0.9, -0.75], [0.9, -0.75]]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, TOP - 0.06, 0.07), mat({ color: 0x20170e })); leg.position.set(x, (TOP - 0.06) / 2, z); scene.add(replaced(leg)); }
+  top.position.set(0, TOP - 0.03, -0.08); scene.add(top);
+  for (const [x, z] of [[-0.9, 0.6], [0.9, 0.6], [-0.9, -0.75], [0.9, -0.75]]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, TOP - 0.06, 0.07), mat({ color: 0x20170e })); leg.position.set(x, (TOP - 0.06) / 2, z); scene.add(leg); }
   const felt = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 1.06), mat({ map: TEX.felt() }));
-  felt.rotation.x = -Math.PI / 2; felt.position.set(0, TOP + 0.001, -0.04); scene.add(replaced(felt));
+  felt.rotation.x = -Math.PI / 2; felt.position.set(0, TOP + 0.001, -0.04); scene.add(felt);
   T.felt = felt;
 
   // slots
@@ -88,7 +87,7 @@ function buildTanks() {
     g.position.set(0.86 + i * 0.075, TOP, 0.3 - i * 0.03);
     const data = { kind: "tanks", label: "Spare air tanks. Lose an exercise and one is spent." };
     for (const m of [body, cap, valve, band]) pick(m, data);
-    W.scene.add(g); skinned("tank" + i, g);
+    W.scene.add(g);
     T.tanks.push({ g, body, cap, band, spent: false });
   }
 }
@@ -106,14 +105,15 @@ export function setBattleVisible(v) { for (const m of T.battleBits) m.visible = 
 
 /* ---------- the sea floor under each lane: rocks, vents, kelp, currents, sinkholes ---------- */
 const TERR_COL = { rock: "#8a8676", vent: "#e0793a", kelp: "#6aa84f", current: "#5fb8c8", sinkhole: "#8a5ac8", weld: "#d8d4c8", ice: "#bfe8ff" };
-function terrainTex(t) {   // a little enamel plate, screwed to the table
-  const c = fine(128, 32), g = c.getContext("2d"), col = TERR_COL[t.id];
-  const box = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-  g.save(); box(1, 1, 126, 30, 6); g.clip(); worn(g, 128, 32, "#10201f", 160); g.restore();
-  g.strokeStyle = col; g.lineWidth = 1.6; box(3, 3, 122, 26, 4.5); g.stroke();
-  for (const x of [9, 119]) { g.fillStyle = "#b08a45"; g.beginPath(); g.arc(x, 16, 2.4, 0, 7); g.fill(); g.strokeStyle = "#3a2a10"; g.lineWidth = 0.7; g.beginPath(); g.moveTo(x - 1.6, 15.2); g.lineTo(x + 1.6, 16.8); g.stroke(); }
-  const word = { rock: `Rock ${Math.max(0, t.hp)}`, vent: "Vent +1", kelp: "Kelp -1", current: t.dir > 0 ? "Current \u25b8" : "\u25c2 Current", sinkhole: "Sinkhole", weld: `Welded ${t.hp}`, ice: `Iced ${t.hp}` }[t.id];
-  const k = Math.min(2, 98 / textWidth(word, 1)); drawTextC(g, word, 64, 16 - 3.45 * k, col, k);
+function terrainTex(t) {
+  const c = document.createElement("canvas"); c.width = 128; c.height = 32;
+  const g = c.getContext("2d");
+  g.fillStyle = "rgba(4,10,10,.78)"; g.fillRect(0, 0, 128, 32);
+  g.strokeStyle = TERR_COL[t.id]; g.lineWidth = 2; g.strokeRect(1, 1, 126, 30);
+  g.fillStyle = TERR_COL[t.id]; g.font = "bold 15px monospace"; g.textAlign = "center"; g.textBaseline = "middle";
+  const arrow = t.id === "current" ? (t.dir > 0 ? " »" : "« ") : "";
+  const word = { rock: `ROCK ${Math.max(0, t.hp)}`, vent: "VENT +1", kelp: "KELP -1", current: "CURRENT", sinkhole: "SINKHOLE", weld: `WELDED ${t.hp}`, ice: `ICED ${t.hp}` }[t.id];
+  g.fillText(t.dir < 0 && arrow ? arrow + word : word + arrow, 64, 17);
   return toTex(c);
 }
 const terr = [];
@@ -159,7 +159,7 @@ function buildJar() {
     b.userData = { kind: "bubble", label: "Bubble jar" };
     g.add(b); T.bubbles.push(b);
   }
-  g.position.set(0.66, TOP, -0.36); g.scale.setScalar(0.8); skinned("jar", g, { keep: T.bubbles });
+  g.position.set(0.66, TOP, -0.36); g.scale.setScalar(0.8);
   W.scene.add(g);
 }
 
@@ -193,7 +193,7 @@ function buildValve() {
   const data = { kind: "hold", label: "O2 valve: +1 Breath for 10% cabin air" };
   pick(hit, data); pick(wheel, data);
   T.valveTurn = [wheel, spokes, spokes2];
-  g.position.set(-0.62, TOP, 0.02); g.scale.setScalar(0.85); skinned("valveWheel", spokes); skinned("valve", g, { keep: [hit] });
+  g.position.set(-0.62, TOP, 0.02); g.scale.setScalar(0.85);
   W.scene.add(g);
 }
 
@@ -212,7 +212,7 @@ function buildLever() {
   g.add(base, arm, hit);
   const data = { kind: "end", label: "Lever: end your turn" };
   pick(hit, data); pick(knob, data); pick(rod, data);
-  T.lever = arm; T.leverKnob = knob; skinned("leverArm", arm, { keep: [] }); skinned("leverBase", g, { keep: [hit] });
+  T.lever = arm; T.leverKnob = knob;
   g.position.set(0.7, TOP, -0.06); g.rotation.y = -0.3;
   W.scene.add(g);
 }
@@ -221,14 +221,14 @@ function buildSonar() {
   const g = new THREE.Group();
   const box = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.15, 0.14), mat({ color: 0x3a3f36 }));
   box.position.y = 0.075;
-  const c = fine(32, 24);
+  const c = document.createElement("canvas"); c.width = 32; c.height = 24;
   T.sonarCanvas = c; T.sonarTex = toTex(c);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.11), new THREE.MeshBasicMaterial({ map: T.sonarTex }));
   screen.position.set(0, 0.08, 0.071);
   g.add(box, screen);
   const data = { kind: "sonar", label: "Sonar: 1 Breath to reveal a lane of the Deep" };
   pick(box, data); pick(screen, data);
-  skinned("sonar", g, { keep: [screen] }); g.position.set(-0.68, TOP, 0.27); g.rotation.y = 0.45; g.scale.setScalar(0.85);
+  g.position.set(-0.68, TOP, 0.27); g.rotation.y = 0.45; g.scale.setScalar(0.85);
   W.scene.add(g);
   T.sweep = 0;
 }
@@ -249,14 +249,14 @@ function buildBallast() {
     const data = { kind: "ballast", side, label: side === "mother" ? "MOTHER's ballast. Eight sinks her." : "Your ballast. Eight sinks you." };
     T.tubeData = T.tubeData || {}; T.tubeData[side] = data;
     pick(glass, data);
-    g.position.set(-0.8, TOP, z); g.scale.setScalar(0.85); skinned("tube_" + side, g, { keep: [water] });
+    g.position.set(-0.8, TOP, z); g.scale.setScalar(0.85);
     W.scene.add(g);
     T.tubes[side] = { water, level: 0 };
   }
 }
 
 function buildDial() {
-  const c = fine(40, 40);
+  const c = document.createElement("canvas"); c.width = 40; c.height = 40;
   T.dialCanvas = c; T.dialTex = toTex(c);
   const g = new THREE.Group();
   const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.09, 0.03, 14), mat({ color: 0x4a4f44 }));
@@ -264,19 +264,19 @@ function buildDial() {
   face.rotation.x = -Math.PI / 2; face.position.y = 0.016;
   g.add(rim, face);
   pick(face, { kind: "air", label: "Cabin air" }); pick(rim, { kind: "air", label: "Cabin air" });
-  skinned("dial", g, { keep: [face] }); g.position.set(-0.62, TOP + 0.03, -0.2); g.rotation.x = 0.6; g.scale.setScalar(0.65);
+  g.position.set(-0.62, TOP + 0.03, -0.2); g.rotation.x = 0.6; g.scale.setScalar(0.65);
   W.scene.add(g);
   drawDial(100);
 }
 
 function drawDial(air) {
-  const g = T.dialCanvas.getContext("2d"), A = (v) => Math.PI * (0.8 + 1.4 * (v / 100)), at = (a, r) => [20 + Math.cos(a) * r, 20 + Math.sin(a) * r];
-  g.fillStyle = "#e2dac2"; g.fillRect(0, 0, 40, 40); const s = g.createRadialGradient(20, 20, 8, 20, 20, 20); s.addColorStop(0, "rgba(120,80,30,0)"); s.addColorStop(1, "rgba(90,55,20,.42)"); g.fillStyle = s; g.fillRect(0, 0, 40, 40);
-  g.strokeStyle = "#a3271f"; g.lineWidth = 2.2; g.beginPath(); g.arc(20, 20, 15.4, A(0), A(25)); g.stroke();
-  for (let v = 0; v <= 100; v += 5) { const big = v % 25 === 0; g.strokeStyle = "#1b1a16"; g.lineWidth = big ? 0.8 : 0.35; g.beginPath(); g.moveTo(...at(A(v), 16.6)); g.lineTo(...at(A(v), big ? 13.4 : 14.8)); g.stroke(); }
-  drawTextC(g, "O2", 20, 10.5, "#5a4a34", 0.42); drawTextC(g, Math.round(air) + "%", 20, 26.5, air <= 25 ? "#a3271f" : "#1b1a16", 0.82);
-  const a = A(air); g.strokeStyle = "#1b1a16"; g.lineWidth = 1.1; g.lineCap = "round"; g.beginPath(); g.moveTo(...at(a + Math.PI, 4)); g.lineTo(...at(a, 13.6)); g.stroke();
-  g.fillStyle = "#b08a45"; g.beginPath(); g.arc(20, 20, 2, 0, 7); g.fill(); g.strokeStyle = "#4a3414"; g.lineWidth = 0.4; g.stroke();
+  const g = T.dialCanvas.getContext("2d");
+  g.fillStyle = "#d8d0b8"; g.fillRect(0, 0, 40, 40);
+  g.fillStyle = "#a3271f"; g.fillRect(4, 28, 8, 3);
+  g.fillStyle = "#1b1a16"; g.font = "bold 7px monospace"; g.textAlign = "center"; g.fillText("O2", 20, 14);
+  g.fillText(Math.round(air) + "%", 20, 34);
+  const a = Math.PI * (0.8 + 1.4 * (air / 100));
+  g.strokeStyle = "#1b1a16"; g.lineWidth = 2; g.beginPath(); g.moveTo(20, 22); g.lineTo(20 + Math.cos(a) * 13, 22 + Math.sin(a) * 13); g.stroke();
   T.dialTex.needsUpdate = true;
 }
 
@@ -291,8 +291,8 @@ function buildMother() {
   const grille = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.04), mat({ color: 0x23211c }));
   grille.position.y = -0.22;
   g.add(housing, lens, iris, grille);
-  g.position.set(0, 1.22, -1.0); skinned("lensHousing", g, { keep: [lens, iris] });
-  const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.3), mat({ color: 0x2d2a24 })); bracket.position.set(0, 1.22, -1.12); W.scene.add(replaced(bracket));
+  g.position.set(0, 1.22, -1.0);
+  const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.3), mat({ color: 0x2d2a24 })); bracket.position.set(0, 1.22, -1.12); W.scene.add(bracket);
   pick(lens, { kind: "mother", label: "MOTHER, the pod's caretaker" });
   W.scene.add(g);
   const glow = new THREE.PointLight(0xd9a441, 0.6, 2.4, 2);
@@ -309,7 +309,6 @@ function buildMother() {
   const claw = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.05), mat({ color: 0x8a7a52 })); claw.position.z = 0.46;
   elbow.add(f, claw); upper.add(elbow); shoulder.add(upper);
   W.scene.add(shoulder);
-  skinned("armClaw", claw); skinned("armElbow", elbow); skinned("armUpper", upper); skinned("armShoulder", shoulder);
   T.arm = { shoulder, upper, elbow, claw };
   armPose(0, 0);
 }
@@ -635,11 +634,9 @@ export function frame(dt, now, { talking = false, watching = false, airLow = fal
   if (INS.open && INS.inner) { INS.inner.rotation.x = Math.sin(now * 0.0013) * 0.04; INS.inner.rotation.z = Math.sin(now * 0.0009) * 0.02; }
   // sonar sweep
   T.sweep += dt * 0.004;
-  const g = T.sonarCanvas.getContext("2d"), ink = airLow ? "90,140,140" : "70,255,130", sw = -Math.PI / 2 + Math.sin(T.sweep) * 1.15;
-  g.fillStyle = "rgba(0,14,8,.14)"; g.fillRect(0, 0, 32, 24);
-  g.strokeStyle = `rgba(${ink},.10)`; g.lineWidth = 0.18; for (const r of [7, 13, 19]) { g.beginPath(); g.arc(16, 22, r, Math.PI, 0); g.stroke(); } for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) { g.beginPath(); g.moveTo(16, 22); g.lineTo(16 + Math.sin(a) * 20, 22 - Math.cos(a) * 20); g.stroke(); }
-  g.strokeStyle = `rgba(${ink},.85)`; g.lineWidth = 0.45; g.beginPath(); g.moveTo(16, 22); g.lineTo(16 + Math.cos(sw) * 19.5, 22 + Math.sin(sw) * 19.5); g.stroke();
-  for (const [a, r] of [[-2.1, 12], [-1.2, 16], [-0.8, 9]]) if (Math.abs(sw - a) < 0.06) { g.fillStyle = `rgba(${ink},.9)`; g.beginPath(); g.arc(16 + Math.cos(a) * r, 22 + Math.sin(a) * r, 0.7, 0, 7); g.fill(); }
+  const g = T.sonarCanvas.getContext("2d");
+  g.fillStyle = "rgba(0,20,10,.35)"; g.fillRect(0, 0, 32, 24);
+  g.strokeStyle = airLow ? "#355" : "#3f6"; g.beginPath(); g.moveTo(16, 22); g.lineTo(16 + Math.cos(-T.sweep) * 18, 22 + Math.sin(-Math.abs(Math.sin(T.sweep)) * 3) * 18 - 4); g.stroke();
   T.sonarTex.needsUpdate = true;
   // MOTHER's lens
   const pulse = talking ? 0.55 + Math.abs(Math.sin(now * 0.012)) * 0.6 : 0.5 + Math.sin(now * 0.002) * 0.08;
