@@ -299,7 +299,7 @@ export function runDuel(run, uid, ui) {
         say(lines.win, "good"); S.blow();
         const over = Math.max(0, -f.core), spare = f.pulls - f.pull;
         const extra = [over >= 150 ? `overkill ${n(over)}` : "", spare >= 1 ? `${spare} pull${spare > 1 ? "s" : ""} to spare` : ""].filter(Boolean).join(" · ");
-        el.clash.innerHTML = `<span class="tag big">UNIT DOWN</span>${extra ? `<br><span class="good dmg sm">${extra}</span>` : ""}`;
+        el.clash.innerHTML = `<span class="tag big">UNIT DOWN</span>`; el.read.innerHTML = `<div class="tot"><b class="good">${extra || "clean kill"}</b></div>`;
       } else { say(lines.lose, "bad"); el.clash.innerHTML = `<span class="tag big bad">FLATLINE</span>`; }
       el.go.disabled = false; el.go.textContent = res === "won" ? "Take what's in it" : "…";
       el.go.dataset.end = res;

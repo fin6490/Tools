@@ -4,7 +4,7 @@
 // their fights, the panels, death and the next copy, the lift.
 import * as E from "./engine.js?v=vd5";
 import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=vd5";
-import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vd5";
+import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, glance, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vd5";
 import { runDuel } from "./duel.js?v=vd5";
 import { specHTML, specInfo, artURL } from "./specs.js?v=vd5";
 import { runEvent } from "./puzzles.js?v=vd5";
@@ -180,6 +180,7 @@ async function onUse(id) {
     case "liftDown40": case "city": case "ledger": case "meter": case "monitors": case "table": case "window40": return say(L[id]);
   }
   if (!run.machine) return say("The station hums, waiting for a Symbiont to work on. You haven't got one.");
+  glance(id);
   switch (id) {
     case "incubator": return run.solved.fuse ? incubator() : say(L.noPower);
     case "vat": return run.solved.fuse ? vat() : say(L.noPower);

@@ -428,4 +428,6 @@ body { font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; 
 body:has(#sheet:not([hidden])) #toast, body:has(#mini:not([hidden])) #toast { top: calc(env(safe-area-inset-top) + 12px); bottom: auto; background: #17131af2; }
 /* the find: its picture on top, the words the full width beneath */
 @media (max-width: 560px) { .sv-sp { display: block; } .sv-sp > :first-child { margin-bottom: 8px; } .slot .sv-sp p { font-size: 13px; } }
-.d-clash .tag.big { display: inline-block; margin-bottom: 16px; }
+/* a phone in a big fight: three bonds and a tank of serums still leave your Body on the screen */
+.d-clash:empty { min-height: 0; margin-bottom: 0; }
+@media (max-aspect-ratio: 4/5) { .d-items { margin: 4px 0; } .d-items .it { flex-direction: row; gap: 6px; padding: 5px 11px; font-size: 17px; } .d-items:empty { margin: 2px 0; } .d-btns .btn { padding: 11px 5px; } }

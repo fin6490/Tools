@@ -448,9 +448,9 @@ function animate(t, dt) {
   if (W.screens && Math.random() < 0.05) { const sc = W.screens[Math.floor(Math.random() * W.screens.length)]; sc.material.color.setScalar(0.4 + Math.random() * 0.6); }
 }
 function applyCamera() {
-  const c = W.camera;
+  const c = W.camera; if (!W.busy) W.glance = false;
   // in a fight the reels cover the bottom half, so the unit stands in the top half
-  const up = W.lift = lerp(W.lift || 0, W.focus?.unit && W.camera.aspect < 0.8 ? (W.focus.boss ? 0.14 : 0.2) : 0, 0.08), sz = W.host;
+  const up = W.lift = lerp(W.lift || 0, W.camera.aspect < 0.8 ? (W.focus?.unit ? (W.focus.boss ? 0.14 : 0.2) : W.glance && W.busy ? 0.24 : 0) : 0, 0.08), sz = W.host;
   if (up > 0.002) c.setViewOffset(sz.clientWidth, sz.clientHeight, 0, sz.clientHeight * up, sz.clientWidth, sz.clientHeight); else if (c.view) c.clearViewOffset();
   if (W.focus) { c.position.copy(W.focus.pos); c.rotation.set(W.focus.pitch, W.focus.yaw, 0, "YXZ"); return; }
   const bob = Math.sin(W.walk) * 0.025;
@@ -561,6 +561,12 @@ export async function focusOn(id, dist = 2.3, ms = 750) {
   W.focus = { unit: !!p.unit, boss: !!W.units[id]?.boss, pos: from.clone(), yaw: y0, pitch: p0, back: { x: W.x, z: W.z, yaw: W.yaw, pitch: W.pitch } };
   W.keys.clear(); W.stick = null; if (W.stickEl) W.stickEl.hidden = true;
   await tween(ms, (k) => { W.focus.pos.lerpVectors(from, to, k); W.focus.yaw = lerp(y0, yaw1, k); W.focus.pitch = lerp(p0, p1, k); });
+}
+// turning to a machine as you use it, so it's what you see above its panel
+export function glance(id, ms = 450) {
+  const p = POIS.find((q) => q.id === id); if (!p || W.focus) return;
+  const y0 = W.yaw, p0 = W.pitch, d = ((Math.atan2(W.x - p.at[0], W.z - p.at[1]) - y0 + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+  W.glance = true; return tween(ms, (k) => { if (!W.focus) { W.yaw = y0 + d * k; W.pitch = lerp(p0, -0.3, k); } });
 }
 export async function unfocus(ms = 600) {
   const f = W.focus; if (!f) return;
