@@ -334,9 +334,9 @@ function cardRecord(card) {
   const canvas = newCardCanvas();
   const tex = toTex(canvas);
   const group = new THREE.Group();
-  const faceMat = new THREE.MeshLambertMaterial({ map: tex });
+  const faceMat = new THREE.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: 0x000000 });
   const face = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), faceMat);
-  face.rotation.x = -Math.PI / 2; face.position.y = 0.0016;
+  face.rotation.x = -Math.PI / 2; face.position.y = 0.002;
   const back = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshLambertMaterial({ map: BACK }));
   back.rotation.x = Math.PI / 2; back.position.y = -0.0016;
   const edge = new THREE.Mesh(new THREE.BoxGeometry(CW, 0.003, CH), mat({ color: 0xbdb39a }));
@@ -416,7 +416,7 @@ export async function syncBoard(board, deepView, { ms = 260 } = {}) {
         rec.blip = v === "blip";
       } else rec.blip = false;
       const moved = rec.where !== side || rec.lane !== l || rec.faceUp !== visible || fresh;
-      rec.where = side; rec.lane = l; rec.faceUp = visible;
+      rec.where = side; rec.faceMat.emissive.setScalar(0); rec.lane = l; rec.faceUp = visible;
       if (moved) {
         const { pos, q } = slotPose(side, l, visible);
         const fromHand = rec.group.parent === T.hand;
@@ -432,7 +432,7 @@ export async function syncBoard(board, deepView, { ms = 260 } = {}) {
 }
 
 function killFx(rec) {
-  rec.where = "dead";
+  rec.where = "dead"; rec.faceMat.emissive.setScalar(0);
   const g = rec.group;
   const p0 = g.position.clone();
   const dir = (Math.random() - 0.5) * 0.6;
@@ -563,7 +563,7 @@ export function layoutHand(hand, { sel = null, hover = null, poor = () => false,
     if (rec.group.parent !== T.hand) T.hand.attach(rec.group);
     rec.where = "hand"; rec.lane = i;
     repaint(rec, card, "player", null);
-    rec.faceMat.color.setScalar(poor(card) ? 0.55 : 1);
+    rec.faceMat.color.setScalar(poor(card) ? 0.6 : 1); rec.faceMat.emissive.setScalar(poor(card) ? 0.10 : 0.34); // held up close to you, away from the lamp
     const lift = i === sel ? 0.05 : i === hover ? 0.04 : 0;
     const x = (i - (n - 1) / 2) * step;
     // on tall screens, lift the hand clear of the button bar and show more of each card
