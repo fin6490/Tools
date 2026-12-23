@@ -3,9 +3,9 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease, skinned, replaced } from "./world.js?v=n0m";
-import { fine, worn, drawTextC, textWidth } from "./font.js?v=n0m";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=n0m";
+import { W, tween, lerp, ease, skinned, replaced } from "./world.js?v=n0n";
+import { fine, worn, drawTextC, textWidth } from "./font.js?v=n0n";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=n0n";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -563,7 +563,7 @@ export function layoutHand(hand, { sel = null, hover = null, poor = () => false,
     if (rec.group.parent !== T.hand) T.hand.attach(rec.group);
     rec.where = "hand"; rec.lane = i;
     repaint(rec, card, "player", null);
-    rec.faceMat.color.setScalar(poor(card) ? 0.6 : 1); rec.faceMat.emissive.setScalar(poor(card) ? 0.10 : 0.34); // held up close to you, away from the lamp
+    rec.faceMat.color.setScalar(poor(card) ? 0.66 : 1); rec.faceMat.emissive.setScalar((poor(card) ? 0.14 : 0.34) * (tall ? 1.5 : 1)); // held up close to you, away from the lamp
     const lift = i === sel ? 0.05 : i === hover ? 0.04 : 0;
     const x = (i - (n - 1) / 2) * step;
     // on tall screens, lift the hand clear of the button bar and show more of each card

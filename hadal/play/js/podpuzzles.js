@@ -4,9 +4,9 @@
 // they give the four numbers for the next door down the corridor. The answers are
 // rolled once per save, so they can't be looked up. Uses the page's global THREE.
 /* global THREE */
-import { fine } from "./font.js?v=n0m";
-import { W, toTex, tween, ease } from "./world.js?v=n0m";
-import { part, roomGroup } from "./podrooms.js?v=n0m";
+import { fine } from "./font.js?v=n0n";
+import { W, toTex, tween, ease } from "./world.js?v=n0n";
+import { part, roomGroup } from "./podrooms.js?v=n0n";
 
 const mat = (o) => new THREE.MeshLambertMaterial(o);
 const basic = (o) => new THREE.MeshBasicMaterial(o);
@@ -240,7 +240,7 @@ function photoMirror(D, glass) {
 function paintMirror(D) {
   const glass = part("copies", "glass"); if (!glass) return;
   if (MIRROR.img) return photoMirror(D, glass);
-  if (!MIRROR.job) { MIRROR.job = new Image(); MIRROR.job.onload = () => { MIRROR.img = MIRROR.job; if (P.D?.copies && part("copies", "glass")) paintMirror(P.D.copies); }; MIRROR.job.src = new URL("../assets/mirror_copies.webp?v=n0m", import.meta.url).href; }
+  if (!MIRROR.job) { MIRROR.job = new Image(); MIRROR.job.onload = () => { MIRROR.img = MIRROR.job; if (P.D?.copies && part("copies", "glass")) paintMirror(P.D.copies); }; MIRROR.job.src = new URL("../assets/mirror_copies.webp?v=n0n", import.meta.url).href; }
   paintOn(glass, 64, 104, (c, w, h) => {
     c.save(); c.translate(w, 0); c.scale(-1, 1);   // everything in it is the wrong way round
     // the room behind you, dim and a little fogged, with the three of them sitting in it
