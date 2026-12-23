@@ -698,7 +698,7 @@ const World = (() => {
   const ART = {};
   function loadArt(m) {
     if (ART[m.id]) return ART[m.id]; const n = m.id.replace(':', '_'), town = m.id === 'town', a = ART[m.id] = { ready: false };
-    a.job = Promise.all([fetch(`${AURL}${n}.json?v=${AV}`).then(q => { if (!q.ok) throw 0; return q.json(); }), pic(town ? 'town_day.webp' : n + '.webp'), pic(town ? 'town_day_up.webp' : n + '_up.webp')])
+    a.job = Promise.all([artNotes(`${AURL}${n}.json?v=${AV}`), pic(town ? 'town_day.webp' : n + '.webp'), pic(town ? 'town_day_up.webp' : n + '_up.webp')])
       .then(([j, base, up]) => { Object.assign(a, { px: j.px, up: j.up, base, sheet: felted(m, up), ready: true }); if (felt() !== 'green') a.base = felted(m, base); if (S && S.m === m) resize();
         if (town) Promise.all([pic('town_night.webp'), pic('town_night_up.webp')]).then(([b, u]) => { a.night = b; a.nsheet = u; }).catch(() => {}); }).catch(() => { a.failed = 1; });
     return a;
@@ -713,7 +713,7 @@ const World = (() => {
   }
   // people: one modelled figure in layers of plaster, coloured in to each person's look and kept
   const PPL = { cache: new Map() };
-  Promise.all([fetch(`${AURL}people.json?v=${AV}`).then(q => { if (!q.ok) throw 0; return q.json(); }), pic('people.webp')]).then(([j, img]) => { PPL.j = j; PPL.img = img; }).catch(() => {});
+  Promise.all([artNotes(`${AURL}people.json?v=${AV}`), pic('people.webp')]).then(([j, img]) => { PPL.j = j; PPL.img = img; }).catch(() => {});
   const mk = (w, hh) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = hh; return cv; };
   function figure(L, pose, dark) {
     const id = pose + (dark ? '*' : '') + JSON.stringify([L.shirt, L.pants, L.skin, L.hair, L.style, L.beard, L.glasses, L.shades, L.tie, L.bow, L.chain, L.vest, L.hat]); let cv = PPL.cache.get(id); if (cv) return cv;

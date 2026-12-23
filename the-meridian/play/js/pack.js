@@ -1,3 +1,4 @@
+const PACK = (() => {
 // pack.js — loads a room modelled and lit in Blender (see the-meridian/art). Its three
 // lights (the lamp, the room's own spill, the porthole) are kept apart in the
 // light map's red, green and blue, so the game can colour, dim and flicker each.
@@ -11,7 +12,7 @@ const loadTex = (url, srgb, rep) => new Promise((ok, no) => tl.load(url, (t) => 
   t.anisotropy = loadTex.aniso || 1; ok(t);
 }, undefined, () => no(new Error("couldn't load " + url))));
 
-export async function fetchPack(url) {
+async function fetchPack(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
   const buf = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
   const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
@@ -65,7 +66,7 @@ function glassMat(room) {
   m.defines = { ...m.defines, HAS_SPEC: 1 };
   return patch(m, room, (f) => f.replace("#include <color_fragment>", "float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0); diffuseColor = vec4(vSpec.rgb * vSpec.rgb * 0.03, clamp(vSpec.a * 0.7 + fr * 0.5, 0.0, 1.0));"), "vglass");
 }
-export function emitMat(room) {
+function emitMat(room) {
   const m = new THREE.MeshBasicMaterial({ color: 0xffffff });
   m.onBeforeCompile = (s) => {
     s.uniforms.uTint = { value: room.tint };
@@ -75,7 +76,7 @@ export function emitMat(room) {
   m.customProgramCacheKey = () => "vemit"; return m;
 }
 // a jar of glowing water, lit from below, dark at the rim
-export function jarMat(col) {
+function jarMat(col) {
   const c = new THREE.Color(col); c.r = Math.pow(c.r, 1.5); c.g = Math.pow(c.g, 1.5); c.b = Math.pow(c.b, 1.5);
   return new THREE.ShaderMaterial({
     uniforms: { uC: { value: c }, uK: { value: 1.5 } },
@@ -86,7 +87,7 @@ export function jarMat(col) {
 
 // ---- a pack in the scene ----
 const SHARED = {};   // the hull and deck textures are the same in every pod
-export async function buildPack(renderer, scene, base, name, v, rooms, onStep = () => {}) {
+async function buildPack(renderer, scene, base, name, v, rooms, onStep = () => {}) {
   loadTex.aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const pk = await fetchPack(`${base}${name}.bin?v=${v}`); onStep(0.4);
   const kinds = new Set(pk.meshes.map((m) => m.k)), sets = {}, baked = {};
@@ -118,13 +119,13 @@ export async function buildPack(renderer, scene, base, name, v, rooms, onStep = 
 }
 
 // ---- what each room reflects: a picture taken from its middle ----
-export function makeRooms(defs) {
+function makeRooms(defs) {
   const out = {};
   for (const [k, [x0, z0, x1, z1, h = 2.8]] of Object.entries(defs)) { const b0 = new THREE.Vector3(x0, 0, z0), b1 = new THREE.Vector3(x1, h, z1); out[k] = { b0, b1, c: b0.clone().add(b1).multiplyScalar(0.5).setY(1.55), tint: new THREE.Vector3(1, 1, 1), mix: new THREE.Matrix3(), env: null, mats: [], shot: false }; }
   return out;
 }
 let pm = null, rtc = null, cc = null;
-export function shootRoom(renderer, scene, room, hide = []) {
+function shootRoom(renderer, scene, room, hide = []) {
   pm ||= new THREE.PMREMGenerator(renderer); rtc ||= new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: false }); cc ||= new THREE.CubeCamera(0.05, 60, rtc);
   const was = hide.map((o) => o.visible); hide.forEach((o) => (o.visible = false)); const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
   cc.position.copy(room.c); cc.update(renderer, scene); const env = pm.fromCubemap(rtc.texture).texture; renderer.toneMapping = tm; hide.forEach((o, i) => (o.visible = was[i])); renderer.setRenderTarget(null);
@@ -145,11 +146,11 @@ function painted(pk, m, tint, k = 1) { // k -1: the other hand
 }
 const filled = (mat, fill) => { mat.onBeforeCompile = (q) => { q.uniforms.uFill = fill; q.fragmentShader = q.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uFill;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * uFill; diffuseColor.rgb *= 0.8;").replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nfloat shut = smoothstep(0.0, 0.02, max(vColor.r, vColor.g)); reflectedLight.directSpecular *= shut; reflectedLight.indirectSpecular *= shut;"); }; return mat; }; // the light that comes back off the walls
 /* Your own hands (the-meridian/art/hands.py): for each side, k 1 or -1, a hand with weights for the finger joints and a sleeve. */
-export async function buildHands(url) {
+async function buildHands(url) {
   const pk = await fetchPack(url), one = new THREE.Color(1, 1, 1), by = (n) => pk.meshes.find((m) => m.n === n), fill = { value: 0.1 };
   return { fill, side: (k) => ({ hand: painted(pk, by("hand"), one, k), sleeve: painted(pk, by("sleeve"), one, k) }), mat: (rough) => filled(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, side: THREE.DoubleSide }), fill) };
 }
-export async function buildMan(url, { skin, hair, bald }) {
+async function buildMan(url, { skin, hair, bald }) {
   const pk = await fetchPack(url), head = new THREE.Group(), body = new THREE.Group(), jaws = [], one = new THREE.Color(1, 1, 1), fill = { value: 0.3 };
   for (const m of pk.meshes) {
     if (m.n === "hair" && bald) continue;
@@ -159,3 +160,6 @@ export async function buildMan(url, { skin, hair, bald }) {
   }
   return { head, body, fill, open: (k) => { for (const o of jaws) o.morphTargetInfluences[0] = k; } };
 }
+
+return { fetchPack, emitMat, jarMat, buildPack, makeRooms, shootRoom, buildHands, buildMan };
+})();

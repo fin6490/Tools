@@ -7,7 +7,7 @@
 const ISOPIC = (() => {
   const V = 'c1', DIR = 'assets/iso/', places = {}; let cur = null, props = null, folk = null;
   const pic = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => ok(i)); i.onerror = no; i.src = DIR + n + '?v=' + V; });
-  const json = n => fetch(DIR + n + '?v=' + V).then(r => { if (!r.ok) throw 0; return r.json(); });
+  const json = n => artNotes(DIR + n + '?v=' + V);
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
   let asked = false;
   function common() { // who and what turns up everywhere

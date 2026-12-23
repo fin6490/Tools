@@ -46,7 +46,7 @@ const Busts = (() => {
   }
   const src = (L, bg) => { const k = bg + JSON.stringify(L); let u = made.get(k); if (!u) { if (made.size > 160) made.clear(); made.set(k, u = draw(L, bg)); } return u; };
   const tag = (L, bg) => `<img class="bust" src="${src(L, bg)}" alt="" draggable="false">`;
-  Promise.all([fetch(`${DIR}.json?v=${V}`).then(r => r.ok ? r.json() : null), new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `${DIR}.webp?v=${V}`; })]).then(([j, i]) => {
+  Promise.all([artNotes(`${DIR}.json?v=${V}`), new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `${DIR}.webp?v=${V}`; })]).then(([j, i]) => {
     if (!j || !i) return; J = j; img = i;
     for (const [id, [L, bg]] of waiting) document.querySelectorAll(`svg[data-bust="${id}"]`).forEach(e => { e.outerHTML = tag(L, bg); }); waiting.clear();
   }).catch(() => {});

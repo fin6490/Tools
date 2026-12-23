@@ -632,7 +632,8 @@ const L3 = (() => {
      apart (the bulb; the television; the window), so the ones below can still flicker, change colour and go out. */
   async function dress() {
     const g = G, V = 'm1'; let P;
-    try { P = await import('./pack.js?v=' + V); if (G !== g) return;
+    if (typeof PACK === 'undefined' || location.protocol === 'file:') return;
+    try { P = PACK;
       const rooms = P.makeRooms({ bed: [0, 0, RW, RD, RH], bath: [BX0, BZ0, BX1, BZ1, RH] }); rooms.bed.c.set(2.6, 1.4, 2.0); rooms.bath.c.set(7.1, 1.45, 3.2);
       const pk = await P.buildPack(g.renderer, g.scene, new URL('assets/', location.href).href, 'bedsit', V, rooms); if (G !== g) return;
       const f = n => pk.find(n), into = (n, grp) => { const o = f(n); if (o && grp) { grp.add(o); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); } }, glow = n => { const o = f(n); return o && o.children[0]; };
