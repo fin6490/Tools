@@ -4,7 +4,7 @@
 // organs that scale it, and the lab that breeds, splices, mutates and clones
 // what's on it. Everything that changes a run goes through here, so a
 // script can play it as well as a person.
-import { speciesOf, SIG, RES, resOf, BONDS, LEN, LINES, STARTER, NEW_STRAND, MIN_STRAND, MAX_STRAND, MAX_TANK, POOL, MUTATE, COST, ORGANS, ORGAN_POOL, SLOTS0, MAX_SLOTS, SERUMS, SERUM_POOL, MAX_SERUMS, UNITS, FLOOR_UNITS, BODY0, CHARGE0, CAP0, FAMS, PULLS0, RESIDUE, PERKS, KNOWN_CUT, FLOORS, CYCLE, FUSE } from "./data.js?v=vd9";
+import { speciesOf, SIG, RES, resOf, BONDS, LEN, LINES, STARTER, NEW_STRAND, MIN_STRAND, MAX_STRAND, MAX_TANK, POOL, MUTATE, COST, ORGANS, ORGAN_POOL, SLOTS0, MAX_SLOTS, SERUMS, SERUM_POOL, MAX_SERUMS, UNITS, FLOOR_UNITS, BODY0, CHARGE0, CAP0, FAMS, PULLS0, RESIDUE, PERKS, KNOWN_CUT, FLOORS, CYCLE, FUSE } from "./data.js?v=ve0";
 
 // ---- randomness that survives a save ----
 export function rand(run) {
@@ -446,8 +446,12 @@ function endFight(run) {
   run.fight = null;
 }
 // The unit's dead: its power, its specimens and its organs are there for the taking.
+// It's down, and there are fuses left. One more throw, at its chest: a live one
+// blows it wide open and you take two things. A dead one and it locks for good.
+export const canEncore = (run) => { const f = run.fight; return !!f && f.st === "won" && f.fuses.length > 0 && !f.encore && f.unit !== "original"; };
+export function encore(run) { if (!canEncore(run)) return null; const f = run.fight, live = !!f.fuses.shift(); f.encore = live ? 2 : -1; return live; }
 export function winFight(run) {
-  const f = run.fight;
+  const f = run.fight, picks = f.encore === 2 ? 2 : f.encore === -1 ? 0 : 1;
   const def = UNITS[f.unit];
   const over = Math.min(5, Math.floor(Math.max(0, -f.core) / 150));
   const fast = f.pull <= f.pulls - 1 ? 2 : 0; // done with a pull to spare
@@ -461,7 +465,9 @@ export function winFight(run) {
   const bed = organLv(run.machine.organs, "bed");
   for (let i = 0; i < bed; i++) { const u = freeBreed(run); if (u) reward.bred.push(u); }
   reward.hungry = feedMachine(run);
-  run.salvage = makeSalvage(run, def, bot);
+  reward.picks = picks;
+  if (!picks) { run.salvage = null; run.phase = "walk"; return reward; }
+  run.salvage = makeSalvage(run, def, bot); run.salvage.picks = picks;
   run.phase = "salvage";
   return reward;
 }
@@ -786,7 +792,12 @@ export function canSalvage(run, i) {
 }
 export function takeSalvage(run, i) {
   if (!canSalvage(run, i)) return false;
-  const got = applyOffer(run, run.salvage.opts[i]);
+  const sv = run.salvage, got = applyOffer(run, sv.opts[i]);
+  if ((sv.picks || 1) > 1) { // the chest's still open: what's left, and what it'd do now
+    sv.picks--; sv.opts.splice(i, 1); const was = oddsOf(run); sv.was = { mid: was.mid, top: was.top, kinds: was.kinds };
+    for (const o of sv.opts) { const r = canSalvage(run, sv.opts.indexOf(o)) ? offerOdds(run, o) : null; o.now = r && { mid: r.mid, top: r.top, kinds: r.kinds }; }
+    return got;
+  }
   run.salvage = null; run.phase = "walk";
   return got;
 }
