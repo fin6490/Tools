@@ -18,11 +18,13 @@
 // deep, which needs the torch, her logbook and her tallies to open.
 // Progress lives in MOTHER's memory (localStorage) under "cabin3".
 /* global THREE */
-import { W, tween, ease, lerp } from "./world.js?v=n0l";
+import { W, tween, ease, lerp, skinned as skin } from "./world.js?v=n0l";
 import { fine } from "./font.js?v=n0l";
 import { paintCard, newCardCanvas, toTex } from "./tex.js?v=n0l";
 import { CARDS } from "./cards.js?v=n0l";
 import { rng } from "./engine.js?v=n0l";
+// the modelled piece called `name` (hadal/art/bits.py) takes the place of these plain shapes
+const skinned = (name, obj, o = {}) => skin(name, obj, { pack: "bits", ...o });
 
 // ---- the answers ----
 // Every save gets its own answers (seeded once, kept in MOTHER's memory), so a
@@ -210,11 +212,12 @@ function buildTins() {
   const cols = [0x8a6a3a, 0x6a7a5a, 0x9a4a3a, 0x5a6a7a, 0x8a8a6a, 0x6a5a4a];
   TINS.forEach(([text], k) => {
     const g = new THREE.Group();
-    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.14, 10), mat({ color: cols[k] }));
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.14, 32), mat({ color: cols[k] }));
     const tex = nearest(new THREE.CanvasTexture(tinLabel(text)));
-    const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.075), new THREE.MeshLambertMaterial({ map: tex }));
-    lab.position.set(0, 0, -0.057); lab.rotation.y = Math.PI;
+    const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.0557, 0.0557, 0.08, 20, 1, true, Math.PI - 0.9, 1.8), new THREE.MeshLambertMaterial({ map: tex }));   // the label goes round the tin
     g.add(can, lab);
+    for (const y of [-0.067, 0.067]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0545, 0.0032, 6, 32), W.metal(0xb4b0a4, 0.35)); r.rotation.x = Math.PI / 2; r.position.y = y; g.add(r); }
+    const top = new THREE.Mesh(new THREE.CircleGeometry(0.052, 32), W.metal(0xa8a498, 0.42)); top.rotation.x = -Math.PI / 2; top.position.y = 0.0705; g.add(top);
     W.scene.add(g);
     const data = { kind: "puzzle", spot: "galley", what: "tin", k, label: "A ration tin" };
     pickable(can, data); pickable(lab, data);
@@ -240,6 +243,7 @@ function buildTins() {
   drawer.rotation.y = Math.PI;
   W.scene.add(drawer);
   P.drawer = drawer; P.torch = torch;
+  skinned("torch", torch); skinned("gdrawer", drawer);
 }
 function placeTins(animate) {
   const jobs = [];
@@ -335,6 +339,7 @@ function buildLock() {
   book.position.set(-0.08, 1.2, 0.2);
   L.inner.add(book);
   for (const m of [cover, pages]) pickable(m, { kind: "puzzle", spot: "locker", what: "log", label: "A logbook" });
+  skinned("log", book);
   // the wrench, hanging on a hook beside the book
   const wrench = new THREE.Group();
   const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.26, 0.012), mat({ color: 0x8a8a80 }));
@@ -343,7 +348,7 @@ function buildLock() {
   wrench.add(shaft, jaw); wrench.position.set(0.13, 1.25, 0.205); wrench.rotation.z = 0.15;
   L.inner.add(wrench);
   for (const m of [shaft, jaw]) pickable(m, { kind: "puzzle", spot: "locker", what: "wrench", label: "A wrench" });
-  P.wrench = wrench;
+  P.wrench = wrench; skinned("wrench", wrench);
 }
 function drawWheel(i) {
   const { c, tex } = P.wheels[i], g = c.getContext("2d");
@@ -385,7 +390,7 @@ function buildValveParts() {
   const label = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.075), new THREE.MeshLambertMaterial({ map: nearest(new THREE.CanvasTexture(stencil)) }));
   label.position.set(0, -0.15, 0.014); hinge.add(label);
   pickable(panel, { kind: "puzzle", spot: "valves", what: "panel", label: "A panel, stencilled BILGE PUMP" });
-  P.hinge = hinge;
+  P.hinge = hinge; skinned("panel", hinge);
 }
 function cardTex() {
   const c = newCardCanvas();
@@ -409,7 +414,7 @@ function buildConsole() {
   g.position.set(-0.5, 1.02, -1.255);   // low on the left of her console face
   P.consoleG = g;
   const back = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.01), mat({ color: 0x0e1210 }));
-  g.add(back);
+  g.add(back); skinned("consoleB", back);
   P.lightMeshes = [];
   for (let i = 0; i < 9; i++) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.02), new THREE.MeshBasicMaterial({ color: 0x1a201c }));
@@ -421,7 +426,7 @@ function buildConsole() {
   cover.position.z = 0.03; g.add(cover);
   for (const [x, y] of [[-0.14, 0.14], [0.14, 0.14], [-0.14, -0.14], [0.14, -0.14]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 6), mat({ color: 0x9a9480 })); b.rotation.x = Math.PI / 2; b.position.set(x, y, 0.04); g.add(b); P.coverBolts ||= []; P.coverBolts.push(b); }
   pickable(cover, { kind: "puzzle", spot: "console", what: "cover", label: "A service panel, four bolts" });
-  P.cover = cover;
+  P.cover = cover; skinned("cover", cover);
   W.scene.add(g);
   // tape for her lens, once she's blind
   const tape = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.01), mat({ color: 0xb8ac88 }));
@@ -547,7 +552,7 @@ function buildKeypad() {
   const g = new THREE.Group();
   g.position.set(-1.92, 1.15, 3.95); g.rotation.y = Math.PI; P.keypadG = g;
   const plate = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 0.02), mat({ color: 0x2a302c }));
-  g.add(plate);
+  g.add(plate); skinned("kpHouse", plate);
   const sc = canvas(64, 16); P.keyScreen = { c: sc, tex: nearest(new THREE.CanvasTexture(sc)) };
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.04), new THREE.MeshBasicMaterial({ map: P.keyScreen.tex, fog: false }));
   scr.position.set(0, 0.11, 0.012); g.add(scr);
@@ -577,11 +582,11 @@ const SEALS = [["HAND", () => beaten("mother")], ["HEAT", () => done("thermo")],
 const sealsOpen = () => SEALS.every(([, f]) => f());
 function buildSeals() {
   P.seals = SEALS.map(([name], i) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0x8c2b25, fog: false }));
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.024, 24, 16), new THREE.MeshBasicMaterial({ color: 0xb80e06, fog: false }));
     m.position.set(-0.45, 1.42 - i * 0.14, 3.93); W.scene.add(m);
     const c = canvas(48, 16), g = c.getContext("2d"); g.fillStyle = "#c8c0a8"; g.font = `600 11px "Zilla Slab", Georgia, serif`; g.fillText(name, 2, 12);
     const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.04), new THREE.MeshBasicMaterial({ map: nearest(new THREE.CanvasTexture(c)), transparent: true, fog: false }));
-    lab.position.set(-0.3, 1.42 - i * 0.14, 3.93); lab.rotation.y = Math.PI; W.scene.add(lab);
+    const cup = new THREE.Group(); cup.position.set(-0.45, 1.42 - i * 0.14, 3.93); cup.rotation.y = Math.PI; lab.position.x = -0.15; cup.add(lab); W.scene.add(cup); skinned(`seal${i}`, cup);
     pickable(m, { kind: "puzzle", spot: "hatch", what: "seal", i, label: "A seal lamp" });
     return m;
   });
@@ -589,9 +594,9 @@ function buildSeals() {
   paintSeals();
 }
 function paintSeals() {
-  P.seals?.forEach((m, i) => m.material.color.setHex(SEALS[i][1]() ? 0x4ad06a : 0x8c2b25));
+  P.seals?.forEach((m, i) => m.material.color.setHex(SEALS[i][1]() ? 0x14c050 : 0xb80e06));
   // the hatch's own lock light: red, amber once every seal is green and it waits for the code, green when open
-  const col = done("hatch") ? 0x4ad06a : sealsOpen() && keypadLive() ? 0xe0a030 : 0xc0392b;
+  const col = done("hatch") ? 0x14c050 : sealsOpen() && keypadLive() ? 0xe08a08 : 0xb80e06;
   W.hatchLed?.material.color.setHex(col); W.hatchGlow?.color.setHex(col);
   // once open, the door leaf stands swung back, and you can see down the corridor
   if (W.hatchLeaf && done("hatch") && !W.hatchLeaf.userData.open) { W.hatchLeaf.userData.open = true; swingLeaf(); }
@@ -634,26 +639,27 @@ function buildBox() {
   const g = new THREE.Group();
   g.position.set(-2.86, 0.64, 1.52); g.rotation.y = Math.PI / 2 + 0.25; g.scale.setScalar(1.25);   // its face looks out into the cabin
   const wood = mat({ color: 0x4a3222 }), dark = mat({ color: 0x2a1c12 }), brass = mat({ color: 0xb08a3e });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.18), wood); body.position.y = 0.06; g.add(body);
+  const shell = new THREE.Group(); g.add(shell);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.18), wood); body.position.y = 0.06; shell.add(body);
   // its hollow, seen once the lid is off
-  const well = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.01, 0.15), dark); well.position.y = 0.121; g.add(well);
+  const well = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.01, 0.15), dark); well.position.y = 0.121; shell.add(well); skinned("bxBody", shell);
   const lid = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.022, 0.19), mat({ color: 0x5a3c28 })); lid.position.y = 0.131; g.add(lid);
   const inlay = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.004, 0.11), brass); inlay.position.y = 0.143; g.add(inlay);
   const data = (what, extra = {}) => ({ kind: "puzzle", spot: "bunk", what, ...extra, label: extra.label || "Ada's box" });
   for (const m of [body, lid, inlay]) pickable(m, data("box"));
-  P.boxLid = [lid, inlay];
+  P.boxLid = [lid, inlay]; skinned("bxLid", lid); skinned("bxInlay", inlay);
   // the slats
   P.slats = []; P.slatOut = [0, 0, 0, 0]; P.slatFails = 0;
   for (let i = 0; i < 4; i++) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.09, 0.012), mat({ color: 0x6e4c32 }));
     m.position.set(-0.09 + i * 0.06, 0.06, 0.094); g.add(m);
     const pin = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.008), brass); pin.position.set(0, 0.03, 0.007); m.add(pin);
-    pickable(m, data("slat", { i, label: "A slat" })); P.slats.push(m);
+    pickable(m, data("slat", { i, label: "A slat" })); P.slats.push(m); skinned(`bxSlat${i}`, m);
   }
   // the inner lid: three number wheels and the grille
   const inner = new THREE.Group(); inner.position.y = 0.13; g.add(inner); inner.visible = false;
   const plate = new THREE.Mesh(new THREE.BoxGeometry(0.245, 0.008, 0.145), mat({ color: 0x6a5a3a })); inner.add(plate);
-  pickable(plate, data("inner", { label: "An inner lid" }));
+  pickable(plate, data("inner", { label: "An inner lid" })); skinned("bxPlate", inner);
   P.boxDigits = [0, 0, 0]; P.boxWheels = [];
   for (let i = 0; i < 3; i++) {
     const c = canvas(32, 48), tex = nearest(new THREE.CanvasTexture(c));
@@ -692,7 +698,7 @@ function buildBox() {
   const handle = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.04, 0.006), dark); handle.position.set(0.02, 0.02, 0);
   reel.add(drum, line, handle); reel.position.set(-0.07, 0.03, 0); reel.visible = false; g.add(reel);
   for (const m of [drum, line, handle]) pickable(m, data("reel", { label: "A little fishing reel" }));
-  P.reel = reel; P.floor = floor;
+  P.reel = reel; P.floor = floor; skinned("bxReel", reel);
   W.scene.add(g); P.box = g;
   // the spots the torch throws on the wall, through the plate
   const sc = canvas(400, 128), sg = sc.getContext("2d");
@@ -778,7 +784,7 @@ const thermoReady = () => beaten("smoker") && !done("thermo");
 function buildThermo() {
   const V = W.valves; if (!V) return;
   const g = new THREE.Group(); g.position.set(0.42, -0.5, 0.03); V.add(g);
-  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.15, 0.02), mat({ color: 0x8a7a52 })));
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.15, 0.02), mat({ color: 0x8a7a52 }))); skinned("thermoB", g);
   P.thermo = { g, digits: [0, 0, 0], wheels: [] };
   for (let i = 0; i < 3; i++) {
     const c = canvas(32, 48), tex = nearest(new THREE.CanvasTexture(c));

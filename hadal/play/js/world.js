@@ -121,6 +121,8 @@ export async function loadPod(onStep = () => {}) {
   room.env = shootRoom(W.renderer, new THREE.Scene(), room); room.shot = false;
   const pk = (W.pack = await buildPack(W.renderer, W.scene, ASSETS, "pod", "n0l", W.rooms, onStep));
   dressIn(pk, "pod");
+  // the small things you open and take come a moment later; plain shapes hold their places till then
+  buildPack(W.renderer, W.scene, ASSETS, "bits", "n0l", W.rooms).then((b) => { dressIn(b, "bits"); W.stale = true; }).catch((e) => console.warn("bits:", e.message));
   for (const o of W.plain || []) o.visible = false;
   mixLights(0); reflect(); return pk;
 }
@@ -153,7 +155,7 @@ const lin = (c) => c.clone().convertSRGBToLinear();
 let eye = 1, eyeAt = 0; const R_ = { chapel: 3, core: 3.4, copies: 2.5 };
 function mixLights(now) {
   const off = Math.min(1, Math.max(0, Math.max(Math.abs(camAt.x) - 0.9, camAt.z - 0.9) / 1.2)), dt = Math.min(0.1, Math.max(0, now - eyeAt) / 1000); eyeAt = now;
-  eye += ((1 + off * (W.podTint ? (R_[W.podNow] || 2.1) : 1.2)) - eye) * Math.min(1, dt * 2.4);
+  eye += ((1 + off * (W.podTint ? (R_[W.podNow] || 2.1) : 1.9)) - eye) * Math.min(1, dt * 2.4);
   if (W.cor) mixCorridor(now);
   const room = W.room; if (!room) return;
   const L = lin(W.lamp.color).multiplyScalar(W.lamp.intensity * 0.72 * eye), tint = W.podTint || { r: 1, g: 1, b: 1 };
@@ -335,7 +337,7 @@ export function buildProps() {
   const spokes = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.025, 0.025), mat({ color: 0x7a6a4a }));
   spokes.position.copy(wheel.position);
   const spokes2 = spokes.clone(); spokes2.rotation.z = Math.PI / 2;
-  const redLed = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), new THREE.MeshBasicMaterial({ color: 0xc0392b }));
+  const redLed = new THREE.Mesh(new THREE.SphereGeometry(0.024, 24, 16), new THREE.MeshBasicMaterial({ color: 0xb80e06 }));
   redLed.position.set(0.68, 1.6, 0.02);
   // the door leaf swings on a hinge at its left edge; behind it, the corridor (corridor.js)
   const leaf = new THREE.Group(); leaf.position.set(-0.5, 0, 0);

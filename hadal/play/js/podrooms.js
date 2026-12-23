@@ -505,9 +505,9 @@ const POSES = {
   nursery: { bunk: (a) => (a < 1 ? { pos: [-1.3, 1.2, 1.75], at: [-3.0, 1.12, 1.75] } : { pos: [-1.6, 1.3, 1.75], at: [-3.0, 1.0, 1.75] }), locker: { pos: [-2.0, 1.25, -0.9], at: [-3.0, 0.5, -0.9] } },
   chapel: { bunk: (a) => (a < 1 ? { pos: [-1.2, 1.35, 1.55], at: [-3.0, 0.65, 1.55] } : { pos: [-1.5, 1.4, 1.55], at: [-3.0, 0.6, 1.55] }), locker: { pos: [-1.6, 1.3, -0.9], at: [-3.0, 1.15, -0.9] }, valves: (a) => (a < 1 ? { pos: [1.15, 1.5, -0.85], at: [3.2, 0.85, -0.85] } : { pos: [1.85, 1.4, -0.85], at: [3.2, 0.9, -0.85] }) },
   larder: { galley: { pos: [1.3, 1.6, 2.45], at: [1.3, 0.65, 3.55] } },
-  copies: { locker: { pos: [-1.9, 1.45, -0.9], at: [-3.0, 1.2, -0.9] }, valves: { pos: [1.55, 1.3, -0.85], at: [3.2, 1.2, -0.85] } },
+  copies: { bunk: (a) => (a < 1 ? { pos: [1.2, 1.55, 1.75], at: [-2.6, 0.75, 1.75] } : null), locker: { pos: [-1.9, 1.45, -0.9], at: [-3.0, 1.2, -0.9] }, valves: { pos: [1.55, 1.3, -0.85], at: [3.2, 1.2, -0.85] } },
   // her racks run the length of the wall: stand well back to see all three
-  core: { galley: { pos: [1.3, 1.55, 2.3], at: [1.3, 0.75, 3.55] }, locker: { pos: [-1.65, 1.3, -0.9], at: [-3.0, 1.2, -0.9] },
+  core: { galley: { pos: [1.3, 1.55, 2.3], at: [1.3, 0.75, 3.55] }, locker: (a) => (a < 1 ? { pos: [-0.62, 1.36, -0.9], at: [-3.0, 1.2, -0.9] } : { pos: [-1.65, 1.3, -0.9], at: [-3.0, 1.2, -0.9] }),
     bunk: (a) => (a < 1 ? { pos: [1.3, 1.5, 1.75], at: [-2.6, 1.0, 1.75] } : { pos: [-0.5, 1.35, 1.75], at: [-2.6, 1.0, 1.75] }) },
 };
 export const podSpot = (key, spot) => { const p = POSES[key]?.[spot]; return (typeof p === "function" ? p(W.aspect || 1.5) : p) || (spot === "galley" ? GALLEY : null); };
