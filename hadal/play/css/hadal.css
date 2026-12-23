@@ -250,3 +250,10 @@ html, body { font-size: 15px; }
   body[data-mode="seated"][data-scene="battle"] .hint:not(:empty) { position: fixed; right: 12px; bottom: 12px; margin: 0; max-width: min(23vw, 300px); text-align: left; line-height: 1.35; padding: 8px 12px; }
   body[data-mode="seated"][data-scene="battle"] .detail { bottom: 98px; }
 }
+/* the chart's own legend is along the bottom: the hint goes to the corner, as it does in a fight */
+@media (min-width: 900px) and (min-height: 521px) { body[data-mode="seated"]:not([data-scene="battle"]) .hint:not(:empty) { position: fixed; right: 12px; bottom: 12px; margin: 0; max-width: min(22vw, 300px); text-align: left; line-height: 1.35; padding: 8px 12px; } }
+@media (min-width: 900px) and (max-width: 1250px) and (min-height: 521px) {
+  body[data-mode="seated"]:not([data-scene="battle"]) .hint:not(:empty) { max-width: 14.5vw; font-size: 12px; padding: 7px 10px; }
+  #reelBtn .long { display: none; } #reelBtn .short { display: inline; }
+  body[data-scene="battle"] .nav .btn { padding-left: 10px; padding-right: 10px; }
+}
