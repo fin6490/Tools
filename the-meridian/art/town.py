@@ -368,5 +368,10 @@ os.makedirs(OUT, exist_ok=True)
 for k in ((A[8],) if len(A) > 8 else ("day", "night")): mode(k == "night"); render(f"{OUT}/town_{k}.png", SPP, 0 if k == "day" else .6)
 if not CROP:
     indices(f"{OUT}/town_idx.png"); from PIL import Image
+    import numpy as np
+    def lift(im):   # away from the lamps the night was too black to walk through: only the dark end moves
+        x = np.asarray(im.convert("RGB")).astype(np.float32) / 255; l = x.max(2, keepdims=True)
+        return Image.fromarray((np.clip(x * (1 + 1.15 * np.exp(-l * 7)) + np.array([.006, .012, .026]) * np.exp(-l * 9), 0, 1) * 255 + .5).astype(np.uint8))
+    lift(Image.open(f"{OUT}/town_night.png")).save(f"{OUT}/town_night.png")
     for k in ("day", "night"): Image.open(f"{OUT}/town_{k}.png").convert("RGB").save(f"{OUT}/town_{k}.webp", quality=82, method=6)
     js = cutouts(f"{OUT}/town_idx.png", [(f"{OUT}/town_{k}.png", f"{OUT}/town_{k}_up.webp") for k in ("day", "night")], OUT, PX); json.dump({"px": PX, "up": js}, open(f"{OUT}/town.json", "w"), separators=(",", ":"))
