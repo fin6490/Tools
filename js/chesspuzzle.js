@@ -7,15 +7,15 @@
 // so an in-progress game from those days still resumes. A wrong move costs a
 // point but you can try again. Spoiler-free share and a daily leaderboard
 // (fewest wrong tries + fastest wins). Resumes on refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261217l";
-import { getState, save } from "./storage.js?v=20261217l";
-import * as sound from "./sound.js?v=20261217l";
-import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261217l";
-import { PUZZLES } from "./chesspuzzles.js?v=20261217l";
-import { WEEK } from "./chesspuzzles2.js?v=20261217l";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217l";
-import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261217l";
-import { track, shareLink } from "./track.js?v=20261217l";
+import { el, escapeHtml } from "./quizkit.js?v=20261217o";
+import { getState, save } from "./storage.js?v=20261217o";
+import * as sound from "./sound.js?v=20261217o";
+import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261217o";
+import { PUZZLES } from "./chesspuzzles.js?v=20261217o";
+import { WEEK } from "./chesspuzzles2.js?v=20261217o";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217o";
+import { renderDailyStrip, markDailyDone, lobbyHero, howToPlay } from "./dailies.js?v=20261217o";
+import { track, shareLink } from "./track.js?v=20261217o";
 
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const SQ = CHESS_TEST.SQNAME;
@@ -117,37 +117,34 @@ export function initChessPuzzle(root) {
     panel.innerHTML = "";
     const d = cfg();
     const card = el("div", "conn-lobby");
+    card.appendChild(lobbyHero("chess"));
     card.appendChild(el("p", "dojo-eyebrow", "Chess · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Daily Chess Puzzle"));
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "chess-puzzle");
     const gen2 = dayNumber() >= GEN2_DAY;
-    if (gen2) {
-      const tp = puzzle2ForDay(dayNumber());
-      card.appendChild(el("p", "dojo-lede", "A real puzzle every day from the <b>Lichess</b> open database — the same for everyone. Your opponent has just moved: find the <b>best move</b>, then keep going until you've won. Some days it's checkmate, some days a fork, a pin or winning a piece. <b>Monday is gentle, Saturday is tough.</b>"));
-      card.appendChild(el("p", "cpz-today", `Today: <b>${DAY_NAMES[tp.wd]}</b> · rated <b>${tp.rating}</b> · you play <b>${tp.fen.split(" ")[1] === "w" ? "Black" : "White"}</b>`));
-    } else {
-      card.appendChild(el("p", "dojo-lede", "One fresh puzzle every day — the same for everyone. White to move: find the forced <b>checkmate</b>. Some days it's mate in one, some days mate in two. Tap a piece to see its legal moves, then deliver the mate. Fewest wrong tries and fastest solve top the leaderboard."));
-    }
+    card.appendChild(el("p", "dojo-lede", gen2 ? "Your opponent has just moved. Find the best move, then finish the job." : "White to move: find the forced checkmate."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
-    const how = el("div", "conn-how");
-    how.innerHTML = gen2 ? `<p class="conn-how-ttl">How to play</p>
-      <ul class="conn-how-list">
-        <li>Your opponent's last move is played for you and highlighted. Your pieces are at the bottom.</li>
-        <li>Tap one of your pieces; its legal moves light up. Tap a square to move.</li>
-        <li>Find the best move. If there's more to the line, your opponent replies and you find the next one.</li>
-        <li>A wrong move costs a point but you can try again. Fewest wrong tries and fastest solve top the leaderboard.</li>
-      </ul>` : `<p class="conn-how-ttl">How to play</p>
-      <ul class="conn-how-list">
-        <li>You're <b>White</b> — find the move that forces checkmate.</li>
-        <li>Tap one of your pieces; its legal moves light up. Tap a square to move.</li>
-        <li>On a mate-in-two, play the key move, let Black reply, then finish the mate.</li>
-        <li>A wrong move costs a point but you can try again. Solve it in as few as possible.</li>
-      </ul>`;
-    card.appendChild(how);
     const sg = d.game && d.game.gen === 2 && d.game.day === dayNumber() ? d.game : null;
     const go = el("button", "btn primary dojo-begin", sg && sg.over ? "✓ See today's result" : sg ? "▶ Resume today's puzzle" : "▶ Play today's puzzle");
     go.addEventListener("click", () => { fx(sound.beep); startGame(); });
     card.appendChild(go);
+    if (gen2) {
+      const tp = puzzle2ForDay(dayNumber());
+      card.appendChild(el("p", "cpz-today", `Today: rated <b>${tp.rating}</b> · you play <b>${tp.fen.split(" ")[1] === "w" ? "Black" : "White"}</b>`));
+    }
+    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "chess-puzzle");
+    card.appendChild(howToPlay(gen2 ? [
+      "Your opponent's last move is highlighted. Your pieces are at the bottom.",
+      "Tap one of your pieces and its legal moves light up. Tap a square to move.",
+      "Find the best move. If there's more to the line, your opponent replies and you find the next one.",
+      "Some days it's checkmate, some days a fork, a pin or winning a piece. <b>Monday is gentle, Saturday is tough.</b>",
+      "A wrong move costs a point but you can try again. Fewest wrong tries, then the fastest solve, top the leaderboard.",
+      "A real puzzle every day from the <b>Lichess</b> open database, the same for everyone.",
+    ] : [
+      "You're <b>White</b>: find the move that forces checkmate.",
+      "Tap one of your pieces and its legal moves light up. Tap a square to move.",
+      "On a mate in two, play the key move, let Black reply, then finish the mate.",
+      "A wrong move costs a point but you can try again. Solve it in as few as possible.",
+    ]));
     if (gen2) {
       const pr = el("button", "btn ghost cpz-practice", "Practice puzzle (not scored)");
       pr.addEventListener("click", () => { fx(sound.beep); startGame2(practicePuzzle()); });
