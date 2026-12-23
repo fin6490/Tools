@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261217i";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261217j";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -292,6 +292,7 @@ export async function submitDashScore({ name, score, topic, level, difficulty })
 // (practice only, so their "today" boards are all of today's dives).
 const DIVE_BOARDS = {
   ks3: { daily: "daily", random: "random", all: ["daily", "random"] },
+  endless: { daily: null, random: "endless", all: ["endless"] },
   alevel: { daily: null, random: "alevel-random", all: ["alevel-random"] },
   gcse: { daily: null, random: "gcse-random", all: ["gcse-random"] },
   ks3prac: { daily: null, random: "ks3-random", all: ["ks3-random"] },
@@ -392,7 +393,7 @@ export async function submitDiveScore({ name, depth, mode, board = "ks3" }) {
   const bm = boardOf(board);
   const row = {
     name: String(name || "Anon").trim().slice(0, 24) || "Anon",
-    depth: Math.max(0, Math.min(15000, Math.round(+depth || 0))),
+    depth: Math.max(0, Math.min(board === "endless" ? 99999 : 15000, Math.round(+depth || 0))),
     mode: (mode === "daily" && bm.daily) || bm.random,
     device_id: deviceId(),
   };
@@ -508,7 +509,7 @@ export async function gradeDiveAnswer({ theme, prompt, tiers, answer, pk, ans })
 const STEP_OUTCOMES = new Set(["start", "hit", "miss", "pass", "time", "resume", "finish"]);
 export function logDiveStep({ day, mode, step, outcome, first = false }) {
   if (!SUPABASE_ENABLED || !STEP_OUTCOMES.has(outcome)) return;
-  const row = { day: day | 0, mode: mode === "daily" || mode === "party" ? mode : "random", device_id: deviceId(), step: Math.max(0, Math.min(20, step | 0)), outcome, first_dive: !!first };
+  const row = { day: day | 0, mode: mode === "daily" || mode === "party" || mode === "endless" ? mode : "random", device_id: deviceId(), step: Math.max(0, Math.min(20, step | 0)), outcome, first_dive: !!first };
   if (row.device_id.length < 8 || row.day < 1) return;
   try {
     fetch(`${SUPABASE_URL}/rest/v1/dive_steps`, {
@@ -526,7 +527,7 @@ export function logDiveStep({ day, mode, step, outcome, first = false }) {
 export async function logDiveAnswer({ day, mode, pk, ans, disp, tier }) {
   if (!SUPABASE_ENABLED) return false;
   const row = {
-    day: day | 0, mode: mode === "daily" ? "daily" : "random",
+    day: day | 0, mode: mode === "daily" || mode === "endless" ? mode : "random",
     pk: String(pk || "").slice(0, 16), ans: String(ans || "").trim().slice(0, 60),
     disp: String(disp || ans || "").trim().slice(0, 60), tier: Math.max(0, Math.min(5, tier | 0)),
     device_id: deviceId(),
