@@ -130,3 +130,32 @@ export function shootRoom(renderer, scene, room, hide = []) {
   cc.position.copy(room.c); cc.update(renderer, scene); const env = pm.fromCubemap(rtc.texture).texture; renderer.toneMapping = tm; hide.forEach((o, i) => (o.visible = was[i])); renderer.setRenderTarget(null);
   room.env = env; room.shot = true; for (const m of room.mats) m.envMap = env; return env;
 }
+
+/* The man in the mirror (the-meridian/art/man.py): painted by the vertex, lit by whatever lights are on in the room.
+   skin, hair: his own colours, linear. Returns what hangs off his neck and what's below it, and a mouth: open(0..1). */
+function painted(pk, m, tint, k = 1) { // k -1: the other hand
+  const at = (o, T, n) => new T(pk.buf, pk.base + o, n), g = new THREE.BufferGeometry(), nv = m.nv, S = [k, 1, 1];
+  const place3 = (o) => { const a = at(o, Int16Array, nv * 4), r = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) for (let j = 0; j < 3; j++) r[i * 3 + j] = S[j] * (m.c[j] + (a[i * 4 + j] / 32767) * m.r); return new THREE.BufferAttribute(r, 3); };
+  const q = at(m.q, Int8Array, nv * 4).slice(), c = at(m.col, Uint8Array, nv * 4), col = new Float32Array(nv * 3), T = [tint.r, tint.g, tint.b], ix = at(m.i, nv < 65536 ? Uint16Array : Uint32Array, m.ni).slice();
+  for (let i = 0; i < nv; i++) { q[i * 4] *= k; for (let j = 0; j < 3; j++) { const v = c[i * 4 + j] / 255; col[i * 3 + j] = v * v * T[j] * (c[i * 4 + 3] / 255); } }
+  if (k < 0) for (let i = 0; i < ix.length; i += 3) { const x = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = x; }
+  g.setAttribute("position", place3(m.p)); g.setAttribute("normal", new THREE.BufferAttribute(q, 4, true)); g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(ix, 1));
+  if (m.bi !== undefined) { g.setAttribute("skinIndex", new THREE.BufferAttribute(at(m.bi, Uint8Array, nv * 4), 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(at(m.bw, Uint8Array, nv * 4), 4, true)); }
+  if (m.o !== undefined) g.morphAttributes.position = [place3(m.o)]; return g;
+}
+const filled = (mat, fill) => { mat.onBeforeCompile = (q) => { q.uniforms.uFill = fill; q.fragmentShader = q.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uFill;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * uFill; diffuseColor.rgb *= 0.8;"); }; return mat; }; // the light that comes back off the walls
+/* Your own hands (the-meridian/art/hands.py): for each side, k 1 or -1, a hand with weights for the finger joints and a sleeve. */
+export async function buildHands(url) {
+  const pk = await fetchPack(url), one = new THREE.Color(1, 1, 1), by = (n) => pk.meshes.find((m) => m.n === n), fill = { value: 0.1 };
+  return { fill, side: (k) => ({ hand: painted(pk, by("hand"), one, k), sleeve: painted(pk, by("sleeve"), one, k) }), mat: (rough) => filled(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, side: THREE.DoubleSide }), fill) };
+}
+export async function buildMan(url, { skin, hair, bald }) {
+  const pk = await fetchPack(url), head = new THREE.Group(), body = new THREE.Group(), jaws = [], one = new THREE.Color(1, 1, 1), fill = { value: 0.3 };
+  for (const m of pk.meshes) {
+    if (m.n === "hair" && bald) continue;
+    const g = painted(pk, m, m.tint === 1 ? skin : m.tint === 2 ? hair : one); g.computeBoundingSphere();
+    const o = new THREE.Mesh(g, m.n === "glow" ? new THREE.MeshBasicMaterial({ color: 0xff1a10 }) : filled(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: m.rough, metalness: m.n === "tin" ? 0.5 : 0, side: m.n === "gown" ? THREE.DoubleSide : THREE.FrontSide }), fill));
+    if (g.morphAttributes.position) { o.updateMorphTargets(); jaws.push(o); } o.name = m.n; o.frustumCulled = false; (m.node === "head" ? head : body).add(o);
+  }
+  return { head, body, fill, open: (k) => { for (const o of jaws) o.morphTargetInfluences[0] = k; } };
+}

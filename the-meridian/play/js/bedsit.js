@@ -282,10 +282,21 @@ const L3 = (() => {
   // a soft dark patch on the floor under things, so they sit on it
   let blobTex = null;
   const blobT = () => blobTex || (blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(.6, 'rgba(0,0,0,.4)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })());
+  // how light becomes a picture: AgX, the curve the room was lit under in Blender. (ACES drops the dim half of a dim room to black.)
+  function softCurve() {
+    const C = THREE.ShaderChunk, was = 'vec3 CustomToneMapping( vec3 color ) { return color; }'; if (!C.tonemapping_pars_fragment.includes(was)) return;
+    C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace(was, `vec3 CustomToneMapping( vec3 color ) {
+      color = mat3(.842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104) * max(color * toneMappingExposure, vec3(1e-6));
+      vec3 x = clamp((log2(max(color, vec3(1e-8))) + 12.47393) / 16.5, 0., 1.), x2 = x * x, x4 = x2 * x2;
+      x = 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + .4298 * x2 + .1191 * x - .00232;
+      x = pow(max(x, vec3(0.)), vec3(1.22)); float l = dot(x, vec3(.2126, .7152, .0722)); x = l + (x - l) * 1.22; // a little more contrast, a little more colour
+      x = mat3(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116) * x;
+      return pow(clamp(x, 0., 1.), vec3(2.2)); }`);
+  }
   function build(host) {
     seed = 7;
     const low = App.state.settings.gfx === 'low'; // the ☰ menu: a lighter room for slow phones
-    const renderer = new THREE.WebGLRenderer({ antialias: !low }); renderer.setPixelRatio(low ? .6 : Math.min(1.5, devicePixelRatio || 1)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+    const renderer = new THREE.WebGLRenderer({ antialias: !low }); renderer.setPixelRatio(low ? .6 : Math.min(1.5, devicePixelRatio || 1)); renderer.outputEncoding = THREE.sRGBEncoding; softCurve(); renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 2.7;
     if (!low) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; } // the room doesn't move: its shadows are drawn once
     host.append(renderer.domElement);
     const scene = new THREE.Scene(); scene.background = new THREE.Color(0x030302); scene.fog = new THREE.Fog(0x050403, 6, 15);
@@ -539,7 +550,7 @@ const L3 = (() => {
       cyl(.002, .002, .95, M({ color: 0xe8e0c8 }), BX0 + .14, RH - .95, DZ0 - .12).castShadow = false; cyl(.012, .012, .04, white, BX0 + .14, RH - .99, DZ0 - .12);
       add(new THREE.BoxGeometry(.22, .02, .22), M({ color: 0x9a968a, roughness: .6 }), 7.3, RH - .01, 3.9); // the extractor, clogged grey
       // the mirror over the basin: the only one in the flat
-      const mirror = new THREE.Reflector(new THREE.PlaneGeometry(.6, .85), { clipBias: .003, textureWidth: low ? 256 : 640, textureHeight: low ? 362 : 906, color: 0xb4bcbe }); mirror.position.set(BX1 - .012, 1.55, MZ); mirror.rotation.y = -Math.PI / 2; scene.add(mirror); G.mirror = mirror;
+      const mirror = new THREE.Reflector(new THREE.PlaneGeometry(.6, .85), { clipBias: .003, textureWidth: low ? 256 : 720, textureHeight: low ? 362 : 1020, samples: low ? 0 : 4, color: 0xb4bcbe }); mirror.position.set(BX1 - .012, 1.55, MZ); mirror.rotation.y = -Math.PI / 2; scene.add(mirror); G.mirror = mirror;
       for (const [hh, w, y, z] of [[.04, .7, 1.995, MZ], [.04, .7, 1.105, MZ], [.93, .04, 1.55, MZ - .33], [.93, .04, 1.55, MZ + .33]]) box(.025, hh, w, M({ color: 0x8a7a5a, roughness: .6 }), BX1 - .014, y - hh / 2, z);
       use(mirror, vale() ? 'The mirror (it gives, like water)' : 'The mirror', () => A.mirror());
       if (vale()) { // the way back down: the glass has gone soft, and deep-sea blue moves behind your face
@@ -636,9 +647,18 @@ const L3 = (() => {
       { const t = g.torch = new THREE.SpotLight(0xdfe8ff, 0, 6.5, .62, .75, 1.3); g.scene.add(t, t.target); }
       if (S().free) for (const m of g.mess) m.visible = false;
       if (day) { for (const m of g.mess) m.visible = false; for (const s of g.slats) s.visible = false; g.cord.visible = false; }
+      P.buildHands(new URL('assets/hands.bin?v=' + V, location.href).href).then(h => { if (G === g) { L3FX.wear(h); g.handFill = h.fill; } }).catch(e => console.warn('hands:', e.message));
+      fetchMan(P, g, V).catch(e => console.warn('mirror:', e.message));
       g.rooms = rooms; g.pack = pk; mixRooms(); g.renderer.shadowMap.needsUpdate = true;
       const hide = [g.mirror, g.you]; for (const k of ['bed', 'bath']) P.shootRoom(g.renderer, g.scene, rooms[k], hide);
     } catch (e) { console.warn('bedsit:', e.message); }
+  }
+  // and the man in the glass (the-meridian/art/man.py), in your skin and what's left of your hair
+  async function fetchMan(P, g, V) {
+    const L = typeof Looks !== 'undefined' ? Looks.get() : {}, c = (a, b, k) => new THREE.Color(mixHex(a, b, k));
+    const m = await P.buildMan(new URL('assets/man.bin?v=' + V, location.href).href, { skin: c(L.skin || '#f0c19a', '#7d8a76', .28), hair: c(L.hair || '#3a2a1e', '#8a8a8a', .45), bald: L.style === 'bald' }); if (G !== g) return;
+    const u = g.you.userData, port = u.port; g.you.traverse(o => { if (o.isMesh && o.parent !== port) o.visible = false; });
+    for (const o of [...m.head.children, ...m.body.children]) o.layers.set(1); g.head.add(m.head); u.body.add(m.body); g.mouth = m.open; g.manFill = m.fill; port.position.set(-.212, -.745, -.045); port.rotation.set(-.35, 0, 0);
   }
   const mixC = typeof THREE === 'undefined' ? null : [0, 1, 2].map(() => new THREE.Color());
   function mixRooms() { // each lamp's colour now, times its own light in the bake
@@ -647,6 +667,8 @@ const L3 = (() => {
     // with the electric off, the only light is the phone in your hand, and it goes where you look
     if (G.torch) { G.torch.intensity = off ? 2.6 * G.tvLight.intensity : 0; if (off) { const p = G.tvLight.position, cp = Math.cos(G.pitch || 0); G.torch.position.copy(p); G.torch.target.position.set(p.x - Math.sin(G.yaw) * cp, p.y + Math.sin(G.pitch || 0), p.z - Math.cos(G.yaw) * cp); } }
     for (const r of [G.rooms.bed, G.rooms.bath]) r.tint.setScalar(off ? .05 : 1);
+    if (G.handFill) G.handFill.value = off ? .02 : .10;
+    if (G.manFill) G.manFill.value = .02 + .30 * G.bathL.intensity / 1.5;
     const open = G.door ? G.door.t : 0; b.copy(a).multiplyScalar(open); if (G.day) b.setRGB(.9 * open, .9 * open, .85 * open); a.setRGB(.95, .98, 1).multiplyScalar(G.bathL.intensity / 1.5); c.setRGB(0, 0, 0); set(G.rooms.bath.mix);
     if (G.fridgeSpots) for (const l of G.fridgeSpots) l.intensity = (G.fridgeL ? G.fridgeL.intensity : G.fridgeIn.emissiveIntensity * 2) * 1.6;
   }
@@ -788,7 +810,7 @@ const L3 = (() => {
     // look into the mirror too long and your reflection's mouth starts to open
     const staring = !G.cut && -Math.sin(eyaw) > .85 && Math.abs(ez - MZ) < .8 && BX1 - ex < 2.6 && (ex > BX0 || doorOpen()) && Math.abs(epitch) < .5 && (!G.busy || ln > .5);
     G.stare = staring ? G.stare + dt : Math.max(0, G.stare - dt * 3);
-    const open = Math.min(1, Math.max(0, (G.stare - 2.5) / 1.4)); G.jaw.position.y = Y.userData.jawY - open * .013; G.jaw.rotation.x = open * .1; // only a little: the painted mouth stays a black hole
+    const open = Math.min(1, Math.max(0, (G.stare - 2.5) / 1.4)); G.jaw.position.y = Y.userData.jawY - open * .013; G.jaw.rotation.x = open * .1; if (G.mouth) G.mouth(open * open * (3 - 2 * open)); // only a little: the painted mouth stays a black hole
     if (open >= 1 && !G.stung) { G.stung = 1; if (typeof L2Demon !== 'undefined' && L2Demon.sting) try { L2Demon.sting(); } catch (_) { } toast('🪞 Don\'t look at it for too long.'); }
     if (!G.stare) G.stung = 0;
     // the microwave's clock, steam and the like, the letters going (at the end)
