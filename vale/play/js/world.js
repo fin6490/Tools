@@ -6,7 +6,7 @@
 // look; E, Space, the hand button or a tap to use what the prompt names.
 /* global THREE */
 import { makePost } from "./post.js?v=vd5";
-import { buildPack, makeRooms, shootRoom, jarMat } from "./pack.js?v=vd5";
+import { buildPack, makeRooms, shootRoom, jarMat, sacMat } from "./pack.js?v=vd5";
 const VER = "vd5";
 
 export const W = { pois: [], units: {}, tanks: {}, solids: [], busy: 0, keys: new Set(), yaw: 0, pitch: 0, x: 0, z: 0.4, walk: 0, hazes: [], time: { value: 0 } };
@@ -217,7 +217,7 @@ function dress1() {
   tank("tankF", -7.35, -2.8); tank("tankC1", -9.1, -31, 1.25); tank("tankC2", -9.1, -37, 1.25); tank("tankG", 3.0, -37.3, 0.9); tank("x1", -9.2, -33, 1.1, 0x0f5a5a); tank("x2", -9.2, -35, 1.1, 0x0f5a5a);
   plane(1.7, 1.7, G(0.9, { map: tex(logoTex()) }), 6, 1.95, -8.152, Math.PI);
   sign("AMBIENT MIX", "VALVES · STAFF ONLY", -9.87, 2.35, -20.6, H, 1.2, 0.34, 0.6); W.gasWheel = node("gasWheel");
-  W.power = { eggs: [0, 1, 2].map((i) => meshOfKind(`egg${i}`, "emit")) };
+  W.power = { eggs: [0, 1, 2].map((i) => meshOfKind(`egg${i}`, "emit")) }; for (const e of W.power.eggs) if (e) e.material = sacMat(W.time);
   W.vatWater = vatWater(8.8, -24.2, 0x1fc8a4, 0.1); W.vatCopy = node("vatCopy");
   sign("FUSES", "", 2.27, 1.85, -25.3, H, 0.4, 0.14, 0.7);
   W.power.screen = screen(["INCUBATION", "POWER: OFF", "BROOD: 0/3"], "#ff6a5a", 0.8, 0.5, 9.818, 1.6, -20.5, -H);
@@ -336,7 +336,7 @@ export function openLift() { if (!W.liftDoorL) return Promise.resolve(); return 
 export function setPower(on) {
   const p = W.power; if (!p) return;
   if (on) W.rooms.incub.tint.set(1, 1, 1); else W.rooms.incub.tint.set(0.13, 0.2, 0.34);
-  for (const e of p.eggs) if (e) e.material.color.setScalar(on ? 1 : 0.06);
+  for (const e of p.eggs) if (e) e.material.uniforms.uK.value = on ? 1 : 0.07;
   W.vatWater.material.uniforms.uK.value = on ? 1 : 0.1;
   p.screen.material.map = tex(screenTex(on ? ["INCUBATION", "POWER: ON", "BROOD TANKS READY"] : ["INCUBATION", "POWER: OFF", "BROOD: 0/3"], on ? "#7fd6c4" : "#ff6a5a")); p.screen.material.needsUpdate = true;
   W.powered = on;

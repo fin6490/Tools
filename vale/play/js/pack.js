@@ -79,6 +79,33 @@ export function jarMat(col) {
   });
 }
 
+// something growing: a wet skin lit from inside, veined, with whatever it is curled up in the middle
+export function sacMat(time) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uK: { value: 1 }, uT: time },
+    vertexShader: "varying vec3 vN; varying vec3 vP; varying vec3 vO; void main() { vN = normalize(normal); vP = position; vO = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `uniform float uK; uniform float uT; varying vec3 vN; varying vec3 vP; varying vec3 vO;
+float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0);
+  return mix(mix(mix(h3(i), h3(i + e.yxx), f.x), mix(h3(i + e.xyx), h3(i + e.yyx), f.x), f.y), mix(mix(h3(i + e.xxy), h3(i + e.yxy), f.x), mix(h3(i + e.xyy), h3(i + e.yyy), f.x), f.y), f.z); }
+float vein(vec3 p, float w) { float r = abs(n3(p) + 0.35 * n3(p * 2.7) - 0.67); return 1.0 - smoothstep(0.0, w, r); }
+void main() {
+  vec3 n = normalize(vN), rd = normalize(vP - vO); float f = max(0.0, -dot(n, rd)), beat = 0.5 + 0.5 * sin(uT * 2.1 + vP.y * 1.5);
+  float kick = max(0.0, sin(uT * 0.37) * 4.0 - 3.0) * 0.05, sway = 0.04 * sin(uT * 0.8);
+  float s = 1.0;
+  #define B(x, y, z, r) { vec3 q = vec3(x + sway, y, z) - vO; float d = length(cross(q, rd)); s *= mix(1.0, smoothstep(r * 0.72, r * 1.30, d), 0.93); }
+  B(0.13, 0.24, 0.05, 0.20) B(-0.02, 0.10, 0.0, 0.13) B(-0.11, -0.03, 0.0, 0.16) B(-0.13, -0.20, 0.0, 0.17) B(-0.05, -0.36, 0.0, 0.15) B(0.12 + kick, -0.30, 0.06, 0.09) B(0.21 + kick, -0.20, 0.07, 0.07) B(0.10, -0.02, 0.10, 0.06) B(0.18, 0.04, 0.10, 0.05) B(0.17, -0.42 - kick, 0.04, 0.06)
+  float deep = smoothstep(0.0, 0.9, f);
+  vec3 c = mix(vec3(0.20, 0.018, 0.004), vec3(1.15, 0.36, 0.045), deep) * mix(1.25, 0.6, smoothstep(-0.9, 0.8, vP.y)) * (0.88 + 0.16 * beat);
+  c *= 0.78 + 0.44 * n3(vP * 7.0);
+  c *= mix(vec3(0.16, 0.035, 0.03), vec3(1.0), s);
+  float v = max(vein(vP * vec3(3.4, 2.3, 3.4) + 7.0, 0.035), 0.6 * vein(vP * 6.5 + 3.0, 0.05)); c = mix(c, vec3(0.16, 0.008, 0.006), v * 0.62);
+  vec3 r = reflect(rd, n); float wet = pow(max(0.0, dot(r, normalize(vec3(0.35, 0.85, 0.4)))), 48.0) + 0.4 * pow(max(0.0, dot(r, normalize(vec3(-0.6, 0.7, 0.35)))), 90.0);
+  gl_FragColor = vec4(c * uK + vec3(1.0, 0.86, 0.66) * wet * (0.10 + 0.5 * uK) + vec3(0.10, 0.045, 0.02) * pow(1.0 - f, 3.0) * (0.15 + uK), 1.0);
+}`,
+  });
+}
+
 // ---- a pack in the scene ----
 export async function buildPack(renderer, scene, base, name, v, rooms, onStep = () => {}) {
   loadTex.aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
