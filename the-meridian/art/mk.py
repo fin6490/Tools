@@ -2,7 +2,7 @@
 A map tile is one unit across. The camera looks down at 50 degrees, and the ground is stretched
 north-south to make up for it, so a tile still comes out square and the game's grid fits exactly."""
 import sys, os, json, math, random
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "../../vale/art"))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "../../art/kit"))
 import bpy, bmesh
 from lib import *
 T = radians(50); SY = 1 / cos(T); UP = sin(T)          # UP: how much of a tile one unit of height covers on the screen

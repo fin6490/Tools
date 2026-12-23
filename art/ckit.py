@@ -1,7 +1,7 @@
 """A kit for modelling sea creatures (and a few things that aren't) in Blender.
 Everything faces +X in the XZ plane, seen from -Y."""
 import sys, os, random
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../vale/art"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit"))
 from lib import *
 import numpy as np
 from mathutils import noise as mnoise, Quaternion

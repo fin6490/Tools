@@ -1,7 +1,7 @@
 """The bedsit's surfaces: nicotine paper, a worn carpet, a stained ceiling, bathroom tile, lino, damp paint.  python textures.py OUTDIR"""
-import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../vale/art"))
-import importlib.util as _u; _s = _u.spec_from_file_location("textures_vale", os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../vale/art/textures.py")); X = _u.module_from_spec(_s); sys.modules["textures_vale"] = X; _s.loader.exec_module(X)
-from textures_vale import *
+import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../art/kit"))
+import importlib.util as _u; _s = _u.spec_from_file_location("textures_kit", os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../art/kit/textures.py")); X = _u.module_from_spec(_s); sys.modules["textures_kit"] = X; _s.loader.exec_module(X)
+from textures_kit import *
 def paper(name, seed):
     """2 m of sprigged paper, printed in drops, lifting at one seam"""
     y, x = np.mgrid[0:N, 0:N] / N; n = noise(4, 7, seed, .6); fib = noise(90, 3, seed + 1, .5, 1, 3); im = Image.new("L", (N, N), 0); d = ImageDraw.Draw(im); im2 = Image.new("L", (N, N), 0); d2 = ImageDraw.Draw(im2)
