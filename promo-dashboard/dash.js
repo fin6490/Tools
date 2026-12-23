@@ -3,8 +3,8 @@
 // renders play counts and feedback. Non-owners (and signed-out visitors) see a
 // prompt, never the data — the tables have no public read and the function
 // returns 403 to anyone but the owner.
-import * as supa from "/js/supa.js?v=20261217h";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "/js/supa-config.js?v=20261217h";
+import * as supa from "/js/supa.js?v=20261217i";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "/js/supa-config.js?v=20261217i";
 
 const mount = document.querySelector("#dash");
 const GAME = { meridian: "The Meridian", hadal: "HADAL", trilogy: "Trilogy" };

@@ -8,12 +8,13 @@ import { dirname, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SITE, TOOLS, HUB, PAGES } from "./content.mjs";
 import { VIEW_FILES } from "../js/views.js";
+import { ico } from "../js/art.js";
 import { LANDING } from "./landing.mjs";
 
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217h" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217i" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -1110,6 +1111,9 @@ function hubPage() {
           <span class="hub-card-desc">${desc}</span></span>
         </a>`;
   };
+  // Deep Dive's group game, right under the dailies.
+  const PARTY_INVITE = `
+      <a class="pp-invite" href="/deep-dive/?party=1">${ico("phone")}<div><b>Got company? Pass the phone</b><span>One phone, 2 to 6 players. Everyone answers in secret and the rarest answer wins.</span></div></a>`;
   // The school tools sit below the puzzles and games, just above the pickers and timers.
   const TEACH = `
       <section class="hub-cat">
@@ -1135,7 +1139,7 @@ function hubPage() {
         <div class="hub-grid">
 ${c.slugs.map(hubCard).filter(Boolean).join("\n")}
         </div>
-      </section>${c.label === "Word & puzzle games" ? TEACH : ""}`).join("\n");
+      </section>${c.label === "Daily puzzles" ? PARTY_INVITE : c.label === "Word & puzzle games" ? TEACH : ""}`).join("\n");
   const ld = {
     "@context": "https://schema.org",
     "@type": "WebSite",
