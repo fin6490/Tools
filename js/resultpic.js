@@ -5,13 +5,12 @@
 //   pictureButton({ row, label, draw: () => opts, text }) adds a "Picture"
 //   button to `row` and opens the picture, with Share and Save, under it.
 
-import { el } from "./quizkit.js?v=20261217f";
-import { artUrl } from "./deepsea-art.js?v=20261217f";
-import { track } from "./track.js?v=20261217f";
+import { el } from "./quizkit.js?v=20261217g";
+import { artUrl } from "./deepsea-art.js?v=20261217g";
+import { track } from "./track.js?v=20261217g";
 
 const W = 1080, H = 1350, FONT = "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 const load = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
-const svgUrl = (svg) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(/xmlns=/.test(svg) ? svg : svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'));
 
 // Break text into at most `max` lines that fit `w`; the last one is cut with an ellipsis.
 function lines(c, text, w, max) {
@@ -35,11 +34,11 @@ function put(c, text, x, y, size, weight, col, o = {}) {
 }
 const round = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
 
-// o: { game: "dive" | "shoal", kick, big, sub, squares: [colour…], line: [small, strong] | null, ask, url, pal (svg) }
+// o: { game: "dive" | "shoal", kick, big, sub, squares: [colour…], line: [small, strong] | null, ask, url, pal (picture url) }
 export async function drawResult(o) {
   const shoal = o.game === "shoal";
   const [bg, hero, pal] = await Promise.all([
-    load(artUrl(shoal ? "reeftall" : "divetall")), load(artUrl(shoal ? "fish" : "sub")), !shoal && o.pal ? load(svgUrl(o.pal)).catch(() => null) : null,
+    load(artUrl(shoal ? "reeftall" : "divetall")), load(artUrl(shoal ? "fish" : "sub")), !shoal && o.pal ? load(o.pal).catch(() => null) : null,
     document.fonts && document.fonts.load ? document.fonts.load(`900 100px Inter`).catch(() => null) : null,
   ]);
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
