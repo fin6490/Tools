@@ -6,7 +6,7 @@
 // First person, one spot per place, turn and tap (it works the same on a phone).
 // Uses the page's global THREE; draws into its own canvas over the cabin.
 
-import { fine } from "./font.js?v=n0n";
+import { fine } from "./font.js?v=n0o";
 const PI = Math.PI;
 const SLAB = '"Zilla Slab", Rockwell, Georgia, serif', HAND = '"Special Elite", "Courier New", monospace';
 const FACE = ["north", "east", "south", "west"];
@@ -357,7 +357,7 @@ export function buildRoom17({ copyNo = 4111, onSay, sfx = {} }) {
   // the third door doesn't open onto anything new: it opens into the mirror of the room you woke in, the real one
   function through() {
     fx("unlock"); say("You step through. The water lets go of you all at once. <i>Somewhere above a bookmaker's, a mirror over a basin goes soft as a held breath.</i>", 4000);
-    setTimeout(() => { location.href = "../../high-roller/play/?vale=1"; }, 2600);
+    setTimeout(() => { location.href = "../../high-roller/play/?third=1"; }, 2600);
   }
   function close() { root.style.display = "none"; cancelAnimationFrame(raf); say(""); pad.style.display = "none"; const d = onDone; onDone = null; d?.(); }
 
