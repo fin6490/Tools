@@ -4,12 +4,12 @@
 // and bleed, use your serums; then cash in. The bonds score straight off its
 // Core, then the lever goes and the next fuse blows, live or dead, and then it
 // bites, and your front row blocks with its Hide.
-import * as E from "./engine.js?v=ve1";
-import { UNITS, TRICKS, BONDS, SERUMS, ORGANS, FUSE } from "./data.js?v=ve1";
-import { specHTML, specInfo, famHue } from "./specs.js?v=ve1";
-import { BOT } from "./story.js?v=ve1";
-import { S, bedStart, bedStop, bedMood, bedHush } from "./sfx.js?v=ve1";
-import * as FX from "./fx.js?v=ve1";
+import * as E from "./engine.js?v=ve2";
+import { UNITS, TRICKS, BONDS, SERUMS, ORGANS, FUSE, LINES } from "./data.js?v=ve2";
+import { specHTML, specInfo, famHue } from "./specs.js?v=ve2";
+import { BOT, BARK } from "./story.js?v=ve2";
+import { S, bedStart, bedStop, bedMood, bedHush } from "./sfx.js?v=ve2";
+import * as FX from "./fx.js?v=ve2";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -24,11 +24,15 @@ const RULES = `<div class="rules"><h4>BEFORE WE START</h4><ol>
   <li>Then you throw the lever, and the next <b>fuse</b> blows. It showed you how many are <b class="lv">live</b> and how many are <b class="dd">dead</b>. Nobody knows the order.</li>
   <li>Cable on <b>IT</b>: a live one <b>doubles</b> what you just did.</li>
   <li>Cable on <b>YOU</b>: a dead one <b>earths</b> you, and nothing it does this pull lands. A live one stops your heart: −${FUSE.shock} Body.</li>
-  <li>Then it bites where it said it would. Keep count: whatever's left when it goes down, you can throw at its chest.</li></ol></div>`;
-export function runDuel(run, uid, ui) {
+  <li>Every time you take the cable and it's dead, that's <b>nerve</b>: the next live one into IT hits another time over. A live one on you, and it's gone.</li>
+  <li>Then it bites where it said it would. Whatever's left when it goes down, you can throw at its chest.</li></ol></div>`;
+export function runDuel(run, uid, ui, resume = false) {
   return new Promise((resolve) => {
     const def = UNITS[uid];
-    const f = E.startFight(run, uid);
+    const f = resume ? E.relink(run) : E.startFight(run, uid);
+    // a trick's words, with this unit's own numbers in them
+    const trickText = (k) => TRICKS[k].text.replace("{P}", n(E.platingOf(f))).replace("1% of its Core", n(E.leechOf(f)) + " Core");
+    const bark = (i) => { const b = BARK[f.phase ? "" : uid]; return b ? ` <span class="unit">${def.name}: ${b[i]}</span>` : ""; };
     const root = $("#duel");
     document.body.classList.add("fighting");
     root.hidden = false;
@@ -37,7 +41,7 @@ export function runDuel(run, uid, ui) {
       <div class="d-bot">
         <div class="d-head"><b>${def.name}</b><span>${def.title}</span><em class="d-pulls" id="dPulls"></em></div>
         <div class="bar core"><i id="dCore"></i><span id="dCoreT"></span></div>
-        <div class="d-trick" id="dTrick">${f.known ? `<span class="known">KNOWN −10% CORE</span> ` : ""}${def.trick ? `<b>${TRICKS[def.trick].name}.</b> ${TRICKS[def.trick].text}` : "No tricks. It just bites."}</div>
+        <div class="d-trick" id="dTrick">${f.known ? `<span class="known">KNOWN −10% CORE</span> ` : ""}${def.trick ? `<b>${TRICKS[def.trick].name}.</b> ${trickText(def.trick)}` : "No tricks. It just bites."}</div>
       </div>
       <div class="d-say" id="dSay"></div>
       <div class="d-clash" id="dClash"></div>
@@ -78,16 +82,16 @@ export function runDuel(run, uid, ui) {
       $("#dPulls").innerHTML = over ? `<span class="ot">OVERTIME ${over}</span>` : Array.from({ length: f.pulls }, (_, i) => `<i class="${i < f.pull - (live ? 1 : 0) ? "used" : live && i === f.pull - 1 ? "now" : ""}"></i>`).join("");
     }
     function gridHTML(side, g, opts = {}) {
-      const win = E.windowOf(side);
+      const win = E.windowOf(side), isLit = (st) => st.some((u) => side.specs[u] && E.has(side.specs[u], "biolum")), anyLit = side.strands.some(isLit);
       return side.strands.map((strand, c) => {
-        const lit = strand.some((u) => side.specs[u] && E.has(side.specs[u], "biolum"));
+        const lit = isLit(strand);
         const at = (d) => strand[(((side.off[c] + d) % strand.length) + strand.length) % strand.length];
         const cells = [0, 1, 2].map((r) => {
           const u = win[c][r], s = side.specs[u], e = g?.[c]?.[r];
           const cls = [`r${r}`, opts.bond?.has(`${c},${r}`) ? "bond" : "", opts.harv && opts.harv[0] === c && opts.harv[1] === r ? "harv" : ""].join(" ");
           return specHTML(s, { cls, pulse: e ? e.pulse : undefined, mini: opts.mini });
         }).join("");
-        const peek = (d) => (lit && opts.peek ? `<div class="peek">${specHTML(side.specs[at(d)], { mini: true })}</div>` : "");
+        const peek = (d) => (lit && opts.peek ? `<div class="peek">${specHTML(side.specs[at(d)], { mini: true })}</div>` : anyLit && opts.peek ? `<div class="peek none"></div>` : "");
         const held = side.held?.[c] ? "held" : "";
         const clamp = opts.clamp === c ? "clamp" : opts.frost === c ? "frost" : "";
         return `<div class="col ${held} ${clamp}" data-c="${c}">${peek(-1)}${cells}${peek(3)}</div>`;
@@ -123,24 +127,31 @@ export function runDuel(run, uid, ui) {
       el.me.style.setProperty("--n", f.me.strands.length);
       fangs(f.st === "spun" ? p : null);
       if (p && !final) {
-        const rows = p.me.steps.map((s) => `<div class="bnd k-${s.kind}"><b>${BONDS[s.kind].name} ×${s.len}</b><span class="pl">${n(s.pulse)}</span>×<span class="sr">${s.surge}</span>=<span class="ot">${n(s.out)}</span></div>`).join("");
+        const rows = p.me.steps.map((s) => `<div class="bnd k-${s.kind}"><b>${BONDS[s.kind].name} ×${s.len}</b><i class="mth"><span class="pl">${n(s.pulse)}</span>×<span class="sr">${s.surge}</span>=</i><span class="ot">${n(s.out)}</span></div>`).join("");
         const cut = [p.mirrored ? `mirror −${n(p.mirrored)}` : "", p.levy ? `levy −${n(p.levy)}` : "", p.plated ? `plating −${n(p.plated)}` : "", p.firewall ? `firewall −${n(p.firewall)}` : "", p.leech ? `leeches ${n(p.leech)} back` : ""].filter(Boolean).join(", ");
         const dark = E.trickNow(f) === "dark", q = f.known1, odds = E.oddsLive(f), nn = f.fuses.length;
         const plate = (live) => { const x = E.preview(run, live), left = f.core - x.toBot, sure = q === live || odds === (live ? 1 : 0), no = odds === (live ? 0 : 1);
           const you = dark && !x.earthed ? `YOU ?${x.shock ? ` −${x.shock}` : ""}` : x.toMe ? `YOU −${x.toMe}${x.shock ? " ⚡" : ""}` : x.earthed ? "EARTHED" : "BLOCKED";
           return `<div class="way ${live ? "live" : "dead"} ${no ? "no" : ""} ${sure ? "sure" : ""}"><small>${live ? "LIVE" : "DEAD"} <em>${sure ? "next" : no ? "no" : `${live ? E.liveLeft(f) : E.deadLeft(f)}/${nn}`}</em></small><b>${left <= 0 ? "KILLS IT" : `−${n(x.toBot)}`}</b><span class="${x.toMe || (dark && !x.earthed) ? "bad" : "good"}">${you}</span></div>`; };
         const flat = E.preview(run, false), early = f.core - flat.bondHit <= 0;
-        el.read.innerHTML = `<div class="bnds">${rows || `<div class="bnd none">No bonds: scrap ${n(p.raw)}</div>`}${cut ? `<div class="bnd none">${cut}</div>` : ""}</div>${early ? `<div class="ways"><div class="way sure kill"><small>YOUR BONDS ALONE</small><b>KILLS IT</b><span class="good">NO FUSE</span></div></div>` : `<div class="ways">${plate(true)}${plate(false)}</div>`}`;
+        el.read.innerHTML = `<div class="bnds ${p.me.steps.length > 2 ? "many" : ""}">${rows || `<div class="bnd none">No bonds: scrap ${n(p.raw)}</div>`}${cut ? `<div class="bnd none">${cut}</div>` : ""}</div>${early ? `<div class="ways"><div class="way sure kill"><small>YOUR BONDS ALONE</small><b>KILLS IT</b><span class="good">NO FUSE</span></div></div>` : !nn ? `<div class="ways"><div class="way sure dead"><small>THIS PULL</small><b>−${n(flat.toBot)}</b><span class="${flat.toMe ? "bad" : "good"}">${dark ? "YOU ?" : flat.toMe ? `YOU −${flat.toMe}` : "BLOCKED"}</span></div></div>` : `<div class="ways">${plate(true)}${plate(false)}</div>`}`;
       } else if (f.st === "aim") {
         const total = f.intent.reduce((a, x) => a + x.bite, 0);
         if (E.trickNow(f) === "dark") el.read.innerHTML = `<div class="tot">It'll bite somewhere. Thick shells in front.</div>`;
         else el.read.innerHTML = `<div class="tot">${f.intent.length ? `Bites <b>${f.intent.length === 1 ? `lane ${f.intent[0].c + 1}` : `lanes ${f.intent.map((x) => x.c + 1).join(" & ")}`}</b> for <b class="bad">${total}</b>. Your front row blocks.` : "It's not biting this pull."}</div>`;
       } else if (!p) el.read.innerHTML = "";
       el.lines.innerHTML = "";
+      if (p && !final && f.lesson && f.pull < 3) guide();
       controls();
       bars();
     }
+    // the first fight: the five lines that score, drawn across the strands
+    function guide() {
+      const w = el.wrap.getBoundingClientRect(); el.lines.setAttribute("viewBox", `0 0 ${w.width} ${w.height}`);
+      el.lines.innerHTML = LINES.map((L) => `<polyline class="guide" points="${f.me.strands.map((_, c) => centre(c, L.rows[c])).filter(Boolean).map((q) => q.join(",")).join(" ")}"/>`).join("");
+    }
     function controls() {
+      root.classList.toggle("lesson1", !!f.lesson && f.pull < 2); root.classList.toggle("lesson2", !!f.lesson && f.pull === 2);
       const spun = f.st === "spun" && !anim && !ended;
       el.ctrls.style.setProperty("--n", f.me.strands.length);
       el.ctrls.innerHTML = f.me.strands.map((_, c) => {
@@ -153,7 +164,7 @@ export function runDuel(run, uid, ui) {
       el.items.innerHTML = run.serums.map((id, i) => `<button class="it ${mode?.i === i || mode?.arm === i ? "on" : ""} ${E.serumUsable(run, i) && !anim && !ended ? "" : "cant"}" data-it="${i}">${itemPic(id)}<small>${SERUMS[id].name}</small></button>`).join("") || `<p class="none">Nothing on the table.</p>`;
       rack();
       el.clamp.classList.toggle("off", !(spun || f.st === "aim") || anim || ended);
-      el.clamp.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", f.at === b.dataset.clamp); b.disabled = anim || ended || !(f.st === "aim" || f.st === "spun"); });
+      el.clamp.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", f.at === b.dataset.clamp); b.disabled = anim || ended || !f.fuses.length || !(f.st === "aim" || f.st === "spun"); });
       el.re.disabled = !(spun && E.canRespin(run));
       el.bleed.disabled = !(spun && E.canBleed(run));
       el.bleed.innerHTML = "Bleed<small>−2 Body, +1\uE002</small>"; el.re.innerHTML = "Re-pull<small>2\uE002</small>"; el.flee.innerHTML = "Unplug<small>−4 Body</small>";
@@ -167,7 +178,7 @@ export function runDuel(run, uid, ui) {
     function rack() {
       const left = f.fuses.length, L = E.liveLeft(f), D = left - L; if (anim && f.loaded && !rackLive && !rackDead) return;
       const pip = (k, gone) => `<i class="${k} ${gone ? "gone" : ""}"></i>`;
-      el.rack.innerHTML = Array.from({ length: rackLive }, (_, i) => pip("live", i >= L)).join("") + Array.from({ length: rackDead }, (_, i) => pip("dead", i >= D)).join("") + (f.known1 != null ? `<b class="${f.known1 ? "live" : "dead"}">NEXT: ${f.known1 ? "LIVE" : "DEAD"}</b>` : "");
+      el.rack.innerHTML = Array.from({ length: rackLive }, (_, i) => pip("live", i >= L)).join("") + Array.from({ length: rackDead }, (_, i) => pip("dead", i >= D)).join("") + (f.known1 != null ? `<b class="${f.known1 ? "live" : "dead"}">NEXT: ${f.known1 ? "LIVE" : "DEAD"}</b>` : "") + (f.nerve ? `<b class="nerve" title="Nerve">NERVE ×${E.joltOf(f)}</b>` : "");
     }
     async function loadRack() {
       const { live: L, dead: D } = f.loaded; rackLive = rackDead = 0; el.rack.innerHTML = "";
@@ -206,10 +217,11 @@ export function runDuel(run, uid, ui) {
     async function aim() {
       anim = true; controls();
       E.beginPull(run); ST.clampStage("it"); bars();
-      if (f.loaded) await loadRack();
+      if (f.loaded && !run.story.fuses) { run.story.fuses = 1; ui.save?.(); await ui.info(RULES); }
+      if (f.loaded) await loadRack(); else document.body.classList.remove("laying");
       ui.setChest?.(uid, E.windowOf(f.bot).map((col) => col.map((u) => famHue(f.bot.specs[u].fams[0]))));
       anim = false;
-      if (f.phase || def.trick === "cycle" || def.trick === "mirror") { const D = E.defOf(f), t = E.trickNow(f); const tr = $("#dTrick"); if (tr) { tr.innerHTML = `${f.known ? `<span class="known">KNOWN −10% CORE</span> ` : ""}${D.trick === "mirror" ? (t ? `<b>Mirror: immune to ${BONDS[f.immune].name} this pull.</b> Hit it with something else.` : `<b>Mirror.</b> ${TRICKS.mirror.text}`) : `<b>${D.trick === "cycle" ? (D.phase2 || f.phase ? "Surge" : TRICKS.cycle.name) + ": " : ""}${t ? TRICKS[t].name : "asleep"}.</b> ${t ? TRICKS[t].text.replace(/\b150\b/, String(D.plating || 150)) : ""}`}`; FX.kick(tr); } }
+      if (f.phase || def.trick === "cycle" || def.trick === "mirror") { const D = E.defOf(f), t = E.trickNow(f); const tr = $("#dTrick"); if (tr) { tr.innerHTML = `${f.known ? `<span class="known">KNOWN −10% CORE</span> ` : ""}${D.trick === "mirror" ? (t ? `<b>Mirror: immune to ${BONDS[f.immune].name} this pull.</b> Hit it with something else.` : `<b>Mirror.</b> ${TRICKS.mirror.text}`) : `<b>${D.trick === "cycle" ? (D.phase2 || f.phase ? "Surge" : TRICKS.cycle.name) + ": " : ""}${t ? TRICKS[t].name : "asleep"}.</b> ${t ? trickText(t) : ""}`}`; FX.kick(tr); } }
       if (f.regrew) { bars(); FX.hit($("#dCore").parentElement, "#7affc8"); }
       const over = E.overtime(f);
       if (over === 1) say(`OVERTIME. ${def.name} is done waiting: more teeth, every pull.`, "bad");
@@ -218,8 +230,10 @@ export function runDuel(run, uid, ui) {
       else if (f.regrew) say(`${def.name} grows back: <b>+${n(f.regrew)}</b> Core.`, "warn");
       else if (f.staticked) say(`${E.defOf(f).name} drains <b>${f.staticked}</b> Charge.`, "warn");
       else if (E.trickNow(f) === "dark") say(`The lights go out. You can't see where ${E.defOf(f).name} will bite.`, "warn");
+      else if (f.lesson && f.pull === 1) say("Three strands of living things, turning. Three rows across them. <b class=\"lv\">Pull.</b>");
+      else if (f.lesson && f.pull === 2) say(`It'll bite where the \uE005 is. Your middle row's the front: its second number blocks. <b class="lv">Pull.</b>`);
       else say(`Pull ${f.pull}${f.pull <= f.pulls ? ` of ${f.pulls}` : ""}. Watch where it means to bite.`);
-      draw();
+      draw(); ui.save?.();
     }
     async function mySpin() {
       anim = true; controls();
@@ -229,8 +243,10 @@ export function runDuel(run, uid, ui) {
       await spinAnim(f.me, el.me, f.me.strands.map((_, c) => c !== f.frost));
       anim = false;
       if (f.shoved != null) { say(`${def.name} shoves strand ${f.shoved + 1} a step.`, "warn"); ui.shake?.(0.03); }
+      else if (f.lesson && f.pull === 1) say("Same species, same family, or shells rising or falling along a line: that's a <b class=\"lv\">bond</b>, and it comes off its Core.");
+      else if (f.lesson && f.pull === 2) say("<b class=\"lv\">▲ ▼</b> nudge a strand for 1 Charge: to make a line, or to put a thick shell under its teeth.");
       else say("Line them up. Then choose who's on the cable, and throw it.");
-      live();
+      live(); ui.save?.();
     }
     async function respinAnim() {
       const keep = f.me.held.map((h, c) => h || c === f.clamp || c === f.frost);
@@ -238,7 +254,7 @@ export function runDuel(run, uid, ui) {
       anim = true; controls(); S.lever();
       el.me.innerHTML = gridHTML(f.me, null, { peek: false });
       await spinAnim(f.me, el.me, keep.map((k) => !k));
-      anim = false; live();
+      anim = false; live(); ui.save?.();
     }
 
     // ---- cashing in: the bonds score off its Core, then it bites ----
@@ -290,16 +306,16 @@ export function runDuel(run, uid, ui) {
       if (p.firewall) { say(`Firewall: ${n(p.firewall)} soaked up.`, "warn"); await wait(400); }
       if (p.levy) { say(`Levy: it skims <b>${n(p.levy)}</b> off the top.`, "warn"); await wait(400); }
       // then the lever. Nobody knows, not even it
-      if (!p.early) {
+      if (!p.early && !p.nofuse) {
         say(p.onMe ? "The cable's on you." : `The cable's on ${def.name}.`, "warn"); document.body.classList.add("hush"); bedHush(true); ST.look("lever");
         await ST.throwLever(p.live, p.onMe, { hush: S.hush, live: S.live, dead: S.dud, out: () => { S.out(); document.body.classList.add("out"); ecg.flat = 1; } });
         document.body.classList.remove("hush", "out"); bedHush(false); ST.look("unit"); rack();
         el.clash.innerHTML = `<span class="tag big ${p.live ? "live" : "dead"}">${p.live ? "LIVE" : "DEAD"}</span>`; FX.stamp(el.clash.querySelector(".tag.big"));
-        if (p.surge > 1) { say(`It takes it, ×${p.surge}.`, "good"); const c0 = $("#dCore").parentElement; FX.hit(c0, "#ffd9a0"); FX.burst(FX.centreOf(c0), "#ffd9a0", 26, 420); await Promise.all([FX.count(shown || p.raw, p.score, 620, total), drain(p.bondHit - base, 620)]); FX.kick(el.read.querySelector(".tot b"), 1.6); }
-        else if (p.shock) { say("Your heart stops. Then it doesn't.", "bad"); bars(shownCore); FX.hit(bodyBar, "#fff"); pop([el.wrap.clientWidth / 2, 20], `−${p.shock}`, "bite"); }
-        else if (p.earthed) say("Nothing. You're earthed: it can't touch you this pull.", "good");
+        if (p.surge > 1) { say(`${p.spent ? "All that nerve. " : ""}It takes it, ×${p.surge}.${bark(2)}`, "good"); const c0 = $("#dCore").parentElement; FX.hit(c0, "#ffd9a0"); FX.burst(FX.centreOf(c0), "#ffd9a0", 26, 420); await Promise.all([FX.count(shown || p.raw, p.score, 620, total), drain(p.bondHit - base, 620)]); FX.kick(el.read.querySelector(".tot b"), 1.6); }
+        else if (p.shock) { say(`Your heart stops. Then it doesn't.${bark(0)}`, "bad"); bars(shownCore); FX.hit(bodyBar, "#fff"); pop([el.wrap.clientWidth / 2, 20], `−${p.shock}`, "bite"); }
+        else if (p.earthed) say(`Earthed: it can't touch you. <b class="lv">Nerve: the next live one hits ×${E.joltOf(f)}.</b>${bark(1)}`, "good");
         else say("Nothing. A dud.", "");
-        await wait(650); el.clash.innerHTML = "";
+        await wait(p.live || p.onMe ? 1100 : 650); el.clash.innerHTML = "";
       }
       S.power(p.score > 1000);
       if (p.score >= 1000) { ui.shake?.(Math.min(0.08, p.score / 40000)); el.read.querySelector(".tot")?.classList.add("huge"); FX.kick(el.read.querySelector(".tot b"), 1.8); }
@@ -352,7 +368,7 @@ export function runDuel(run, uid, ui) {
       if (res === "won") {
         say(lines.win, "good"); S.blow();
         const over = Math.max(0, -f.core), spare = f.pulls - f.pull;
-        const extra = [over >= 150 ? `overkill ${n(over)}` : "", spare >= 1 ? `${spare} pull${spare > 1 ? "s" : ""} to spare` : ""].filter(Boolean).join(" · ");
+        const extra = [over * 10 >= f.coreMax ? `overkill ${n(over)}` : "", spare >= 1 ? `${spare} pull${spare > 1 ? "s" : ""} to spare` : ""].filter(Boolean).join(" · ");
         el.clash.innerHTML = `<span class="tag big">UNIT DOWN</span>`; el.read.innerHTML = `<div class="tot"><b class="good">${extra || "clean kill"}</b></div>`;
       } else { say(lines.lose, "bad"); el.clash.innerHTML = `<span class="tag big bad">FLATLINE</span>`; }
       el.go.disabled = false; el.go.textContent = res === "won" ? "Take what's in it" : "…"; if (res === "lost") { ecg.flat = 99; S.out(); if (ST?.stage) ST.stage.want = 0.08; }
@@ -376,7 +392,7 @@ export function runDuel(run, uid, ui) {
       if (b?.id === "dGo" && b.dataset.end) return close(b.dataset.end);
       if (b?.id === "dAgain" && !anim) {
         anim = true; b.hidden = true; el.go.disabled = true; $(".d-btns").classList.remove("again"); el.clash.innerHTML = ""; el.read.innerHTML = ""; ST.clampStage("it");
-        const live = E.encore(run); say("One more.", "warn"); document.body.classList.add("hush"); ST.look("lever");
+        const live = E.encore(run); ui.save?.(); say("One more.", "warn"); document.body.classList.add("hush"); ST.look("lever");
         await ST.throwLever(live, false, { hush: S.hush, live: S.live, dead: S.dud });
         document.body.classList.remove("hush"); ST.look("unit"); rack();
         el.clash.innerHTML = `<span class="tag big ${live ? "live" : "dead"}">${live ? "LIVE" : "DEAD"}</span>`; FX.stamp(el.clash.querySelector(".tag.big"));
@@ -392,11 +408,11 @@ export function runDuel(run, uid, ui) {
         if (f.st === "scored") { E.nextRound(run); el.clash.innerHTML = ""; return aim(); }
         return;
       }
-      if (b?.dataset.clamp) { if (f.at !== b.dataset.clamp && E.clampTo(run, b.dataset.clamp)) { S.clamp(); ST.clampStage(f.at); say(f.at === "me" ? `On you. <b class="dd">Dead</b>: nothing it does lands. <b class="lv">Live</b>: −${f.lead ? FUSE.shock * 2 : FUSE.shock} Body.` : `On it. <b class="lv">Live</b>: your bonds hit ×${f.lead ? FUSE.lead : FUSE.jolt}. <b class="dd">Dead</b>: nothing extra.`); if (f.st === "spun") live(); else controls(); } return; }
+      if (b?.dataset.clamp) { if (f.at !== b.dataset.clamp && E.clampTo(run, b.dataset.clamp)) { S.clamp(); ST.clampStage(f.at); say(f.at === "me" ? `On you. <b class="dd">Dead</b>: nothing it does lands. <b class="lv">Live</b>: −${f.lead ? FUSE.shock * 2 : FUSE.shock} Body.` : `On it. <b class="lv">Live</b>: your bonds hit ×${E.joltOf(f)}. <b class="dd">Dead</b>: nothing extra.`); if (f.st === "spun") live(); else controls(); ui.save?.(); } return; }
       if (b?.id === "dRe") { S.click(); return respinAnim(); }
-      if (b?.id === "dBleed") { if (E.bleed(run)) { S.lose(); document.body.classList.add("hurt"); setTimeout(() => document.body.classList.remove("hurt"), 400); live(); } return; }
+      if (b?.id === "dBleed") { if (E.bleed(run)) { S.lose(); document.body.classList.add("hurt"); setTimeout(() => document.body.classList.remove("hurt"), 400); live(); ui.save?.(); } return; }
       if (b?.id === "dFlee") { if (await ui.confirm(`Unplug from ${def.name}? It costs you 4 Body, and it's back to full next time.`, "Unplug", "Stay")) { E.flee(run); close("fled"); } return; }
-      if (b?.dataset.nudge != null) { if (E.nudge(run, +b.dataset.nudge, +b.dataset.d)) { S.nudge(); live(); FX.slide(el.me.querySelectorAll(".col")[+b.dataset.nudge], +b.dataset.d); } return; }
+      if (b?.dataset.nudge != null) { if (E.nudge(run, +b.dataset.nudge, +b.dataset.d)) { S.nudge(); live(); ui.save?.(); FX.slide(el.me.querySelectorAll(".col")[+b.dataset.nudge], +b.dataset.d); } return; }
       if (b?.dataset.hold != null) { if (E.toggleHold(run, +b.dataset.hold)) { S.hold(); live(); } return; }
       if (b?.dataset.it != null) {
         const i = +b.dataset.it, id = run.serums[i], it = SERUMS[id];
@@ -435,14 +451,23 @@ export function runDuel(run, uid, ui) {
 
     // ---- start ----
     (async () => {
+      if (resume) { // the page went in the middle of it: the same pull, the same rack
+        if (f.fuses.length && f.shown) { rackLive = f.shown.live; rackDead = f.shown.dead; }
+        bedStart(); S.lampOn(); ST.clampStage(f.at); ST.look("unit");
+        ui.setChest?.(uid, E.windowOf(f.bot).map((col) => col.map((u) => famHue(f.bot.specs[u].fams[0]))));
+        if (f.phase) { const D = E.defOf(f); $(".d-head b").textContent = D.name; $(".d-head span").textContent = D.title; }
+        if (f.st === "spun") live(); else draw();
+        if (f.st === "won" || f.st === "lost") return finish(f.st);
+        if (f.st === "ready") return aim();
+        return say(`Where were we. ${def.name} hasn't moved.`, "warn");
+      }
       draw();
       const hello = typeof BOT[uid].hello === "function" ? BOT[uid].hello(ui.copy || 1) : BOT[uid].hello;
       anim = true; controls(); bedStart(); S.lampOn();
       document.body.classList.add("laying");
-      for (const l of hello) { say(l, "unit"); await wait(1400); }
+      for (const l of f.grudge ? [hello[0], `${def.name} opens its chest. In the first jar: <b class="lv">your ${f.grudge.name}</b>.`] : hello) { say(l, "unit"); await wait(f.grudge ? 1900 : 1400); }
       anim = false;
       await aim();
-      if (!run.story.fuses) { run.story.fuses = 1; ui.save?.(); await ui.info(RULES); }
     })();
   });
 }
