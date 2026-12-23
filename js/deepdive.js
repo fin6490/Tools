@@ -9,29 +9,30 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217j";
-import { getState, save } from "./storage.js?v=20261217j";
-import * as sound from "./sound.js?v=20261217j";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217j";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217j";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217j";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217j";
-import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217j";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217j";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261217j";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217j";
-import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217j";
-import { pictureButton } from "./resultpic.js?v=20261217j";
-import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261217j";
-import { GK_BANK } from "./divebank.js?v=20261217j";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217j";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261217j";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217l";
+import { US, us } from "./locale.js?v=20261217l";
+import { getState, save } from "./storage.js?v=20261217l";
+import * as sound from "./sound.js?v=20261217l";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217l";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217l";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217l";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217l";
+import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217l";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217l";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261217l";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217l";
+import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217l";
+import { pictureButton } from "./resultpic.js?v=20261217l";
+import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261217l";
+import { GK_BANK, GK_FILES } from "./divebank.js?v=20261217l";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217l";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261217l";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217j";
-import { track, shareLink } from "./track.js?v=20261217j";
-import { renderYesterday } from "./yesterday.js?v=20261217j";
-import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261217j";
-import { renderReminder } from "./remind.js?v=20261217j";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217l";
+import { track, shareLink } from "./track.js?v=20261217l";
+import { renderYesterday } from "./yesterday.js?v=20261217l";
+import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261217l";
+import { renderReminder } from "./remind.js?v=20261217l";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -162,6 +163,9 @@ const normA = (s) => String(s).trim().toLowerCase()
   .replace(/['’`]/g, "")          // drop apostrophes: "fermat's" ↔ "fermats"
   .replace(/[-_/]+/g, " ")          // hyphens/slashes → space: "right-angled" ↔ "right angled"
   .replace(/[.,!?;:]+/g, "")        // drop sentence punctuation anywhere
+  // American spellings count the same: "liters", "kilometer", "color", "math"
+  .replace(/\b(centi|milli|kilo|micro|nano|deci|deca|hecto|)(met|lit)er(s?)\b/g, "$1$2re$3")
+  .replace(/\bmath\b/g, "maths").replace(/\bcolor/g, "colour").replace(/\bgray\b/g, "grey").replace(/\bcenter(s?)\b/g, "centre$1")
   .replace(/\broot\s*(\d)/g, "root $1")   // "root6" / "√6" → "root 6" (match the banks)
   .replace(/\s+/g, " ").trim();
 const stripArticles = (s) => s.replace(/^(?:the|a|an)\s+/, "");
@@ -373,7 +377,7 @@ function rareStat(rr) {
   if (rr.total < 20) return tierLine(); // too few answers for a fair percentage
   return rr.share < 0.25 ? `only ${pctTxt(rr.n, rr.total)} of divers said it` : null;
 }
-const plainPrompt = (t, max = 70) => { const s = String(t || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(); return s.length > max ? s.slice(0, max - 1).trimEnd() + "…" : s; };
+const plainPrompt = (t, max = 70) => { const s = String(us(t || "")).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(); return s.length > max ? s.slice(0, max - 1).trimEnd() + "…" : s; };
 
 // Turn an AI theme-pack prompt ({ text, example, tiers:[csv×6], reveal? }) into the
 // same prompt shape the dive engine plays, scored locally by the shared tier scorer.
@@ -1023,7 +1027,7 @@ const dayOfSeed = (seed) => Math.round((Date.UTC(Math.floor(seed / 10000), Math.
 
 /* ---------- the general-knowledge bank (Deep Dive only) ----------
    Numbers, shapes and counting in films, songs, places, sport, money and
-   history (js/divebank.js), dealt from puzzle day GK_DAY: each daily is two easy,
+   history (build/divebank.mjs), dealt from puzzle day GK_DAY: each daily is two easy,
    two medium and one hard general-knowledge prompt plus an easy and a medium maths
    one, ramping up. Shoal keeps its own pool (DIVE_CORE is untouched). */
 const GK_DAY = 356;
@@ -1078,10 +1082,29 @@ function gkMatcher(groups, exact) {
     return best ? hit(best) : { tier: -1, word: "" };
   };
 }
-const gkFactory = (e) => ({ cat: "gk", lvl: e.lvl, fam: e.fam, text: e.text, from: e.from || 0, until: e.until || 0, make: () => {
-  const groups = e.g.map((w, i) => [i, w]);
-  const match = gkMatcher(groups, e.exact);
-  return { text: e.text, example: e.example, score: (raw) => match(raw).tier, match, norm: numify, deep: deepFromGroups(groups), top: topFromGroups(groups), tiers: tiersOf(groups) };
+// The answer lists are most of the bank's weight, so they come in small files
+// (js/gk/) and only the ones a game is dealt are fetched, as soon as it's dealt.
+// whenLists(prompts, go) runs `go` once those are in: at once, nearly always. If
+// one can't be fetched the game goes on, and the answer checker does the marking.
+const GK_LISTS = {}, gkFiles = new Map(), gkOff = new Set();
+const hasList = (p) => !p || !p.k || p.k in GK_LISTS;
+function fetchList(k) {
+  const n = parseInt(k, 36) % GK_FILES;
+  if (!gkFiles.has(n)) {
+    const get = (again) => import(`./gk/${n}.js?v=20261217l${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
+    gkFiles.set(n, get("").catch(() => new Promise((r) => setTimeout(r, 1000)).then(() => get("&again"))).catch(() => { gkFiles.delete(n); }));
+  }
+  return gkFiles.get(n);
+}
+const listsFor = (ps) => Promise.all(ps.filter((p) => !hasList(p)).map((p) => fetchList(p.k)));
+const listsIn = (ps) => ps.every((p) => hasList(p) || gkOff.has(p.k));
+const whenLists = (ps, go) => { if (listsIn(ps)) { go(); return; } Promise.race([listsFor(ps), new Promise((r) => setTimeout(r, 8000))]).then(() => { ps.forEach((p) => { if (!hasList(p)) gkOff.add(p.k); }); go(); }); };
+const gkFactory = (e) => ({ cat: "gk", lvl: e.lvl, fam: e.fam, text: e.text, k: e.g ? "" : e.k, from: e.from || 0, until: e.until || 0, make: () => {
+  const groups = () => (e.g || GK_LISTS[e.k] || []).map((w, i) => [i, w]);
+  let m = null;
+  const match = (raw) => { if (!m) { const g = groups(); if (!g.length) return { tier: -1, word: "" }; m = gkMatcher(g, e.exact); } return m(raw); };
+  return { text: e.text, example: e.example, k: e.g ? "" : e.k, score: (raw) => match(raw).tier, match, norm: numify,
+    get deep() { return deepFromGroups(groups()); }, get top() { return topFromGroups(groups()); }, get tiers() { return tiersOf(groups()); } };
 } });
 const GK = GK_BANK.map(gkFactory);
 // Festive days (js/festivebank.js): on Christmas Eve, Christmas Day, Boxing Day,
@@ -1123,7 +1146,10 @@ function getMathsPools() {
   const textOf = (f) => { try { return String(f.make(mulberry32(1)).text || ""); } catch { return ""; } };
   const open = ALL_FACTORIES.filter((f) => f.cat === "know" || f.cat === "num").map((f) => ({ f, t: textOf(f) }));
   const pool = (list) => open.filter((x) => list.some((pre) => x.t.startsWith(pre))).map((x) => x.f);
-  return (mathsPools = { easy: pool(MATHS_EASY), med: pool(MATHS_MED) });
+  mathsPools = { easy: pool(MATHS_EASY), med: pool(MATHS_MED) };
+  // Retired like the bank's `until` prompts: still dealt for the days that had them.
+  mathsPools.med.forEach((f) => { if (textOf(f) === "Name a famous British mathematician") f.until = 357; });
+  return mathsPools;
 }
 // GCSE maths dive (the /gcse-maths-krillion/ page): seven maths prompts from the
 // banks above, across the GCSE content areas, fresh every dive (practice only, no
@@ -1357,7 +1383,7 @@ const SLOTS = [["gk", 1], ["gk", 1], ["m", "easy"], ["gk", 2], ["m", "med"], ["g
 function pickSlots(rng, day, last, exclude) {
   const mp = getMathsPools(), fams = new Set(), used = new Set(), out = [];
   for (const [kind, lv] of SLOTS) {
-    let pool = kind === "gk" ? GK.filter((f) => f.lvl === lv && (day == null ? !f.until : f.from <= day && (!f.until || day <= f.until))) : mp[lv];
+    let pool = kind === "gk" ? GK.filter((f) => f.lvl === lv && (day == null ? !f.until : f.from <= day && (!f.until || day <= f.until))) : mp[lv].filter((f) => !f.until || (day != null && day <= f.until));
     pool = pool.filter((f) => !used.has(f) && !(exclude && exclude.has(f)));
     const keyed = pool.map((f) => ({ f, r: rng(), u: last ? (last.has(f) ? last.get(f) : -1e9) : 0 }));
     keyed.sort((a, b) => a.u - b.u || a.r - b.r);
@@ -1406,14 +1432,14 @@ const endSlot = (i) => (i < 4 ? END_RAMP[0][i] : i < 10 ? END_RAMP[1][i - 4] : i
 const endKey = (f) => f.text || "m" + ALL_FACTORIES.indexOf(f);
 function pickEndless(i, used, fams, seen, skip) {
   const [kind, lv] = endSlot(i);
-  const all = kind === "gk" ? GK.filter((f) => f.lvl === lv && !f.until) : getMathsPools()[lv];
+  const all = kind === "gk" ? GK.filter((f) => f.lvl === lv && !f.until) : getMathsPools()[lv].filter((f) => !f.until);
   const left = all.filter((f) => !used.has(f)), free = left.filter((f) => !(skip && skip.has(f)));
   const base = free.length ? free : left.length ? left : all, apart = base.filter((f) => !(f.fam && fams.includes(f.fam)));
   return (apart.length ? apart : base).map((f) => ({ f, u: seen.lastIndexOf(endKey(f)), r: Math.random() })).sort((a, b) => a.u - b.u || a.r - b.r)[0].f;
 }
 
 // Exposed for unit tests (scoring correctness).
-export const DD_TEST = { pickEndless, endSlot, endSecs, endKey, diveDayPlan, rarestOf, rareStat, dealNewYearDive, NY_POOLS, nyWaysScore, dealGcseDive, getGcsePools, dealKs3Dive, getKs3Pools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
+export const DD_TEST = { listsFor, hasList, pickEndless, endSlot, endSecs, endKey, diveDayPlan, rarestOf, rareStat, dealNewYearDive, NY_POOLS, nyWaysScore, dealGcseDive, getGcsePools, dealKs3Dive, getKs3Pools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
 
 // Build a dive of N open "name one — rarer answers score more" prompts. Only the
 // open rarity factories (know/num) are dealt: every prompt takes any valid answer
@@ -1442,7 +1468,7 @@ const dayLabel = (day) => new Date(Date.UTC(2026, 0, 1) + (day - 1) * 86400000).
 const diveDailyFactories = (day) => (day >= GK_DAY ? gkPlanForDay(day).filter((f) => f.cat !== "gk") : dealFactories(mulberry32(ymdOfDay(day)), factoriesForDay(day)));
 // Shoal deals the same general-knowledge line-up (most common answer wins),
 // skipping whatever Deep Dive has that day.
-export const DIVE_CORE = { FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS,
+export const DIVE_CORE = { hasList, listsFor, listsIn, whenLists, FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS,
   // …and with Pass the phone (js/partydive.js), the group game on one phone.
   TIERS, GK, gkFactory, crowdTier, diveDayPlan };
 
@@ -1701,7 +1727,7 @@ function createDive(root, CFG) {
     const set = new Set();
     for (let d = day; d <= day + 5; d++) diveDayPlan(d).forEach((f) => set.add(f));
     try {
-      const m = await Promise.race([import("./shoal.js?v=20261217j"), new Promise((r) => setTimeout(r, 2500, null))]);
+      const m = await Promise.race([import("./shoal.js?v=20261217l"), new Promise((r) => setTimeout(r, 2500, null))]);
       if (m) for (let d = day; d <= day + 1; d++) m.shoalPlanFor(d).forEach((f) => set.add(f));
       endSkip = { day, set };
     } catch {}
@@ -1714,7 +1740,7 @@ function createDive(root, CFG) {
       const f = pickEndless(g.prompts.length, g.used, g.fams.slice(-5), seen, g.skip);
       if (g.used.has(f)) g.used.clear();
       g.used.add(f); g.fams.push(f.fam || "");
-      const p = f.make(Math.random); p.pk = pkOf(p.text); p.ek = endKey(f);
+      const p = f.make(Math.random); p.pk = pkOf(p.text); p.ek = endKey(f); listsFor([p]);
       g.prompts.push(p); if (!p.oneShot && !p.noCrowd) fresh.push(p.pk);
     }
     if (fresh.length && SUPABASE_ENABLED) diveStats(fresh).then((st) => { if (st) Object.assign(g.stats, st); }).catch(() => {});
@@ -1978,7 +2004,7 @@ function createDive(root, CFG) {
     stopTimer(); game = null; panel.classList.remove("dd-classmode");
     panel.innerHTML = `<p class="muted dd-boardload">Loading…</p>`;
     try {
-      const m = await import("./partydive.js?v=20261217j");
+      const m = await import("./partydive.js?v=20261217l");
       m.startParty(panel, { fx, sound, from, onExit: () => renderLobby(), daily: divedToday() ? null : () => startDaily() });
     } catch { renderLobby("Couldn't load Pass the phone. Check your connection and try again."); }
   }
@@ -2268,6 +2294,7 @@ function createDive(root, CFG) {
         return;
       }
       go.disabled = done;
+      if (!done && cfg().daily && CFG.deal === dealGkDive) listsFor(diveDayPlan(puzzleDay())); // ready before the first question
       go.textContent = done ? "✓ Today's daily is done" : run ? "▼ Carry on today's dive ▼" : "▼ Begin descent ▼";
       resumeLine.hidden = !run;
       if (run) resumeLine.innerHTML = `Your dive is saved: <b>${run.results.length} of ${N_PROMPTS}</b> prompts done, <b>${fmtM(run.depth | 0)}</b> so far.`;
@@ -2351,6 +2378,7 @@ function createDive(root, CFG) {
     g.firstDive = !cfg().dives;
     g.stats = {};
     g.prompts.forEach((p) => { p.pk = pkOf(p.text); });
+    listsFor(g.prompts);
     if (g.ai || !SUPABASE_ENABLED) return;
     const pks = [...new Set(g.prompts.filter((p) => !p.oneShot && !p.noCrowd).map((p) => p.pk))];
     diveStats(pks).then((st) => { if (game === g && st) Object.assign(g.stats, st); }).catch(() => {});
@@ -2381,6 +2409,7 @@ function createDive(root, CFG) {
   /* ---------- a prompt ---------- */
   function renderPrompt() {
     stopTimer();
+    if (!listsIn([game.prompts[game.i]])) { whenLists([game.prompts[game.i]], renderPrompt); return; }
     const g = game, p = g.prompts[g.i];
     prepDive(g);
     // One sea per dive: the stage stays put between prompts so the lobster's
@@ -2636,6 +2665,7 @@ function createDive(root, CFG) {
   // Class mode results: the class's depth, each answer, and the deepest answers
   // to talk about. Nothing is posted, and answers aren't added to the crowd's.
   function renderClassResults() {
+    if (!listsIn(game.prompts)) { whenLists(game.prompts, renderClassResults); return; }
     const g = game;
     // Seeing today's answers uses up this device's own daily for today.
     if (g.daily && !g.ai) { const c = cfg(); if (c.dailyDone !== dateSeed()) { c.dailyDone = dateSeed(); save(); } }
@@ -2670,6 +2700,7 @@ function createDive(root, CFG) {
   }
 
   function renderResults() {
+    if (!listsIn(game.prompts)) { whenLists(game.prompts, renderResults); return; }
     stopTimer();
     if (game && game.classMode) { renderClassResults(); return; }
     const g = game, m = g.depth, zone = zoneFor(m);
@@ -3003,6 +3034,7 @@ function createDive(root, CFG) {
 
   // Out of air (or stopped): how deep, how many answers, the Endless board, and again.
   function renderEndResults() {
+    if (!listsIn(game.prompts)) { whenLists(game.prompts, renderEndResults); return; }
     stopTimer();
     const g = game, m = g.depth, hits = hitsOf(g), c = cfg(), prev = c.endBest | 0, isBest = m > prev;
     delete c.endRun;
@@ -3061,7 +3093,7 @@ function createDive(root, CFG) {
     const picture = pictureButton({
       row, game: "deep-dive", name: "endless-dive-result.jpg", text,
       draw: () => ({ game: "dive", kick: "Deep Dive Endless", big: fmtM(m), sub: `${hits} ${hits === 1 ? "answer" : "answers"} before the air ran out`, squares: [],
-        line: rr && rs ? [`My rarest answer to “${plainPrompt(rr.prompt)}”`, rs.charAt(0).toUpperCase() + rs.slice(1)] : null, ask: "How long can you last?", url: "spindecks.app/deep-dive", pal: palUrl(myPalId()) }),
+        line: rr && rs ? [`My rarest answer to “${plainPrompt(rr.prompt)}”`, rs.charAt(0).toUpperCase() + rs.slice(1)] : null, ask: "How long can you last?", url: CFG.shareUrl, pal: palUrl(myPalId()) }),
     });
     row.append(share, picture, back);
     // With today's daily still to play, that comes before the buttons; the next daily's teaser after.
@@ -3125,7 +3157,7 @@ const DEEPDIVE_CFG = {
   deal: dealGkDive,
   eyebrow: "Numbers & pop culture · the rarest answer wins", title: "Deep Dive", titleSub: "(maths Krillion)",
   lede: "Seven prompts about numbers — in films, songs, places, history and maths. Name one of each: any right answer scores, rarer ones sink deeper. How deep can you go?",
-  boardTitle: "Deepest dives", shareName: "Deep Dive", shareUrl: "spindecks.app/deep-dive",
+  boardTitle: "Deepest dives", shareName: "Deep Dive", shareUrl: US ? "spindecks.app/math-krillion" : "spindecks.app/deep-dive",
 };
 
 export function initDeepDive(root) { createDive(root, DEEPDIVE_CFG); }

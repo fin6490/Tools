@@ -1,6 +1,6 @@
 // partybank.js — the questions for Pass the phone (js/partydive.js): everyday
 // ones a whole family can answer, and Christmas ones for December. They belong
-// to this game alone: no daily ever deals them. Same shape as divebank.js, six
+// to this game alone: no daily ever deals them. Same shape as build/divebank.mjs, six
 // rarity tiers (0 = what nearly everyone says … 5 = the rarest), except that "/"
 // joins two ways of saying the same answer, so players who say "Sprouts" and
 // "Brussels sprouts" are spotted as matching. An unlisted answer is checked

@@ -1,15 +1,16 @@
 // app.js — wires the UI to storage, wheel, timer and counters.
-import * as store from "./storage.js?v=20261217j";
-import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261217j";
-import * as sound from "./sound.js?v=20261217j";
-import { burst } from "./confetti.js?v=20261217j";
-import { initCounters } from "./counter.js?v=20261217j";
-import { initImages } from "./images.js?v=20261217j";
-import { initSupport } from "./support.js?v=20261217j";
-import { initAccount, isPremium, upsell } from "./account.js?v=20261217j";
-import { ROUTES } from "./routes.js?v=20261217j";
-import { VIEW_FILES } from "./views.js?v=20261217j";
-import { track } from "./track.js?v=20261217j";
+import * as store from "./storage.js?v=20261217l";
+import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261217l";
+import * as sound from "./sound.js?v=20261217l";
+import { burst } from "./confetti.js?v=20261217l";
+import { initCounters } from "./counter.js?v=20261217l";
+import { initImages } from "./images.js?v=20261217l";
+import { initSupport } from "./support.js?v=20261217l";
+import { initAccount, isPremium, upsell } from "./account.js?v=20261217l";
+import { ROUTES } from "./routes.js?v=20261217l";
+import { localise } from "./locale.js?v=20261217l";
+import { VIEW_FILES } from "./views.js?v=20261217l";
+import { track } from "./track.js?v=20261217l";
 
 const $ = (sel) => document.querySelector(sel);
 const app = $("#app");
@@ -34,8 +35,14 @@ applyTheme();
 const INITIAL_VIEW = app.dataset.view || "wheel";
 const VIEW_BY_SLUG = Object.fromEntries(Object.entries(ROUTES).map(([v, r]) => [r.slug, v]));
 
+// The page as it was served, for games with a second address (/math-krillion/).
+const HOME_SLUG = location.pathname.replace(/^\/|\/$/g, ""), HOME_HEAD = VIEW_BY_SLUG[HOME_SLUG] || !app.dataset.alt ? null
+  : { slug: HOME_SLUG, title: document.title, description: ($('meta[name="description"]') || {}).content || "" };
+const routeOf = (view) => (HOME_HEAD && view === INITIAL_VIEW ? HOME_HEAD : ROUTES[view]);
+localise(document.querySelectorAll("[data-view-panel]"));
+
 function applyHead(view) {
-  const r = ROUTES[view];
+  const r = routeOf(view);
   if (!r) return;
   document.title = r.title;
   const canon = $('link[rel="canonical"]');
@@ -48,7 +55,7 @@ function applyHead(view) {
    A tool's code is fetched the first time its view is shown, so a page only
    downloads the game being played (plus any tool you soft-navigate to). The
    generator preloads the page's own module so there's no extra round trip. */
-const MOD_TOKEN = "?v=20261217j";
+const MOD_TOKEN = "?v=20261217l";
 const groupsOpts = () => ({
   getWheelText: () => store.activeWheel().text,
   onSendTeams: (teams) => {
@@ -169,7 +176,7 @@ function navigate(view, push) {
   if (!ROUTES[view]) return;
   showView(view);
   applyHead(view);
-  if (push) history.pushState({ view }, "", "/" + ROUTES[view].slug + "/");
+  if (push) history.pushState({ view }, "", "/" + routeOf(view).slug + "/");
   window.scrollTo(0, 0);
 }
 

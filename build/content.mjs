@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261217j",
+  token: "20261217l",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -459,7 +459,7 @@ export const TOOLS = [
       ["Can I dive on any topic?", "Yes — type a theme (space, prime numbers, Greek myths, the periodic table…) into the AI theme dive and the Dive-Master writes you a one-off set of seven rarity prompts on it, with common-to-obscure answers tiered just like the built-in game. These are practice dives — scored the same way in your browser, but kept off the shared leaderboard since each theme's answers differ. The built-in dives work offline; AI theme dives need a connection."],
       ["Is there a leaderboard?", "Yes: a Today board for today's daily dive so your class can compete head-to-head, an all-time board of the deepest dives ever, and a separate board for Endless dives. Post with a name of your choice, no account needed. Our Lobster Pots mascot takes the plunge with you, sinking to your final depth."],
       ["Are there streaks and achievements?", "Yes. Play the daily dive on consecutive days to build a streak, and collect badges for milestones — reaching each ocean zone, landing a top-tier answer, a five-long chain, a clean sweep of all seven prompts, and more. Your best depth, streak and badges are saved on your device, and you can share a dive as a Wordle-style result (your depth plus a coloured square for each prompt). Make a free account to keep your streak and badges safe across devices."],
-      ["Is this the maths (or math) version of Krillion?", "Yes. Deep Dive is an independent, free take on the quiz game Krillion, rebuilt around maths — or math, if you spell it the American way. So whether you searched for a maths Krillion, the math version of Krillion, or just “Krillion for maths”, this is it: the same idea that a rarer, cleverer answer sinks you deeper, pitched at the classroom from KS2 to GCSE."],
+      ["Is this the maths (or math) version of Krillion?", "Yes. Deep Dive is an independent, free take on the quiz game Krillion, rebuilt around maths — or math, if you spell it the American way. So whether you searched for a maths Krillion, the math version of Krillion, or just “Krillion for maths”, this is it: the same idea that a rarer, cleverer answer sinks you deeper. (There's an <a href=\"/math-krillion/\">American page</a> too, with the same daily and leaderboard.)"],
       ["Is there a version where the most common answer wins?", "Yes: <a href=\"/maths-hivemind/\">Shoal</a>, the maths version of Noillirk. It's Deep Dive in reverse, with the same kind of prompts and timer, but the answer most people would give scores most. The two dailies never share a prompt, so you can play both."],
       ["Is it free and private?", "Completely free, and you can play with no sign-up; your progress stays in your browser. A free account is optional, just to sync your streak and badges across devices. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
     ],
@@ -1478,4 +1478,41 @@ export const PAGES = {
     description: "What SpinDecks is, who it’s for, and the principles behind it: free, no accounts, works offline.",
     h1: "About SpinDecks",
   },
+};
+
+/* ---------- the American page ----------
+   /math-krillion/ is Deep Dive for the US: the same game, daily and boards, with
+   American wording. It and /deep-dive/ point to each other with hreflang, so
+   Google can show each country its own. */
+const DIVE = TOOLS.find((t) => t.slug === "deep-dive");
+export const US_DIVE = {
+  ...DIVE,
+  slug: "math-krillion", base: "deep-dive", lang: "en-US",
+  title: "Deep Dive (Math Krillion): Free Daily Math Game | SpinDecks",
+  description:
+    "The math version of Krillion, free in your browser. Seven questions a day, all about numbers: a movie with a number in its title, something there are seven of, a prime number. The rarer your right answer, the deeper you dive. No sign-up.",
+  h1: "Deep Dive (math Krillion): the daily math rarity game",
+  intro:
+    "A quick, addictive numbers game in the style of Krillion. You get seven questions with 25 seconds each: “Name a film with a number in its title”, “Name something there are seven of”, “Name something shaped like a hexagon”, plus two math ones like “Name a 3D shape” or “Name a prime number”. Every question has lots of right answers, and that's the twist. The one everybody gives (101 Dalmatians, the days of the week, a honeycomb) barely gets you wet, while the ones hardly anyone thinks of sink you to the ocean floor. The daily starts easy and gets harder, and rare answers in a row build a multiplier.",
+  steps: [
+    "Press Begin descent. Pick Daily (the same seven questions for everyone today) or Endless, where questions keep coming until you've missed three.",
+    "Type one answer to each question within 25 seconds (there's no clock on your very first one). A wrong answer isn't punished: the clock just keeps running, so try another. If you give a real answer our list doesn't have, it's checked automatically while the clock pauses.",
+    "The rarer your right answer, the deeper you sink: from 100 m up to 1,000 m a question. After each one you see what everyone else said.",
+    "After seven questions, see your final depth, post it to the leaderboard and challenge a friend to beat it.",
+  ],
+  whoFor: [
+    ["Anyone", "a daily puzzle to play over coffee and argue about in the group chat."],
+    ["Friends and family", "Pass the phone turns it into a party game for 2 to 6 players on one phone."],
+    ["Teachers", "a five-minute warm-up that pushes students past the first obvious answer. Class mode has no timer and bigger text."],
+  ],
+  faq: [
+    ["Is this the math version of Krillion?", "Yes. Deep Dive is a free, independent take on the quiz game Krillion, built around numbers and math. The idea is the same: any right answer scores, and the rarer it is, the deeper you go. In the UK it's called the <a href=\"/deep-dive/\">maths Krillion</a>; it's the same game with the same daily questions and the same leaderboard."],
+    ["Do I need to be good at math?", "No. Five of the seven questions are general knowledge and pop culture with a number or a shape in them: movies, songs, TV, sports, places and history. The other two are math, like a shape, a unit or a prime number, and lots of answers count."],
+    ["How does scoring work?", "Every right answer lands in one of six tiers: Tiddler (100 m), Keeper (150 m), Good catch (300 m), Rare catch (600 m), Prize catch (850 m) and Sunken treasure (1,000 m). What counts as rare comes from what other players really answered. Scoring on questions in a row builds a multiplier of up to ×2.2."],
+    ["When does the new daily come out?", "At midnight UTC, which is 7 pm Eastern and 4 pm Pacific in winter, and an hour later in summer. Everyone in the world gets the same seven questions."],
+    ["Can I play more than once a day?", "Yes: <a href=\"/math-krillion/?endless=1\">Endless dive</a> is the unlimited version. New questions keep coming until you've missed three. It starts easy, then gets harder and quicker, and it has its own leaderboard."],
+    ["Can we play together on one phone?", "Yes. <a href=\"/math-krillion/?party=1\">Pass the phone</a> is a free party game for 2 to 6 players. Everyone types a secret answer and passes the phone on, then all the answers come up together and the rarest one goes deepest."],
+    ["Is there a version where the most common answer wins?", "Yes: <a href=\"/maths-hivemind/\">Shoal</a>, the math version of Noillirk. It has the same kind of questions, but the answer most people would give scores most."],
+    ["Is it free?", "Completely free, with nothing to sign up for. It runs in the browser on phones, tablets, laptops and Chromebooks. (Inspired by the game Krillion; this is an independent math version.)"],
+  ],
 };

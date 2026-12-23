@@ -8,24 +8,24 @@
 // (deepdive.js, divebank.js) and flips the points. The daily is the same for
 // everyone, ramps from easy to hard, never shares a prompt with today's Deep
 // Dive, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217j";
-import { getState, save } from "./storage.js?v=20261217j";
-import * as sound from "./sound.js?v=20261217j";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217j";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261217j";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261217j";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261217j";
-import { DIVE_CORE } from "./deepdive.js?v=20261217j";
-import { ico, badge, lockedBadge } from "./art.js?v=20261217j";
-import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261217j";
-import { pictureButton } from "./resultpic.js?v=20261217j";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217l";
+import { getState, save } from "./storage.js?v=20261217l";
+import * as sound from "./sound.js?v=20261217l";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217l";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261217l";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261217l";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261217l";
+import { DIVE_CORE } from "./deepdive.js?v=20261217l";
+import { ico, badge, lockedBadge } from "./art.js?v=20261217l";
+import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261217l";
+import { pictureButton } from "./resultpic.js?v=20261217l";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217j";
-import { track, shareLink } from "./track.js?v=20261217j";
-import { renderYesterday } from "./yesterday.js?v=20261217j";
-import { renderReminder } from "./remind.js?v=20261217j";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217l";
+import { track, shareLink } from "./track.js?v=20261217l";
+import { renderYesterday } from "./yesterday.js?v=20261217l";
+import { renderReminder } from "./remind.js?v=20261217l";
 
-const { ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
+const { hasList, listsFor, listsIn, whenLists, ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
 
 // Points by Deep Dive's rarity tier (0 = the answer most people give). Flipped:
@@ -149,7 +149,7 @@ function commonOf(p, max = 3) {
     }
     if (out.length) { res = out; p._commonT = t; break; }
   }
-  p._common = res;
+  if (hasList(p)) p._common = res;
   return res.slice(0, max);
 }
 
@@ -232,7 +232,7 @@ function keyLabels(p) {
   } else if (/pythagorean/i.test(p.text)) {
     for (let c = 5; c <= 100; c++) for (let a = 3; a < c; a++) { const b = Math.sqrt(c * c - a * a); if (Number.isInteger(b) && b > a) map.set(wordKey(`${a},${b},${c}`), `${a}, ${b}, ${c}`); }
   }
-  p._labels = map;
+  if (hasList(p)) p._labels = map;
   return map;
 }
 const labelOf = (p, key) => {
@@ -350,6 +350,7 @@ export function initShoal(root) {
     // Everyone's answers so far, fetched once at the start (this game's own
     // answers are added when they're saved, not to this snapshot).
     g.prompts.forEach((p) => { p.pk = pkOf(p.text); p.spk = shoalKey(p); });
+    listsFor(g.prompts);
     g.statsReq = diveStats([...new Set(g.prompts.map((p) => p.spk))]).then((st) => { if (st) g.stats = st; }).catch(() => {});
     return g;
   };
@@ -397,6 +398,7 @@ export function initShoal(root) {
     const syncDone = () => {
       const c = st(), done = c.daily && c.dailyDone === today;
       doneNote.hidden = !done;
+      if (!done && c.daily && today >= SHOAL_GK_DAY) listsFor(shoalDayPlan(today));
       if (done) {
         const lr = c.lastResult && c.lastResult.day === today ? c.lastResult : null;
         doneNote.textContent = `✓ You've played today's Shoal${lr ? ` — ${fmt(lr.fish)} fish (${sizeFor(lr.fish, lr.scale || 1).name})` : ""}. Play Random to keep practising, or come back tomorrow for a new one.`;
@@ -477,6 +479,7 @@ export function initShoal(root) {
   /* ---------- a prompt ---------- */
   function renderPrompt() {
     stopTimer();
+    if (!listsIn([game.prompts[game.i]])) { whenLists([game.prompts[game.i]], renderPrompt); return; }
     const g = game, p = g.prompts[g.i];
     if (!g.started) g.started = Date.now();
     const pStart = Date.now();
@@ -645,6 +648,7 @@ export function initShoal(root) {
 
   /* ---------- results ---------- */
   function renderResults() {
+    if (!listsIn(game.prompts)) { whenLists(game.prompts, renderResults); return; }
     stopTimer();
     const g = game, n = g.fish, size = sizeFor(n, g.scale), c = st();
     // Time spent answering (reading the feedback cards between prompts doesn't count).
