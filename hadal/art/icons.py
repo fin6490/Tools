@@ -1,6 +1,6 @@
 """HADAL's symbols, drawn as strokes and written out as paths.  python icons.py ../play/js/icons.js [preview.png]"""
 import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../vale/art"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../art/kit"))
 from icons import *
 from shapely import make_valid
 def U(*a): return unary_union([make_valid(g) for g in a])
