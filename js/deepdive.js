@@ -9,28 +9,29 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217e";
-import { getState, save } from "./storage.js?v=20261217e";
-import * as sound from "./sound.js?v=20261217e";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217e";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217e";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217e";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217e";
-import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217e";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217e";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261217e";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217e";
-import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217e";
-import { readT, currentPal, palSvg } from "./pals.js?v=20261217e";
-import { GK_BANK } from "./divebank.js?v=20261217e";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217e";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261217e";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217f";
+import { getState, save } from "./storage.js?v=20261217f";
+import * as sound from "./sound.js?v=20261217f";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217f";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217f";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217f";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217f";
+import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217f";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217f";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261217f";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217f";
+import { subSvg, DS, wallSvg, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217f";
+import { pictureButton } from "./resultpic.js?v=20261217f";
+import { readT, currentPal, palSvg } from "./pals.js?v=20261217f";
+import { GK_BANK } from "./divebank.js?v=20261217f";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217f";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261217f";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217e";
-import { track, shareLink } from "./track.js?v=20261217e";
-import { renderYesterday } from "./yesterday.js?v=20261217e";
-import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261217e";
-import { renderReminder } from "./remind.js?v=20261217e";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217f";
+import { track, shareLink } from "./track.js?v=20261217f";
+import { renderYesterday } from "./yesterday.js?v=20261217f";
+import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261217f";
+import { renderReminder } from "./remind.js?v=20261217f";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1424,10 +1425,10 @@ function diveScene() {
   const D = (at, x, html, cls = "") => ({ at, x, html, cls });
   const decor = [
     { at: "sky", top: 58, x: 74, html: DS.ship(), cls: "sea-boat" },
-    D(55, 24, DS.school(11)), D(150, 76, DS.turtle(), "sea-flip"), D(270, 30, DS.school(7, "#fff6d6"), "sea-flip"), D(370, 72, DS.manta("#14468e")),
-    D(520, 66, DS.whale("#0f3374"), "ds-far"), D(700, 26, DS.shark("#0d2b62")), D(830, 74, DS.lantern(), "sea-flip"), D(960, 28, DS.squid("#0b2052")),
-    D(1110, 74, DS.jelly()), D(1290, 30, DS.siphon()), D(1470, 70, DS.angler(), "sea-flip"), D(1640, 30, DS.jelly("violet")), D(1760, 64, DS.lantern()),
-    D(1960, 72, DS.anchor(), "sea-still"), D(2280, 19, DS.wreck(), "sea-still ds-wreckwrap"), D(2640, 66, DS.chest(), "sea-still"), D(2860, 60, DS.jelly()),
+    D(55, 24, DS.school(11)), D(175, 70, DS.turtle(), "sea-flip"), D(270, 30, DS.school(7, "#fff6d6"), "sea-flip"), D(320, 48, DS.manta(.9)),
+    D(560, 40, DS.whale(.8), "ds-far"), D(730, 72, DS.shark(.75), "sea-flip"), D(840, 24, DS.lantern()), D(960, 28, DS.squid("#0b2052")),
+    D(1130, 58, DS.jelly()), D(1290, 30, DS.siphon()), D(1470, 70, DS.angler(), "sea-flip"), D(1640, 30, DS.jelly("violet")), D(1760, 64, DS.lantern()),
+    D(1960, 72, DS.anchor(), "sea-still"), D(2280, 19, DS.wreck(), "sea-still ds-wreckwrap"), D(2640, 66, DS.chest(), "sea-still"), D(2900, 34, DS.jelly()),
     D(3250, 60, DS.snail(), "sea-flip"), D(3620, 30, DS.isopod(), "sea-still"), D(3920, 56, DS.siphon()), D(4280, 40, DS.eyes(), "sea-eyes"),
     D(4820, 18, DS.vents(), "sea-still ds-ventwrap"), D(5320, 40, DS.angler()), D(5820, 60, DS.snail()), D(6220, 44, DS.jelly("violet")),
     D(7100, 58, DS.eyes(), "sea-eyes"), D(7800, 42, DS.angler()), D(8500, 56, DS.siphon()), D(9200, 44, DS.eyes(), "sea-eyes"), D(9700, 56, DS.snail()),
@@ -2794,7 +2795,18 @@ function createDive(root, CFG) {
     });
     const back = el("button", "btn ghost", "Back");
     back.addEventListener("click", () => renderLobby());
-    if (isChallenge) row.append(share, again, back); else row.append(again, share, back);
+    // The same result as a picture, for a group chat or a story.
+    const place = () => { const at = g.daily && !dailyReplay && c.ydAns && c.ydAns.seed === todaySeed ? c.ydAns.at : null; return at && at.n >= 5 && at.p <= at.n / 2 ? `#${at.p} of ${at.n} divers so far` : zoneFor(chDepth).name; };
+    const PICS = ["#45c46a", "#3d8bff", "#3d8bff", "#a163ff", "#a163ff", "#ffcf4a"];
+    const picture = pictureButton({
+      row, game: "deep-dive", name: "deep-dive-result.jpg", text: shareText,
+      draw: () => ({
+        game: "dive", kick: shareLabel, big: fmtM(chDepth), sub: place(), squares: dailyReplay ? [] : g.results.map((r) => (r.tier < 0 ? "rgba(255,255,255,.22)" : PICS[r.tier])),
+        line: rr && rs && !dailyReplay ? [`My rarest answer to “${plainPrompt(rr.prompt)}”`, rs.charAt(0).toUpperCase() + rs.slice(1)] : null,
+        ask: "Can you go deeper?", url: CFG.shareUrl.replace(/^https?:\/\//, ""), pal: myPal(),
+      }),
+    });
+    if (isChallenge) row.append(share, picture, again, back); else row.append(again, share, picture, back);
     wrap.appendChild(row);
 
     // Order under the depth, chosen from play data: when the board sat first,

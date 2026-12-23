@@ -13,7 +13,7 @@ import { LANDING } from "./landing.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217e" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217f" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -56,13 +56,16 @@ function appHead(path) {
   return `<link rel="apple-touch-icon" href="${a.icon}" />\n<meta name="apple-mobile-web-app-title" content="${a.title}" />\n<link rel="manifest" href="${a.manifest}" />`;
 }
 
+// The header picture each game draws first (js/deepsea-art.js), fetched early.
+const HERO_ART = { "/deep-dive/": "dive", "/maths-hivemind/": "reef" };
+
 function head({ title, description, canonicalPath, jsonld = [], noindex = false }) {
   const url = SITE.origin + canonicalPath;
   // Pages with their own share picture (assets/og/<slug>.jpg) use it; the rest
   // share the site-wide card.
-  const slug = canonicalPath.replace(/^\/|\/$/g, "");
-  const own = slug && existsSync(join(ROOT, "assets", "og", slug + ".jpg"));
-  const img = own ? `${SITE.origin}/assets/og/${slug}.jpg?v=1` : SITE.origin + "/assets/og-image.png?v=5";
+  const slug = canonicalPath.replace(/^\/|\/$/g, "") || "home";
+  const own = existsSync(join(ROOT, "assets", "og", slug + ".jpg"));
+  const img = own ? `${SITE.origin}/assets/og/${slug}.jpg?v=2` : SITE.origin + "/assets/og-image.png?v=5";
   const ld = jsonld.map((o) => `<script type="application/ld+json">\n${JSON.stringify(o, null, 2)}\n</script>`).join("\n");
   return `<meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -87,7 +90,7 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow" />\n' : ""}<meta na
 <meta name="twitter:image" content="${img}" />
 
 <link rel="stylesheet" href="/css/styles.css?v=${T}" />
-${FAVICON}
+${HERO_ART[canonicalPath] ? `<link rel="preload" as="image" href="/assets/art/${HERO_ART[canonicalPath]}.webp?v=1" />\n` : ""}${FAVICON}
 ${appHead(canonicalPath)}
 ${THEME_INIT}
 ${GROW}
@@ -1130,11 +1133,16 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main">
   <h1>${HUB.h1}</h1>
+  <a class="hub-dive" href="/deep-dive/" data-hub-dive>
+    <img class="hub-dive-bg" src="/assets/art/dive.webp?v=1" width="1320" height="600" alt="" fetchpriority="high" />
+    <span class="hub-dive-sub" aria-hidden="true"><img src="/assets/art/sub.webp?v=1" width="520" height="400" alt="" /><span class="hub-dive-pal" data-hub-pal></span></span>
+    <span class="hub-dive-txt"><span class="hub-dive-kick" data-hub-kick>Today's Deep Dive</span><span class="hub-dive-ttl" data-hub-ttl>Think of an answer nobody else will</span><span class="btn primary hub-dive-go" data-hub-go>Play free →</span></span>
+  </a>
   <p class="lede">${HUB.intro}</p>
   <a class="hub-card hr-feature dl-feature" href="/daily/">
     <span class="hr-badge dl-badge">Daily · new every day</span>
     <span class="hub-card-title">Today's daily puzzles</span>
-    <span class="hub-card-desc">The daily five, played in order: Deep Dive, Shoal, Connections, Angle and Percentile. Five more dailies and a Lobster Pots bonus if you want more, and a Daily Champion board for everyone. <b class="dl-feature-prog" data-daily-progress></b></span>
+    <span class="hub-card-desc">Deep Dive, Shoal, Connections, Angle and Percentile: about fifteen minutes in all, the same for everyone, with a Daily Champion board. <b class="dl-feature-prog" data-daily-progress></b></span>
   </a>
   <a class="hub-card hr-feature starter-feature" href="/reveal-cards/?starter=1">
     <span class="hr-badge starter-badge">Starter</span>

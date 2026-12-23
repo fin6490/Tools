@@ -11,8 +11,8 @@
 // so it's the same for everyone. State is saved after every action, so a
 // refresh resumes mid-round. Helpers from angle.js are passed in (no import
 // cycle): { anglePuzzle, angleSvg, bandFor, angleType }.
-import { el, escapeHtml } from "./quizkit.js?v=20261217e";
-import * as sound from "./sound.js?v=20261217e";
+import { el, escapeHtml } from "./quizkit.js?v=20261217f";
+import * as sound from "./sound.js?v=20261217f";
 
 export const ANGLE2_DAY = 354;
 export const ANGLE_SPOT_DAY = 356;
