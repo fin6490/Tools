@@ -4,9 +4,9 @@
 // they give the four numbers for the next door down the corridor. The answers are
 // rolled once per save, so they can't be looked up. Uses the page's global THREE.
 /* global THREE */
-import { fine } from "./font.js?v=n0l";
-import { W, toTex, tween, ease } from "./world.js?v=n0l";
-import { part, roomGroup } from "./podrooms.js?v=n0l";
+import { fine } from "./font.js?v=n0m";
+import { W, toTex, tween, ease } from "./world.js?v=n0m";
+import { part, roomGroup } from "./podrooms.js?v=n0m";
 
 const mat = (o) => new THREE.MeshLambertMaterial(o);
 const basic = (o) => new THREE.MeshBasicMaterial(o);
@@ -218,8 +218,29 @@ function buildCopies(D) {
   if (done("copies", 1)) { row.set(D.s); openDrawer(false); }
   (part("copies", "bodies") || []).forEach((b, i) => asPP(b, "copies", "body", "bunk", i));
 }
+// the room behind you, photographed (art/rooms.py mirror): on the left of the sheet with the three of them in it, on the right just the chairs
+const MIRROR = { img: null, job: null, at: [[0.166, 0.5], [0.5, 0.5], [0.834, 0.5]] };
+function photoMirror(D, glass) {
+  const im = MIRROR.img, W2 = im.width / 2, empty = beaten("copies") ? D.odd : -1;
+  paintOn(glass, W2, im.height, (c, w, h) => {
+    c.save(); c.translate(w, 0); c.scale(-1, 1);   // everything in it is the wrong way round
+    c.drawImage(im, 0, 0, W2, im.height, 0, 0, w, h);
+    if (empty >= 0) { const x = Math.round([0, 0.335, 0.665][empty] * w), k = Math.round(0.335 * w); c.drawImage(im, W2 + x, 0, k, im.height, x, 0, k, h); }
+    MIRROR.at.forEach(([x, y], i) => {              // stencilled on the gowns, and on the back of an empty chair
+      c.save(); c.translate(x * w, y * h); c.font = `700 ${h * 0.070}px "Zilla Slab", Georgia, serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = i === empty ? "rgba(206,224,218,.82)" : "rgba(10,22,24,.86)"; c.fillText(D.s[i], 0, i === empty ? -h * 0.012 : 0); c.restore();
+    });
+    const sheen = c.createLinearGradient(0, 0, w, h); sheen.addColorStop(0, "rgba(210,235,230,.13)"); sheen.addColorStop(0.35, "rgba(210,235,230,.02)"); sheen.addColorStop(0.55, "rgba(210,235,230,.07)"); sheen.addColorStop(1, "rgba(210,235,230,.01)"); c.fillStyle = sheen; c.fillRect(0, 0, w, h);
+    if (empty >= 0) {                                // two numbers, written with a finger in the breath on the glass
+      const f = c.createRadialGradient(w / 2, h * 0.17, 0, w / 2, h * 0.17, w * 0.42); f.addColorStop(0, "rgba(214,232,228,.50)"); f.addColorStop(0.6, "rgba(214,232,228,.26)"); f.addColorStop(1, "rgba(214,232,228,0)"); c.fillStyle = f; c.fillRect(0, 0, w, h * 0.42);
+      c.font = `600 ${h * 0.15}px "Zilla Slab", Georgia, serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "rgba(8,20,20,.78)"; c.fillText(D.last, w / 2, h * 0.17); c.strokeStyle = "rgba(240,250,248,.5)"; c.lineWidth = 1.5; c.strokeText(D.last, w / 2, h * 0.17);
+    }
+    c.restore();
+  });
+}
 function paintMirror(D) {
   const glass = part("copies", "glass"); if (!glass) return;
+  if (MIRROR.img) return photoMirror(D, glass);
+  if (!MIRROR.job) { MIRROR.job = new Image(); MIRROR.job.onload = () => { MIRROR.img = MIRROR.job; if (P.D?.copies && part("copies", "glass")) paintMirror(P.D.copies); }; MIRROR.job.src = new URL("../assets/mirror_copies.webp?v=n0m", import.meta.url).href; }
   paintOn(glass, 64, 104, (c, w, h) => {
     c.save(); c.translate(w, 0); c.scale(-1, 1);   // everything in it is the wrong way round
     // the room behind you, dim and a little fogged, with the three of them sitting in it

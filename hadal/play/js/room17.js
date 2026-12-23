@@ -6,7 +6,7 @@
 // First person, one spot per place, turn and tap (it works the same on a phone).
 // Uses the page's global THREE; draws into its own canvas over the cabin.
 
-import { fine, worn } from "./font.js?v=n0l";
+import { fine } from "./font.js?v=n0m";
 const PI = Math.PI;
 const SLAB = '"Zilla Slab", Rockwell, Georgia, serif', HAND = '"Special Elite", "Courier New", monospace';
 const FACE = ["north", "east", "south", "west"];
@@ -20,9 +20,6 @@ function canvasTex(w, h, draw) {
   t.userData = { c, g, draw };
   return t;
 }
-function noise(g, w, h, base, amt, n = 600) {
-  worn(g, w, h, base, n);
-}
 function label(g, text, x, y, { size = 10, col = "#222", font = SLAB, align = "center" } = {}) {
   g.fillStyle = col; g.font = `bold ${size}px ${font}`; g.textAlign = align; g.textBaseline = "middle"; g.fillText(text, x, y);
 }
@@ -30,20 +27,28 @@ function lines(g, list, x, y, { size = 7, col = "#333", lh = 9 } = {}) {
   g.fillStyle = col; g.font = `${size}px ${HAND}`; g.textAlign = "left"; g.textBaseline = "top";
   list.forEach((l, i) => g.fillText(l, x, y + i * lh));
 }
-const mat = (tex, extra = {}) => new THREE.MeshLambertMaterial({ map: tex, ...extra });
-const flat = (col, extra = {}) => new THREE.MeshLambertMaterial({ color: col, ...extra });
-function box(w, h, d, m) { return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); }
-function plane(w, h, m) { return new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); }
+// ---- the places: each is one picture all the way round, modelled and lit in Blender (hadal/art/room17.py) from
+// exactly where you stand, with holes in it where something behind it moves. Positions are metres, y up. ----
+const V = "r1", DIR = "assets/room17/";
+const LAT = 65 * PI / 180;                       // how far up and down the pictures go
+const PANO = {
+  uniforms: () => ({ base: { value: null }, pulse: { value: null }, k: { value: 1 }, t: { value: 0 }, wet: { value: 0 }, dim: { value: 1 } }),
+  vertexShader: "varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); }",
+  fragmentShader: `uniform sampler2D base, pulse; uniform float k, t, wet, dim; varying vec3 d;
+void main(){
+  vec3 n = normalize(d); float lon = atan(n.x, -n.z), lat = asin(clamp(n.y, -1.0, 1.0));
+  // the water moves everything a little, never by the same amount
+  lon += wet * (sin(lat * 23.0 + t * 0.9) * 0.0022 + sin(lat * 57.0 - t * 1.4 + lon * 3.0) * 0.0009); lat += wet * sin(lon * 19.0 + t * 0.7) * 0.0018;
+  vec2 u = vec2(lon / ${(2 * PI).toFixed(6)} + 0.5, lat / ${(2 * LAT).toFixed(6)} + 0.5);
+  vec4 a = texture2D(base, u); vec3 b = texture2D(pulse, u).rgb * k;
+  float c = sin(n.x * 21.0 + sin(n.z * 17.0 + t * 0.8) * 1.7 + t * 0.6) * sin(n.z * 19.0 + sin(n.x * 13.0 - t * 0.7) * 1.9);
+  vec3 o = (1.0 - (1.0 - a.rgb) * (1.0 - b)) * (1.0 + wet * 0.10 * c * step(n.y, 0.35)) * dim;
+  gl_FragColor = vec4(o, a.a);
+}`,
+};
+const live = (tex, extra = {}) => new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, ...extra });
+function plane(w, h, m, order) { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.renderOrder = order; return o; }
 function at(o, x, y, z, ry = 0) { o.position.set(x, y, z); o.rotation.y = ry; return o; }
-function tap(o, id) { o.userData.id = id; o.traverse?.((c) => { c.userData.id = id; }); return o; }
-
-// a four-walled room, open where you ask, with each wall's texture
-function room(g, { w = 4, d = 4, h = 2.6, wall, floor, ceil }) {
-  const walls = [[0, h / 2, -d / 2, 0, w], [w / 2, h / 2, 0, -PI / 2, d], [0, h / 2, d / 2, PI, w], [-w / 2, h / 2, 0, PI / 2, d]];
-  for (const [x, y, z, ry, len] of walls) g.add(at(plane(len, h, wall), x, y, z, ry));
-  const f = plane(w, d, floor); f.rotation.x = -PI / 2; g.add(f);
-  const c = plane(w, d, ceil); c.rotation.x = PI / 2; c.position.y = h; g.add(c);
-}
 
 export function buildRoom17({ copyNo = 4111, onSay, sfx = {} }) {
   // ---- DOM ----
@@ -72,14 +77,11 @@ export function buildRoom17({ copyNo = 4111, onSay, sfx = {} }) {
 
   // ---- three ----
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.NoToneMapping;
   root.prepend(renderer.domElement);
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(68, 1, 0.05, 60);
   cam.rotation.order = "YXZ";
-  const amb = new THREE.AmbientLight(0xffffff, 0.35); scene.add(amb);
-  const bulb = new THREE.PointLight(0xffd8a0, 1.3, 9, 1.6); scene.add(bulb);
-  scene.fog = new THREE.FogExp2(0x000000, 0.08);
   function resize() {
     const w = innerWidth, h = innerHeight;
     renderer.setSize(w, h, false);
@@ -87,213 +89,159 @@ export function buildRoom17({ copyNo = 4111, onSay, sfx = {} }) {
   }
   addEventListener("resize", resize);
 
-  const places = {};
-  const anim = []; // per-frame things
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), new THREE.ShaderMaterial({ uniforms: PANO.uniforms(), vertexShader: PANO.vertexShader, fragmentShader: PANO.fragmentShader, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false }));
+  sky.renderOrder = 5; sky.frustumCulled = false; scene.add(sky); const U = sky.material.uniforms;
+  const loader = new THREE.TextureLoader(), pics = {};
+  // each place's two pictures: what's always lit, and what flickers
+  function picture(k) {
+    return pics[k] || (pics[k] = Promise.all(["", "_p"].map((n) => new Promise((ok) => loader.load(`${DIR}r17_${k}${n}.webp?v=${V}`, (t) => { t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.wrapS = THREE.RepeatWrapping; renderer.initTexture(t); ok(t); }, undefined, () => ok(null))))));
+  }
 
-  // ---------- the bedsit ----------
+  const places = {}, unseen = new THREE.MeshBasicMaterial({ visible: false });
+  // somewhere to stand, what's in reach of it, and what moves there
+  function place(k, name, eye, looks, things, { under = 0, pulse = () => 1 } = {}) {
+    const g = new THREE.Group(); g.visible = false; scene.add(g);
+    for (const [id, x, y, z, w, h, d] of things) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), unseen); m.position.set(x, y, z); m.userData.id = id; g.add(m); }
+    return places[k] = { g, name, eye, looks, under, pulse, anim: [], add(o) { g.add(o); return o; } };
+  }
+
+  // ---------- the bedsit: the same one, to the inch ----------
   {
-    const g = new THREE.Group();
-    const wall = mat(canvasTex(64, 64, (c, w, h) => { noise(c, w, h, "#6a6248", 30, 300); c.fillStyle = "rgba(60,50,30,.25)"; for (let x = 0; x < w; x += 16) c.fillRect(x, 0, 2, h); c.fillStyle = "rgba(40,30,20,.3)"; c.fillRect(0, 50, w, 14); }));
-    wall.map.wrapS = wall.map.wrapT = THREE.RepeatWrapping; wall.map.repeat.set(3, 2);
-    const floor = mat(canvasTex(64, 64, (c, w, h) => { noise(c, w, h, "#4a3424", 20, 500); c.fillStyle = "rgba(0,0,0,.2)"; c.fillRect(10, 30, 30, 20); }));
-    room(g, { wall, floor, ceil: flat(0x5a5448) });
-    // door 17 (north)
-    const door = tap(at(box(0.9, 2.0, 0.06, mat(canvasTex(48, 96, (c, w, h) => { noise(c, w, h, "#5a3a22", 10, 200); c.strokeStyle = "#3a2414"; c.lineWidth = 2; c.strokeRect(6, 8, 36, 36); c.strokeRect(6, 52, 36, 36); c.fillStyle = "#c8a040"; c.fillRect(17, 22, 14, 10); label(c, "17", 24, 27, { size: 9, col: "#3a2410" }); c.fillStyle = "#b0b0a8"; c.fillRect(36, 50, 6, 10); c.fillStyle = "#8a8a80"; c.fillRect(34, 60, 10, 12); }))), 0.6, 1.0, -1.97), "door");
-    g.add(door);
-    const mat1 = tap(at(plane(0.7, 0.45, mat(canvasTex(64, 40, (c, w, h) => { c.fillStyle = "#3a2a1a"; c.fillRect(0, 0, w, h); for (const [x, y, r] of [[8, 8, .2], [26, 14, -.3], [40, 6, .1], [20, 24, .4]]) { c.save(); c.translate(x + 10, y + 6); c.rotate(r); c.fillStyle = "#e8e2d0"; c.fillRect(-10, -6, 22, 14); c.fillStyle = "#c0302a"; c.fillRect(-8, -4, 6, 2); c.restore(); } }), { transparent: true })), 0.55, 0.01, -1.5), "letters");
-    mat1.rotation.x = -PI / 2; g.add(mat1);
-    g.add(tap(at(plane(0.42, 0.55, mat(canvasTex(42, 56, (c, w, h) => { c.fillStyle = "#f2eee2"; c.fillRect(0, 0, w, h); c.fillStyle = "#2a5a8a"; c.fillRect(0, 0, w, 12); label(c, "MARCH", 21, 6, { size: 7, col: "#fff" }); for (let i = 0; i < 28; i++) { const x = 3 + (i % 7) * 5.6, y = 16 + Math.floor(i / 7) * 9; label(c, String(i + 1), x + 2, y + 3, { size: 4, col: "#555" }); if (i === 16) { c.strokeStyle = "#c0302a"; c.beginPath(); c.arc(x + 2, y + 3, 3.5, 0, 7); c.stroke(); } } }))), -0.55, 1.55, -1.98), "calendar"));
-    // window (east): the sea
-    const sea = canvasTex(64, 48, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#061a24"); gr.addColorStop(1, "#010406"); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
-    const winGroup = new THREE.Group();
-    winGroup.add(plane(1.2, 0.9, new THREE.MeshBasicMaterial({ map: sea })));
-    const frame = flat(0xd8d0c0);
-    for (const [x, y, ww, hh] of [[0, 0.47, 1.3, 0.06], [0, -0.47, 1.3, 0.06], [-0.62, 0, 0.06, 1.0], [0.62, 0, 0.06, 1.0], [0, 0, 0.04, 0.9], [0, 0, 1.2, 0.04]]) winGroup.add(at(box(ww, hh, 0.05, frame), x, y, 0.01));
-    g.add(tap(at(winGroup, 1.97, 1.5, -0.2, -PI / 2), "window"));
-    let fishX = -20, lure = 0;
-    anim.push((t) => {
-      if (Math.floor(t / 120) % 2) return;
-      const c = sea.userData.g; sea.userData.draw(c, 64, 48);
-      fishX += 0.6; if (fishX > 90) { fishX = -40 - Math.random() * 60; lure = Math.random() < 0.5; }
-      if (lure) { c.fillStyle = "#fff0a0"; c.fillRect(fishX + 18, 18 + Math.sin(t / 400) * 2, 2, 2); c.fillStyle = "#0a1418"; c.fillRect(fishX, 20, 16, 8); }
-      else { c.fillStyle = "#1a3a44"; c.fillRect(fishX, 26, 10, 4); c.fillRect(fishX - 3, 25, 3, 6); }
-      for (let i = 0; i < 6; i++) { c.fillStyle = "rgba(160,220,230,.5)"; c.fillRect((i * 11 + t / 90) % 64, 47 - ((t / 30 + i * 13) % 48), 1, 1); }
+    let tv = 1;
+    const p = place("bedsit", "Pod 17 · the bedsit", [3, 1.6, 2.4], { door: [4.75, 1.15, 4.5], mirror: [2.55, 1.3, 4.5], tv: [1.0, 1.0, 4.25], window: [0, 1.35, 3.1], bed: [0.7, 0.75, 0.9], desk: [2.6, 1.05, 0], darts: [4.1, 1.45, 0], fridge: [5.6, 1.1, 1.9] }, [
+      ["door", 5.05, 1.05, 4.47, 0.98, 2.1, 0.1], ["letters", 5.03, 0.06, 3.96, 0.9, 0.12, 0.72], ["calendar", 3.6, 1.53, 0.03, 0.38, 0.52, 0.06], ["window", -0.02, 1.55, 3.3, 0.1, 1.15, 1.3],
+      ["darts", 4.4, 1.73, 0.05, 1.25, 0.68, 0.1], ["radio", 1.5, 1.52, 0.15, 0.42, 0.3, 0.2], ["bed", 0.52, 0.45, 1.1, 1.05, 0.9, 2.05], ["bed", 1.26, 0.35, 0.62, 0.36, 0.7, 0.36], ["tv", 1.1, 0.7, 4.22, 1.05, 1.05, 0.5],
+      ["fridge", 5.7, 0.8, 2.05, 0.62, 1.6, 0.66], ["laptop", 2.7, 0.86, 0.34, 0.44, 0.32, 0.36], ["mirror", 3, 1.52, 4.48, 0.68, 0.96, 0.06],
+    ], { pulse: () => tv });
+    // the window: the sea, and what lives in it
+    const sea = canvasTex(256, 236, (c, w, h) => {});
+    p.add(at(plane(1.35, 1.24, live(sea), 1), -0.25, 1.55, 3.3, PI / 2));
+    const fish = ["angler", "lanternfish", "barreleye", "gulper", "dragonfish", "hatchetfish"].map((n) => { const i = new Image(); i.src = `../../art/creatures/${n}.webp`; return i; });
+    let fx = 1.4, who = 0, dir = -1, deep = 0.5, seaT = 0; const motes = Array.from({ length: 46 }, () => [Math.random(), Math.random(), 0.4 + Math.random()]);
+    p.anim.push((t) => {
+      if (t - seaT < 40) return; const dt = Math.min(0.1, (t - seaT) / 1000); seaT = t; const c = sea.userData.g, w = 256, h = 236;
+      const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#0b3a4a"); gr.addColorStop(0.45, "#06212e"); gr.addColorStop(1, "#010609"); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      fx += dir * dt * (0.10 + deep * 0.06); if (fx < -0.6 || fx > 1.6) { dir = Math.random() < 0.5 ? 1 : -1; fx = dir > 0 ? -0.55 - Math.random() * 1.5 : 1.55 + Math.random() * 1.5; who = Math.floor(Math.random() * fish.length); deep = Math.random(); fx = Math.max(-1.9, Math.min(2.9, fx)); if (fx < -0.6 || fx > 1.6) fx = dir > 0 ? -0.58 : 1.58; }
+      const im = fish[who];
+      if (im.complete && im.naturalWidth) { const s = 0.62 + deep * 0.5, x = fx * w, y = h * (0.42 + deep * 0.16) + Math.sin(t / 900) * 5; c.save(); c.translate(x, y); c.scale(dir < 0 ? s : -s, s); c.globalAlpha = 0.45 + deep * 0.5; c.drawImage(im, -152 * 0.8, -112 * 0.8, 304 * 0.8, 224 * 0.8); c.restore(); }
+      c.fillStyle = "#a8dce4"; for (const m of motes) { m[1] = (m[1] + dt * 0.03 * m[2]) % 1; m[0] = (m[0] + dt * 0.012) % 1; c.globalAlpha = 0.10 + 0.22 * m[2]; c.fillRect(m[0] * w, m[1] * h, 0.7 * m[2] + 0.3, 0.7 * m[2] + 0.3); } c.globalAlpha = 1;
       sea.needsUpdate = true;
     });
-    g.add(tap(at(plane(0.5, 0.5, mat(canvasTex(48, 48, (c, w, h) => { c.fillStyle = "#1a1a1a"; c.beginPath(); c.arc(24, 24, 23, 0, 7); c.fill(); for (let i = 0; i < 20; i++) { c.fillStyle = i % 2 ? "#e8dcc0" : "#1a1a1a"; c.beginPath(); c.moveTo(24, 24); c.arc(24, 24, 18, i * PI / 10, (i + 1) * PI / 10); c.fill(); } c.fillStyle = "#c0302a"; c.beginPath(); c.arc(24, 24, 3, 0, 7); c.fill(); c.fillStyle = "#e0c060"; for (const [x, y] of [[14, 10], [30, 36], [36, 14]]) c.fillRect(x, y, 2, 2); }), { transparent: true })), 1.97, 1.55, 1.2, -PI / 2), "darts"));
-    g.add(tap(at(box(0.36, 0.2, 0.14, flat(0x6a5a40)), 1.8, 0.95, -0.2), "radio"));
-    g.add(at(box(0.5, 0.05, 1.4, flat(0x5a4a34)), 1.75, 0.83, -0.2));
-    // bed and the television (south)
-    const bed = new THREE.Group();
-    bed.add(at(box(1.0, 0.4, 1.9, flat(0x5a4a3a)), 0, 0.2, 0));
-    bed.add(at(box(0.96, 0.12, 1.86, mat(canvasTex(32, 64, (c, w, h) => { noise(c, w, h, "#7a6a5a", 40, 200); c.fillStyle = "#8a2a2a"; c.fillRect(0, 20, w, 44); c.fillStyle = "#e8e0d0"; c.fillRect(4, 2, 24, 12); }))), 0, 0.46, 0));
-    g.add(tap(at(bed, -1.4, 0, 1.0), "bed"));
-    const tv = new THREE.Group();
-    tv.add(at(box(0.8, 0.5, 0.45, flat(0x4a3a2a)), 0, 0.25, 0));
-    tv.add(at(box(0.62, 0.48, 0.42, flat(0x2a2a2a)), 0, 0.75, 0));
-    const tvScreen = canvasTex(48, 36, (c, w, h) => { c.fillStyle = "#0a0a0a"; c.fillRect(0, 0, w, h); });
-    tv.add(at(plane(0.5, 0.36, new THREE.MeshBasicMaterial({ map: tvScreen })), 0, 0.77, -0.215, PI));
-    g.add(tap(at(tv, 0.8, 0, 1.7), "tv"));
-    anim.push((t) => {
-      if (Math.floor(t / 90) % 3) return;
-      const c = tvScreen.userData.g;
-      for (let i = 0; i < 260; i++) { const v = Math.random() * 200 | 0; c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(Math.random() * 48 | 0, Math.random() * 36 | 0, 2, 1); }
-      if (Math.floor(t / 2500) % 2) { c.fillStyle = "#000"; c.fillRect(4, 12, 40, 12); label(c, "THE 17TH CARD", 24, 18, { size: 5, col: "#e0c060" }); }
-      tvScreen.needsUpdate = true;
+    // the television: snow, and every so often the title of the film
+    const scr = canvasTex(192, 106, () => {}), sn = document.createElement("canvas"); sn.width = 192; sn.height = 106; const sg = sn.getContext("2d"), noise = sg.createImageData(192, 106); let tvT = 0;
+    p.add(at(plane(0.90, 0.50, live(scr), 1), 1.10, 0.91, 4.30, PI));
+    p.anim.push((t) => {
+      if (t - tvT < 55) return; tvT = t; const c = scr.userData.g, d = noise.data, title = Math.floor(t / 2600) % 4 === 3, bar = (t / 14) % 140 - 20;
+      for (let i = 0, y = 0; y < 106; y++) for (let x = 0; x < 192; x++, i += 4) { const v = (Math.random() * 150 + (Math.abs(y - bar) < 9 ? 70 : 0)) * (title ? 0.32 : 1); d[i] = v * 0.86; d[i + 1] = v * 0.95; d[i + 2] = v * 1.08; d[i + 3] = 255; }
+      sg.putImageData(noise, 0, 0); c.drawImage(sn, 0, 0, 192, 106);
+      if (title) { const j = Math.random() < 0.15 ? 3 : 0; label(c, "THE", 96 + j, 34, { size: 11, col: "#d9c890" }); label(c, "SEVENTEENTH", 96 - j, 53, { size: 19, col: "#f0dc98" }); label(c, "CARD", 96, 73, { size: 19, col: "#f0dc98" }); }
+      scr.needsUpdate = true; tv = (title ? 0.45 : 0.75) + Math.random() * 0.3;
     });
-    // fridge, laptop, mirror (west)
-    const fridge = new THREE.Group();
-    fridge.add(at(box(0.62, 1.5, 0.6, flat(0xd8d4c8)), 0, 0.75, 0));
-    fridge.add(at(plane(0.5, 0.62, mat(canvasTex(40, 52, (c, w, h) => { c.fillStyle = "#f4f0e0"; c.fillRect(0, 0, w, h); lines(c, ["THE LIST", "1 pay them", "  back", "2 ring the", "  number", "3 the lock:", "  who you", "  are"], 3, 2, { size: 5, lh: 6, col: "#2a2a6a" }); c.fillStyle = "#c0302a"; c.fillRect(17, 0, 6, 3); }))), 0.311, 1.05, 0.05, PI / 2));
-    fridge.add(at(plane(0.18, 0.13, mat(canvasTex(24, 16, (c, w, h) => { c.fillStyle = "#6ab0c8"; c.fillRect(0, 0, w, h); c.fillStyle = "#e8d890"; c.fillRect(0, 10, w, 6); label(c, "17", 12, 5, { size: 6, col: "#fff" }); }))), 0.311, 1.4, -0.18, PI / 2));
-    g.add(tap(at(fridge, -1.66, 0, -1.3), "fridge"));
-    g.add(at(box(0.7, 0.05, 1.0, flat(0x6a5038)), -1.62, 0.75, 0.15));
-    for (const [x, z] of [[-1.9, -0.3], [-1.35, -0.3], [-1.9, 0.6], [-1.35, 0.6]]) g.add(at(box(0.04, 0.75, 0.04, flat(0x4a3424)), x, 0.375, z));
-    const lap = new THREE.Group();
-    lap.add(at(box(0.36, 0.02, 0.26, flat(0x2a2a2a)), 0, 0.79, 0));
-    const lapScreen = canvasTex(48, 32, (c, w, h) => { c.fillStyle = "#0a1a10"; c.fillRect(0, 0, w, h); c.fillStyle = "#1e6a3a"; c.fillRect(0, 0, w, 7); label(c, "LuckyStrike.bet", 24, 4, { size: 5, col: "#f0e8a0" }); lines(c, ["balance £0.00", "session 4111 d", "> deposit"], 3, 10, { size: 5, lh: 6, col: "#8ae0a0" }); });
-    const ls = at(plane(0.34, 0.22, new THREE.MeshBasicMaterial({ map: lapScreen })), 0.13, 0.91, 0, PI / 2); ls.rotation.z = 0; lap.add(ls);
-    g.add(tap(at(lap, -1.66, 0, 0.15), "laptop"));
-    const mirror = new THREE.Group();
-    mirror.add(at(box(0.55, 0.8, 0.03, flat(0x8a7a5a)), 0, 0, 0));
-    const face = canvasTex(40, 60, (c, w, h) => {
-      c.fillStyle = "#3a4a4a"; c.fillRect(0, 0, w, h);
-      c.fillStyle = "#6a7a7a"; c.fillRect(6, 34, 28, 26); c.fillStyle = "#c8b8a0"; c.beginPath(); c.arc(20, 22, 10, 0, 7); c.fill();
-      c.fillStyle = "#101818"; c.fillRect(15, 20, 3, 2); c.fillRect(23, 20, 3, 2);
-      c.save(); c.translate(w, 0); c.scale(-1, 1); label(c, "COPY", 20, 42, { size: 6, col: "#f0f0e0" }); label(c, String(copyNo), 20, 50, { size: 7, col: "#f0f0e0" }); c.restore();
-      c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(2, 2, 8, 50);
-    });
-    mirror.add(at(plane(0.48, 0.72, mat(face)), 0, 0, 0.02));
-    g.add(tap(at(mirror, -1.97, 1.5, 1.2, PI / 2), "mirror"));
-    places.bedsit = { g, name: "Pod 17 · the bedsit", light: [0, 2.3, 0], fog: [0x000000, 0.08], bulb: 0xffd8a0 };
-    g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff0c0 })), 0, 2.35, 0));
+    const lap = canvasTex(160, 104, (c, w, h) => { c.fillStyle = "#07140c"; c.fillRect(0, 0, w, h); c.fillStyle = "#1c6a39"; c.fillRect(0, 0, w, 17); label(c, "LuckyStrike.bet", 6, 9, { size: 11, col: "#f3e9a6", align: "left" }); label(c, "£0.00", 152, 9, { size: 10, col: "#fff", align: "right" }); lines(c, ["session  4,111 days", "last bet  £500,000", "result  lost"], 8, 25, { size: 9, lh: 12, col: "#8fe6a8" }); c.fillStyle = "#e9e4d4"; c.fillRect(24, 62, 112, 34); label(c, "CONGRATULATIONS!", 80, 71, { size: 8.5, col: "#8a1c16" }); label(c, "Your debt has been sold.", 80, 81, { size: 7, col: "#333" }); c.fillStyle = "#1c6a39"; c.fillRect(66, 86, 28, 8); label(c, "OK", 80, 90, { size: 6, col: "#fff" }); });
+    { const o = plane(0.36, 0.24, live(lap), 1); o.position.set(2.70, 0.774, 0.235); o.rotation.x = -0.28; o.translateY(0.122); o.translateZ(-0.004); p.add(o); }
+    // across his chest, back to front, the way mirrors do: he's as far behind the glass as you are in front of it
+    const chest = canvasTex(120, 56, (c, w, h) => { c.clearRect(0, 0, w, h); c.translate(w, 0); c.scale(-1, 1); label(c, "COPY", 60, 14, { size: 20, col: "rgba(236,226,196,.92)" }); label(c, String(copyNo), 60, 38, { size: 28, col: "rgba(236,226,196,.92)" }); });
+    p.add(at(plane(0.33, 0.154, live(chest), 8), 3, 1.29, 6.45, PI));
   }
 
-  // ---------- the landing ----------
-  {
-    const g = new THREE.Group();
-    const wet = mat(canvasTex(64, 64, (c, w, h) => { noise(c, w, h, "#3a4a44", 40, 400); for (let i = 0; i < 12; i++) { c.fillStyle = "rgba(20,40,40,.5)"; c.fillRect(Math.random() * w | 0, 0, 2, 20 + Math.random() * 44); } }));
-    wet.map.wrapS = wet.map.wrapT = THREE.RepeatWrapping; wet.map.repeat.set(2, 2);
-    room(g, { w: 2, d: 4, wall: wet, floor: flat(0x3a3028), ceil: flat(0x2a2a28) });
-    // the stairs down, into black water (north)
-    for (let i = 0; i < 6; i++) g.add(at(box(1.6, 0.2, 0.35, flat(0x4a3a2a)), 0, -0.1 - i * 0.2, -1.6 - i * 0.35));
-    const water = plane(1.9, 1.6, new THREE.MeshLambertMaterial({ color: 0x0a2a30, transparent: true, opacity: 0.85 })); water.rotation.x = -PI / 2; at(water, 0, -0.45, -1.4); g.add(tap(water, "stairs"));
-    anim.push((t) => { water.position.y = -0.45 + Math.sin(t / 900) * 0.01; });
-    // the door back (south): 17 from this side
-    g.add(tap(at(box(0.9, 2.0, 0.06, mat(canvasTex(48, 96, (c, w, h) => { noise(c, w, h, "#5a3a22", 10, 200); c.fillStyle = "#c8a040"; c.fillRect(17, 22, 14, 10); label(c, "17", 24, 27, { size: 9, col: "#3a2410" }); }))), 0, 1.0, 1.97, PI), "back"));
-    // the cupboard (west)
-    g.add(tap(at(box(0.1, 1.8, 1.0, mat(canvasTex(48, 80, (c, w, h) => { noise(c, w, h, "#7a7a70", 30, 200); c.fillStyle = "#c0302a"; c.fillRect(0, 10, w, 10); label(c, "DIVE STORE", 24, 15, { size: 6, col: "#fff" }); label(c, "THALASSA", 24, 28, { size: 6, col: "#333" }); c.fillStyle = "#4a4a44"; c.fillRect(38, 40, 4, 12); }))), -0.95, 0.9, 0.2), "cupboard"));
-    // a payphone (east), and the leaflet number
-    g.add(tap(at(box(0.08, 0.6, 0.4, mat(canvasTex(32, 48, (c, w, h) => { noise(c, w, h, "#2a3a6a", 30, 100); c.fillStyle = "#c8c8c0"; c.fillRect(6, 20, 20, 18); for (let i = 0; i < 9; i++) c.fillStyle = "#333", c.fillRect(9 + (i % 3) * 6, 23 + Math.floor(i / 3) * 5, 3, 3); label(c, "PHONE", 16, 8, { size: 6, col: "#fff" }); }))), 0.95, 1.3, -0.3), "phone"));
-    places.landing = { g, name: "Pod 17 · the landing", light: [0, 2.2, 0.5], fog: [0x020606, 0.14], bulb: 0xc8d8c0 };
+  // ---------- the landing: stairs, going down into black water ----------
+  place("landing", "Pod 17 · the landing", [0, 1.6, 0.6], { stairs: [0, 0.85, -1.6], phone: [0.95, 1.4, -0.35], meter: [1, 1.4, 0.9], back: [0, 1.25, 2], corner: [-0.95, 1.4, 1.3], cupboard: [-0.75, 1.3, 0.3] }, [
+    ["stairs", 0, -0.55, -2.3, 1.95, 1.3, 2.4], ["back", 0, 1.05, 1.97, 0.95, 2.1, 0.1], ["cupboard", -0.82, 0.95, 0.3, 0.38, 1.9, 1.08], ["phone", 0.86, 1.42, -0.35, 0.3, 1.0, 0.66], ["phone", 0.98, 1.42, 0.28, 0.05, 0.28, 0.22],
+  ], { pulse: (t) => 0.75 + Math.sin(t / 1700) * 0.18 + Math.sin(t / 610) * 0.07 });
+
+  // things adrift in the water: specks, and in the shop, slips
+  const speck = canvasTex(16, 16, (c) => { const r = c.createRadialGradient(8, 8, 0, 8, 8, 8); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = r; c.fillRect(0, 0, 16, 16); });
+  function snow(p, n, R, size, col) {
+    const a = new Float32Array(n * 3), [ex, ey, ez] = p.eye; for (let i = 0; i < n; i++) { a[i * 3] = ex + (Math.random() - 0.5) * R * 2; a[i * 3 + 1] = ey + (Math.random() - 0.5) * R * 1.2; a[i * 3 + 2] = ez + (Math.random() - 0.5) * R * 2; }
+    const ge = new THREE.BufferGeometry(); ge.setAttribute("position", new THREE.BufferAttribute(a, 3)); const o = new THREE.Points(ge, new THREE.PointsMaterial({ map: speck, color: col, size, sizeAttenuation: true, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending })); o.renderOrder = 9; o.frustumCulled = false; p.add(o); let last = 0;
+    p.anim.push((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; for (let i = 0; i < n; i++) { a[i * 3] += (Math.sin(t / 3100 + i) * 0.05 + 0.03) * dt; a[i * 3 + 1] -= (0.03 + (i % 7) * 0.008) * dt; if (a[i * 3 + 1] < ey - R * 0.6) a[i * 3 + 1] += R * 1.2; if (a[i * 3] > ex + R) a[i * 3] -= R * 2; } ge.attributes.position.needsUpdate = true; });
   }
 
-  // ---------- the bookmaker's, underwater ----------
+  // ---------- the bookmaker's, under water ----------
   {
-    const g = new THREE.Group();
-    const wall = mat(canvasTex(64, 64, (c, w, h) => { noise(c, w, h, "#1a4a3a", 60, 300); c.fillStyle = "rgba(200,190,140,.15)"; for (let i = 0; i < 14; i++) c.fillRect(Math.random() * w | 0, Math.random() * h | 0, 8, 5); }));
-    wall.map.wrapS = wall.map.wrapT = THREE.RepeatWrapping; wall.map.repeat.set(3, 2);
-    room(g, { w: 6, d: 6, h: 3, wall, floor: mat(canvasTex(32, 32, (c, w, h) => noise(c, w, h, "#2a3a30", 60, 200))), ceil: flat(0x0a1a18) });
-    // the counter and the man behind it (north)
-    g.add(at(box(3.4, 1.1, 0.6, mat(canvasTex(64, 24, (c, w, h) => { noise(c, w, h, "#4a3a2a", 30, 200); label(c, "LUCKYSTRIKE", 32, 12, { size: 8, col: "#e0c060" }); }))), 0, 0.55, -2.0));
-    const bookie = plane(1.1, 1.5, new THREE.MeshLambertMaterial({ transparent: true, map: canvasTex(44, 60, (c, w, h) => {
-      c.fillStyle = "#5a6a5a"; c.fillRect(8, 24, 28, 36);
-      for (let i = 0; i < 26; i++) { c.fillStyle = ["#e8e2d0", "#d8d0b8", "#f0e8c8"][i % 3]; c.fillRect(8 + (i * 7) % 26, 24 + (i * 5) % 34, 7, 4); }
-      c.fillStyle = "#b8b0a0"; c.beginPath(); c.arc(22, 14, 10, 0, 7); c.fill();
-      c.fillStyle = "#1a8a3a"; c.fillRect(10, 6, 24, 5); c.fillStyle = "#e8f0a0"; c.fillRect(16, 12, 3, 2); c.fillRect(25, 12, 3, 2);
-      c.fillStyle = "#3a2a2a"; c.fillRect(17, 19, 10, 2);
-    }) }));
-    g.add(tap(at(bookie, 0, 1.55, -2.45), "bookie"));
-    anim.push((t) => { bookie.position.y = 1.55 + Math.sin(t / 1300) * 0.04; });
-    // screens on the wall, still showing races
-    for (let i = 0; i < 3; i++) {
-      const sc = canvasTex(32, 20, (c) => { c.fillStyle = "#0a2a1a"; c.fillRect(0, 0, 32, 20); });
-      const m = at(plane(0.8, 0.5, new THREE.MeshBasicMaterial({ map: sc })), -1.2 + i * 1.2, 2.4, -2.97); g.add(m);
-      anim.push((t) => { if (Math.floor(t / 150) % 2) return; const c = sc.userData.g; c.fillStyle = "#0a2a1a"; c.fillRect(0, 0, 32, 20); c.fillStyle = "#3a8a3a"; c.fillRect(0, 14, 32, 6); for (let k = 0; k < 4; k++) { c.fillStyle = ["#e0c060", "#c0302a", "#e8e8e8", "#6ab0e0"][k]; c.fillRect(((t / (40 + k * 7 + i * 5)) + k * 9) % 36 - 4, 4 + k * 2.5, 4, 2); } sc.needsUpdate = true; });
-    }
-    // floating slips
-    const slipM = new THREE.MeshLambertMaterial({ color: 0xe8e2d0, side: THREE.DoubleSide });
-    for (let i = 0; i < 26; i++) {
-      const s = at(plane(0.14, 0.09, slipM), (Math.random() - 0.5) * 5, 0.3 + Math.random() * 2.4, (Math.random() - 0.5) * 5); s.rotation.set(Math.random() * 6, Math.random() * 6, 0); g.add(s);
-      const p = Math.random() * 6; anim.push((t) => { s.position.y += Math.sin(t / 1500 + p) * 0.0008; s.rotation.x += 0.002; });
-    }
-    // fruit machine (east), the street door (south)
-    g.add(tap(at(box(0.6, 1.6, 0.6, mat(canvasTex(32, 64, (c, w, h) => { noise(c, w, h, "#8a2a2a", 40, 100); c.fillStyle = "#000"; c.fillRect(4, 18, 24, 12); for (let i = 0; i < 3; i++) label(c, "7", 8 + i * 8, 24, { size: 8, col: "#e0c060" }); label(c, "HOLD", 16, 40, { size: 5, col: "#fff" }); }))), 2.6, 0.8, 0.5), "fruit"));
-    g.add(tap(at(box(1.1, 2.2, 0.08, mat(canvasTex(48, 96, (c, w, h) => { noise(c, w, h, "#2a3a3a", 20, 200); c.fillStyle = "#4a8a9a"; c.fillRect(8, 8, 32, 40); label(c, "PUSH", 24, 70, { size: 7, col: "#ccc" }); }))), 0, 1.1, 2.96, PI), "street"));
-    // the stairs back up (west)
-    for (let i = 0; i < 5; i++) g.add(at(box(0.6, 0.2, 1.2, flat(0x3a3020)), -2.7 + i * 0.0, 0.1 + i * 0.2, -0.4 + i * 0.0));
-    g.add(tap(at(plane(1.2, 2, new THREE.MeshBasicMaterial({ color: 0x000000 })), -2.97, 1.2, -0.4, PI / 2), "upstairs"));
-    places.shop = { g, name: "Pod 17 · downstairs", light: [0, 2.6, 0], fog: [0x05261f, 0.16], bulb: 0x80e0c0, under: true };
-  }
-
-  // ---------- the street ----------
-  {
-    const g = new THREE.Group();
-    const sand = plane(30, 30, mat(canvasTex(64, 64, (c, w, h) => noise(c, w, h, "#2a2a22", 70, 900)))); sand.rotation.x = -PI / 2; g.add(sand);
-    const shop = (x, z, ry, w, h, col, sign, signCol, id, neon) => {
-      const b = new THREE.Group();
-      b.add(at(box(w, h, 2, flat(col)), 0, h / 2, 0));
-      const st = canvasTex(96, 20, (c) => { c.fillStyle = "#101010"; c.fillRect(0, 0, 96, 20); label(c, sign, 48, 10, { size: 10, col: signCol }); });
-      const sm = at(plane(w * 0.9, w * 0.18, new THREE.MeshBasicMaterial({ map: st })), 0, h * 0.78, 1.01); b.add(sm);
-      for (let i = 0; i < 3; i++) b.add(at(plane(w * 0.18, h * 0.22, new THREE.MeshBasicMaterial({ color: 0x0a1a1a })), -w * 0.3 + i * w * 0.3, h * 0.4, 1.01));
-      if (neon) anim.push((t) => { sm.visible = Math.sin(t / 170) > -0.6 || Math.random() < 0.3; });
-      g.add(tap(at(b, x, 0, z, ry), id));
+    const p = place("shop", "Pod 17 · downstairs", [0, 1.6, 0.35], { counter: [0, 1.5, -2.3], screens: [2.9, 1.7, -0.9], fruit: [2.6, 1.2, 0.55], street: [0, 1.35, 3], pages: [-2.9, 1.6, 1.4], stairs: [-3, 1.35, -0.4] }, [
+      ["bookie", 0, 1.5, -2.35, 1.3, 1.0, 0.6], ["bookie", 0, 0.55, -1.95, 4.3, 1.12, 0.7], ["fruit", 2.62, 0.86, 0.55, 0.62, 1.75, 0.8], ["street", 0, 1.12, 2.98, 1.2, 2.3, 0.1], ["upstairs", -3, 1.2, -0.4, 0.1, 2.35, 1.35],
+    ], { under: 0.8, pulse: (t) => (Math.sin(t / 90) + Math.sin(t / 37) > 1.55 || (t % 7400) < 160 ? 0.35 : 0.92 + Math.sin(t / 240) * 0.08) });
+    // three televisions, still showing the racing, though everybody's long gone home
+    const horse = (c, x, y, s, col, ph) => {
+      c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = col; c.strokeStyle = col; c.lineCap = "round";
+      c.beginPath(); c.ellipse(0, 0, 7.5, 3.1, -0.06, 0, 7); c.fill(); c.lineWidth = 2.6; c.beginPath(); c.moveTo(6, -1.5); c.lineTo(10.5, -5.5); c.stroke(); c.beginPath(); c.ellipse(12, -5.6, 2.7, 1.3, 0.55, 0, 7); c.fill();
+      c.lineWidth = 1.15; for (const [lx, o] of [[-5.5, 0], [-4.5, 0.6], [4.5, 2.6], [5.8, 3.2]]) { const a = Math.sin(ph + o) * 0.95; c.beginPath(); c.moveTo(lx, 1.5); c.lineTo(lx + Math.sin(a) * 4, 5); c.lineTo(lx + Math.sin(a) * 6.4 - Math.max(0, Math.cos(ph + o)) * 2.4, 8.2); c.stroke(); }
+      c.beginPath(); c.moveTo(-7, -1); c.quadraticCurveTo(-11, -1.5 + Math.sin(ph) * 0.8, -12.5, 1.5); c.stroke(); c.restore();
     };
-    shop(-5, -4, PI / 2.6, 4, 5, 0x3a2a3a, "THE MERIDIAN", "#ff60c0", "meridian", true);
-    shop(5, -4, -PI / 2.6, 3, 3, 0x3a3a2a, "DOLORES'S", "#80e0ff", "diner", true);
-    shop(-5.5, 3, PI / 2, 3, 3.5, 0x2a3a2a, "PAWN", "#e0c060", "pawn", false);
-    shop(5.5, 3, -PI / 2, 3, 4, 0x2a2a3a, "HOTEL", "#e04040", "hotel", true);
-    // the door at the end of the street (north), lit from behind
-    const end = new THREE.Group();
-    end.add(at(box(2.4, 3.4, 0.4, flat(0x1a1a1a)), 0, 1.7, 0));
-    const doorTex = canvasTex(40, 72, (c, w, h) => { noise(c, w, h, "#3a3020", 20, 100); c.fillStyle = "#c8a040"; c.beginPath(); c.arc(14, 38, 3, 0, 7); c.fill(); c.fillRect(13, 38, 2, 6); c.beginPath(); c.arc(26, 38, 3, 0, 7); c.fill(); c.fillRect(25, 38, 2, 6); c.fillStyle = "#fff4c0"; c.fillRect(0, h - 3, w, 3); });
-    end.add(at(plane(1.3, 2.5, mat(doorTex)), 0, 1.3, 0.21));
-    const glow = new THREE.PointLight(0xfff0c0, 1.6, 5, 2); glow.position.set(0, 0.3, 0.8); end.add(glow);
-    anim.push((t) => { glow.intensity = 1.2 + Math.sin(t / 700) * 0.4; });
-    const halo = at(plane(3.2, 4, new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0.18 })), 0, 1.9, -0.05); end.add(halo);
-    anim.push((t) => { halo.material.opacity = 0.14 + Math.sin(t / 700) * 0.06; });
-    g.add(tap(at(end, 0, 0, -5.5), "third"));
-    // the way back: the bookmaker's front (south)
-    shop(0, 7, PI, 4, 3.2, 0x2a3a30, "LUCKYSTRIKE", "#60e080", "back", false);
-    // a lure passing overhead
-    const lureL = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), new THREE.MeshBasicMaterial({ color: 0xfff0a0 })); g.add(lureL);
-    anim.push((t) => { lureL.position.set(Math.sin(t / 5000) * 8, 4 + Math.sin(t / 900) * 0.3, -4 + Math.cos(t / 5000) * 4); });
-    places.street = { g, name: "Pod 17 · the street", light: [0, 6, 0], fog: [0x05202a, 0.06], bulb: 0x8ad0e0, under: true, amb: 0.75 };
+    const jock = ["#e8c04a", "#d23a2e", "#f0f0ea", "#58a8e0", "#7ad07a"];
+    [[2.93, -1.35, -PI / 2], [2.93, -0.10, -PI / 2], [-2.93, 1.35, PI / 2]].forEach(([x, z, ry], i) => {
+      const tx = canvasTex(180, 102, () => {}); p.add(at(plane(1.04, 0.60, live(tx), 1), x, 2.12, z, ry)); let last = i * 20;
+      p.anim.push((t) => {
+        if (t - last < 60) return; last = t; const c = tx.userData.g, T = t / 1000 + i * 31, w = 180, h = 102;
+        c.fillStyle = "#0b2f38"; c.fillRect(0, 0, w, 40); c.fillStyle = "#123c2a"; for (let k = 0; k < 9; k++) { const q = ((k * 26 - T * 34) % 234 + 234) % 234 - 26; c.beginPath(); c.ellipse(q, 40, 16, 8 + (k % 3) * 3, 0, PI, 0); c.fill(); }
+        c.fillStyle = "#1e6b34"; c.fillRect(0, 40, w, 62); c.fillStyle = "#26803f"; for (let k = 0; k < 8; k += 2) c.fillRect(((k * 30 - T * 95) % 240 + 240) % 240 - 30, 40, 30, 62);
+        for (let k = 0; k < 5; k++) { const hx = 88 + Math.sin(T * 0.23 + k * 1.7 + i) * 46 + k * 3, hy = 47 + k * 8, ph = T * 11 + k * 1.9; horse(c, hx, hy, 1.05 + k * 0.09, ["#3a2212", "#24160e", "#5a3a20", "#1a1210", "#6a4a30"][k], ph); c.fillStyle = jock[k]; c.beginPath(); c.ellipse(hx + 0.5, hy - 5 - Math.abs(Math.sin(ph)) * 0.8, 3, 2.3, -0.5, 0, 7); c.fill(); }
+        c.strokeStyle = "#e8e8e0"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, 90); c.lineTo(w, 90); c.stroke(); for (let k = 0; k < 8; k++) { const q = ((k * 30 - T * 150) % 240 + 240) % 240 - 30; c.beginPath(); c.moveTo(q, 90); c.lineTo(q, 101); c.stroke(); }
+        c.fillStyle = "rgba(6,10,12,.82)"; c.fillRect(0, 0, w, 12); label(c, ["17.17 THALASSA", "4.11 HADAL", "REPLAY"][i], 5, 6.5, { size: 8, col: "#f0dc98", align: "left" }); label(c, "REF 17  " + ["4111/1", "PAID", "LAST"][i], w - 5, 6.5, { size: 8, col: "#e8e8e0", align: "right" });
+        c.fillStyle = "rgba(0,0,0,.16)"; for (let y = 0; y < h; y += 2) c.fillRect(0, y, w, 0.8); if (Math.random() < 0.06) { c.fillStyle = "rgba(180,255,220,.25)"; c.fillRect(0, Math.random() * h, w, 6); }
+        tx.needsUpdate = true;
+      });
+    });
+    const st = canvasTex(40, 62, (c, w, h) => { c.fillStyle = "#e8e0c8"; c.fillRect(0, 0, w, h); c.fillStyle = "#1d6a3a"; c.fillRect(0, 0, w, 9); label(c, "LUCKYSTRIKE", 20, 5, { size: 5, col: "#fff" }); c.fillStyle = "#6a6a88"; for (let i = 0; i < 6; i++) c.fillRect(5, 16 + i * 6, 30 - (i * 7) % 13, 1); label(c, "REF 17", 20, 55, { size: 7, col: "#23235a" }); });
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * 6.28 + 0.35, d = 1.25 + (i % 3) * 0.35, o = at(plane(0.075, 0.116, live(st, { side: THREE.DoubleSide, color: 0x9cc8b4 }), 8), Math.cos(a) * d, 0.7 + (i * 0.37) % 1.5, 0.35 + Math.sin(a) * d); p.add(o); const y0 = o.position.y;
+      p.anim.push((t) => { o.position.y = y0 + Math.sin(t / 3300 + i * 2) * 0.12; o.rotation.set(t / 5200 + i, t / 4100 + i * 2, Math.sin(t / 2700 + i) * 0.5); });
+    }
+    snow(p, 170, 2.6, 0.014, 0xa8f0d8);
   }
-  for (const k in places) { places[k].g.visible = false; scene.add(places[k].g); }
+
+  // ---------- the street at the bottom of the sea ----------
+  {
+    let sag = 0;
+    const p = place("street", "Pod 17 · the street", [0, 1.7, 3.5], { third: [0, 2.6, -15.5], diner: [6, 3.0, -5.6], hotel: [6, 3.6, 2.2], corner: [4.6, 2.4, 9], back: [0, 2.6, 11.5], far: [-5, 2.4, 8.6], pawn: [-6, 2.8, 1.0], meridian: [-6, 4.4, -6.0] }, [
+      ["meridian", -9.5, 7.5, -8.5, 7, 15, 12], ["diner", 9, 2.1, -7.2, 6, 4.4, 8], ["pawn", -9, 3, 1, 6, 6, 6], ["hotel", 9.5, 4.6, 1.6, 7, 9.2, 8], ["hotel", 5.4, 6.6, -1.6, 1, 5.6, 0.4], ["hotel", 26, 28, -33, 11, 58, 9], ["back", 0, 3, 14.5, 8, 6.4, 6], ["third", 0, 3.2, -15.5, 6, 6.8, 1.6],
+    ], { under: 1, pulse: (t) => { if (!sag && Math.random() < 0.004) sag = t + 90 + Math.random() * 260; if (sag && t > sag) sag = 0; return (sag ? 0.35 + Math.random() * 0.3 : 1) * (0.93 + Math.sin(t / 700) * 0.07); } });
+    // what goes by overhead
+    ["angler", "gulper", "frilled", "lanternfish"].forEach((n, i) => {
+      const m = live(loader.load(`../../art/creatures/${n}.webp`, (x) => { x.encoding = THREE.sRGBEncoding; }), { color: [0x7fb8c8, 0x5a8ca0, 0x4f8296, 0x8cc4d0][i], opacity: 0 }), s = [2.6, 5.2, 6.4, 1.5][i], o = plane(s * 304 / 224, s, m, 7), R = [9, 15, 18, 7][i], y = [4.2, 9.5, 11, 3.2][i], w = [26000, 41000, 53000, 19000][i]; p.add(o);
+      p.anim.push((t) => { const a = t / w * 6.28 + i * 1.9; o.position.set(p.eye[0] + Math.sin(a) * R, y + Math.sin(t / 2300 + i) * 0.35, p.eye[2] - Math.cos(a) * R); o.lookAt(cam.position); o.scale.x = 1; m.opacity = 0.8 * Math.max(0, Math.min(1, (o.position.y - 1) / 2)) * (0.55 + 0.45 * Math.sin(t / 7000 + i * 2)); });
+    });
+    snow(p, 260, 7, 0.03, 0x9cd8e8);
+  }
 
   // ---------- running it ----------
-  let state = null, here = "bedsit", facing = 0, yaw = 0, raf = 0, last = 0, onDone = null;
+  let state = null, here = "bedsit", yaw = 0, pitch = 0, offered = "", raf = 0, last = 0, onDone = null;
+  const aim = { yaw: 0, pitch: 0 }; let asking = false;
   const fx = (n) => { try { sfx[n]?.(); } catch (e) { } };
-  function go(place, face = 0) {
-    for (const k in places) places[k].g.visible = k === place;
-    here = place; facing = face; yaw = targetYaw();
-    const p = places[place];
-    bulb.position.set(...p.light); bulb.color.setHex(p.bulb); bulb.distance = p.under ? 16 : 9;
-    scene.fog.color.setHex(p.fog[0]); scene.fog.density = p.fog[1]; renderer.setClearColor(p.fog[0]);
-    amb.color.setHex(p.under ? 0x80c0c0 : 0xffffff); amb.intensity = p.amb ?? (p.under ? 0.4 : 0.35);
-    const eye = place === "street" ? [0, 1.7, 3.5] : place === "landing" ? [0, 1.6, 0.6] : [0, 1.6, 0];
-    cam.position.set(...eye);
-    where.textContent = p.name;
-    state.at = place; save();
-    renderBar();
+  // which way something is from where you stand
+  const toward = ([x, y, z]) => { const e = places[here].eye, dx = x - e[0], dz = z - e[2]; return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(y - e[1], Math.hypot(dx, dz)) }; };
+  const turnBy = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const maxPitch = () => Math.max(0.1, LAT - cam.fov * PI / 360 - 0.02);
+  function look(name, now) { const q = toward(places[here].looks[name]); aim.yaw = q.yaw; aim.pitch = Math.max(-maxPitch(), Math.min(maxPitch(), q.pitch)); if (now) { yaw = aim.yaw; pitch = aim.pitch; } }
+  let shown = null;
+  function go(k, facing) {
+    const p = places[k]; for (const n in places) places[n].g.visible = n === k;
+    here = k; cam.position.set(...p.eye); look(p.looks[facing] ? facing : Object.keys(p.looks)[0], true);
+    where.textContent = p.name; state.at = k; save(); offered = ""; renderBar(); U.wet.value = p.under; U.dim.value = 0; shown = null;
+    picture(k).then(([a, b]) => { if (here !== k) return; U.base.value = a; U.pulse.value = b; shown = performance.now(); });
+    for (const n of { bedsit: ["landing"], landing: ["shop"], shop: ["street"], street: [] }[k]) picture(k).then(() => picture(n)); // have the next one ready
   }
-  const targetYaw = () => -facing * PI / 2;
-  function turn(d) { facing = (facing + d + 4) % 4; fx("slide"); renderBar(); }
+  // the arrows turn you to the next thing worth looking at, that way: further at a time on a wide screen
+  function turn(d) {
+    const step = cam.aspect > 1 ? 1.05 : 0.5, L = Object.keys(places[here].looks).map((n) => { const q = toward(places[here].looks[n]); let a = turnBy(q.yaw - aim.yaw) * -d; if (a < 0.03) a += 2 * PI; return [a, n]; }).sort((x, y) => x[0] - y[0]);
+    const near = L.filter((x) => x[0] <= Math.max(step, L[0][0]) + 0.001); look(near[near.length - 1][1]); fx("slide");
+  }
   function say(html, ms = 0) { cap.innerHTML = html; cap.style.display = html ? "block" : "none"; if (ms) setTimeout(() => { if (cap.innerHTML === html) cap.style.display = "none"; }, ms); }
   function save() { onSave?.(state); }
   let onSave = null, fight = null, gate = null;
 
   // what you can do from where you're looking
   function exits() {
-    const e = [];
-    if (here === "bedsit" && facing === 0) e.push(state.unlocked ? { label: "Open the door", act: () => { fx("unlock"); go("landing", 0); say("The landing. It's wet. The stairs go down into black water, and the water is very still.", 6000); } } : { label: "Try the door", act: () => use("door") });
-    if (here === "landing" && facing === 0) e.push({ label: "Go down the stairs", act: () => use("stairs") });
-    if (here === "landing" && facing === 2) e.push({ label: "Back into the bedsit", act: () => go("bedsit", 2) });
-    if (here === "shop" && facing === 3) e.push({ label: "Back up the stairs", act: () => go("landing", 2) });
-    if (here === "shop" && facing === 2) e.push({ label: "Go out into the street", act: () => use("street") });
-    if (here === "street" && facing === 2) e.push({ label: "Back into the bookmaker's", act: () => go("shop", 2) });
-    if (here === "street" && facing === 0) e.push(state.thirdOpen ? { label: "Go through the door", act: () => through() } : { label: "Walk to the door", act: () => use("third") });
+    const e = [], facing = (n) => Math.abs(turnBy(toward(places[here].looks[n]).yaw - aim.yaw)) < (cam.aspect > 1 ? 0.62 : 0.36);
+    if (here === "bedsit" && facing("door")) e.push(state.unlocked ? { label: "Open the door", act: () => { fx("unlock"); go("landing", "stairs"); say("The landing. It's wet. The stairs go down into black water, and the water is very still.", 6000); } } : { label: "Try the door", act: () => use("door") });
+    if (here === "landing" && facing("stairs")) e.push({ label: "Go down the stairs", act: () => use("stairs") });
+    if (here === "landing" && facing("back")) e.push({ label: "Back into the bedsit", act: () => use("back") });
+    if (here === "shop" && facing("counter") && !state.beat) e.push({ label: "Go up to the counter", act: () => use("bookie") });
+    if (here === "shop" && facing("stairs")) e.push({ label: "Back up the stairs", act: () => use("upstairs") });
+    if (here === "shop" && facing("street")) e.push({ label: "Go out into the street", act: () => use("street") });
+    if (here === "street" && facing("back")) e.push({ label: "Back into the bookmaker's", act: () => use("back") });
+    if (here === "street" && facing("third")) e.push(state.thirdOpen ? { label: "Go through the door", act: () => through() } : { label: "Walk to the door", act: () => use("third") });
     return e;
   }
   function renderBar() {
@@ -336,23 +284,24 @@ export function buildRoom17({ copyNo = 4111, onSay, sfx = {} }) {
     door: () => state.unlocked ? "" : `<b>The door.</b> Brass 17 on the outside, you'd guess, though you've never seen the outside. A padlock on this side, four wheels. Somebody locked himself in.`,
     cupboard: () => { if (state.helmet) return `<b>The dive store.</b> Empty hooks now.`; state.helmet = true; save(); fx("take"); return `<b>The dive store.</b> One helmet on a hook, the same model as the ones in the cabin. THALASSA on the brow. You take it. It fits you exactly. Of course it does.`; },
     phone: () => { if (state.rang) return `<b>The payphone.</b> Dead now.`; state.rang = true; save(); return `<b>The payphone.</b> There's a number scratched into the paint, the helpline from the leaflet. You ring it. It rings for a long time. Then a woman's voice, very calm: <i>"Thalassa Deep Habitats. You're through to Unit 7. Hello, Occupant. You're out of bed."</i> You put it down.`; },
-    stairs: () => { if (!state.helmet) return `<b>The stairs.</b> They go down into water so black it looks solid. You'd need a helmet. Somebody would keep those somewhere.`; fx("splash"); go("shop", 0); return `You put the helmet on and walk down into the water. At the bottom of the stairs: the bookmaker's. Of course. You always lived over the bookmaker's.`; },
+    stairs: () => { if (!state.helmet) return `<b>The stairs.</b> They go down into water so black it looks solid. You'd need a helmet. Somebody would keep those somewhere.`; fx("splash"); go("shop", "counter"); return `You put the helmet on and walk down into the water. At the bottom of the stairs: the bookmaker's. Of course. You always lived over the bookmaker's.`; },
     bookie: () => state.beat ? `<b>The man behind the counter.</b> He's made of betting slips, and he's stopped moving. In his hand, a slip for you: <i>Ref 17. Stake: one life. Odds 4111/1. Result: PAID.</i>` : null,
     fruit: () => `<b>The fruit machine.</b> 7, 7, 7. It's been paying out for years and there's nobody to collect.`,
-    street: () => { if (!state.beat) return `<b>The street door.</b> Locked. The key is on a chain round the neck of the man behind the counter.`; go("street", 0); fx("creak"); return `You push the door. Outside isn't the high street. It's a street at the bottom of the sea, and you know every building on it.`; },
-    upstairs: () => { go("landing", 2); return ""; },
+    street: () => { if (!state.beat) return `<b>The street door.</b> Locked. The key is on a chain round the neck of the man behind the counter.`; go("street", "third"); fx("creak"); return `You push the door. Outside isn't the high street. It's a street at the bottom of the sea, and you know every building on it.`; },
+    upstairs: () => { go("landing", "back"); return ""; },
     meridian: () => `<b>THE MERIDIAN.</b> A casino, its sign still flickering pink under eleven kilometres of water. You know this place. You've never been here. You've dreamed about it every night in that bed.`,
     diner: () => `<b>DOLORES'S.</b> A diner. Through the window, a cup still on the counter, and someone's usual, poured and waiting.`,
     pawn: () => `<b>The pawnbroker's.</b> In the window, a wedding ring, a watch, a dartboard. All tagged REF 17.`,
-    hotel: () => `<b>The hotel.</b> Every window dark except one, on the seventeenth floor. Somebody up there is watching the street.`,
-    back: () => { go("shop", 2); return ""; },
+    hotel: () => `<b>The hotel.</b> The lobby's dark, and so is the tower behind it. Every window except one, up on the seventeenth floor. Somebody up there is watching the street.`,
+    back: () => { if (here === "landing") go("bedsit", "desk"); else go("shop", "street"); return ""; },
     third: () => gate(),
   };
   async function use(id) {
     if (id === "bookie" && !state.beat) {
       say("<b>The man behind the counter</b> looks up. He's made of betting slips, and they rustle when he talks. <i>\"Street door key? You'll have to win it. Sit down. I'll deal.\"</i>");
-      bar.innerHTML = "";
+      bar.innerHTML = ""; asking = true;
       const b = document.createElement("button"); b.className = "go"; b.textContent = "Sit down at the counter"; b.onclick = async () => {
+        asking = false;
         root.style.display = "none"; cancelAnimationFrame(raf);
         const r = await fight();
         root.style.display = "block"; loop();
@@ -360,7 +309,7 @@ export function buildRoom17({ copyNo = 4111, onSay, sfx = {} }) {
         else say("He gathers the cards. <i>\"House wins. It always does. Sit down again whenever you like.\"</i>");
         renderBar();
       };
-      const n = document.createElement("button"); n.textContent = "Not yet"; n.onclick = () => { say(""); renderBar(); };
+      const n = document.createElement("button"); n.textContent = "Not yet"; n.onclick = () => { asking = false; say(""); renderBar(); };
       bar.append(b, n);
       return;
     }
@@ -372,13 +321,17 @@ export function buildRoom17({ copyNo = 4111, onSay, sfx = {} }) {
 
   // tapping things
   const ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
-  let downAt = null;
-  renderer.domElement.addEventListener("pointerdown", (e) => { downAt = [e.clientX, e.clientY]; });
-  renderer.domElement.addEventListener("pointerup", (e) => {
-    if (!downAt) return;
-    const dx = e.clientX - downAt[0]; downAt = null;
-    if (Math.abs(dx) > 60) return turn(dx > 0 ? -1 : 1); // a swipe turns you
-    const r = renderer.domElement.getBoundingClientRect();
+  let down = null;
+  const cv = renderer.domElement;
+  cv.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, yaw: aim.yaw, pitch: aim.pitch, far: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (_) { } });
+  cv.addEventListener("pointermove", (e) => { // drag to look about
+    if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y; down.far = Math.max(down.far, Math.hypot(dx, dy)); if (down.far < 9) return;
+    const k = cam.fov * PI / 180 / innerHeight; aim.yaw = down.yaw + dx * k; aim.pitch = Math.max(-maxPitch(), Math.min(maxPitch(), down.pitch + dy * k)); yaw += turnBy(aim.yaw - yaw) * 0.6; pitch += (aim.pitch - pitch) * 0.6;
+  });
+  cv.addEventListener("pointercancel", () => { down = null; });
+  cv.addEventListener("pointerup", (e) => {
+    const d = down; down = null; if (!d || d.far >= 9) return;
+    const r = cv.getBoundingClientRect();
     v2.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(v2, cam);
     const hit = ray.intersectObjects(places[here].g.children, true).find((h) => h.object.userData.id);
@@ -390,12 +343,13 @@ export function buildRoom17({ copyNo = 4111, onSay, sfx = {} }) {
   function loop() {
     raf = requestAnimationFrame((t) => {
       const dt = Math.min(50, t - (last || t)); last = t;
-      const ty = targetYaw();
-      let d = ty - yaw; while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI;
-      yaw += d * Math.min(1, dt / 140);
-      cam.rotation.y = yaw; cam.rotation.x = here === "street" ? 0.05 : -0.04 + Math.sin(t / 2600) * 0.006;
-      bulb.intensity = (places[here].under ? 1.1 : 1.3) + (Math.random() < 0.01 ? -0.6 : 0);
-      for (const a of anim) a(t);
+      yaw += turnBy(aim.yaw - yaw) * Math.min(1, dt / 140); pitch += (aim.pitch - pitch) * Math.min(1, dt / 140);
+      const p = places[here], sw = p.under ? 1 : 0.4;
+      cam.rotation.y = yaw + Math.sin(t / 3900) * 0.006 * sw; cam.rotation.x = pitch + Math.sin(t / 2600) * 0.006 * sw; cam.rotation.z = Math.sin(t / 4700) * 0.008 * (p.under ? 1 : 0);
+      U.t.value = (t / 1000) % 6283; U.k.value = p.pulse(t); U.dim.value = shown ? Math.min(1, (performance.now() - shown) / 450) : 0;
+      for (const a of p.anim) a(t);
+      for (const o of p.g.children) if (o.material !== unseen) o.visible = !!shown;
+      const w = exits().map((e) => e.label).join("|"); if (w !== offered && !asking) { offered = w; renderBar(); }
       renderer.render(scene, cam);
       loop();
     });
@@ -411,10 +365,10 @@ export function buildRoom17({ copyNo = 4111, onSay, sfx = {} }) {
     open({ saved, onSave: s, fight: f, gate: gt }) {
       state = saved || {}; onSave = s; fight = f;
       gate = () => { const r = gt(); say(r.text); if (r.open) { fx("unlock"); if (!state.thirdOpen) { state.thirdOpen = true; save(); renderBar(); } } return ""; };
-      root.style.display = "block"; resize(); go(state.at || "bedsit", state.at ? 0 : 2); loop();
-      if (!state.woke) { state.woke = true; save(); say("You wake up in a bed. Not a bunk: a bed, with a dent in the pillow. A bare bulb. A fridge humming. A television hissing to itself. You know this room. You've never been in it. <b>Tap things to look at them. Turn with the arrows, or swipe.</b>"); }
+      root.style.display = "block"; resize(); go(state.at || "bedsit", state.at ? "" : "bed"); loop();
+      if (!state.woke) { state.woke = true; save(); say("You wake up in a bed. Not a bunk: a bed, with a dent in the pillow. A bare bulb. A fridge humming. A television hissing to itself. You know this room. You've never been in it. <b>Tap things to look at them. Drag to look about, or use the arrows.</b>"); }
       return new Promise((r) => { onDone = r; });
     },
-    say, close, TEXT, state: () => state, go, use,
+    say, close, TEXT, state: () => state, go: (k, f) => go(k, f), look: (n) => look(n, true), use, places, cam, ready: () => !!shown,
   };
 }

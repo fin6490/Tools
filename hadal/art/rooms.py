@@ -3,7 +3,8 @@ Built in the same hull as your cabin; positions match hadal/play/js/podrooms.js.
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../vale/art")); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pod import *
-import pod, bake
+import pod, bake, someone
+from mathutils import Vector
 V = lambda x, y, z: (x, -z, y)            # game to blender
 def B(s, p, m, e=None, r=.01, rot=(0, 0, 0)): return box("b", (s[0], s[2], s[1]), V(*p), m, e, r, (rot[0], -rot[2], rot[1]))
 def RD(a, b, r, m, e=None, r2=None, seg=16, bevel=.002): return rod("r", V(*a), V(*b), r, m, e, r2=r2, seg=seg, bevel=bevel)
@@ -178,14 +179,8 @@ def copies():
         RD((-2.50, .10, z - .22), (-2.50, .10, z + .22), .010, CR, c)
         # someone, very still. Facing the room (+x in the game): built facing -y, then turned
         b = child(c, "body%d" % i, V(-2.72, 0, z)); f = group("sit"); f.parent = b; f.rotation_euler = (0, 0, pi / 2); k = .012 * (i - 1)
-        figure("gn", dict(pel=((0, .10, .56), (.150, .125), None), bel=((0, .13, .68), (.130, .10), "pel"), che=((0, .125, .86), (.150, .100), "bel"), nk=((0, .11, .985), (.072, .066), "che"), **{f"sh{s}": ((s * .165, .125, .925), .062, "che") for s in (-1, 1)}, **{f"ae{s}": ((s * .205, .07, .76), .058, f"sh{s}") for s in (-1, 1)}, **{f"th{s}": ((s * .085, -.08, .555), (.092, .078), "pel") for s in (-1, 1)}, **{f"kn{s}": ((s * .095, -.255, .54), (.078, .070), f"th{s}") for s in (-1, 1)}, **{f"hm{s}": ((s * .095, -.275, .36), (.080, .060), f"kn{s}") for s in (-1, 1)}), gown, f, vox=.010)
-        for s in (-1, 1):
-            figure("ar", dict(a=((s * .205, .06, .755), .036, None), b=((s * .222, -.02, .715), .034, "a"), c=((s * .215, -.13, .718), .026, "b"), d=((s * .210, -.185, .722), (.034, .018), "c"), **{f"f{j}": ((s * .210 + (j - 1.5) * .017, -.255 + abs(j - 1.3) * .008, .716), .0085, "d") for j in range(4)}, t=((s * .172, -.215, .716), .010, "d")), skin, f, vox=.005)
-            figure("lg", dict(a=((s * .095, -.275, .38), .046, None), b=((s * .095, -.262, .24), .042, "a"), c=((s * .095, -.268, .09), .028, "b"), d=((s * .098, -.30, .04), (.034, .026), "c"), e=((s * .102, -.39, .024), (.038, .016), "d")), skin, f, vox=.007); loft("sl", [(0, .042, .10), (.018, .044, .102)], pm("slip", (.55, .56, .54), .8), f, loc=(s * .10, -.325, .004), seg=24)
-        h = child(b, "head%d" % i, V(-.13, 1.1, 0)); g = group("hd"); g.parent = h; g.rotation_euler = (0, 0, pi / 2); sk = lambda n, p, r, m, s=(1, 1, 1): ball(n, r, p, m, g, s, 24)
-        figure("fc", dict(nk=((0, .02, -.12), (.050, .050), None), jw=((0, -.030, -.066), (.050, .056), "nk"), ck=((0, -.022, -.01), (.072, .080), "jw"), br=((0, -.006, .05), (.076, .090), "ck"), tp=((0, .006, .092), (.050, .062), "br")), skin, g, vox=.006); figure("ns", dict(a=((0, -.092, .022), .009, None), b=((0, -.108, -.012), .013, "a"), c=((0, -.098, -.022), .012, "b")), skin, g, vox=.004)
-        for s in (-1, 1): sk("e", (s * .031, -.083, .020), .0145, pm("eyeW", (.75, .74, .70), .08, coat=1), (1, .8, .72)); sk("i", (s * .031, -.0945, .020), .0062, pm("iris", (.03, .05, .05), .05, coat=1), (1, .4, 1)); tube("lid", [(s * .031 - .016, -.090, .021), (s * .031, -.099, .032), (s * .031 + .016, -.088, .021)], .0032, skin, g); tube("bw", [(s * .013, -.098, .043), (s * .032, -.100, .050), (s * .052, -.086, .043)], .0036, hair, g); sk("er", (s * .076, .004, .010), .017, skin, (.45, .8, 1.25))
-        tube("mo", [(-.021, -.092, -.053), (0, -.099, -.051), (.021, -.092, -.053)], .0042, pm("lip", (.34, .13, .11), .4), g); o = sk("hr", (0, .012, .052), .0885, hair, (.96, 1.08, .92)); sk("hr", (0, .045, .0), .078, hair, (.98, .85, 1.0)); [tube("hs", [(x, -.045, .128 - abs(x) * .5), (x * 1.25 + .01, -.094, .094 - abs(x) * .3), (x * 1.3 + .016, -.100, .068 - abs(x) * .2)], .011, hair, g) for x in (-.055, -.034, -.013, .010, .032, .052)]
+        so = someone.seated(sys.argv[2] + "/someone.npz"); someone.place(so, f, turns=False, tag="so%d" % i)
+        h = child(b, "head%d" % i, V(-.13, 1.1, 0)); g = group("hd"); g.parent = h; g.rotation_euler = ((.02, 0, .07)[i], (.05, 0, -.06)[i], pi / 2); someone.place(so, g, about=someone.NODE, turns=True, tag="so%d" % i)
         # the drip
         RD((-2.42, .02, z + .33), (-2.42, 1.56, z + .33), .008, CR, c); [TB([(-2.42, .07, z + .33), (-2.42 + .16 * cos(a), .02, z + .33 + .13 * sin(a))], .008, CR, c) for a in (.3, 2.4, 4.4)]; TB([(-2.42, 1.555, z + .33), (-2.42, 1.59, z + .28), (-2.42, 1.55, z + .22), (-2.42, 1.535, z + .24)], .005, CR, c); loft("ivb", [(0, .012, .008), (.02, .045, .016, 0, 0, 3), (.15, .048, .018, 0, 0, 3), (.175, .02, .006, 0, 0, 3)], fluid, c, loc=V(-2.42, 1.36, z + .23), seg=28); B((.002, .05, .05), (-2.402, 1.45, z + .23), M("paper"), c, .001); RD((-2.42, 1.36, z + .23), (-2.42, 1.27, z + .23), .010, fluid, c); TB([(-2.42, 1.27, z + .23), (-2.36, 1.0, z + .27), (-2.40, .78, z + .24), (-2.50, .725, z + .215), (-2.535, .742, z + .21)], .0032, pm("line", (.62, .70, .70), .2, coat=1), c); B((.03, .003, .022), (-2.535, .7445, z + .21), M("sheet"), c, .001)
     # the filing cabinet
@@ -253,6 +248,14 @@ if __name__ == "__main__":
         for l in bpy.data.lights: l.color = {0: (1, .62, .34), 1: (.62, .80, .78), 2: (.20, .75, .9)}[max(range(3), key=lambda i: l.color[i])]
         ball("bulb", .045, (0, -.05, 2.03), MH("lampH")); shell_object(1024); i = sys.argv.index("view"); out = sys.argv[i + 1]
         for v in sys.argv[i + 2:]: n, *p = v.split(","); p = list(map(float, p)); shot(f"{out}_{n}.png", (p[0], -p[2], p[1]), (p[3], -p[5], p[4]), p[6] if len(p) > 6 else 22, 600, 420, 14, 1.4, (.02, .025, .03), 1); say(n)
+    elif "mirror" in sys.argv:   # the picture in the copies' mirror: the room behind you, with them and without
+        from PIL import Image, ImageOps; from bpy_extras.object_utils import world_to_camera_view as wc
+        for l in bpy.data.lights: l.color = {0: (.80, 1, .86), 1: (.72, .92, .88), 2: (.3, .5, .6)}[max(range(3), key=lambda i: l.color[i])]; l.energy *= 1.5
+        ball("bulb", .045, (0, -.05, 2.03), MH("lampH")); shell_object(1024); hides = [o for o in bpy.data.objects if o.name.startswith("so")]; W_ = 384 if "quick" in sys.argv else 640
+        for nm in ("full", "none"):
+            for o in hides: o.hide_render = nm == "none"
+            shot(f"{sys.argv[2]}/mirror_{nm}.png", (1.35, -1.75, 1.36), (-2.7, -1.75, .86), 36, W_, int(W_ * 1.58 / .98), 10 if "quick" in sys.argv else 48, 1.0, (0, 0, 0), 0); ImageOps.mirror(Image.open(f"{sys.argv[2]}/mirror_{nm}.png").convert("RGB")).save(f"{sys.argv[2]}/mirror_{nm}.webp", quality=86)
+        c = bpy.context.scene.camera; print("CHESTS", [[round(1 - q.x, 4), round(1 - q.y, 4)] for z in (.9, 1.75, 2.6) for q in [wc(bpy.context.scene, c, Vector((-2.66, -z, .83)))]])
     elif "see" in sys.argv:   # what shows through its door from the corridor
         from PIL import Image
         for l in bpy.data.lights: l.color = {0: (1, .72, .46), 1: dict(nursery=(.85, .72, .95), chapel=(1, .66, .34), larder=(.62, .82, 1), copies=(.80, .92, .90), core=(1, .22, .14))[key], 2: (.3, .5, .6)}[max(range(3), key=lambda i: l.color[i])]; l.energy *= 1.6
