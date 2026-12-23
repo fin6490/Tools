@@ -1239,11 +1239,11 @@ export const GK_BANK = [
   ] },
   { lvl: 1, fam: "title", from: 358, text: "Name a TV quiz or game show", example: "e.g. The Chase…", g: [
     "The Chase, Countdown, Who Wants to Be a Millionaire, Pointless, Family Fortunes",
-    "Deal or No Deal, The Price is Right, University Challenge, Mastermind, Wheel of Fortune, Jeopardy, Eggheads, The 1% Club",
-    "Catchphrase, Tipping Point, Blankety Blank, Bullseye, Supermarket Sweep, Golden Balls, Weakest Link, The Weakest Link, Only Connect, QI, Family Feud",
-    "Gladiators, The Krypton Factor, 3-2-1, Fifteen to One, 8 Out of 10 Cats Does Countdown, Blockbusters, Celebrity Squares, Going for Gold, Lingo",
+    "Deal or No Deal, The Price is Right, University Challenge, Mastermind, Wheel of Fortune, Jeopardy, Family Feud, Eggheads, The 1% Club",
+    "Catchphrase, Tipping Point, Blankety Blank, Bullseye, Supermarket Sweep, Golden Balls, Weakest Link, The Weakest Link, Only Connect, QI, Let's Make a Deal, Hollywood Squares, Cash Cab, Are You Smarter Than a 5th Grader",
+    "Gladiators, The Krypton Factor, 3-2-1, Fifteen to One, 8 Out of 10 Cats Does Countdown, Blockbusters, Celebrity Squares, Going for Gold, Lingo, Password, Match Game, The $100000 Pyramid, Pyramid, Press Your Luck, Minute to Win It, 1 vs 100",
     "The Generation Game, Bob's Full House, Big Break, Takeshi's Castle, The Cube, Tenable, Impossible, The Wall, Win Lose or Draw, Strike It Lucky",
-    "Odd One In, Sale of the Century, Every Second Counts, Telly Addicts, Treasure Hunt, The Crystal Maze, Think Tank, Moneyball, Two Tribes",
+    "Odd One In, Sale of the Century, Every Second Counts, Telly Addicts, Concentration, Card Sharks, To Tell the Truth, What's My Line, Treasure Hunt, The Crystal Maze, Think Tank, Moneyball, Two Tribes",
   ] },
   { lvl: 1, fam: "shape", from: 358, text: "Name something shaped like a heart", example: "e.g. a Valentine's card…", g: [
     "Valentine's card, Valentine card, balloon, love heart, sweet, love hearts, chocolate, box of chocolates",
@@ -1344,12 +1344,12 @@ export const GK_BANK = [
   { lvl: 2, fam: "calendar", from: 358, text: "Name a bank holiday or public holiday", example: "e.g. Christmas Day…", g: [
     "Christmas Day, Christmas, Boxing Day, New Year's Day, Easter Monday, Good Friday",
     "May Day, Early May bank holiday, Spring bank holiday, Summer bank holiday, August bank holiday, Bank holiday Monday",
-    "Thanksgiving, Independence Day, Fourth of July, St Patrick's Day, New Year's Eve, Labor Day, Memorial Day",
+    "Thanksgiving, Independence Day, Fourth of July, 4th of July, July 4th, St Patrick's Day, New Year's Eve, Labor Day, Labour Day, Memorial Day",
     "St Andrew's Day, Burns Night, Bastille Day, Australia Day, Canada Day, Easter Sunday, Hogmanay, 2nd January, Martin Luther King Day",
     "Diwali, Eid, Eid al-Fitr, Chinese New Year, Lunar New Year, Juneteenth, Presidents' Day, Columbus Day, Victoria Day, Anzac Day, King's Birthday",
     "Battle of the Boyne, Orangemen's Day, Twelfth of July, Waitangi Day, Whit Monday, Ascension Day, Corpus Christi, Golden Week, Day of the Dead",
   ] },
-  { lvl: 2, fam: "money", from: 358, text: "Name a coin or banknote you can use in the UK", example: "e.g. a pound coin…", g: [
+  { lvl: 2, fam: "money", from: 358, until: 357, text: "Name a coin or banknote you can use in the UK", example: "e.g. a pound coin…", g: [
     "Pound coin, £1 coin, 1p, penny, 2p, 5p, 10p, 20p, 50p, £2 coin",
     "£5 note, fiver, £10 note, tenner, £20 note, £50 note",
     "Two pence, five pence, ten pence, twenty pence, fifty pence, two pound coin, one pound coin",
@@ -1407,9 +1407,9 @@ export const GK_BANK = [
   ] },
   { lvl: 2, fam: "place", from: 358, text: "Name a road or motorway known by its number", example: "e.g. the M25…", g: [
     "M25, M1, M6, Route 66, A1",
-    "M4, M5, M62, M60, A9, M8, M3, M11, M40, I-95, Interstate 95",
+    "M4, M5, M62, M60, A9, M8, M3, M11, M40, I-95, Interstate 95, 95",
     "M42, M74, M18, M20, M23, M27, M50, M56, M61, M65, M90, A303, A66, A38, A5, A30, A40, A12",
-    "A82, M6 Toll, Highway 1, Pacific Coast Highway, Route 1, US 1, I-5, I-10, I-80, Highway 61, A74(M), A1(M), M180",
+    "A82, M6 Toll, Highway 1, Pacific Coast Highway, Route 1, US 1, I-5, I-10, I-80, I-75, I-90, I-40, I-70, I-85, I-81, I-405, the 405, the 101, US 101, Highway 101, Highway 61, A74(M), A1(M), M180",
     "North Coast 500, NC500, A470, A55, A6, A57, Snake Pass, A939, A835, B4560, A537, Cat and Fiddle, M45, M48, A14",
     "Ring Road, M73, M77, M876, A3(M), M606, M621, M602, A57(M), E40",
   ] },
@@ -1456,10 +1456,10 @@ export const GK_BANK = [
   { lvl: 2, fam: "title", from: 358, text: "Name a TV channel or radio station with a number in its name", example: "e.g. BBC One…", g: [
     "BBC One, BBC1, BBC Two, BBC2, Channel 4, Channel 5, ITV1",
     "BBC Four, BBC4, ITV2, ITV3, ITV4, E4, More4, Film4, Radio 1, Radio 2, Radio 4",
-    "Radio 3, Radio 5 Live, 5 Live, 6 Music, BBC Radio 6 Music, 1Xtra, Sky One, 5USA, 5Star, 4Music, Radio 4 Extra, BBC Three, BBC3",
-    "S4C, Channel 9, Nine Network, Channel 10, Channel One, CBS 2, NY1, Radio 4 Long Wave, Capital XTRA, Absolute 80s, Absolute 90s, Heart 80s, Magic 80s, Kiss 100",
+    "Radio 3, Radio 5 Live, 5 Live, 6 Music, BBC Radio 6 Music, 1Xtra, Sky One, 5USA, 5Star, 4Music, Radio 4 Extra, BBC Three, BBC3, ESPN2, Fox 5, ABC 7, Channel 7, News 12, NBC 4, CBS 2",
+    "S4C, Channel 9, Nine Network, Channel 10, Channel One, NY1, HBO2, Cinemax 5Star, FS1, Fox Sports 1, FS2, Sirius XM Hits 1, Z100, KTLA 5, WGN 9, Channel 13, Radio 4 Long Wave, Capital XTRA, Absolute 80s, Absolute 90s, Heart 80s, Magic 80s, Kiss 100",
     "Rai 1, Rai Uno, TF1, France 2, Das Erste, ZDF, Canal+, TV2, DR1, NRK1, SVT1, RTE One, RTE2, Virgin Radio 80s, Planet Rock 2",
-    "Radio 1 Dance, Radio 208, 7 Network, Channel 7, 2BL, 3AW, 2GB, ABC 774, 4KQ",
+    "Radio 1 Dance, Radio 208, 7 Network, 2BL, 3AW, 2GB, ABC 774, 4KQ",
   ] },
   { lvl: 2, fam: "sport", from: 358, text: "Name a running or swimming race distance", example: "e.g. the 100 metres…", g: [
     "100 metres, 100m, marathon, the mile, mile, 5K, 10K",
@@ -1469,7 +1469,7 @@ export const GK_BANK = [
     "Marathon swim, 10K open water, English Channel swim, Channel swim, 21 miles, 26.2 miles, 13.1 miles, 42.195 km, Comrades Marathon, 56 miles, 50K, 100K",
     "Backyard ultra, 4.167 miles, Spartathlon, 153 miles, Badwater 135, Barkley Marathons, 100 miles, Western States, 1 kilometre, 4x200m, 4x1500m",
   ] },
-  { lvl: 3, fam: "title", from: 358, text: "Name a UK Christmas number one single", example: "e.g. Bohemian Rhapsody…", g: [
+  { lvl: 3, fam: "title", from: 358, until: 357, text: "Name a UK Christmas number one single", example: "e.g. Bohemian Rhapsody…", g: [
     "Bohemian Rhapsody, Do They Know It's Christmas, Mr Blobby, Last Christmas",
     "Merry Xmas Everybody, Mull of Kintyre, Stay Another Day, Killing in the Name, Hallelujah, Mad World",
     "Earth Song, 2 Become 1, Too Much, Goodbye, I Have a Dream, Seasons in the Sun, Always on My Mind, Another Brick in the Wall, Don't You Want Me",
@@ -1501,7 +1501,7 @@ export const GK_BANK = [
     "Quatercentenary, quincentenary, sexcentenary, septuagenarian, octogenarian, nonagenarian, centenarian, sesquicentenary",
     "Decennium, quindecennial, vicennial, tricennial, bimillennium, millennial, megaannum, gigaannum, kalpa, saeculum, indiction",
   ] },
-  { lvl: 3, fam: "game", from: 358, text: "Name a bingo call", example: "e.g. legs eleven…", g: [
+  { lvl: 3, fam: "game", from: 358, until: 357, text: "Name a bingo call", example: "e.g. legs eleven…", g: [
     "Legs eleven, two fat ladies, clickety click, unlucky for some, top of the shop",
     "Kelly's eye, two little ducks, key of the door, Downing Street, number ten, eyes down, full house, house",
     "Cup of tea, knock at the door, man alive, Tom Mix, lucky seven, garden gate, doctor's orders, one little duck, me and you",
@@ -1638,9 +1638,9 @@ export const GK_BANK = [
     "Jaguar XK120, XK120, Aston Martin DB5, DB5, Ford Model 18, Austin Seven, Peugeot 403, Volvo P1800, Ferrari 288 GTO, Mercedes 600, BMW 2002, Datsun 240Z, Citroen DS19",
   ] },
   { lvl: 2, fam: "money", from: 358, text: "Name a lottery, raffle or prize draw", example: "e.g. the National Lottery…", g: [
-    "National Lottery, Lotto, EuroMillions, Euromillions, raffle, Premium Bonds",
+    "National Lottery, Lotto, EuroMillions, Euromillions, raffle, Premium Bonds, Powerball, Mega Millions",
     "Thunderball, Set For Life, scratchcard, scratch card, Postcode Lottery, People's Postcode Lottery, tombola",
-    "Powerball, Mega Millions, Health Lottery, Lotto HotPicks, school raffle, Christmas raffle, prize draw, sweepstake, Grand National sweepstake",
+    "Health Lottery, Lotto HotPicks, school raffle, Christmas raffle, prize draw, sweepstake, Grand National sweepstake",
     "El Gordo, Irish Lottery, Lotto Plus, EuroJackpot, Daily Million, Omaze, Lottery Draw, Instant Win, Win a house, golden ticket",
     "Spanish Christmas Lottery, Keno, Bingo, Pick 3, Pick 4, Cash4Life, Lucky for Life, Oz Lotto, Lotto Max, Lotto 6/49, Swiss Lotto",
     "Lucky Dip, HotPicks, Millionaire Maker, ERNIE, Premium Bond draw, Green card lottery, Diversity Visa lottery, draft lottery",
@@ -1702,10 +1702,10 @@ export const GK_BANK = [
     "Linus, Clement I, Stephen II, Silverius, Joan, Pope Joan, Benedict IX, Urban VI, Martin V, Nicholas V, Hadrian I, Innocent X, Clement XIV",
   ] },
   { lvl: 2, fam: "everyday", from: 358, text: "Name something you'd buy by the pint", example: "e.g. beer…", g: [
-    "Beer, milk, lager, cider",
-    "Guinness, ale, bitter, stout, IPA, real ale",
+    "Beer, milk, lager, cider, ice cream",
+    "Guinness, ale, bitter, stout, IPA, real ale, Ben & Jerry's, blueberries, strawberries",
     "Prawns, shrimps, cockles, whelks, mussels, winkles, a pint of milk",
-    "Strawberries, blueberries, cherry tomatoes, raspberries, cream, single cream, double cream, buttermilk",
+    "Cherry tomatoes, raspberries, blackberries, cream, half and half, heavy cream, sour cream, coleslaw, soup, potato salad, wonton soup, Häagen-Dazs, Haagen-Dazs, single cream, double cream, buttermilk",
     "Shandy, snakebite, mild, porter, perry, Pimm's, lemonade, squash, a pint of blood, blood",
     "A yard of ale, oysters, rock oysters, maggots, bait, whitebait, sprats, a pinta",
   ] },
@@ -2041,9 +2041,9 @@ export const GK_BANK = [
   { lvl: 3, fam: "tv", from: 358, text: "Name a TV show with more than ten series", example: "e.g. Doctor Who…", g: [
     "EastEnders, Coronation Street, The Simpsons, Doctor Who, Dr Who, Strictly Come Dancing, I'm a Celebrity",
     "Emmerdale, Britain's Got Talent, The X Factor, Top Gear, The Great British Bake Off, Bake Off, Casualty, Love Island, The Apprentice, Family Guy, South Park, Countdown, Blue Peter",
-    "Grey's Anatomy, Have I Got News for You, QI, Mock the Week, Dancing on Ice, Hollyoaks, Holby City, Silent Witness, Midsomer Murders, Big Brother, Pointless, Mastermind, University Challenge, Dragons' Den, MasterChef, Taskmaster, Match of the Day, The Chase, NCIS, CSI, Law & Order, Supernatural, American Dad, Bob's Burgers, The Big Bang Theory",
+    "Grey's Anatomy, Saturday Night Live, SNL, Law & Order SVU, Have I Got News for You, QI, Mock the Week, Dancing on Ice, Hollyoaks, Holby City, Silent Witness, Midsomer Murders, Big Brother, Pointless, Mastermind, University Challenge, Dragons' Den, MasterChef, Taskmaster, Match of the Day, The Chase, NCIS, CSI, Law & Order, Supernatural, American Dad, Bob's Burgers, The Big Bang Theory",
     "Last of the Summer Wine, Red Dwarf, Heartbeat, The Bill, Taggart, Homes Under the Hammer, Antiques Roadshow, A Question of Sport, Gogglebox, Would I Lie to You, 8 Out of 10 Cats, Criminal Minds, The Walking Dead, Survivor, Vera, Call the Midwife, Question Time, Death in Paradise, Waterloo Road, Location Location Location",
-    "M*A*S*H, MASH, Frasier, Cheers, ER, Dallas, Murder She Wrote, Bones, Shameless, It's Always Sunny in Philadelphia, New Tricks",
+    "M*A*S*H, MASH, Frasier, Cheers, ER, Dallas, Modern Family, King of the Hill, Smallville, Stargate SG-1, The Voice, American Idol, The Bachelor, Jeopardy, Wheel of Fortune, Sesame Street, NOVA, Curb Your Enthusiasm, Blue Bloods, Beverly Hills 90210, Murder She Wrote, Bones, Shameless, It's Always Sunny in Philadelphia, New Tricks",
     "The Sky at Night, Gardeners' World, Songs of Praise, Time Team, Bullseye, Catchphrase, Gunsmoke, Bonanza, Ski Sunday, Newsround",
   ] },
   { lvl: 3, fam: "music", from: 358, text: "Name an album with a number in its title", example: "e.g. 21, 1989…", g: [

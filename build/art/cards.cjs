@@ -15,6 +15,7 @@ const shoal = { sea: "reef", hero: `<div class="shoal">${FISH.map(([x, y], i) =>
 const CARDS = {
   "home": { ...sub, kick: "Free · no sign-up", ttl: "Five free puzzles, new every day", say: "Plus games, quizzes and more" },
   "deep-dive": { ...sub, kick: "Daily puzzle", ttl: "Deep Dive", say: "Name an answer nobody else will", alt: "a maths Krillion" },
+  "math-krillion": { ...sub, kick: "Daily puzzle", ttl: "Deep Dive", say: "Name an answer nobody else will", alt: "a math Krillion" },
   "maths-hivemind": { ...shoal, kick: "Daily puzzle", ttl: "Shoal", say: "The most common answer wins", alt: "a maths Noillirk" },
   "maths-connections": { ...pic("connections", "80%"), kick: "Daily puzzle", ttl: "Maths Connections", say: "Find four hidden groups of four" },
   "daily-angle": { ...pic("angle", "55%"), kick: "Daily puzzle", ttl: "Daily Angle", say: "Guess it, draw it, spot it" },

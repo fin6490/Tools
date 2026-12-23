@@ -4,14 +4,14 @@
 // answer you see what share of today's players got it right (from the results
 // posted with each score), and the results show the whole ladder. Questions:
 // percentile-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261217j";
-import { getState, save } from "./storage.js?v=20261217j";
-import * as sound from "./sound.js?v=20261217j";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217j";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero, howToPlay } from "./dailies.js?v=20261217j";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261217j";
-import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261217j";
-import { track, shareLink } from "./track.js?v=20261217j";
+import { el, escapeHtml } from "./quizkit.js?v=20261217k";
+import { getState, save } from "./storage.js?v=20261217k";
+import * as sound from "./sound.js?v=20261217k";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217k";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero, howToPlay } from "./dailies.js?v=20261217k";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261217k";
+import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261217k";
+import { track, shareLink } from "./track.js?v=20261217k";
 
 const GAME = "percentile";
 const N = RUNGS.length;
