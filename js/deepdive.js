@@ -9,29 +9,29 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217g";
-import { getState, save } from "./storage.js?v=20261217g";
-import * as sound from "./sound.js?v=20261217g";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217g";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217g";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217g";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217g";
-import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217g";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217g";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261217g";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217g";
-import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217g";
-import { pictureButton } from "./resultpic.js?v=20261217g";
-import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261217g";
-import { GK_BANK } from "./divebank.js?v=20261217g";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217g";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261217g";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217h";
+import { getState, save } from "./storage.js?v=20261217h";
+import * as sound from "./sound.js?v=20261217h";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217h";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217h";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217h";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217h";
+import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217h";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217h";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261217h";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217h";
+import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217h";
+import { pictureButton } from "./resultpic.js?v=20261217h";
+import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261217h";
+import { GK_BANK } from "./divebank.js?v=20261217h";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217h";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261217h";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217g";
-import { track, shareLink } from "./track.js?v=20261217g";
-import { renderYesterday } from "./yesterday.js?v=20261217g";
-import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261217g";
-import { renderReminder } from "./remind.js?v=20261217g";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217h";
+import { track, shareLink } from "./track.js?v=20261217h";
+import { renderYesterday } from "./yesterday.js?v=20261217h";
+import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261217h";
+import { renderReminder } from "./remind.js?v=20261217h";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1075,7 +1075,7 @@ function gkMatcher(groups, exact) {
     return best ? hit(best) : { tier: -1, word: "" };
   };
 }
-const gkFactory = (e) => ({ cat: "gk", lvl: e.lvl, fam: e.fam, from: e.from || 0, make: () => {
+const gkFactory = (e) => ({ cat: "gk", lvl: e.lvl, fam: e.fam, from: e.from || 0, until: e.until || 0, make: () => {
   const groups = e.g.map((w, i) => [i, w]);
   const match = gkMatcher(groups, e.exact);
   return { text: e.text, example: e.example, score: (raw) => match(raw).tier, match, norm: numify, deep: deepFromGroups(groups), top: topFromGroups(groups), tiers: tiersOf(groups) };
@@ -1101,7 +1101,7 @@ const diveTopics = (day) => (day >= GK_DAY ? topicsOf(diveDayPlan(day), day) : [
 const FAM_TOPIC = { title: "Titles with numbers", count: "Things that come in sets", shape: "Shapes", words: "Word play", measure: "Measures", sport: "Sport", place: "Places",
   history: "History", game: "Games", calendar: "The calendar", animal: "Animals", everyday: "Everyday life", time: "Time", tech: "Tech", money: "Money", space: "Space",
   science: "Science", vehicle: "Transport", people: "Famous people", group: "Groups", music: "Music", kids: "Childhood", school: "School", food: "Food", body: "The body",
-  motion: "Motion", jobs: "Jobs", flag: "Flags", brand: "Brands" };
+  motion: "Motion", jobs: "Jobs", flag: "Flags", brand: "Brands", film: "Films", tv: "TV" };
 function topicsOf(plan, day) {
   const out = [];
   const add = (t) => { if (t && !out.includes(t)) out.push(t); };
@@ -1354,7 +1354,7 @@ const SLOTS = [["gk", 1], ["gk", 1], ["m", "easy"], ["gk", 2], ["m", "med"], ["g
 function pickSlots(rng, day, last, exclude) {
   const mp = getMathsPools(), fams = new Set(), used = new Set(), out = [];
   for (const [kind, lv] of SLOTS) {
-    let pool = kind === "gk" ? GK.filter((f) => f.lvl === lv && (day == null || f.from <= day)) : mp[lv];
+    let pool = kind === "gk" ? GK.filter((f) => f.lvl === lv && (day == null ? !f.until : f.from <= day && (!f.until || day <= f.until))) : mp[lv];
     pool = pool.filter((f) => !used.has(f) && !(exclude && exclude.has(f)));
     const keyed = pool.map((f) => ({ f, r: rng(), u: last ? (last.has(f) ? last.get(f) : -1e9) : 0 }));
     keyed.sort((a, b) => a.u - b.u || a.r - b.r);
