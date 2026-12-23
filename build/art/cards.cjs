@@ -8,8 +8,8 @@ const ROOT = path.join(__dirname, "..", ".."), art = (n) => "data:image/webp;bas
 // The submarine with a pal at the window (left/top/width as in .hub-dive-pal).
 const subOf = (pal = "lobster") => ({ sea: "dive", hero: `<div class="sub"><img src="${art("sub")}"><span class="port"><img src="${art("pals/" + pal)}"></span></div>` });
 const sub = subOf();
-// A start-screen picture (assets/art/<name>.webp) in a frame beside the words.
-const pic = (name, at = "50%") => ({ sea: name, pic: at, hero: `<div class="pic"><img src="${art(name)}" style="object-position:${at} 50%"></div>` });
+// A start-screen picture (assets/art/<name>.webp) in a frame beside the words; "wide" shows nearly all of it.
+const pic = (name, at = "50%", wide = "") => ({ sea: name, pic: at, hero: `<div class="pic"${wide && ' style="height:322px;top:146px"'}><img src="${art(name)}" style="object-position:${at} 50%"></div>` });
 const FISH = [[0, 0], [118, -62], [122, 44], [236, -108], [240, 0], [244, 104], [356, -150], [360, -48], [366, 60], [362, 160]];
 const shoal = { sea: "reef", hero: `<div class="shoal">${FISH.map(([x, y], i) => `<img src="${art("fish")}" style="left:${x}px;top:${y + 160}px;filter:hue-rotate(${(i * 23) % 30 - 6}deg) drop-shadow(0 8px 10px rgba(0,40,60,.35))">`).join("")}</div>` };
 const CARDS = {
@@ -20,10 +20,10 @@ const CARDS = {
   "maths-connections": { ...pic("connections", "80%"), kick: "Daily puzzle", ttl: "Maths Connections", say: "Find four hidden groups of four" },
   "daily-angle": { ...pic("angle", "55%"), kick: "Daily puzzle", ttl: "Daily Angle", say: "Guess it, draw it, spot it" },
   "maths-1-percent-quiz": { ...pic("ladder", "100%"), kick: "Daily puzzle", ttl: "Percentile", say: "Can you reach the 1% question?", alt: "a maths 1% Club" },
-  "maths-daily-quiz": { ...pic("axiom", "100%"), kick: "Daily puzzle", ttl: "Axiom Daily", say: "A crossword made of sums", alt: "a maths daily quiz" },
-  "maths-grid": { ...pic("mathsgrid", "90%"), kick: "Daily puzzle", ttl: "Maths Grid", say: "Fit nine numbers to six rules" },
+  "maths-daily-quiz": { ...pic("axiom", "100%", "wide"), kick: "Daily puzzle", ttl: "Axiom Daily", say: "A crossword made of sums", alt: "a maths daily quiz" },
+  "maths-grid": { ...pic("mathsgrid", "90%", "wide"), kick: "Daily puzzle", ttl: "Maths Grid", say: "Fit nine numbers to six rules" },
   "emoji-algebra": { ...pic("emojialgebra", "20%"), kick: "Daily puzzle", ttl: "Emoji Algebra", say: "What is each fruit worth?" },
-  "maths-pips": { ...pic("pips", "90%"), kick: "Daily puzzle", ttl: "Maths Pips", say: "Dominoes with rules to keep" },
+  "maths-pips": { ...pic("pips", "90%", "wide"), kick: "Daily puzzle", ttl: "Maths Pips", say: "Dominoes with rules to keep" },
   "chess-puzzle": { ...pic("chess", "50%"), kick: "Daily puzzle", ttl: "Daily Chess Puzzle", say: "Find the best move" },
   "daily": { ...sub, kick: "New every day", ttl: "Five daily puzzles", say: "Deep Dive, Shoal, Connections, Angle and Percentile" },
   "gcse-maths-krillion": { ...subOf("turtle"), kick: "GCSE maths", ttl: "GCSE Deep Dive", say: "The rarest right answer wins", alt: "a GCSE maths Krillion" },
