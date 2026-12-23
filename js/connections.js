@@ -6,12 +6,12 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261217g";
-import { getState, save } from "./storage.js?v=20261217g";
-import * as sound from "./sound.js?v=20261217g";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217g";
-import { renderDailyStrip, markDailyDone } from "./dailies.js?v=20261217g";
-import { track, shareLink } from "./track.js?v=20261217g";
+import { el, escapeHtml } from "./quizkit.js?v=20261217h";
+import { getState, save } from "./storage.js?v=20261217h";
+import * as sound from "./sound.js?v=20261217h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217h";
+import { renderDailyStrip, markDailyDone, lobbyHero, howToPlay } from "./dailies.js?v=20261217h";
+import { track, shareLink } from "./track.js?v=20261217h";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, and a small time penalty (−1 per 2s, capped). A failed
@@ -422,28 +422,28 @@ export function initConnections(root) {
   function renderLobby(flash) {
     panel.innerHTML = "";
     const card = el("div", "conn-lobby");
+    card.appendChild(lobbyHero("connections"));
     card.appendChild(el("p", "dojo-eyebrow", "Maths · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Maths Connections"));
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "connections");
+    card.appendChild(el("p", "dojo-lede", "Sort 16 tiles into four hidden groups of four. Four mistakes and it's over."));
     const theme = FAMILY_INFO[puzzleForSeed(dateSeed()).family];
     if (theme) card.appendChild(el("p", "conn-theme", `${theme.icon} Today: <b>${theme.name}</b> — ${theme.blurb}`));
-    card.appendChild(el("p", "dojo-lede", "Find four hidden groups of four. Every tile — a number, value, expression or term — belongs to exactly one group, like <b>square numbers</b>, <b>things worth ¼</b> (0.25, 25%, 2/8…), <b>expressions that simplify to 2x</b> or <b>parts of a circle</b>. But some tiles look like they'd fit elsewhere: those are the traps. You get four mistakes. A new puzzle every day."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
-    const how = el("div", "conn-how");
-    how.innerHTML = `<p class="conn-how-ttl">How to play</p>
-      <ul class="conn-how-list">
-        <li>Pick <b>four</b> tiles you think share a hidden maths connection, then press <b>Submit</b>.</li>
-        <li>Get all four right and the group locks in, colour-coded from easiest (yellow) to trickiest (purple).</li>
-        <li><b>Four mistakes</b> and the puzzle ends. If three of your four are in one group, you'll be told “one away”.</li>
-        <li>Watch out — many tiles look like they belong in more than one group. Only one is correct.</li>
-        <li>Each weekday has a theme: number properties, maths words, equal values (½ = 0.5 = 50%), algebra (3x − x = 2x) or a mix.</li>
-      </ul>`;
-    card.appendChild(how);
-
-    const go = el("button", "btn primary dojo-begin", "▶ Play today's puzzle");
-    go.addEventListener("click", () => { fx(sound.beep); startGame(false); });
+    // Today's puzzle is one go: coming back here mid-game carries on where it was.
+    const dg = cfg().game && cfg().game.seed === dateSeed() && !cfg().game.practice ? cfg().game : null;
+    const go = el("button", "btn primary dojo-begin", dg && dg.over ? "See today's result" : dg ? "Carry on with today's puzzle" : "▶ Play today's puzzle");
+    go.addEventListener("click", () => { fx(sound.beep); if (dg) resumeOrLobby(); else startGame(false); });
     card.appendChild(go);
+    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "connections");
+
+    card.appendChild(howToPlay([
+      "Pick <b>four</b> tiles you think share a hidden maths connection, then press <b>Submit</b>. It could be <b>square numbers</b>, <b>things worth ¼</b> (0.25, 25%, 2/8…), <b>expressions that simplify to 2x</b> or <b>parts of a circle</b>.",
+      "Get all four right and the group locks in, colour-coded from easiest (yellow) to trickiest (purple).",
+      "<b>Four mistakes</b> and the puzzle ends. If three of your four are in one group, you'll be told “one away”.",
+      "Watch out: many tiles look like they belong in more than one group. Only one is correct.",
+      "Each weekday has a theme: number properties, maths words, equal values (½ = 0.5 = 50%), algebra (3x − x = 2x) or a mix.",
+    ]));
 
     const stats = cfg();
     const sr = el("div", "conn-stats");

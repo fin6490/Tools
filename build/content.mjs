@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261217g",
+  token: "20261217h",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -1448,12 +1448,12 @@ export const TOOLS = [
 
 // The hub (/) — not a tool, a landing page linking to everything.
 export const HUB = {
-  title: "SpinDecks — Gaming & Teacher Tools That Just Work",
+  title: "SpinDecks: Free Daily Puzzles, Games & Quizzes",
   description:
-    "Games, daily puzzles and classroom tools that just work: chess, maths games, quizzes, wheel of names, timers, scoreboards and more. No login, works offline.",
-  h1: "Gaming and teacher tools that just work",
+    "Five free daily puzzles, new every day and the same for everyone: Deep Dive, Shoal, Connections, Angle and Percentile. Plus games, quizzes, wheels and timers.",
+  h1: "Five free puzzles, new every day",
   intro:
-    "SpinDecks is a growing collection of games, daily puzzles and classroom tools — all free, in your browser, with no sign-up. Pick something below to get started.",
+    "The same five for everyone, about fifteen minutes in all, with a board to climb. Games, quizzes and classroom tools are further down. No sign-up.",
 };
 
 // Legal / info pages. Sole trader; contact via hello@spindecks.app.

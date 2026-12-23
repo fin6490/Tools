@@ -24,7 +24,7 @@ def pals():
 
 
 if len(sys.argv) > 2 and sys.argv[2] == 'pals': pals()
-QUALITY = {'dive': 80, 'reef': 80, 'divetall': 78, 'reeftall': 78, 'reefstrip': 82}
+QUALITY = {'dive': 80, 'reef': 80, 'connections': 80, 'angle': 80, 'ladder': 80, 'divetall': 78, 'reeftall': 78, 'reefstrip': 82}
 os.makedirs(root, exist_ok=True); total = 0
 for f in sorted(os.listdir(src)):
     n, ext = os.path.splitext(f)

@@ -4,14 +4,14 @@
 // answer you see what share of today's players got it right (from the results
 // posted with each score), and the results show the whole ladder. Questions:
 // percentile-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261217g";
-import { getState, save } from "./storage.js?v=20261217g";
-import * as sound from "./sound.js?v=20261217g";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217g";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261217g";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261217g";
-import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261217g";
-import { track, shareLink } from "./track.js?v=20261217g";
+import { el, escapeHtml } from "./quizkit.js?v=20261217h";
+import { getState, save } from "./storage.js?v=20261217h";
+import * as sound from "./sound.js?v=20261217h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217h";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero, howToPlay } from "./dailies.js?v=20261217h";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261217h";
+import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261217h";
+import { track, shareLink } from "./track.js?v=20261217h";
 
 const GAME = "percentile";
 const N = RUNGS.length;
@@ -68,16 +68,10 @@ export function initPercentile(root) {
     g = null;
     const sd = savedDaily();
     const card = el("div", "pc-lobby");
+    card.appendChild(lobbyHero("ladder"));
     card.appendChild(el("p", "dojo-eyebrow", "Daily maths ladder"));
     card.appendChild(el("h2", "dojo-title", 'Percentile <span class="dojo-title-sub">(maths 1% Club)</span>'));
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME);
-    card.appendChild(el("p", "dojo-lede", `Eleven maths questions, each harder than the last. The first is one <b>90%</b> of people get right; the last is the <b>1% question</b>. One wrong answer, or running out of time, and you're out. How far up the ladder can you climb?`));
-    const wrap = el("div", "pc-lobby-row");
-    wrap.innerHTML = ladderHtml(sd ? sd.results : [], -1);
-    const rules = el("ul", "pc-rules");
-    rules.innerHTML = `<li>30 seconds a question, rising to 60 for the 1% question.</li><li>Type a number (or tap an option) and lock it in. No second tries.</li><li>100 points for every question you clear, plus a speed bonus.</li><li>Afterwards, see what share of today's players got each question right.</li>`;
-    wrap.appendChild(rules);
-    card.appendChild(wrap);
+    card.appendChild(el("p", "dojo-lede", "Eleven questions, from one that <b>90%</b> of people get right up to the <b>1%</b> question. One wrong answer and you're out."));
     if (sd && sd.over) {
       const c = sd.results.filter((x) => x === 1).length, club = clubOf(c);
       card.appendChild(el("p", "dojo-flash", `✓ Today's ladder is done: ${c}/${N}${club ? `, in the ${club} club` : ""} · ${sd.score} pts. A new ladder comes at midnight UK time.`));
@@ -89,6 +83,15 @@ export function initPercentile(root) {
     prac.addEventListener("click", () => startPractice());
     btns.append(go, prac);
     card.appendChild(btns);
+    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME);
+    // Started or finished today: the rungs you've climbed.
+    if (sd) { const wrap = el("div", "pc-lobby-row"); wrap.innerHTML = ladderHtml(sd.results, -1); card.appendChild(wrap); }
+    card.appendChild(howToPlay([
+      "30 seconds a question, rising to 60 for the 1% question. Run out of time and you're out.",
+      "Type a number (or tap an option) and lock it in. No second tries.",
+      "100 points for every question you clear, plus a speed bonus.",
+      "Afterwards, see what share of today's players got each question right.",
+    ]));
     // Yesterday's 1% question, answer folded away: something to come back for.
     try {
       const yq = ladderForDay(dayNumber() - 1)[N - 1];
