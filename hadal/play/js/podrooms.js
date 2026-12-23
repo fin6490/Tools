@@ -485,6 +485,7 @@ export function showRoom(key) {
   if (R.cabin) R.cabin.visible = !key;
   for (const [k, r] of Object.entries(R.rooms)) r.group.visible = k === key;
   if (W.wallMat) W.wallMat.color.setHex(key ? TINT[key] : 0xffffff);
+  W.podTint = key ? new THREE.Color(TINT[key]) : null; W.stale = true;
 }
 
 // What you see when you walk up to something in a pod.

@@ -4,7 +4,7 @@
 // a lamp over it (green: open, red: sealed, blue: been in, amber: open again),
 // and MOTHER's own door at the far end. Uses the page's global THREE.
 /* global THREE */
-import { W, ROOM, toTex, tween, ease } from "./world.js?v=n0j";
+import { replaced, W, ROOM, toTex, tween, ease } from "./world.js?v=n0j";
 
 export const CX = -1.1;                     // the corridor runs straight back from the hatch
 const HW = 1.2, H = 2.5;                    // half-width and height
@@ -78,7 +78,7 @@ export function buildCorridor(pods) {
     const old = W.backWall, w = ROOM.x * 2;
     const cut = holedWall(w, ROOM.y, [[-CX, HATCH_Y - ROOM.y / 2, HOLE]], old.material);
     cut.position.copy(old.position); cut.rotation.copy(old.rotation);
-    W.scene.remove(old); W.scene.add(cut); W.backWall = cut;
+    W.scene.remove(old); W.scene.add(replaced(cut)); W.backWall = cut;
   }
   const wallTex = (rx) => { const t = toTex(cnv(128, 128, (c, w, h) => { speckle(c, w, h, "#24403b", 900); c.fillStyle = "#0e1c1a"; c.fillRect(0, 0, 128, 2); c.fillRect(0, 0, 2, 128); c.fillStyle = "#4a6a60"; for (let y = 6; y < 128; y += 20) { c.fillRect(5, y, 2, 2); c.fillRect(121, y, 2, 2); } c.fillStyle = "#3a5a50"; c.fillRect(0, 92, 128, 3); }), [rx, 1.2]); return mat({ map: t }); };
   const sideMat = wallTex(LEN / 2.2), endMat = wallTex(1.1);

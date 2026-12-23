@@ -2,7 +2,7 @@
 // You sit at the table to play. Stand up to look around the cabin.
 import * as E from "./engine.js?v=n0j";
 import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0j";
-import { drawIcon } from "./font.js?v=n0j";
+import { fontReady, drawIcon } from "./font.js?v=n0j";
 import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0j";
 import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0j";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
@@ -25,7 +25,7 @@ import * as R from "./run.js?v=n0j";
 import * as CH from "./chart.js?v=n0j";
 import * as A from "./audio.js?v=n0j";
 import { checkAccess } from "./access.js?v=n0j";
-import { initWorld, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0j";
+import { initWorld, loadPod, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0j";
 import * as TB from "./table.js?v=n0j";
 import { setMood } from "./mood.js?v=n0j";
 import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0j";
@@ -152,8 +152,8 @@ function renderChoices() {
 // What a held card does, in words: its cost and stats, each special power
 // with its icon, and anything the run has done to it.
 function sigilIcon(name) {
-  const c = document.createElement("canvas"); c.width = c.height = 9;
-  drawIcon(c.getContext("2d"), name, 0, 0, "#1b1a16", 1);
+  const c = document.createElement("canvas"); c.width = c.height = 72;
+  drawIcon(c.getContext("2d"), name, 0, 0, "#1b1a16", 8);
   return c;
 }
 function showCardInfo(card, foe) {
@@ -2168,7 +2168,7 @@ ui.detail.addEventListener("click", () => { ui.detail.classList.remove("show"); 
 document.addEventListener("pointerdown", (e) => { if (e.target === W.cv) ui.detail.classList.remove("show"); });
 
 // A small hook for automated playtests.
-window.__hadal = { run: () => run, scene: () => scene, pick: (d) => onPick(d), busy: () => busy, waiting: () => !!topWaiter(), S: () => S, room17: () => R17 };
+window.__hadal = { W, run: () => run, scene: () => scene, pick: (d) => onPick(d), busy: () => busy, waiting: () => !!topWaiter(), S: () => S, room17: () => R17 };
 
 /* ---------- boot ---------- */
 initWorld($("#stage"));
@@ -2211,6 +2211,9 @@ W.lampDim = 0.35;
 (async () => {
   const ok = await checkAccess();
   if (!ok) return;
+  // the modelled pod; if it can't be fetched, the plain shapes stay and it still plays
+  $("#startBtn").textContent = "Filling the ballast…";
+  await Promise.all([fontReady, loadPod((k) => { $("#startBtn").textContent = `Filling the ballast… ${Math.round(k * 100)}%`; }).catch((e) => console.warn("pod:", e.message))]);
   // A pod left part way through: wake up in that pod, with its keeper, not in MOTHER's cabin.
   let podSaved = R.loadPodRun();
   if (podSaved?.pod === "room") { R.clearRun(true); podSaved = null; }

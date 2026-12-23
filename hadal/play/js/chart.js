@@ -10,31 +10,31 @@ import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes, levelOf, levels
 
 const TOP = 0.74, FZ = -0.04, FS = 1.06;   // the felt: height, centre z, size
 const CW = 0.2, CH = 0.278;
-const PX = 512;
+const PX = 512, RES = 3;   // drawn in 512ths, at three times the detail
 const C = { open: false, picks: [], rings: [] };
 
 function mat(o) { return new THREE.MeshLambertMaterial(o); }
+const metal = (color) => W.metal(color);
 function pickable(m, data) { m.userData = data; W.pickables.push(m); return m; }
 function unpick(m) { const i = W.pickables.indexOf(m); if (i >= 0) W.pickables.splice(i, 1); }
 
 // ---------- the chart ----------
 export function buildChart() {
-  C.cv = document.createElement("canvas"); C.cv.width = C.cv.height = PX;
+  C.cv = document.createElement("canvas"); C.cv.width = C.cv.height = PX * RES;
   C.tex = toTex(C.cv);
-  C.tex.minFilter = THREE.LinearFilter;   // big enough to read; smooth when it shrinks
   C.group = new THREE.Group();
   const sheet = new THREE.Mesh(new THREE.PlaneGeometry(FS, FS), mat({ map: C.tex }));
   sheet.rotation.x = -Math.PI / 2; sheet.position.set(0, TOP + 0.003, FZ);
   C.group.add(sheet);
   // the bathysphere: a little iron ball with an amber porthole
   const tok = new THREE.Group();
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), mat({ color: 0x8a8a7a }));
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.026, 32, 20), metal(0xa0702c));
   ball.position.y = 0.028;
-  const port = new THREE.Mesh(new THREE.CircleGeometry(0.011, 10), new THREE.MeshBasicMaterial({ color: 0xffc85a }));
+  const port = new THREE.Mesh(new THREE.CircleGeometry(0.011, 28), new THREE.MeshBasicMaterial({ color: 0xffc85a }));
   port.position.set(0, 0.032, 0.025);
-  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.018, 0.026), mat({ color: 0x5a5a4a }));
+  const fin = new THREE.Mesh(new THREE.TorusGeometry(0.008, 0.0022, 8, 20), metal(0x9a9484));
   fin.position.set(0, 0.058, -0.004);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.004, 4, 12), mat({ color: 0x4a4a3a }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.004, 10, 36), metal(0x6a4a20));
   ring.rotation.x = Math.PI / 2; ring.position.y = 0.004;
   tok.add(ball, port, fin, ring);
   C.token = tok; C.group.add(tok);
@@ -50,16 +50,13 @@ const rowY = (row) => Math.round(ROW0 + row * ROWH);
 const toWorld = (cx, cy) => new THREE.Vector3((cx / PX - 0.5) * FS, TOP + 0.004, FZ + (cy / PX - 0.5) * FS);
 
 function pline(g, x0, y0, x1, y1, col, { dash = 0, w = 1 } = {}) {
-  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-  g.fillStyle = col;
-  const o = Math.floor(w / 2);
-  for (let i = 0; i <= n; i++) { if (dash && (i % (dash * 2)) >= dash) continue; g.fillRect(Math.round(x0 + ((x1 - x0) * i) / n) - o, Math.round(y0 + ((y1 - y0) * i) / n) - o, w, w); }
+  g.save(); g.strokeStyle = col; g.lineWidth = w; g.lineCap = "round"; if (dash) g.setLineDash([dash, dash * 1.6]);
+  g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.restore();
 }
 function disc(g, x, y, rad, fill, rim, rimW = 2) {
-  for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) {
-    const d = Math.sqrt(dx * dx + dy * dy);
-    if (d <= rad) { g.fillStyle = d > rad - rimW ? rim : fill; g.fillRect(x + dx, y + dy, 1, 1); }
-  }
+  g.save(); g.shadowColor = "rgba(50,30,8,.35)"; g.shadowBlur = 9; g.shadowOffsetY = 3; g.fillStyle = fill; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); g.restore();
+  g.strokeStyle = rim; g.lineWidth = rimW; g.beginPath(); g.arc(x, y, rad - rimW / 2, 0, 7); g.stroke();
+  if (rimW > 1) { g.lineWidth = 0.6; g.beginPath(); g.arc(x, y, rad - rimW - 1.6, 0, 7); g.stroke(); }
 }
 
 const ICON_OF = { bench: "n_bench", secret: "n_secret", battle: "n_battle", elite: "n_elite", trawl: "n_trawl", graft: "n_graft", pressure: "n_pressure", brood: "n_brood", chute: "n_chute", splice: "n_splice", furnace: "n_furnace", wreck: "n_wreck", air: "n_air", echo: "n_echo", mutate: "n_mutate", moult: "n_moult", clone: "n_clone", boss: "n_boss", gate: "n_elite", start: "n_start" };
@@ -74,7 +71,7 @@ const TINT = { bench: "#5a3a1a", secret: "#5a1a2a", battle: "#1f2c33", elite: "#
 
 export function drawChart(run) {
   const g = C.cv.getContext("2d");
-  g.imageSmoothingEnabled = false;
+  g.setTransform(RES, 0, 0, RES, 0, 0);
   const act = actOf(run);
   PAPER = PAPERS[act.key] || PAPERS.shelf;
   const ROWS = rowsOf(run);
@@ -83,12 +80,17 @@ export function drawChart(run) {
   g.fillStyle = PAPER; g.fillRect(0, 0, PX, PX);
   let s = run.seed + run.act * 101;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 1600; i++) { g.fillStyle = rnd() < 0.5 ? "rgba(80,60,30,.07)" : "rgba(255,255,240,.12)"; g.fillRect(Math.floor(rnd() * PX), Math.floor(rnd() * PX), 2, 2); }
-  for (let k = 0; k < 9; k++) {
-    const base = 60 + k * 44 + Math.floor(rnd() * 20), amp = 5 + (k % 3) * 4, ph = rnd() * 6;
-    g.fillStyle = "rgba(60,90,110,.16)";
-    for (let x = 0; x < PX; x++) g.fillRect(x, Math.round(base + Math.sin(x * 0.03 + ph) * amp), 1, 2);
+  for (let i = 0; i < 5200; i++) { const x = rnd() * PX, y = rnd() * PX, t = rnd() * 6.3, l = 1 + rnd() * 5; g.strokeStyle = rnd() < 0.5 ? "rgba(80,55,25,.09)" : "rgba(255,255,240,.16)"; g.lineWidth = 0.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(t) * l, y + Math.sin(t) * l); g.stroke(); }
+  // the sea bed: contour lines, crowding where it's steep
+  g.lineWidth = 0.8;
+  for (let k = 0; k < 24; k++) {
+    const base = 44 + k * 17 + rnd() * 9, amp = 5 + rnd() * 11, ph = rnd() * 6, f = 0.012 + rnd() * 0.012; g.strokeStyle = k % 4 ? "rgba(50,90,112,.20)" : "rgba(50,90,112,.40)";
+    g.beginPath(); for (let x = 0; x <= PX; x += 4) g.lineTo(x, base + Math.sin(x * f + ph) * amp + Math.sin(x * f * 2.7 + ph * 2) * amp * 0.35); g.stroke();
   }
+  // folds, a ring from somebody's mug, and edges gone brown
+  for (const q of [PX / 3, (PX * 2) / 3]) { const v = g.createLinearGradient(q - 5, 0, q + 5, 0); v.addColorStop(0, "rgba(70,45,15,0)"); v.addColorStop(0.48, "rgba(70,45,15,.16)"); v.addColorStop(0.52, "rgba(255,250,230,.32)"); v.addColorStop(1, "rgba(255,250,230,0)"); g.fillStyle = v; g.fillRect(q - 5, 0, 10, PX); g.save(); g.translate(0, q); g.rotate(-Math.PI / 2); g.translate(-PX, -q); g.fillRect(q - 5, 0, 10, 0); g.restore(); }
+  { const x = 380 + rnd() * 70, y = 90 + rnd() * 240; for (let i = 0; i < 3; i++) { g.strokeStyle = `rgba(96,58,20,${0.1 + rnd() * 0.08})`; g.lineWidth = 1.5 + rnd() * 3; g.beginPath(); g.arc(x + rnd(), y + rnd(), 34 + rnd() * 1.5, rnd() * 6, 4 + rnd() * 6); g.stroke(); } }
+  { const v = g.createRadialGradient(PX / 2, PX / 2, PX * 0.38, PX / 2, PX / 2, PX * 0.74); v.addColorStop(0, "rgba(90,55,15,0)"); v.addColorStop(1, "rgba(80,46,12,.55)"); g.fillStyle = v; g.fillRect(0, 0, PX, PX); }
   // header
   g.fillStyle = "rgba(31,44,51,.08)"; g.fillRect(0, 0, PX, HEAD);
   drawText(g, run.pod ? `POD ${act.num}` : `ACT ${run.act + 1}`, 10, 10, AMBER, 2);
@@ -114,7 +116,8 @@ export function drawChart(run) {
   // where you can go next: an amber halo
   for (const n of nextNodes(run)) {
     const x = laneX(n.lane), y = rowY(n.row);
-    for (let a = 0; a < 64; a++) { const t = (a / 64) * Math.PI * 2; g.fillStyle = AMBER; g.fillRect(Math.round(x + Math.cos(t) * 19) - 1, Math.round(y + Math.sin(t) * 19) - 1, 3, 3); }
+    const v = g.createRadialGradient(x, y, 12, x, y, 27); v.addColorStop(0, "rgba(240,160,40,.75)"); v.addColorStop(1, "rgba(240,160,40,0)"); g.fillStyle = v; g.fillRect(x - 28, y - 28, 56, 56);
+    g.strokeStyle = AMBER; g.lineWidth = 2.4; g.beginPath(); g.arc(x, y, 18.5, 0, 7); g.stroke();
   }
   // stops
   run.map.rows.forEach((row, r) => {

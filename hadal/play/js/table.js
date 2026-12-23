@@ -3,7 +3,7 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=n0j";
+import { W, tween, lerp, ease, skinned, replaced } from "./world.js?v=n0j";
 import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=n0j";
 
 export const T = {};
@@ -25,10 +25,10 @@ export function buildTable() {
 
   // the table
   const top = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.06, 1.6), [mat({ color: 0x2a1e12 }), mat({ color: 0x2a1e12 }), mat({ map: TEX.table() }), mat({ color: 0x1a120a }), mat({ color: 0x2a1e12 }), mat({ color: 0x2a1e12 })]);
-  top.position.set(0, TOP - 0.03, -0.08); scene.add(top);
-  for (const [x, z] of [[-0.9, 0.6], [0.9, 0.6], [-0.9, -0.75], [0.9, -0.75]]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, TOP - 0.06, 0.07), mat({ color: 0x20170e })); leg.position.set(x, (TOP - 0.06) / 2, z); scene.add(leg); }
+  top.position.set(0, TOP - 0.03, -0.08); scene.add(replaced(top));
+  for (const [x, z] of [[-0.9, 0.6], [0.9, 0.6], [-0.9, -0.75], [0.9, -0.75]]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, TOP - 0.06, 0.07), mat({ color: 0x20170e })); leg.position.set(x, (TOP - 0.06) / 2, z); scene.add(replaced(leg)); }
   const felt = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 1.06), mat({ map: TEX.felt() }));
-  felt.rotation.x = -Math.PI / 2; felt.position.set(0, TOP + 0.001, -0.04); scene.add(felt);
+  felt.rotation.x = -Math.PI / 2; felt.position.set(0, TOP + 0.001, -0.04); scene.add(replaced(felt));
   T.felt = felt;
 
   // slots
@@ -87,7 +87,7 @@ function buildTanks() {
     g.position.set(0.86 + i * 0.075, TOP, 0.3 - i * 0.03);
     const data = { kind: "tanks", label: "Spare air tanks. Lose an exercise and one is spent." };
     for (const m of [body, cap, valve, band]) pick(m, data);
-    W.scene.add(g);
+    W.scene.add(g); skinned("tank" + i, g);
     T.tanks.push({ g, body, cap, band, spent: false });
   }
 }
@@ -159,7 +159,7 @@ function buildJar() {
     b.userData = { kind: "bubble", label: "Bubble jar" };
     g.add(b); T.bubbles.push(b);
   }
-  g.position.set(0.66, TOP, -0.36); g.scale.setScalar(0.8);
+  g.position.set(0.66, TOP, -0.36); g.scale.setScalar(0.8); skinned("jar", g, { keep: T.bubbles });
   W.scene.add(g);
 }
 
@@ -193,7 +193,7 @@ function buildValve() {
   const data = { kind: "hold", label: "O2 valve: +1 Breath for 10% cabin air" };
   pick(hit, data); pick(wheel, data);
   T.valveTurn = [wheel, spokes, spokes2];
-  g.position.set(-0.62, TOP, 0.02); g.scale.setScalar(0.85);
+  g.position.set(-0.62, TOP, 0.02); g.scale.setScalar(0.85); skinned("valveWheel", spokes); skinned("valve", g, { keep: [hit] });
   W.scene.add(g);
 }
 
@@ -212,7 +212,7 @@ function buildLever() {
   g.add(base, arm, hit);
   const data = { kind: "end", label: "Lever: end your turn" };
   pick(hit, data); pick(knob, data); pick(rod, data);
-  T.lever = arm; T.leverKnob = knob;
+  T.lever = arm; T.leverKnob = knob; skinned("leverArm", arm, { keep: [] }); skinned("leverBase", g, { keep: [hit] });
   g.position.set(0.7, TOP, -0.06); g.rotation.y = -0.3;
   W.scene.add(g);
 }
@@ -228,7 +228,7 @@ function buildSonar() {
   g.add(box, screen);
   const data = { kind: "sonar", label: "Sonar: 1 Breath to reveal a lane of the Deep" };
   pick(box, data); pick(screen, data);
-  g.position.set(-0.68, TOP, 0.27); g.rotation.y = 0.45; g.scale.setScalar(0.85);
+  skinned("sonar", g, { keep: [screen] }); g.position.set(-0.68, TOP, 0.27); g.rotation.y = 0.45; g.scale.setScalar(0.85);
   W.scene.add(g);
   T.sweep = 0;
 }
@@ -249,7 +249,7 @@ function buildBallast() {
     const data = { kind: "ballast", side, label: side === "mother" ? "MOTHER's ballast. Eight sinks her." : "Your ballast. Eight sinks you." };
     T.tubeData = T.tubeData || {}; T.tubeData[side] = data;
     pick(glass, data);
-    g.position.set(-0.8, TOP, z); g.scale.setScalar(0.85);
+    g.position.set(-0.8, TOP, z); g.scale.setScalar(0.85); skinned("tube_" + side, g, { keep: [water] });
     W.scene.add(g);
     T.tubes[side] = { water, level: 0 };
   }
@@ -264,7 +264,7 @@ function buildDial() {
   face.rotation.x = -Math.PI / 2; face.position.y = 0.016;
   g.add(rim, face);
   pick(face, { kind: "air", label: "Cabin air" }); pick(rim, { kind: "air", label: "Cabin air" });
-  g.position.set(-0.62, TOP + 0.03, -0.2); g.rotation.x = 0.6; g.scale.setScalar(0.65);
+  skinned("dial", g, { keep: [face] }); g.position.set(-0.62, TOP + 0.03, -0.2); g.rotation.x = 0.6; g.scale.setScalar(0.65);
   W.scene.add(g);
   drawDial(100);
 }
@@ -291,8 +291,8 @@ function buildMother() {
   const grille = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.04), mat({ color: 0x23211c }));
   grille.position.y = -0.22;
   g.add(housing, lens, iris, grille);
-  g.position.set(0, 1.22, -1.0);
-  const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.3), mat({ color: 0x2d2a24 })); bracket.position.set(0, 1.22, -1.12); W.scene.add(bracket);
+  g.position.set(0, 1.22, -1.0); skinned("lensHousing", g, { keep: [lens, iris] });
+  const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.3), mat({ color: 0x2d2a24 })); bracket.position.set(0, 1.22, -1.12); W.scene.add(replaced(bracket));
   pick(lens, { kind: "mother", label: "MOTHER, the pod's caretaker" });
   W.scene.add(g);
   const glow = new THREE.PointLight(0xd9a441, 0.6, 2.4, 2);
@@ -309,6 +309,7 @@ function buildMother() {
   const claw = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.05), mat({ color: 0x8a7a52 })); claw.position.z = 0.46;
   elbow.add(f, claw); upper.add(elbow); shoulder.add(upper);
   W.scene.add(shoulder);
+  skinned("armClaw", claw); skinned("armElbow", elbow); skinned("armUpper", upper); skinned("armShoulder", shoulder);
   T.arm = { shoulder, upper, elbow, claw };
   armPose(0, 0);
 }

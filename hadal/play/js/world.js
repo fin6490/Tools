@@ -1,8 +1,11 @@
-// world.js — the 3D pod: renderer (low-res, upscaled for chunky pixels), the
-// room, lights, camera spots, tweens and picking. The card table lives in
-// table.js and is added into this scene.
+// world.js — the 3D pod: renderer, the room, its lights, camera spots, tweens
+// and picking. The room itself is modelled and lit in Blender (hadal/art); the
+// plain shapes built here are what the game moves and taps, and each baked piece
+// hangs off the one it belongs to. The card table lives in table.js.
 /* global THREE */
 import { TEX, toTex, portholeView } from "./tex.js?v=n0j";
+import { buildPack, makeRooms, shootRoom } from "./pack.js?v=n0j";
+import { makePost } from "./post.js?v=n0j";
 
 export const W = {};
 const tweens = new Set();
@@ -31,7 +34,7 @@ export const lerp = (a, b, k) => a + (b - a) * k;
 // ---------- build ----------
 export function initWorld(host) {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-  renderer.setPixelRatio(1);
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); W.pr = renderer.getPixelRatio();
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.setClearColor(0x020809);
   const cv = renderer.domElement;
@@ -45,6 +48,7 @@ export function initWorld(host) {
 
   Object.assign(W, { renderer, scene, camera, cv, host, pickables: [], hover: null, onPick: null, onHover: null, spot: "table", look: { yaw: 0, pitch: 0 }, shake: 0, lampBase: 1.6, lampDim: 1 });
 
+  W.post = makePost(renderer); W.post.comp.uniforms.uTint.value.set(0.84, 0.97, 1.08); W.post.comp.uniforms.uVig.value = 1.45;
   buildRoom();
   resize();
   window.addEventListener("resize", resize);
@@ -61,7 +65,9 @@ export function initWorld(host) {
     W.moodTick?.(dt, now);
     W.port.draw(dt, W.fog || 0);
     applyCamera(now);
-    renderer.render(scene, camera);
+    mixLights(now); W.frames = (W.frames || 0) + 1;
+    W.post.render(scene, camera, now / 1000);
+    adapt(now);
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
@@ -70,16 +76,63 @@ export function initWorld(host) {
 
 function resize() {
   const w = W.host.clientWidth, h = W.host.clientHeight;
-  // Chunky pixels, but never so few that cards and the chart can't be read:
-  // count in device pixels, and give a tall phone screen 560 across.
-  const dpr = Math.min(3, window.devicePixelRatio || 1), dw = w * dpr, dh = h * dpr;
-  const px = Math.max(1, w < h ? dw / 560 : Math.min(dh / 480, dw / 640));
-  W.renderer.setSize(Math.floor(dw / px), Math.floor(dh / px), false);
-  W.cv.style.width = w + "px"; W.cv.style.height = h + "px";
+  W.renderer.setPixelRatio(W.pr); W.renderer.setSize(w, h);
+  const db = W.renderer.getDrawingBufferSize(new THREE.Vector2()); W.post.setSize(db.x, db.y);
   W.camera.aspect = w / h;
   W.camera.updateProjectionMatrix();
   W.aspect = w / h;
   W.onResize?.();
+}
+// keep it smooth: slow frames get fewer pixels, quick ones more
+let aT = 0, aN = 0, aLast = 0;
+function adapt(now) {
+  const d = now - aLast; aLast = now; if (d > 250 || document.hidden) return;
+  aT += d; if (++aN < 50) return;
+  const ms = aT / aN, top = Math.min(2, window.devicePixelRatio || 1), was = W.pr; aT = aN = 0;
+  if (W.prMin) return;
+  if (ms > 26 && W.pr > 0.75) W.pr = Math.max(0.75, W.pr * 0.85); else if (ms < 17.5 && W.pr < top && (W.calm = (W.calm || 0) + 1) > 4) { W.pr = Math.min(top, W.pr * 1.12); W.calm = 0; }
+  if (W.pr !== was) resize();
+}
+
+// ---------- the baked room ----------
+// skinned(name, obj): the baked piece called `name` takes the place of obj's plain shapes.
+const skins = {};
+export function skinned(name, obj, { keep = [], world = false } = {}) {
+  const old = []; obj.traverse((m) => { if (m.isMesh && !keep.includes(m) && !Object.values(skins).some((s) => s.old.includes(m))) old.push(m); });
+  skins[name] = { obj, old, world }; return obj;
+}
+// brass and steel for the small things that move; they catch the room's reflections
+W.metal = (color, roughness = 0.32) => { const m = new THREE.MeshStandardMaterial({ color, metalness: 0.85, roughness }); (W.metals ||= []).push(m); m.envMap = W.room?.env || null; return m; };
+// plain shapes the bake replaces outright
+export const replaced = (o) => { (W.plain ||= []).push(o); return o; };
+const hideKeepTaps = (m) => { m.material = m.material && !Array.isArray(m.material) ? m.material.clone() : new THREE.MeshBasicMaterial(); m.material.visible = false; };
+const POD_BOX = { pod: [-3.2, -2.6, 3.2, 4.0, 2.8] };
+export async function loadPod(onStep = () => {}) {
+  W.rooms = makeRooms(POD_BOX); const room = (W.room = W.rooms.pod);
+  room.env = shootRoom(W.renderer, new THREE.Scene(), room); room.shot = false;
+  const pk = (W.pack = await buildPack(W.renderer, W.scene, new URL("../assets/", import.meta.url).href, "pod", "n0j", W.rooms, onStep));
+  for (const [name, s] of Object.entries(skins)) {
+    const n = pk.find(name); if (!n) continue;
+    if (s.world) s.obj.attach(n); else { n.position.set(0, 0, 0); n.quaternion.identity(); n.scale.setScalar(1); s.obj.add(n); }
+    s.old.forEach(hideKeepTaps);
+  }
+  for (const o of W.plain || []) o.visible = false;
+  mixLights(0); reflect(); return pk;
+}
+// the lamp, the room's spill and the porthole, each in its colour of the moment
+const lin = (c) => c.clone().convertSRGBToLinear();
+function mixLights(now) {
+  const room = W.room; if (!room) return;
+  const L = lin(W.lamp.color).multiplyScalar(W.lamp.intensity * 0.72), tint = W.podTint || { r: 1, g: 1, b: 1 };
+  const A = lin(W.amb.color).multiplyScalar(W.amb.intensity * 9 * (0.35 + 0.65 * W.lampDim)).add(lin(W.back.color).multiplyScalar(W.back.intensity * 0.5)), B = lin(W.blue.color).multiplyScalar(W.blue.intensity * 1.6);
+  room.mix.set(L.r * tint.r, A.r * tint.r, B.r, L.g * tint.g, A.g * tint.g, B.g, L.b * tint.b, A.b * tint.b, B.b);
+  // reflections were caught in one light; follow it as it dims
+  const k = room.shotK ? Math.min(2.5, (L.g + A.g * 0.5) / room.shotK) : 1; room.tint.set(k, k, k);
+  if (W.stale || (now - (room.at || 0) > 4000 && Math.abs(k - 1) > 0.25)) { W.stale = false; reflect(); }
+}
+function reflect() {
+  const room = W.room, m = room.mix.elements; room.at = performance.now(); room.tint.set(1, 1, 1); room.shotK = m[1] + m[4] * 0.5;
+  const old = room.env; shootRoom(W.renderer, W.scene, room, [W.shade, W.cord, W.camera].filter(Boolean)); for (const o of W.metals || []) { if (!o.envMap) o.needsUpdate = true; o.envMap = room.env; } old?.dispose?.();
 }
 
 // ---------- the room ----------
@@ -97,11 +150,11 @@ function buildRoom() {
   const depth = ROOM.z1 - ROOM.z0, cz = (ROOM.z0 + ROOM.z1) / 2;
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.x * 2, depth), mat({ map: TEX.floor() }));
-  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, cz); scene.add(floor);
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, cz); scene.add(replaced(floor));
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.x * 2, depth), mat({ map: TEX.ceiling() }));
-  ceil.rotation.x = Math.PI / 2; ceil.position.set(0, ROOM.y, cz); scene.add(ceil);
+  ceil.rotation.x = Math.PI / 2; ceil.position.set(0, ROOM.y, cz); scene.add(replaced(ceil));
 
-  const wall = (w, h, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m; };
+  const wall = (w, h, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat); m.position.set(x, y, z); m.rotation.y = ry; scene.add(replaced(m)); return m; };
   wall(ROOM.x * 2, ROOM.y, 0, ROOM.y / 2, ROOM.z0, 0);              // MOTHER's wall
   W.backWall = wall(ROOM.x * 2, ROOM.y, 0, ROOM.y / 2, ROOM.z1, Math.PI); // galley wall, behind you (corridor.js cuts the hatch through it)
   wall(depth, ROOM.y, -ROOM.x, ROOM.y / 2, cz, Math.PI / 2);        // bunk wall (left)
@@ -110,13 +163,13 @@ function buildRoom() {
   // ribs: the pod's curved frames
   const ribMat = mat({ color: 0x24302d });
   for (const z of [-1.95, 0.35, 3.1]) {
-    for (const x of [-ROOM.x + 0.06, ROOM.x - 0.06]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.12, ROOM.y, 0.12), ribMat); r.position.set(x, ROOM.y / 2, z); scene.add(r); }
-    const top = new THREE.Mesh(new THREE.BoxGeometry(ROOM.x * 2, 0.12, 0.12), ribMat); top.position.set(0, ROOM.y - 0.06, z); scene.add(top);
+    for (const x of [-ROOM.x + 0.06, ROOM.x - 0.06]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.12, ROOM.y, 0.12), ribMat); r.position.set(x, ROOM.y / 2, z); scene.add(replaced(r)); }
+    const top = new THREE.Mesh(new THREE.BoxGeometry(ROOM.x * 2, 0.12, 0.12), ribMat); top.position.set(0, ROOM.y - 0.06, z); scene.add(replaced(top));
   }
   // pipes along the ceiling
   const pipeMat = mat({ color: 0x3a4a44 });
   for (const [x, y] of [[-2.2, 2.6], [-1.95, 2.65], [2.1, 2.62]]) {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, depth, 6), pipeMat); p.rotation.x = Math.PI / 2; p.position.set(x, y, cz); scene.add(p);
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, depth, 6), pipeMat); p.rotation.x = Math.PI / 2; p.position.set(x, y, cz); scene.add(replaced(p));
   }
 
   // lights: a single amber lamp over the table, cold spill from the porthole
@@ -131,13 +184,14 @@ function buildRoom() {
   cord.position.set(0, 2.48, 0.05); scene.add(cord);
   const blue = new THREE.PointLight(0x2f8d9a, 0.7, 4, 2);
   blue.position.set(ROOM.x - 0.5, 1.5, PORT_Z); scene.add(blue);
+  skinned("shade", shade); skinned("cord", cord); bulb.material.color.multiplyScalar(5);
   W.lamp = lamp; W.bulb = bulb; W.shade = shade; W.cord = cord; W.blue = blue;
 
   // porthole on the right wall
   W.port = portholeView();
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.07, 6, 16), mat({ color: 0x4a4f44 }));
-  ring.position.set(ROOM.x - 0.02, 1.45, PORT_Z); ring.rotation.y = -Math.PI / 2; scene.add(ring);
-  const glass = new THREE.Mesh(new THREE.CircleGeometry(0.33, 16), new THREE.MeshBasicMaterial({ map: W.port.tex, fog: false }));
+  ring.position.set(ROOM.x - 0.02, 1.45, PORT_Z); ring.rotation.y = -Math.PI / 2; scene.add(replaced(ring));
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(0.34, 48), new THREE.MeshBasicMaterial({ map: W.port.tex, fog: false }));
   glass.position.set(ROOM.x - 0.03, 1.45, PORT_Z); glass.rotation.y = -Math.PI / 2; scene.add(glass);
   glass.userData = { kind: "spot", spot: "porthole", label: "Porthole" };
   W.pickables.push(glass);
@@ -159,7 +213,7 @@ function buildRoom() {
     const led = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, 0.02), new THREE.MeshBasicMaterial({ color: i % 3 ? 0x2f6d3a : 0x8c2b25 }));
     led.position.set(-0.5 + i * 0.05, 2.15, 0.22); con.add(led); W.consoleLeds.push(led);
   }
-  con.position.set(0, 0, -1.47); scene.add(con);
+  con.position.set(0, 0, -1.47); scene.add(replaced(con));
   // a dim red light behind the console, so the back of the room is never quite dark
   const back = new THREE.PointLight(0x8c2b25, 0.35, 3.5, 2); back.position.set(0, 2.2, ROOM.z0 + 0.5); scene.add(back);
   W.back = back;
@@ -187,7 +241,7 @@ export function buildProps() {
   pillow.position.set(0, 0.69, -0.7);
   bunk.add(frame, mattress, blanket, pillow);
   bunk.position.set(-ROOM.x + 0.45, 0, 1.75);
-  addProp(bunk, "bunk", "Bunk");
+  addProp(bunk, "bunk", "Bunk"); skinned("bunk", bunk); skinned("bunkShelf", bunk, { world: true });
 
   // locker on the left wall, ahead: tall, shut, four dial wheels on the door
   // (puzzles.js). The body is open at the front, so the door can swing.
@@ -213,7 +267,7 @@ export function buildProps() {
   locker.add(door);
   locker.position.set(-ROOM.x + 0.3, 0, -0.9); locker.rotation.y = Math.PI / 2;
   addProp(locker, "locker", "Locker");
-  locker.door = door; locker.inner = locker;
+  locker.door = door; locker.inner = locker; skinned("lockerDoor", door); skinned("locker", locker);
   W.locker = locker;
 
   // valve wall: four wheels on a manifold, right wall ahead
@@ -234,7 +288,7 @@ export function buildProps() {
   const pipeIn = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.3, 6), mat({ color: 0x3a4a44 }));
   pipeIn.position.set(-0.45, 1.0, -0.02); valves.add(pipeIn);
   valves.position.set(ROOM.x - 0.04, 1.25, -0.85); valves.rotation.y = -Math.PI / 2;
-  addProp(valves, "valves", "Valve wall");
+  addProp(valves, "valves", "Valve wall"); W.valveWheels.forEach((o, i) => skinned("valveW" + i, o)); skinned("valves", valves);
   W.valves = valves;
 
   // the hatch behind you: the way out, sealed, a red standby light
@@ -257,7 +311,7 @@ export function buildProps() {
   const glow = new THREE.PointLight(0xc0392b, 0.4, 1.6, 2); glow.position.set(0.68, 1.6, 0.25); hatch.add(glow);
   W.hatchLeaf = leaf; W.hatchGlow = glow;
   hatch.position.set(-1.1, 0, ROOM.z1 - 0.02); hatch.rotation.y = Math.PI;
-  addProp(hatch, "hatch", "Hatch");
+  addProp(hatch, "hatch", "Hatch"); skinned("hatchLeaf", leaf); skinned("hatch", hatch, { keep: [redLed] });
   W.hatchLed = redLed;
 
   // galley behind you, to the right of the hatch: a shelf of tins and a counter
@@ -275,7 +329,7 @@ export function buildProps() {
     tin.position.set(-0.6 + i * 0.15, 1.63, -0.12); galley.add(tin);
   }
   galley.position.set(1.3, 0, ROOM.z1 - 0.3); galley.rotation.y = Math.PI;
-  addProp(galley, "galley", "Galley");
+  addProp(galley, "galley", "Galley"); skinned("galley", galley);
 }
 
 // ---------- camera spots ----------
