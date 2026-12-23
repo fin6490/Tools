@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS, COMBOS } from "./cards.js?v=n0o";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS, COMBOS } from "./cards.js?v=n0p";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -439,6 +439,7 @@ export function omens(s) {
   add(enc.copyEvery, "first"); add(enc.convertEvery, "deacon"); add(enc.weldEvery, "foreman");
   if (enc.potEvery) { add(enc.potEvery, "cook"); add(enc.potEvery, "bookie"); }
   if (enc.rotateEvery && alive("motherscore")) { const t = s.motherTurn + until(enc.rotateEvery); out.push({ id: "motherscore", who: "MOTHER's core", what: ROTATE[Math.floor(t / enc.rotateEvery) % 4], in: until(enc.rotateEvery) }); }
+  if (enc.vent && alive("mothershand")) out.push({ id: "vent", who: "MOTHER's Hand", what: `vents <b>${enc.vent}% of your air</b> every turn, until you bring it down`, in: 0 });
   if (enc.mimicEvery && alive("mothershand") && !s.blind) out.push({ id: "mothershand", who: "MOTHER's Hand", what: "copies your strongest creature into her Deep", in: until(enc.mimicEvery) });
   if (s.enc.rule === "hymn") out.push({ id: "hymn", who: "The hymn", what: "heals every creature on MOTHER's side", in: (2 - (s.motherTurn % 3) + 3) % 3 });
   const t = twistNow(s);

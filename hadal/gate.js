@@ -37,7 +37,7 @@ const render = () => {
   if (canPlay) {
     btn.href = "/hadal/play/";
     btn.textContent = "Enter the pod";
-    note.textContent = (owner && plan !== "premium") ? "Owner access. Early access: one battle against MOTHER so far." : "Premium is active. Early access: one battle against MOTHER so far.";
+    note.textContent = (owner && plan !== "premium") ? "Owner access. Early access: five acts, and a hatch." : "Premium is active. Early access: five acts, and a hatch.";
   } else {
     btn.type = "button";
     const promo = promoActive();

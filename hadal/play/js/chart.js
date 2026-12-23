@@ -3,10 +3,10 @@
 // The same table is used for the stations on the chart: cards are spread out,
 // lifted, moved into chambers, crushed, grafted and fused here.
 /* global THREE */
-import { W, tween, lerp, ease } from "./world.js?v=n0o";
-import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=n0o";
-import { drawIcon, drawText, drawTextC, drawTextR, textWidth } from "./font.js?v=n0o";
-import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes, levelOf, levelsOf, unseen } from "./run.js?v=n0o";
+import { W, tween, lerp, ease } from "./world.js?v=n0p";
+import { paintCard, newCardCanvas, cardBack, toTex, TEX } from "./tex.js?v=n0p";
+import { drawIcon, drawText, drawTextC, drawTextR, textWidth } from "./font.js?v=n0p";
+import { actOf, nodeInfo, rowsOf, depthOf, reachable, nextNodes, levelOf, levelsOf, unseen } from "./run.js?v=n0p";
 
 const TOP = 0.74, FZ = -0.04, FS = 1.06;   // the felt: height, centre z, size
 const CW = 0.2, CH = 0.278;
@@ -168,7 +168,7 @@ function armNext(run, next) {
   clearPicks();
   for (const n of next) {
     const p = nodeWorld(run, n.row, n.lane);
-    const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 12), new THREE.MeshBasicMaterial({ visible: false }));
+    const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.02, 12), new THREE.MeshBasicMaterial({ visible: false }));
     hit.position.copy(p);
     pickable(hit, { kind: "node", lane: n.lane, node: n });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.005, 4, 18), new THREE.MeshBasicMaterial({ color: 0xffb84a }));
