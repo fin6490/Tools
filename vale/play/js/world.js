@@ -3,10 +3,13 @@
 // something went wrong: tiles, a red stripe, dead strip lights, tanks with
 // things floating in them, the security units, and the Symbiont on your arm.
 // Walk with WASD / the arrows / the stick on the left of a phone; drag to
-// look; E, Space, ✋ or a tap to use what the prompt names.
+// look; E, Space, the hand button or a tap to use what the prompt names.
 /* global THREE */
+import { makePost } from "./post.js?v=vd5";
+import { buildPack, makeRooms, shootRoom, jarMat } from "./pack.js?v=vd5";
+const VER = "vd5";
 
-export const W = { pois: [], units: {}, tanks: {}, solids: [], busy: 0, keys: new Set(), yaw: 0, pitch: 0, x: 0, z: 0.4, walk: 0 };
+export const W = { pois: [], units: {}, tanks: {}, solids: [], busy: 0, keys: new Set(), yaw: 0, pitch: 0, x: 0, z: 0.4, walk: 0, hazes: [], time: { value: 0 } };
 const tweens = new Set();
 export function tween(ms, fn, ez = (t) => 1 - Math.pow(1 - t, 3)) {
   return new Promise((res) => tweens.add({ start: performance.now(), ms, fn, ez, res }));
@@ -98,40 +101,13 @@ function setLayout(floor) {
   UNIT_FACE = floor === 40 ? FACE40 : floor === 2 ? FACE2 : FACE1;
 }
 
-// ---- textures, drawn on canvases ----
+// ---- pictures drawn on canvases: signs, screens, the city ----
 function cnv(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); draw(g, w, h); return c; }
-function tex(c, rep) { const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; }
+function tex(c, rep) { const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = W.aniso || 1; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; }
+// the same canvas as a bump map: grout, panel seams, carpet pile catch the light
+function bump(c, rep) { const t = new THREE.CanvasTexture(c); t.anisotropy = W.aniso || 1; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; }
 let seed = 7;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-// white tiles, grout, a red stripe at waist height, grime low down
-const tileCanvas = cnv(256, 256, (g, w, h) => {
-  g.fillStyle = "#d9dcd8"; g.fillRect(0, 0, w, h);
-  for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 32) { const v = 210 + rnd() * 26; g.fillStyle = `rgb(${v},${v + 2},${v - 2})`; g.fillRect(x + 1, y + 1, 30, 30); }
-  g.fillStyle = "#b5122c"; g.fillRect(0, h * 0.56, w, 18); g.fillStyle = "#7a0c1e"; g.fillRect(0, h * 0.56 + 18, w, 3);
-  const gr = g.createLinearGradient(0, h * 0.75, 0, h); gr.addColorStop(0, "rgba(60,50,40,0)"); gr.addColorStop(1, "rgba(60,50,40,.45)"); g.fillStyle = gr; g.fillRect(0, h * 0.75, w, h * 0.25);
-  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(80,60,40,${rnd() * 0.15})`; g.fillRect(rnd() * w, h * 0.6 + rnd() * h * 0.4, 1 + rnd() * 3, 4 + rnd() * 20); }
-});
-const tile2Canvas = cnv(256, 256, (g, w, h) => {
-  g.fillStyle = "#e4ecee"; g.fillRect(0, 0, w, h);
-  for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 64) { const v = 222 + rnd() * 20; g.fillStyle = `rgb(${v - 4},${v + 2},${v + 4})`; g.fillRect(x + 1, y + 1, 62, 30); }
-  g.fillStyle = "#13a89a"; g.fillRect(0, h * 0.56, w, 12); g.fillStyle = "#b5122c"; g.fillRect(0, h * 0.56 + 14, w, 3);
-  const gr = g.createLinearGradient(0, h * 0.8, 0, h); gr.addColorStop(0, "rgba(30,60,60,0)"); gr.addColorStop(1, "rgba(30,60,60,.3)"); g.fillStyle = gr; g.fillRect(0, h * 0.8, w, h * 0.2);
-});
-// floor 40: walnut panelling, cream above, a brass rail
-const woodCanvas = cnv(256, 256, (g, w, h) => {
-  g.fillStyle = "#e8dcc4"; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(120,90,50,${rnd() * 0.05})`; g.fillRect(rnd() * w, rnd() * h * 0.5, 3, 3); }
-  const y0 = h * 0.5; g.fillStyle = "#4a2c1a"; g.fillRect(0, y0, w, h - y0);
-  for (let x = 0; x < w; x += 64) { g.fillStyle = "#3a2012"; g.fillRect(x, y0, 3, h - y0); g.strokeStyle = "#5a3822"; g.strokeRect(x + 10, y0 + 14, 44, h - y0 - 28); }
-  for (let i = 0; i < 80; i++) { g.strokeStyle = `rgba(20,10,4,${rnd() * 0.3})`; g.beginPath(); const yy = y0 + rnd() * (h - y0); g.moveTo(0, yy); g.lineTo(w, yy + rnd() * 6 - 3); g.stroke(); }
-  g.fillStyle = "#c8a050"; g.fillRect(0, y0 - 6, w, 6);
-});
-const carpetCanvas = cnv(128, 128, (g, w, h) => {
-  g.fillStyle = "#4a0e14"; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? "0,0,0" : "120,30,40"},${rnd() * 0.25})`; g.fillRect(rnd() * w, rnd() * h, 1, 1); }
-  g.strokeStyle = "rgba(200,160,80,.35)"; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2, 8); g.lineTo(w - 8, h / 2); g.lineTo(w / 2, h - 8); g.lineTo(8, h / 2); g.closePath(); g.stroke();
-});
-// the city the grid keeps lit: no sun, every window the same laptop blue
 function cityCanvas(wide = 512) {
   return cnv(wide, 256, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#020308"); gr.addColorStop(1, "#141a2a"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -142,12 +118,6 @@ function cityCanvas(wide = 512) {
     }
   });
 }
-const floorCanvas = cnv(256, 256, (g, w, h) => {
-  g.fillStyle = "#5c6064"; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 3000; i++) { const v = 70 + rnd() * 40; g.fillStyle = `rgb(${v},${v + 3},${v + 6})`; g.fillRect(rnd() * w, rnd() * h, 1, 1); }
-  g.strokeStyle = "#45484c"; g.lineWidth = 2; for (let i = 0; i <= 2; i++) { g.beginPath(); g.moveTo(i * 128, 0); g.lineTo(i * 128, h); g.moveTo(0, i * 128); g.lineTo(w, i * 128); g.stroke(); }
-});
-const ceilCanvas = cnv(128, 128, (g, w, h) => { g.fillStyle = "#b8bbb8"; g.fillRect(0, 0, w, h); g.strokeStyle = "#8a8d8a"; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); for (let i = 0; i < 200; i++) { g.fillStyle = `rgba(0,0,0,${rnd() * 0.12})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); } });
 function signTex(text, sub = "", w = 512, h = 128, bg = "#f2f2ee", fg = "#b5122c") {
   return cnv(w, h, (g) => {
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
@@ -166,26 +136,6 @@ function logoTex() {
     g.fillStyle = "#1a1a1a"; g.font = "bold 30px Arial, sans-serif"; g.textAlign = "center"; g.fillText("V A L E", 128, 246);
   });
 }
-function faceTex(col, off) {
-  return cnv(64, 32, (g, w, h) => {
-    g.fillStyle = "#050608"; g.fillRect(0, 0, w, h);
-    if (off) return;
-    g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 8; g.fillRect(6, 12, w - 12, 6);
-    g.fillStyle = "rgba(255,255,255,.08)"; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
-  });
-}
-// a unit's chest: its strands as jars, lit
-function jarsTex(cols, lit = true) {
-  const n = cols.length;
-  return cnv(28 * n + 8, 92, (g, w, h) => {
-    g.fillStyle = "#0a0c0e"; g.fillRect(0, 0, w, h);
-    cols.forEach((col, c) => col.forEach((m, r) => {
-      g.fillStyle = lit ? m : "#222"; g.globalAlpha = r === 1 ? 1 : 0.5;
-      g.beginPath(); g.ellipse(18 + c * 28, 16 + r * 29, 10, 12, 0, 0, 7); g.fill();
-    }));
-    g.globalAlpha = 1; g.strokeStyle = lit ? "#ff3b4c" : "#333"; g.lineWidth = 2; g.strokeRect(2, 33, w - 4, 26);
-  });
-}
 function screenTex(lines, col = "#7fd6c4") {
   return cnv(256, 160, (g, w, h) => {
     g.fillStyle = "#06100e"; g.fillRect(0, 0, w, h);
@@ -195,260 +145,127 @@ function screenTex(lines, col = "#7fd6c4") {
   });
 }
 
-// ---- building it ----
-const L = (o) => new THREE.MeshLambertMaterial(o), B = (o) => new THREE.MeshBasicMaterial(o);
-function box(w, h, d, m, x, y, z, ry = 0) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.y = ry; W.scene.add(o); return o; }
+
+const B = (o) => new THREE.MeshBasicMaterial(o);
+// something that gives off light: brighter than white, so it blooms
+const G = (k, o) => { const m = B(o); m.color.multiplyScalar(k); return m; };
 function plane(w, h, m, x, y, z, ry = 0, rx = 0) { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); W.scene.add(o); return o; }
-function cyl(rt, rb, h, m, x, y, z, seg = 16) { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); o.position.set(x, y, z); W.scene.add(o); return o; }
-function solid(x0, z0, x1, z1) { W.solids.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]); }
-function light(col, x, y, z, i = 1, d = 10) { const l = new THREE.PointLight(col, i, d, 2); l.position.set(x, y, z); W.scene.add(l); return l; }
-const wallMats = new Map();
-function wallMat(len) {
-  const k = Math.max(1, Math.round(len));
-  if (!wallMats.has(k)) { const t = tex(W.floor === 40 ? woodCanvas : W.floor === 2 ? tile2Canvas : tileCanvas, [k / 2, 1]); wallMats.set(k, L({ map: t })); }
-  return wallMats.get(k);
+function sign(text, sub, x, y, z, ry, w = 2.2, h = 0.55, k = 0.75, bg, fg) { return plane(w, h, G(k, { map: tex(signTex(text, sub, 512, Math.round((512 * h) / w), bg, fg)) }), x, y, z, ry); }
+function screen(lines, col, w, h, x, y, z, ry) { return plane(w, h, G(1.7, { map: tex(screenTex(lines, col)) }), x, y, z, ry); }
+
+// ---- the floor: modelled and lit in Blender (vale/art), loaded as a pack ----
+const ASSETS = new URL("../assets/", import.meta.url).href;
+const PROBES = { cor0: [-1.9, -16.5, 1.9, 1.9], cor1: [-1.9, -34.5, 1.9, -16.5], cor2: [-1.9, -53, 1.9, -34.5] };
+for (const [k, r] of Object.entries(ROOMS)) if (k !== "corridor") PROBES[k] = [r[0] + 0.1, r[1] + 0.1, r[2] - 0.1, r[3] - 0.1];
+const roomAt = (x, z) => (Math.abs(x) <= 2.05 && z > -53 ? (z > -16.5 ? "cor0" : z > -34.5 ? "cor1" : "cor2") : z <= -53 ? "lobby" : Object.keys(ROOMS).find((k) => k !== "corridor" && k !== "lobby" && inRect(x, z, ROOMS[k], 0)) || "cor0");
+async function loadFloor(floor, onStep) {
+  W.rooms = makeRooms(PROBES);
+  const blank = shootRoom(W.renderer, new THREE.Scene(), W.rooms.cor0); for (const r of Object.values(W.rooms)) { r.env = blank; r.shot = false; }
+  W.pack = await buildPack(W.renderer, W.scene, ASSETS, "f" + floor, VER, W.rooms, (k) => onStep(k * 0.9));
+  W.solids.push(...W.pack.solids);
+  W.handRoom = makeRooms({ hand: [-30, -70, 30, 10] }); W.handRoom.hand.env = blank;
+  W.common = await buildPack(W.renderer, new THREE.Scene(), ASSETS, "common", VER, W.handRoom); onStep(1);
+  const dress = { 1: dress1, 2: dress2, 40: dress40 }[floor]; dress(); doorSigns(floor); haze();
 }
-// a wall along x (at z) or along z (at x), skipping the gaps
-function wallX(z, x0, x1, gaps = []) { segs(x0, x1, gaps).forEach(([a, b]) => box(b - a, H, 0.2, wallMat(b - a), (a + b) / 2, H / 2, z)); }
-function wallZ(x, z0, z1, gaps = []) { segs(z0, z1, gaps).forEach(([a, b]) => box(0.2, H, b - a, wallMat(b - a), x, H / 2, (a + b) / 2)); }
-function segs(a, b, gaps) {
-  const out = []; let s = Math.min(a, b); const e = Math.max(a, b);
-  for (const [g0, g1] of [...gaps].sort((p, q) => p[0] - q[0])) { if (g0 > s) out.push([s, g0]); s = Math.max(s, g1); }
-  if (e > s) out.push([s, e]);
-  return out.filter(([p, q]) => q - p > 0.01);
+const node = (n) => W.pack.find(n);
+const meshOf = (n) => node(n)?.children.find((c) => c.isMesh);
+function doorSigns(floor) {
+  for (const [side, z0, z1, name] of DOORS) sign(name, "", side * 1.764, 2.74, (z0 + z1) / 2, -side * Math.PI / 2, 1.9, 0.36, floor === 40 ? 0.55 : 0.8, floor === 40 ? "#1a0d08" : undefined, floor === 40 ? "#d8b060" : undefined);
 }
-function sign(text, sub, x, y, z, ry, w = 2.2, h = 0.55) { return plane(w, h, B({ map: tex(signTex(text, sub)) }), x, y, z, ry); }
-const steel = () => L({ color: 0x9aa0a6 }), white = () => L({ color: 0xe4e6e2 }), dark = () => L({ color: 0x24262a });
-
-function buildComplex(floor) {
-  skeleton(floor);
-  if (floor === 40) furnish40(); else if (floor === 2) furnish2(); else furnish1();
-  lobby(floor);
+// the air's never quite clean in here: a faint cone under each working lamp
+const hazeCanvas = cnv(4, 128, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, "rgba(255,255,255,.9)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+function haze() {
+  const m = new THREE.MeshBasicMaterial({ map: tex(hazeCanvas), color: W.floor === 40 ? 0xffd8a8 : W.floor === 2 ? 0xc8fff0 : 0xdcecff, transparent: true, opacity: 0.028, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+  for (const [x, z] of W.pack.strips || []) for (const s of [1, 0.6]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 1.15 * s, 2.8, 20, 1, true), m); o.position.set(x, 1.45, z); o.scale.z = 1.5; W.scene.add(o); W.hazes.push(o); }
 }
-function skeleton(floor) {
-  const S = W.scene;
-  S.background = new THREE.Color(floor === 40 ? 0x080506 : floor === 2 ? 0x060a0c : 0x07080a);
-  S.fog = new THREE.FogExp2(floor === 40 ? 0x120a08 : floor === 2 ? 0x0a1012 : 0x0b0d10, 0.045);
-  S.add(new THREE.HemisphereLight(0xdde6f0, 0x2a2420, 0.5));
-  S.add(new THREE.AmbientLight(0x303438, 0.55));
-  // floor and ceiling
-  plane(20.4, 68, L({ map: tex(floor === 40 ? carpetCanvas : floorCanvas, floor === 40 ? [20, 68] : [10, 34]) }), 0, 0, -31.5, 0, -Math.PI / 2);
-  plane(20.4, 68, L({ map: tex(ceilCanvas, [20, 68]) }), 0, H, -31.5, 0, Math.PI / 2);
-  // the corridor walls, broken by the doorways
-  const left = DOORS.filter((d) => d[0] < 0).map((d) => [d[1], d[2]]), right = DOORS.filter((d) => d[0] > 0).map((d) => [d[1], d[2]]);
-  wallZ(-2, -53, 2, left); wallZ(2, -53, 2, right); wallX(2, -2, 2);
-  // the rooms: three walls each (the fourth is the corridor's)
-  for (const [k, [x0, z0, x1, z1]] of Object.entries(ROOMS)) {
-    if (k === "corridor" || k === "lobby") continue;
-    const outer = x0 < 0 ? x0 : x1;
-    wallZ(outer, z0, z1); wallX(z0, x0, x1); wallX(z1, x0, x1);
-  }
-  // the lobby, and the lift in its far wall
-  wallX(-53, -6, 6, [[-2, 2]]); wallZ(-6, -65, -53); wallZ(6, -65, -53); wallX(-65, -6, 6, W.floor === 40 ? [] : [[-0.8, 0.8]]);
-  // door frames and signs over each doorway
-  const frame = steel();
-  for (const [side, z0, z1, name] of DOORS) {
-    const x = side * 2;
-    box(0.26, H, 0.12, frame, x, H / 2, z0); box(0.26, H, 0.12, frame, x, H / 2, z1); box(0.26, 0.4, z1 - z0, frame, x, 2.6, (z0 + z1) / 2);
-    sign(name, "", x - side * 0.14, 2.6, (z0 + z1) / 2, -side * Math.PI / 2, 1.9, 0.36);
-  }
-  // strip lights: panels in the ceiling, some dead, some flickering
-  const lit = B({ color: floor === 40 ? 0xffe2b8 : 0xf4f8ff }), deadM = B({ color: 0x55585c });
-  W.flicker = [];
-  for (let z = 0.5; z > -52; z -= 4.2) { const on = rnd() > 0.28; const p = plane(0.5, 1.6, on ? lit.clone() : deadM, 0, H - 0.01, z, 0, Math.PI / 2); if (on && rnd() < 0.3) W.flicker.push(p); }
-  const cl = floor === 40 ? 0xffd8a8 : 0xeaf2ff;
-  light(cl, 0, 2.6, -3, 0.9, 13); light(cl, 0, 2.6, -28, 0.8, 16); light(cl, 0, 2.6, -46, 0.7, 13);
-  // the emergency lamps: red, slow
-  W.alarm = [light(0xff2030, -1.7, 2.7, -17, 0, 7), light(0xff2030, 1.7, 2.7, -40, 0, 7)];
-  for (const a of W.alarm) box(0.16, 0.1, 0.16, B({ color: 0xff3040 }), a.position.x, 2.85, a.position.z);
-  // hazard stripes where the corridor meets the lobby, and old blood
-  const hz = cnv(128, 32, (g, w, h) => { g.fillStyle = "#e8c020"; g.fillRect(0, 0, w, h); g.fillStyle = "#111"; for (let x = -32; x < w; x += 24) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 12, h); g.lineTo(x + 28, 0); g.lineTo(x + 16, 0); g.fill(); } });
-  plane(4, 0.5, L({ map: tex(hz) }), 0, 0.01, -52.6, 0, -Math.PI / 2);
-  const blood = L({ color: 0x3a0a0c, transparent: true, opacity: 0.8 });
-  if (floor !== 40) for (const [x, z, s] of [[0.6, -9, 0.8], [-0.4, -26.5, 1.2], [1.1, -41, 0.6], [-4.4, -6.8, 1.0]]) { const b = plane(s, s * 1.6, blood, x, 0.012, z, rnd() * 3, -Math.PI / 2); b.rotation.z = rnd() * 3; }
+// the tanks' water and what floats in it; main.js says what
+function tank(key, x, z, s = 1, col = 0x1fae90) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); W.scene.add(g);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.405, 0.405, 1.92, 28, 1, true), waterMat(col)); water.position.y = 1.19; g.add(water); water.renderOrder = 1;
+  const spec = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.56), B({ transparent: true, alphaTest: 0.5, side: THREE.DoubleSide })); spec.position.y = 1.25; g.add(spec);
+  W.tanks[key] = { g, water, spec, t: Math.random() * 6 };
 }
-const addTo = (grp, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); grp.add(o); return o; };
-function furnish1() {
-  const S = W.scene;
-  // --- the housing doors: 15, 16, 17, 18, 19 ---
-  const doorM = L({ color: 0xc8ccc8 });
-  const housing = (x, z, ry, num, lit17) => {
-    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; S.add(g);
-    const d = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.1, 0.08), doorM); d.position.set(0, 1.05, 0); g.add(d);
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.32), B({ color: lit17 ? 0x2a2018 : 0x8a6a3a })); win.position.set(0, 1.55, 0.045); g.add(win);
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.22), B({ map: tex(signTex(`HOUSING ${num}`, "", 512, 128)) })); plate.position.set(0, 2.35, 0.045); g.add(plate);
-  };
-  housing(0, 1.89, Math.PI, 17, true);
-  plane(2.4, 0.4, B({ map: tex(signTex("SUBJECT HOUSING 17", "", 512, 96, "#b5122c", "#f2f2ee")) }), 0, 2.72, 1.88, Math.PI);
-  housing(-1.89, 0.2, Math.PI / 2, 16); housing(-1.89, -2.2, Math.PI / 2, 15); housing(1.89, 0.2, -Math.PI / 2, 18); housing(1.89, -2.2, -Math.PI / 2, 19);
-  sign("VALE BIOMECHANICS", "INTAKE · FLOOR 1 · AUTHORISED STAFF ONLY", 1.88, 1.9, -6.5, -Math.PI / 2, 2.6, 0.62);
-
-  // --- the fitting bay: the cradle, its lamp, the dead researcher, a tank ---
-  const cr = new THREE.Group(); cr.position.set(-6, 0, -5); S.add(cr);
-  const add = (grp, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); grp.add(o); return o; };
-  add(cr, new THREE.BoxGeometry(1.0, 0.8, 2.0), white(), 0, 0.4, 0);
-  add(cr, new THREE.BoxGeometry(0.9, 0.06, 1.8), steel(), 0, 0.83, 0);
-  const lid = add(cr, new THREE.CylinderGeometry(0.46, 0.46, 1.8, 20, 1, true, 0, Math.PI), B({ color: 0x9fd8e0, transparent: true, opacity: 0.18, side: THREE.DoubleSide }), 0, 0.86, 0); lid.rotation.set(0, 0, Math.PI / 2); lid.rotation.x = Math.PI / 2; lid.rotation.z = -0.9;
-  W.cradleSym = symbiontMesh(3, 1.8); W.cradleSym.position.set(0, 0.95, 0); W.cradleSym.rotation.y = Math.PI / 2; cr.add(W.cradleSym);
-  add(cr, new THREE.CylinderGeometry(0.03, 0.03, 1.2), steel(), 0.6, 2.4, 0); add(cr, new THREE.CylinderGeometry(0.25, 0.32, 0.18, 16), white(), 0.3, 2.0, 0);
-  light(0xfff2e0, -6, 2.2, -5, 1.1, 6);
-  const scr = plane(0.7, 0.44, B({ map: tex(screenTex(["SYMBIONT MK-0", "STATUS: GROWN", "AWAITING PORT", "SUBJECT: 17"])) }), -7.88, 1.6, -5, Math.PI / 2);
-  W.cradleScreen = scr;
-  solid(-6.5, -6, -5.5, -4);
-  // the researcher
-  const coat = L({ color: 0xeeeeea }), flesh = L({ color: 0x8a7060 });
-  const rs = new THREE.Group(); rs.position.set(-4.4, 0.02, -7.0); rs.rotation.y = 1.9; S.add(rs);
-  add(rs, new THREE.BoxGeometry(0.46, 0.2, 0.7), coat, 0, 0.1, 0); add(rs, new THREE.BoxGeometry(0.36, 0.16, 0.7), L({ color: 0x2a2a30 }), 0, 0.08, -0.7); add(rs, new THREE.BoxGeometry(0.2, 0.18, 0.22), flesh, 0, 0.1, 0.48); add(rs, new THREE.BoxGeometry(0.12, 0.02, 0.16), B({ color: 0xf0f0e0 }), 0.3, 0.03, 0.3);
-  tank("tankF", -7.4, -2.8);
-
-  // --- reception: the desk, the mark on the wall, chairs, ORDERLY ---
-  box(3.2, 1.0, 0.7, white(), 6, 0.5, -9.6); box(3.3, 0.06, 0.8, steel(), 6, 1.03, -9.6); solid(4.4, -10, 7.6, -9.2);
-  plane(1.6, 1.6, B({ map: tex(logoTex()) }), 6, 1.9, -8.11, Math.PI);
-  for (let i = 0; i < 4; i++) { box(0.45, 0.45, 0.45, L({ color: 0xb5122c }), 9.5, 0.23, -10.5 - i * 0.6); }
-  solid(9.2, -12.6, 9.8, -10.2);
-  light(0xf0f4ff, 6, 2.6, -12, 0.9, 9);
-
-  // --- decontamination: green light, shower roses, the valve wall ---
-  const grate = cnv(64, 64, (g, w, h) => { g.fillStyle = "#2a2e30"; g.fillRect(0, 0, w, h); g.fillStyle = "#121416"; for (let y = 2; y < h; y += 8) g.fillRect(0, y, w, 4); });
-  plane(7.8, 7.8, L({ map: tex(grate, [6, 6]) }), -6, 0.015, -22, 0, -Math.PI / 2);
-  for (let i = 0; i < 6; i++) { const x = -8.5 + (i % 3) * 2.5, z = -20 - Math.floor(i / 3) * 4; cyl(0.12, 0.04, 0.12, steel(), x, H - 0.1, z); }
-  light(0x6aff9a, -6, 2.5, -22, 1.2, 10);
-  W.gasPipes = [];
-  for (let i = 0; i < 4; i++) { const p = cyl(0.06, 0.06, 2.2, L({ color: 0x5a8a4a }), -9.85, 1.3, -18.6 - i * 0.35); W.gasPipes.push(p); }
-  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.03, 8, 20), L({ color: 0xb5122c })); wheel.position.set(-9.8, 1.2, -19.4); wheel.rotation.y = Math.PI / 2; S.add(wheel); W.gasWheel = wheel;
-  sign("AMBIENT MIX", "VALVES · STAFF ONLY", -9.88, 2.2, -19.6, Math.PI / 2, 1.4, 0.36);
-
-  // --- incubation: egg tanks, the cloning vat, the fuse panel ---
-  W.power = { lights: [], eggs: [] };
-  for (let i = 0; i < 6; i++) {
-    const x = 4 + (i % 3) * 1.4, z = -19.2 - Math.floor(i / 3) * 0.01;
-    if (i >= 3) continue;
-    cyl(0.32, 0.32, 0.12, steel(), x, 0.06, z); cyl(0.32, 0.32, 0.12, steel(), x, 1.62, z);
-    const egg = cyl(0.28, 0.28, 1.44, B({ color: 0x3a2a12, transparent: true, opacity: 0.7 }), x, 0.84, z); W.power.eggs.push(egg);
-  }
-  solid(3.4, -19.7, 7.6, -18.6);
-  const vatG = new THREE.Group(); vatG.position.set(8.8, 0, -24.2); S.add(vatG);
-  add(vatG, new THREE.CylinderGeometry(0.62, 0.62, 0.2, 24), steel(), 0, 0.1, 0); add(vatG, new THREE.CylinderGeometry(0.62, 0.62, 0.2, 24), steel(), 0, 2.4, 0);
-  W.vatWater = add(vatG, new THREE.CylinderGeometry(0.58, 0.58, 2.1, 24, 1, true), B({ color: 0x1a2a2a, transparent: true, opacity: 0.55, side: THREE.DoubleSide }), 0, 1.25, 0);
-  // a half-grown copy, floating: your shape
-  const cp = new THREE.Group(); cp.position.set(0, 1.0, 0); vatG.add(cp);
-  add(cp, new THREE.BoxGeometry(0.3, 0.55, 0.18), flesh, 0, 0.3, 0); add(cp, new THREE.SphereGeometry(0.12, 10, 8), flesh, 0, 0.72, 0); add(cp, new THREE.BoxGeometry(0.1, 0.5, 0.1), flesh, -0.1, -0.2, 0); add(cp, new THREE.BoxGeometry(0.1, 0.45, 0.1), flesh, 0.1, -0.18, 0);
-  W.vatCopy = cp;
-  solid(8.1, -24.9, 9.5, -23.5);
-  const fp = box(0.5, 0.7, 0.1, L({ color: 0x3a3c40 }), 2.15, 1.4, -25.3, Math.PI / 2); W.fusePanel = fp;
-  plane(0.4, 0.14, B({ map: tex(signTex("FUSES", "", 256, 80)) }), 2.21, 1.85, -25.3, Math.PI / 2);
-  W.power.lights.push(light(0xffb050, 6, 2.4, -22, 0, 9));
-  W.power.screen = plane(0.8, 0.5, B({ map: tex(screenTex(["INCUBATION", "POWER: OFF", "BROOD: 0/3"], "#ff6a5a")) }), 9.88, 1.6, -20.5, -Math.PI / 2);
-
-  // --- containment: big tanks with specimens floating, SENTRY ---
-  tank("tankC1", -9.2, -31, 1.3); tank("tankC2", -9.2, -37, 1.3);
-  for (const z of [-33, -35]) { cyl(0.5, 0.5, 2.6, B({ color: 0x0f2a2a, transparent: true, opacity: 0.4 }), -9.3, 1.3, z); solid(-9.8, z - 0.5, -8.8, z + 0.5); }
-  light(0x3ad6c4, -6, 2.4, -34, 1.0, 10);
-
-  // --- genetics: the splicer, the mutagen bath, a tank ---
-  const sp = new THREE.Group(); sp.position.set(6, 0, -31); S.add(sp);
-  add(sp, new THREE.BoxGeometry(2.4, 0.9, 0.8), white(), 0, 0.45, 0);
-  for (const dx of [-0.75, 0.75]) { add(sp, new THREE.CylinderGeometry(0.28, 0.28, 0.9, 16, 1, true), B({ color: 0x9fd8e0, transparent: true, opacity: 0.25, side: THREE.DoubleSide }), dx, 1.35, 0); add(sp, new THREE.CylinderGeometry(0.3, 0.3, 0.08, 16), steel(), dx, 1.82, 0); }
-  add(sp, new THREE.BoxGeometry(1.4, 0.08, 0.08), steel(), 0, 1.86, 0); W.splicerArm = add(sp, new THREE.ConeGeometry(0.05, 0.25, 8), L({ color: 0xb5122c }), 0, 1.7, 0); W.splicerArm.rotation.x = Math.PI;
-  solid(4.7, -31.5, 7.3, -30.5);
-  const bathG = new THREE.Group(); bathG.position.set(8.6, 0, -36.2); S.add(bathG);
-  add(bathG, new THREE.BoxGeometry(1.6, 0.8, 1.0), white(), 0, 0.4, 0); W.bath = add(bathG, new THREE.BoxGeometry(1.45, 0.04, 0.85), B({ color: 0x7aff4a }), 0, 0.81, 0);
-  light(0x7aff4a, 8.6, 1.6, -36.2, 0.9, 6); solid(7.7, -36.8, 9.5, -35.6);
-  tank("tankG", 3.0, -37.3, 0.9);
-  light(0xeaf2ff, 6, 2.6, -33.5, 0.7, 9);
-
-  // --- records: cabinets, the terminal, CUSTODIAN ---
-  for (let i = 0; i < 5; i++) box(0.6, 1.8, 0.55, L({ color: 0x6a6e72 }), -9.65, 0.9, -45.6 - i * 0.62);
-  solid(-10, -48.6, -9.3, -45.3);
-  box(0.8, 0.9, 0.6, dark(), -9.4, 0.45, -43); W.terminal = plane(0.6, 0.38, B({ map: tex(screenTex(["RECORDS", "SUBJECTS: 40", "OUTPUT: 3.1 MW", "SOLAR: N/A"])) }), -9.08, 1.25, -43, Math.PI / 2);
-  solid(-9.8, -43.4, -9.0, -42.6);
-  light(0xc8d8ff, -6, 2.5, -46, 0.8, 9);
-
-  // --- surgery: the graft table, the med bay, a gurney ---
-  const tb = new THREE.Group(); tb.position.set(6, 0, -44.2); S.add(tb);
-  add(tb, new THREE.CylinderGeometry(0.12, 0.2, 0.85, 12), steel(), 0, 0.42, 0); add(tb, new THREE.BoxGeometry(0.8, 0.08, 2.0), L({ color: 0x3a6a6a }), 0, 0.88, 0);
-  add(tb, new THREE.CylinderGeometry(0.4, 0.5, 0.15, 20), white(), 0, 2.5, 0);
-  for (let i = 0; i < 3; i++) add(tb, new THREE.SphereGeometry(0.09, 10, 8), L({ color: 0x8a2232, emissive: 0x2a0008 }), -0.2 + i * 0.2, 0.98, -0.4 + i * 0.35);
-  solid(5.5, -45.3, 6.5, -43.1);
-  light(0xfff6ea, 6, 2.3, -44.2, 1.0, 7);
-  const med = box(0.5, 1.6, 0.9, white(), 9.7, 0.8, -48.8); solid(9.3, -49.3, 10, -48.3);
-  plane(0.3, 0.3, B({ map: tex(cnv(64, 64, (g) => { g.fillStyle = "#1a8a4a"; g.fillRect(0, 0, 64, 64); g.fillStyle = "#fff"; g.fillRect(26, 10, 12, 44); g.fillRect(10, 26, 44, 12); })) }), 9.44, 1.3, -48.8, -Math.PI / 2);
-  const gur = box(0.7, 0.8, 1.8, steel(), 3.2, 0.4, -49.3); solid(2.8, -50, 3.6, -48.4);
-  const dry = symbiontMesh(3, 1.3, true); dry.position.set(3.5, 0.02, -48.2); dry.rotation.y = 0.6; S.add(dry);
+export function setTank(key, spriteCanvas, done) {
+  const t = W.tanks[key]; if (!t) return;
+  if (spriteCanvas) { const tx = new THREE.CanvasTexture(spriteCanvas); tx.magFilter = THREE.NearestFilter; tx.encoding = THREE.sRGBEncoding; t.spec.material.map = tx; t.spec.material.needsUpdate = true; }
+  t.spec.visible = !done && !!spriteCanvas; t.water.material.uniforms.uK.value = done ? 0.12 : 1;
 }
-function lobby(floor) {
-  if (floor === 40) return chairRoom();
-  // --- the lift lobby: the mark, the lift, lockdown ---
-  plane(2.2, 2.2, B({ map: tex(logoTex()) }), -3.6, 1.8, -64.88, 0);
-  plane(2.2, 2.2, B({ map: tex(logoTex()) }), 3.6, 1.8, -64.88, 0);
-  W.liftDoorL = box(0.8, 2.4, 0.1, steel(), -0.4, 1.2, -64.9); W.liftDoorR = box(0.8, 2.4, 0.1, steel(), 0.4, 1.2, -64.9);
-  box(1.9, 0.35, 0.2, dark(), 0, 2.6, -64.9);
-  W.liftLamp = plane(0.5, 0.16, B({ color: 0x55080e }), 0, 2.6, -64.79);
-  sign("LOCKDOWN", floor === 2 ? "LIFT TO 40 DRAWS FROM 4 UNITS" : "LIFT DRAWS FROM 4 UNITS", 0, 2.72, -53.0, 0, 1.6, 0.4);
-  light(floor === 2 ? 0x30ffb0 : 0xff3040, 0, 2.6, -60, 1.0, 12);
+// lit from the ring at the bottom, thick at the edges, bubbles going up
+function waterMat(col, k = 1) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uC: { value: new THREE.Color(col) }, uK: { value: k }, uT: W.time },
+    vertexShader: "varying vec3 vN; varying vec3 vV; varying vec3 vP; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -p.xyz; vP = position; gl_Position = projectionMatrix * p; }",
+    fragmentShader: `uniform vec3 uC; uniform float uK; uniform float uT; varying vec3 vN; varying vec3 vV; varying vec3 vP;
+float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5); }
+void main() { float f = abs(dot(normalize(vN), normalize(vV))), y = clamp(vP.y / 1.92 + 0.5, 0.0, 1.0);
+  float a = 0.16 + 0.55 * pow(1.0 - f, 2.0) + 0.75 * exp(-y * 5.0); a *= 0.9 + 0.1 * sin(vP.y * 9.0 + uT * 1.3 + atan(vP.x, vP.z) * 3.0);
+  vec2 q = vec2(atan(vP.x, vP.z) * 5.0, vP.y * 9.0 - uT * 0.9); vec2 c = floor(q), l = fract(q) - 0.5; float r = h(c); vec2 o = vec2(sin(uT * 2.0 + r * 9.0) * 0.18, r - 0.5) * 0.6;
+  a += smoothstep(0.09, 0.05, length(l - o)) * step(0.86, r) * 0.9; gl_FragColor = vec4(uC * a * uK, 1.0); }`,
+  });
 }
-// ---- floor 40: the chair, and the city through the glass behind it ----
-function chairRoom() {
-  plane(11.6, 2.5, B({ map: tex(cityCanvas(1024)) }), 0, 1.5, -64.88, 0);
-  for (const x of [-5.8, -2.9, 0, 2.9, 5.8]) box(0.12, 2.6, 0.12, dark(), x, 1.5, -64.85);
-  box(11.8, 0.16, 0.16, dark(), 0, 0.22, -64.85); box(11.8, 0.16, 0.16, dark(), 0, 2.78, -64.85);
-  sign("THE ORIGINAL", "SUBJECT 17 · RETAINED · DO NOT WAKE", 0, 2.72, -53.0, 0, 1.9, 0.44);
-  // the cables, out of the ceiling, down into the chair
-  const cm = L({ color: 0x1a1a1e });
-  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, x = Math.cos(a) * 0.5, z = -60.6 + Math.sin(a) * 0.3; const c = cyl(0.035, 0.05, 2.0, cm, x * 0.6, 2.0, z); c.rotation.z = x * 0.25; }
-  cyl(0.6, 0.8, 0.12, cm, 0, H - 0.06, -60.6);
-  light(0xb0c4ff, 0, 2.6, -62, 0.9, 10); light(0xff2a3a, 0, 1.0, -58.5, 0.5, 5);
-  W.liftLamp = null;
+function vatWater(x, z, col, k = 1) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.585, 0.585, 2.06, 36, 1, true), waterMat(col, k)); w.position.set(x, 1.27, z); w.renderOrder = 1; W.scene.add(w); return w; }
+
+//DRESS//
+function liftParts() { W.liftDoorL = node("liftL"); W.liftDoorR = node("liftR"); W.liftLamp = plane(0.5, 0.14, G(1, { color: 0x55080e }), 0, 2.6, -64.68); }
+function dress1() {
+  const H = Math.PI / 2;
+  const plate = (n, x, z, ry) => sign("HOUSING " + n, "", x, 2.42, z, ry, 0.9, 0.22, 0.6);
+  plate(17, 0, 1.812, Math.PI); plate(16, -1.812, 0.2, H); plate(15, -1.812, -2.2, H); plate(18, 1.812, 0.2, -H); plate(19, 1.812, -2.2, -H);
+  sign("VALE BIOMECHANICS", "INTAKE · FLOOR 1 · AUTHORISED STAFF ONLY", 1.878, 1.6, -6.3, -H, 2.0, 0.5, 0.5);
+  W.cradleSym = symbiont(3, 1.8); W.cradleSym.position.set(-6, 0.93, -5); W.cradleSym.rotation.y = H; W.scene.add(W.cradleSym);
+  W.cradleScreen = screen(["SYMBIONT MK-0", "STATUS: GROWN", "AWAITING PORT", "SUBJECT: 17"], undefined, 0.7, 0.44, -7.818, 1.6, -5, H);
+  tank("tankF", -7.35, -2.8); tank("tankC1", -9.1, -31, 1.25); tank("tankC2", -9.1, -37, 1.25); tank("tankG", 3.0, -37.3, 0.9); tank("x1", -9.2, -33, 1.1, 0x0f5a5a); tank("x2", -9.2, -35, 1.1, 0x0f5a5a);
+  plane(1.7, 1.7, G(0.9, { map: tex(logoTex()) }), 6, 1.95, -8.152, Math.PI);
+  sign("AMBIENT MIX", "VALVES · STAFF ONLY", -9.87, 2.35, -20.6, H, 1.2, 0.34, 0.6); W.gasWheel = node("gasWheel");
+  W.power = { eggs: [0, 1, 2].map((i) => meshOfKind(`egg${i}`, "emit")) };
+  W.vatWater = vatWater(8.8, -24.2, 0x1fc8a4, 0.1); W.vatCopy = node("vatCopy");
+  sign("FUSES", "", 2.27, 1.85, -25.3, H, 0.4, 0.14, 0.7);
+  W.power.screen = screen(["INCUBATION", "POWER: OFF", "BROOD: 0/3"], "#ff6a5a", 0.8, 0.5, 9.818, 1.6, -20.5, -H);
+  screen(["SPLICER", "BED: CLEAR"], "#6ad8ff", 0.42, 0.26, 6, 1.22, -30.698, 0).rotation.x = -0.384;
+  W.bath = plane(1.42, 0.84, G(1.6, { color: 0x7aff4a }), 8.6, 0.735, -36.2, 0, -H);
+  screen(["GENETICS", "MUTAGEN: 71%", "DO NOT TASTE"], "#a0ff6a", 0.7, 0.44, 9.818, 1.6, -33, -H);
+  W.terminal = screen(["RECORDS", "SUBJECTS: 40", "OUTPUT: 3.1 MW", "SOLAR: N/A"], "#8ab0ff", 0.6, 0.38, -9.458 + 0.12, 1.26, -43, H);
+  screen(["SURGERY", "PATIENT: —", "PULSE: 0"], "#ff6a5a", 0.7, 0.44, 9.818, 1.6, -44.2, -H);
+  const dry = symbiont(3, 1.3, true); dry.position.set(3.95, 0.02, -48.0); dry.rotation.y = 0.6; W.scene.add(dry);
+  liftParts(); for (const x of [-3.6, 3.6]) plane(1.9, 1.9, G(0.9, { map: tex(logoTex()) }), x, 1.8, -64.82);
+  sign("LOCKDOWN", "LIFT DRAWS FROM 4 UNITS", 0, 2.72, -52.74, 0, 1.6, 0.42, 1.1, "#b5122c", "#ffffff");
 }
-// ---- floor 40: the executive floor ----
-function furnish40() {
-  const S = W.scene, add = addTo;
-  const wood = L({ color: 0x4a2c1a }), leather = L({ color: 0x5a1a1e }), brass = L({ color: 0xc8a050 }), cream = L({ color: 0xe8dcc4 });
-  // the lift you came up in
-  box(0.8, 2.4, 0.1, brass, -0.42, 1.2, 1.88); box(0.8, 2.4, 0.1, brass, 0.42, 1.2, 1.88); box(1.9, 0.35, 0.2, dark(), 0, 2.6, 1.88);
-  plane(0.5, 0.16, B({ color: 0x40ff80 }), 0, 2.6, 1.77, Math.PI);
-  sign("VALE", "EXECUTIVE · FLOOR 40 · BY APPOINTMENT", 1.88, 1.9, -6.5, -Math.PI / 2, 2.6, 0.62);
-  plane(1.4, 1.4, B({ map: tex(logoTex()) }), -1.88, 1.8, -1.2, Math.PI / 2);
-
-  // --- waiting room: a sofa, low table, the city through the window ---
-  W.city = plane(5.6, 2.2, B({ map: tex(cityCanvas()) }), -7.88, 1.55, -5, Math.PI / 2);
-  for (const z of [-3.2, -6.8]) { box(0.9, 0.45, 1.6, leather, -6.6, 0.25, z); box(0.25, 0.7, 1.6, leather, -7.0, 0.6, z); solid(-7.1, z - 0.8, -6.15, z + 0.8); }
-  box(0.8, 0.4, 1.2, wood, -5.0, 0.2, -5); solid(-5.4, -5.6, -4.6, -4.4);
-  tank("tank40A", -3.4, -7.3, 0.9);
-  light(0xffc890, -5, 2.4, -5, 0.9, 7);
-
-  // --- accounts: desks, green-screen terminals, ACCOUNTANT ---
-  for (const [x, z] of [[4.2, -9.4], [8.6, -9.4], [4.2, -14.6]]) {
-    box(1.6, 0.75, 0.8, wood, x, 0.38, z); solid(x - 0.8, z - 0.4, x + 0.8, z + 0.4);
-    const sc = plane(0.5, 0.34, B({ map: tex(screenTex(["LOAD 61%", "OWED: ∞", "SUBJ 17: PAID"], "#7aff7a")) }), x, 1.05, z + (z > -12 ? -0.1 : 0.1), z > -12 ? Math.PI : 0); sc.userData.k = 1;
-  }
-  tank("tank40B", 9.2, -14.8, 0.9);
-  light(0xffd8a0, 6, 2.5, -12, 0.9, 9);
-
-  // --- switchgear: tall cabinets, a meter, cables everywhere, LINESMAN ---
-  W.blink = [];
-  for (let i = 0; i < 6; i++) {
-    const z = -18.8 - i * 1.25; box(0.7, 2.6, 1.1, L({ color: 0x3a3e44 }), -9.6, 1.3, z);
-    for (let k = 0; k < 3; k++) { const b = plane(0.06, 0.06, B({ color: 0xff3040 }), -9.24, 0.8 + k * 0.5, z + 0.3 - k * 0.2, Math.PI / 2); W.blink.push(b); }
-  }
-  solid(-10, -25.6, -9.2, -18.2);
-  W.meter = plane(0.7, 0.5, B({ map: tex(screenTex(["GRID LOAD", "3.1 GW", "SOURCE: HOUSING"], "#6ae0ff")) }), -9.22, 1.8, -19.4, Math.PI / 2);
-  light(0x6ae0ff, -6, 2.4, -22, 1.0, 10);
-
-  // --- private lab: the sequencer, the cloning vat ---
-  const sq = new THREE.Group(); sq.position.set(6, 0, -19.4); S.add(sq);
-  add(sq, new THREE.BoxGeometry(2.2, 1.0, 0.8), cream, 0, 0.5, 0);
-  W.seqRing = add(sq, new THREE.TorusGeometry(0.42, 0.06, 10, 28), L({ color: 0xc8a050, emissive: 0x3a2808 }), 0, 1.65, 0);
-  add(sq, new THREE.CylinderGeometry(0.05, 0.05, 0.7), brass, 0, 1.2, 0);
-  solid(4.8, -19.9, 7.2, -18.9);
-  const vatG = new THREE.Group(); vatG.position.set(8.8, 0, -24.2); S.add(vatG);
-  add(vatG, new THREE.CylinderGeometry(0.62, 0.62, 0.2, 24), brass, 0, 0.1, 0); add(vatG, new THREE.CylinderGeometry(0.62, 0.62, 0.2, 24), brass, 0, 2.4, 0);
-  add(vatG, new THREE.CylinderGeometry(0.58, 0.58, 2.1, 24, 1, true), B({ color: 0xffb070, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }), 0, 1.25, 0);
-  solid(8.1, -24.9, 9.5, -23.5);
-  light(0xffd0a0, 6, 2.5, -22, 0.9, 9);
-
-  // --- security: a wall of screens, one for every bedsit, NIGHTWATCH in the dark ---
-  const room = (lit) => cnv(64, 48, (g, w, h) => {
+function dress2() {
+  const H = Math.PI / 2;
+  const deep = cnv(1024, 420, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#0a3a4a"); gr.addColorStop(1, "#020a10"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(160,240,255,${rnd() * 0.25})`; g.fillRect(rnd() * w, rnd() * h, 1, 1 + rnd() * 3); }
+    g.fillStyle = "#01060a"; g.beginPath(); g.ellipse(640, 270, 470, 150, -0.15, 0, 7); g.fill();
+    g.fillStyle = "#e8d070"; g.beginPath(); g.arc(300, 236, 26, 0, 7); g.fill(); g.fillStyle = "#000"; g.beginPath(); g.ellipse(300, 236, 7, 22, 0, 0, 7); g.fill();
+  });
+  W.window = plane(5.4, 2.2, G(1.6, { map: tex(deep), fog: false }), -8.5, 1.5, -5, H); W.window.scale.setScalar(1.25);
+  plane(1.4, 1.4, G(0.7, { map: tex(logoTex()) }), -1.87, 1.62, -0.9, H);
+  sign("VALE BIOMECHANICS", "GENETICS · FLOOR 2 · BREEDING STOCK ONLY", 1.878, 1.6, -6.3, -H, 2.0, 0.5, 0.5);
+  tank("tank2A", -4.4, -7.3); tank("tank2B", 8.0, -8.75); tank("tank2C", -9.1, -31, 1.25); tank("y1", -9.2, -35.4, 1.1, 0x5cc020); tank("y2", -9.2, -37, 1.1, 0x5cc020);
+  screen(["BROOD", "READY"], "#ffb36a", 0.6, 0.3, -9.0 + 0.336, 1.02, -19.0, H);
+  W.seqRing = node("seqRing"); W.seqScreen = screen(["SEQUENCER", "WRITE: READY", "SIGILS: 3 OF ANY"], "#5cf0d8", 0.9, 0.5, 6, 1.75, -18.165, Math.PI);
+  vatWater(8.8, -24.2, 0x1fc8a4); W.vatCopy = node("vatCopy");
+  screen(["SPLICER", "BED: CLEAR"], "#6ad8ff", 0.42, 0.26, 6, 1.22, -30.698, 0).rotation.x = -0.384;
+  const wb = cnv(768, 480, (g, w, h) => { g.scale(3, 3); w /= 3; h /= 3;
+    g.fillStyle = "#f4f6f4"; g.fillRect(0, 0, w, h); g.strokeStyle = "#2a3aa0"; g.lineWidth = 2; g.font = "bold 13px Arial"; g.fillStyle = "#2a3aa0";
+    [["LANTERN × KRILL", 20], ["ANGLER × 17 ?", 50], ["17 × 17 × 17", 80], ["DO NOT CROSS THE ORIGINAL", 110]].forEach(([t, y]) => g.fillText(t, 14, y));
+    g.strokeStyle = "#b5122c"; g.beginPath(); g.moveTo(10, 104); g.lineTo(240, 116); g.stroke();
+  });
+  plane(2.0, 1.25, G(0.55, { map: tex(wb) }), 9.834, 1.6, -35.5, -H);
+  screen(["ARCHIVE", "LINES: 40", "STOCK: HADAL", "17: ORIGINAL"], "#8ab0ff", 0.6, 0.38, -9.338, 1.26, -43, H);
+  liftParts(); for (const x of [-3.6, 3.6]) plane(1.9, 1.9, G(0.9, { map: tex(logoTex()) }), x, 1.8, -64.82);
+  sign("LOCKDOWN", "LIFT TO 40 DRAWS FROM 4 UNITS", 0, 2.72, -52.74, 0, 1.6, 0.42, 1.1, "#b5122c", "#ffffff");
+}
+function dress40() {
+  const H = Math.PI / 2;
+  sign("VALE", "EXECUTIVE · FLOOR 40 · BY APPOINTMENT", 1.878, 1.75, -5.6, -H, 1.8, 0.44, 0.5, "#1a0d08", "#d8b060");
+  plane(1.4, 1.4, G(0.7, { map: tex(logoTex()) }), -1.845, 1.8, -1.2, H);
+  W.city = plane(9, 4.5, G(1.5, { map: tex(cityCanvas(1024)), fog: false }), -10.4, 1.6, -5, H);
+  tank("tank40A", -3.4, -7.3, 0.9); tank("tank40B", 9.2, -14.8, 0.9); tank("tank40C", -9.2, -49.0, 0.9);
+  for (const [x, z, r] of [[4.2, -9.4, 1], [8.6, -9.4, 1], [4.2, -14.6, 0]]) { const q = r ? -1 : 1; const m = screen(["LOAD 61%", "OWED: ∞", "SUBJ 17: PAID"], "#7aff7a", 0.5, 0.34, x - 0.32 * q, 1.07, z + 0.018 * -q + 0.0 + (r ? -0.0 : 0), r ? Math.PI : 0); m.rotation.order = "YXZ"; m.rotation.x = -0.105; m.position.z += q * 0.03 - q * 0.05; }
+  W.meter = screen(["GRID LOAD", "3.1 GW", "SOURCE: HOUSING"], "#6ae0ff", 0.7, 0.5, -9.095, 1.6, -19.4, H);
+  W.seqRing = node("seqRing"); vatWater(8.8, -24.2, 0xff8a30); W.vatCopy = node("vatCopy");
+  const room = (lit) => cnv(192, 144, (g, w, h) => { g.scale(3, 3); w = 64; h = 48;
     g.fillStyle = "#0a0c10"; g.fillRect(0, 0, w, h); g.fillStyle = "#1a2030"; g.fillRect(4, 30, 56, 16);
     g.fillStyle = "#2a2a34"; g.fillRect(24, 18, 14, 16); g.fillStyle = lit ? "#6aaaff" : "#2a3a50"; g.fillRect(26, 14, 10, 7);
     if (lit) { g.fillStyle = "#8a7060"; g.fillRect(28, 22, 6, 10); }
@@ -456,240 +273,46 @@ function furnish40() {
   });
   const rooms = [tex(room(true)), tex(room(false))];
   W.screens = [];
-  for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) { const sc = plane(0.62, 0.46, B({ map: rooms[rnd() < 0.85 ? 0 : 1] }), -9.88, 0.6 + r * 0.55, -32.0 - k * 0.7, Math.PI / 2); W.screens.push(sc); }
-  box(0.8, 0.8, 2.4, dark(), -9.3, 0.4, -36.6); solid(-9.8, -37.9, -8.8, -35.3);
-  light(0x6a7aff, -7, 1.6, -34, 0.6, 8);
-
-  // --- greenhouse: plants under grow lamps, the splicer, the brood rack ---
-  const leaf = L({ color: 0x2a6a2a }), pot = L({ color: 0x8a4a2a });
-  for (let i = 0; i < 6; i++) { const x = 3.2 + (i % 3) * 0.9, z = -36.8 - Math.floor(i / 3) * 0.9; cyl(0.2, 0.15, 0.35, pot, x, 0.18, z); const b = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), leaf); b.position.set(x, 0.6, z); b.scale.y = 1.3; S.add(b); }
-  solid(2.9, -38, 5.2, -36.5);
-  const sp = new THREE.Group(); sp.position.set(6, 0, -31); S.add(sp);
-  add(sp, new THREE.BoxGeometry(2.4, 0.9, 0.8), cream, 0, 0.45, 0);
-  for (const dx of [-0.75, 0.75]) { add(sp, new THREE.CylinderGeometry(0.28, 0.28, 0.9, 16, 1, true), B({ color: 0x9fd8a0, transparent: true, opacity: 0.25, side: THREE.DoubleSide }), dx, 1.35, 0); add(sp, new THREE.CylinderGeometry(0.3, 0.3, 0.08, 16), brass, dx, 1.82, 0); }
-  solid(4.7, -31.5, 7.3, -30.5);
-  const egg = L({ color: 0xffa040, emissive: 0x401800 });
-  box(0.9, 1.0, 1.4, wood, 9.3, 0.5, -36.4); solid(8.8, -37.2, 10, -35.6);
-  for (let i = 0; i < 3; i++) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), egg); e.scale.y = 1.3; e.position.set(9.2, 1.2, -36.9 + i * 0.5); S.add(e); }
-  light(0xc0ff90, 6, 2.5, -34, 1.0, 9);
-
-  // --- dining room: a long table laid for one, BUTLER ---
-  box(1.2, 0.75, 4.4, wood, -6.0, 0.38, -43.4 + 0.0); solid(-6.6, -45.6, -5.4, -41.2);
-  for (let i = 0; i < 4; i++) { box(0.4, 0.9, 0.4, leather, -7.0, 0.45, -42 - i * 1.0); box(0.4, 0.9, 0.4, leather, -5.0, 0.45, -42 - i * 1.0); }
-  cyl(0.18, 0.18, 0.02, B({ color: 0xf4f4f0 }), -6.0, 0.77, -41.6); cyl(0.04, 0.05, 0.3, brass, -6.0, 0.92, -42.6); cyl(0.04, 0.05, 0.3, brass, -6.0, 0.92, -44.0);
-  tank("tank40C", -9.2, -49.0, 0.9);
-  light(0xffc080, -6, 2.3, -44, 1.0, 8);
-
-  // --- infirmary: the graft table, the med bay ---
-  const tb = new THREE.Group(); tb.position.set(6, 0, -44.2); S.add(tb);
-  add(tb, new THREE.CylinderGeometry(0.12, 0.2, 0.85, 12), brass, 0, 0.42, 0); add(tb, new THREE.BoxGeometry(0.8, 0.08, 2.0), leather, 0, 0.88, 0);
-  add(tb, new THREE.CylinderGeometry(0.4, 0.5, 0.15, 20), cream, 0, 2.5, 0);
-  solid(5.5, -45.3, 6.5, -43.1);
-  box(0.5, 1.6, 0.9, cream, 9.7, 0.8, -48.8); solid(9.3, -49.3, 10, -48.3);
-  plane(0.3, 0.3, B({ map: tex(cnv(64, 64, (g) => { g.fillStyle = "#1a8a4a"; g.fillRect(0, 0, 64, 64); g.fillStyle = "#fff"; g.fillRect(26, 10, 12, 44); g.fillRect(10, 26, 44, 12); })) }), 9.44, 1.3, -48.8, -Math.PI / 2);
-  light(0xfff0e0, 6, 2.4, -46, 0.9, 9);
+  for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) W.screens.push(plane(0.62, 0.46, G(1.3, { map: rooms[rnd() < 0.85 ? 0 : 1] }), -9.746, 0.6 + r * 0.55, -32.0 - k * 0.7, H));
+  screen(["SPLICER", "BED: CLEAR"], "#ffcf8a", 0.42, 0.26, 6, 1.22, -30.698, 0).rotation.x = -0.384;
+  const sky = plane(24, 6, G(1.5, { map: tex(cityCanvas(2048)), fog: false }), 0, 1.6, -69, 0); sky.renderOrder = -1;
+  sign("THE ORIGINAL", "SUBJECT 17 · RETAINED · DO NOT WAKE", 0, 2.72, -52.74, 0, 1.9, 0.44, 0.9, "#1a0d08", "#ffcf7a"); W.liftLamp = null;
 }
-// THE ORIGINAL: someone in a dressing gown in a big chair, wired in, wearing the
-// visor every unit's face was copied from. The grid's reels on a screen above.
-function originalModel(col) {
-  const g = new THREE.Group();
-  const add = (geo, m, x, y, z, p = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); p.add(o); return o; };
-  const leather = L({ color: 0x3a0a10 }), gown = L({ color: 0x5a4a6a }), skin = L({ color: 0x8a7060 }), joint = L({ color: 0x1a1a1e });
-  add(new THREE.BoxGeometry(1.2, 0.5, 1.0), leather, 0, 0.3, 0); add(new THREE.BoxGeometry(1.2, 1.9, 0.25), leather, 0, 1.2, -0.5);
-  add(new THREE.BoxGeometry(0.22, 0.3, 0.9), leather, -0.6, 0.7, 0); add(new THREE.BoxGeometry(0.22, 0.3, 0.9), leather, 0.6, 0.7, 0);
-  add(new THREE.BoxGeometry(0.52, 0.72, 0.3), gown, 0, 1.0, -0.22);
-  for (const x of [-0.13, 0.13]) { add(new THREE.BoxGeometry(0.18, 0.18, 0.55), gown, x, 0.64, 0.12); add(new THREE.BoxGeometry(0.15, 0.55, 0.15), skin, x, 0.32, 0.4); }
-  const armL = add(new THREE.BoxGeometry(0.13, 0.13, 0.6), gown, -0.4, 0.92, 0.02); const armR = add(new THREE.BoxGeometry(0.13, 0.13, 0.6), gown, 0.4, 0.92, 0.02);
-  for (const x of [-0.4, 0.4]) { const c = add(new THREE.CylinderGeometry(0.025, 0.025, 1.6), joint, x, 1.6, 0.1); c.rotation.x = 0.15; }
-  const head = new THREE.Group(); head.position.set(0, 1.55, -0.2); g.add(head);
-  add(new THREE.BoxGeometry(0.3, 0.34, 0.3), skin, 0, 0, 0, head);
-  const face = add(new THREE.PlaneGeometry(0.3, 0.1), B({ map: tex(faceTex("#ff2a3a")), toneMapped: false }), 0, 0.02, 0.155, head);
-  const tip = add(new THREE.SphereGeometry(0.025, 6, 4), B({ color: col }), 0.12, 0.2, 0, head);
-  const chest = add(new THREE.PlaneGeometry(1.6, 1.0), B({ map: tex(jarsTex([[col, col, col], [col, col, col], [col, col, col], [col, col, col]])), toneMapped: false }), 0, 2.55, -0.62);
-  const glow = new THREE.PointLight(new THREE.Color(col), 0.7, 3.5, 2); glow.position.set(0, 1.5, 0.8); g.add(glow);
-  g.scale.setScalar(1.25);
-  W.scene.add(g);
-  return { g, head, face, chest, tip, glow, armL, armR, col, dead: false, seated: true, t: Math.random() * 6 };
-}
-// ---- floor 2: Genetics ----
-function furnish2() {
-  const S = W.scene, add = addTo;
-  const glass = (col, op = 0.3) => B({ color: col, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false });
-  // the lift you came up in, behind you
-  box(0.8, 2.4, 0.1, steel(), -0.42, 1.2, 1.88); box(0.8, 2.4, 0.1, steel(), 0.42, 1.2, 1.88); box(1.9, 0.35, 0.2, dark(), 0, 2.6, 1.88);
-  plane(0.5, 0.16, B({ color: 0x40ff80 }), 0, 2.6, 1.77, Math.PI);
-  sign("VALE BIOMECHANICS", "GENETICS · FLOOR 2 · BREEDING STOCK ONLY", 1.88, 1.9, -6.5, -Math.PI / 2, 2.6, 0.62);
-  plane(1.4, 1.4, B({ map: tex(logoTex()) }), -1.88, 1.8, -1.2, Math.PI / 2);
-
-  // --- observation: a window into the stock tank, something enormous behind it ---
-  const deep = cnv(256, 128, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#0a3a4a"); gr.addColorStop(1, "#020a10"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(160,240,255,${rnd() * 0.25})`; g.fillRect(rnd() * w, rnd() * h, 1, 1 + rnd() * 3); }
-    g.fillStyle = "#01060a"; g.beginPath(); g.ellipse(150, 80, 120, 46, -0.15, 0, 7); g.fill();
-    g.fillStyle = "#e8d070"; g.beginPath(); g.arc(70, 70, 9, 0, 7); g.fill(); g.fillStyle = "#000"; g.beginPath(); g.ellipse(70, 70, 3, 8, 0, 0, 7); g.fill();
-  });
-  W.window = plane(5.4, 2.2, B({ map: tex(deep) }), -7.88, 1.5, -5, Math.PI / 2);
-  box(0.2, 0.2, 5.6, steel(), -7.85, 0.35, -5); box(0.2, 0.2, 5.6, steel(), -7.85, 2.65, -5);
-  for (const z of [-3.6, -6.4]) { box(1.6, 0.4, 0.4, L({ color: 0x2a3a40 }), -5.6, 0.2, z); solid(-6.4, z - 0.2, -4.8, z + 0.2); }
-  light(0x40c0e0, -6.6, 1.8, -5, 1.1, 7);
-  tank("tank2A", -4.4, -7.3);
-
-  // --- cold store: frost, freezer cabinets, WARDEN ---
-  plane(7.8, 7.8, L({ color: 0xdfeef4 }), 6, 0.014, -12, 0, -Math.PI / 2);
-  for (let i = 0; i < 5; i++) { box(0.7, 2.2, 1.2, L({ color: 0xc8d8e0 }), 9.55, 1.1, -9.6 - i * 1.3); plane(0.3, 1.6, glass(0x9fe6ff, 0.5), 9.18, 1.2, -9.6 - i * 1.3, -Math.PI / 2); }
-  solid(9.1, -15.6, 10, -9);
-  tank("tank2B", 9.2 - 0.9, -9.2 + 0.3, 1.0);
-  light(0x9fe6ff, 6, 2.5, -12, 1.2, 9);
-
-  // --- hatchery: racks of egg pods, warm amber, PRUNER ---
-  const egg = L({ color: 0xffa040, emissive: 0x401800 });
-  for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) {
-    const z = -19 - i * 1.2, x = r ? -9.4 : -8.6;
-    if (r === 0 && i === 0) continue;
-    const e = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), egg); e.scale.y = 1.3; e.position.set(x, 0.9 + (i % 2) * 0.6, z); S.add(e);
-  }
-  box(0.4, 2.0, 7.4, steel(), -9.75, 1.0, -22.2); solid(-10, -25.8, -8.3, -18.6);
-  W.hatch = box(0.9, 1.3, 0.9, L({ color: 0x3a2a1a }), -9.2, 0.65, -19.4); plane(0.6, 0.4, B({ map: tex(screenTex(["BROOD", "READY"], "#ffb36a")) }), -8.74, 1.0, -19.4, Math.PI / 2);
-  light(0xffa040, -6, 2.4, -22, 1.2, 10);
-
-  // --- sequencing: the sequencer, the cloning vat ---
-  const sq = new THREE.Group(); sq.position.set(6, 0, -19.4); S.add(sq);
-  add(sq, new THREE.BoxGeometry(2.2, 1.0, 0.8), white(), 0, 0.5, 0);
-  W.seqRing = add(sq, new THREE.TorusGeometry(0.42, 0.06, 10, 28), L({ color: 0x13a89a, emissive: 0x053a34 }), 0, 1.65, 0);
-  add(sq, new THREE.CylinderGeometry(0.05, 0.05, 0.7), steel(), 0, 1.2, 0);
-  W.seqScreen = plane(0.9, 0.5, B({ map: tex(screenTex(["SEQUENCER", "WRITE: READY", "SIGILS: 3 OF ANY"], "#5cf0d8")) }), 6, 1.6, -18.7, Math.PI);
-  solid(4.8, -19.9, 7.2, -18.9);
-  const vatG = new THREE.Group(); vatG.position.set(8.8, 0, -24.2); S.add(vatG);
-  add(vatG, new THREE.CylinderGeometry(0.62, 0.62, 0.2, 24), steel(), 0, 0.1, 0); add(vatG, new THREE.CylinderGeometry(0.62, 0.62, 0.2, 24), steel(), 0, 2.4, 0);
-  add(vatG, new THREE.CylinderGeometry(0.58, 0.58, 2.1, 24, 1, true), glass(0x2ad6b4, 0.4), 0, 1.25, 0);
-  solid(8.1, -24.9, 9.5, -23.5);
-  light(0x5cf0d8, 6, 2.5, -22, 1.0, 9);
-
-  // --- quarantine: plastic curtains, a warning lamp, HANDLER ---
-  for (let i = 0; i < 9; i++) plane(0.24, 2.6, glass(0xd8ffd0, 0.18), -2.3 - 0.0, 1.3, -32.6 - i * 0.28, Math.PI / 2);
-  plane(7.8, 7.8, L({ color: 0x3a4a2a }), -6, 0.014, -34, 0, -Math.PI / 2);
-  tank("tank2C", -9.2, -31, 1.3);
-  for (const z of [-35.5, -37]) { cyl(0.5, 0.5, 2.6, glass(0x6aff4a, 0.25), -9.3, 1.3, z); solid(-9.8, z - 0.5, -8.8, z + 0.5); }
-  light(0xc4ff6a, -6, 2.4, -34, 1.1, 10);
-
-  // --- splicing: the splicer, a whiteboard of crosses ---
-  const sp = new THREE.Group(); sp.position.set(6, 0, -31); S.add(sp);
-  add(sp, new THREE.BoxGeometry(2.4, 0.9, 0.8), white(), 0, 0.45, 0);
-  for (const dx of [-0.75, 0.75]) { add(sp, new THREE.CylinderGeometry(0.28, 0.28, 0.9, 16, 1, true), glass(0x9fd8e0, 0.25), dx, 1.35, 0); add(sp, new THREE.CylinderGeometry(0.3, 0.3, 0.08, 16), steel(), dx, 1.82, 0); }
-  add(sp, new THREE.BoxGeometry(1.4, 0.08, 0.08), steel(), 0, 1.86, 0);
-  solid(4.7, -31.5, 7.3, -30.5);
-  const wb = cnv(256, 160, (g, w, h) => {
-    g.fillStyle = "#f4f6f4"; g.fillRect(0, 0, w, h); g.strokeStyle = "#2a3aa0"; g.lineWidth = 2; g.font = "bold 13px Arial"; g.fillStyle = "#2a3aa0";
-    [["LANTERN × KRILL", 20], ["ANGLER × 17 ?", 50], ["17 × 17 × 17", 80], ["DO NOT CROSS THE ORIGINAL", 110]].forEach(([t, y]) => g.fillText(t, 14, y));
-    g.strokeStyle = "#b5122c"; g.beginPath(); g.moveTo(10, 104); g.lineTo(240, 116); g.stroke();
-  });
-  plane(2.0, 1.25, B({ map: tex(wb) }), 9.88, 1.6, -35.5, -Math.PI / 2);
-  light(0xeaf2ff, 6, 2.6, -33.5, 0.8, 9);
-
-  // --- archive: shelves of jars, the terminal, ASSAYER ---
-  const jar = glass(0xc8e0a0, 0.45);
-  for (let i = 0; i < 4; i++) { box(0.5, 2.2, 1.3, L({ color: 0x5a5e62 }), -9.7, 1.1, -45.2 - i * 1.35); for (let k = 0; k < 3; k++) cyl(0.14, 0.14, 0.32, jar, -9.4, 0.6 + k * 0.6, -45.2 - i * 1.35); }
-  solid(-10, -50, -9.3, -44.4);
-  box(0.8, 0.9, 0.6, dark(), -9.4, 0.45, -43); plane(0.6, 0.38, B({ map: tex(screenTex(["ARCHIVE", "LINES: 40", "STOCK: HADAL", "17: ORIGINAL"])) }), -9.08, 1.25, -43, Math.PI / 2);
-  solid(-9.8, -43.4, -9.0, -42.6);
-  light(0xe0e0ff, -6, 2.5, -46, 0.9, 9);
-
-  // --- dormitory: rows of beds with someone under every sheet ---
-  const sheetM = L({ color: 0xeeeeea }), frameM = steel();
-  for (const [x, z] of [[3.2, -43.1], [4.8, -43.1], [3.2, -49.0], [4.8, -49.0], [6.4, -49.0]]) {
-    box(0.8, 0.45, 1.6, frameM, x, 0.3, z); const b = box(0.7, 0.18, 1.4, sheetM, x, 0.6, z); b.scale.y = 1;
-    box(0.26, 0.14, 0.3, sheetM, x, 0.74, z - 0.5); solid(x - 0.45, z - 0.85, x + 0.45, z + 0.85);
-  }
-  const tb = new THREE.Group(); tb.position.set(6.6, 0, -44.2); S.add(tb);
-  add(tb, new THREE.CylinderGeometry(0.12, 0.2, 0.85, 12), steel(), 0, 0.42, 0); add(tb, new THREE.BoxGeometry(0.8, 0.08, 2.0), L({ color: 0x3a6a6a }), 0, 0.88, 0);
-  solid(6.1, -45.3, 7.1, -43.1);
-  box(0.5, 1.6, 0.9, white(), 9.7, 0.8, -48.8); solid(9.3, -49.3, 10, -48.3);
-  plane(0.3, 0.3, B({ map: tex(cnv(64, 64, (g) => { g.fillStyle = "#1a8a4a"; g.fillRect(0, 0, 64, 64); g.fillStyle = "#fff"; g.fillRect(26, 10, 12, 44); g.fillRect(10, 26, 44, 12); })) }), 9.44, 1.3, -48.8, -Math.PI / 2);
-  light(0xfff0e0, 6, 2.4, -46, 0.9, 9);
-}
-// a tank with a specimen floating in it; main.js tells it which
-function tank(key, x, z, s = 1) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); W.scene.add(g);
-  const r = 0.42 * s, h = 2.0 * s;
-  const st = L({ color: 0x9aa0a6 });
-  const m = (geo, mat, y) => { const o = new THREE.Mesh(geo, mat); o.position.y = y; g.add(o); return o; };
-  m(new THREE.CylinderGeometry(r + 0.04, r + 0.06, 0.2, 20), st, 0.1); m(new THREE.CylinderGeometry(r + 0.04, r + 0.04, 0.16, 20), st, h + 0.25);
-  const water = m(new THREE.CylinderGeometry(r, r, h, 20, 1, true), B({ color: 0x1fa08c, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }), h / 2 + 0.2);
-  const spec = new THREE.Mesh(new THREE.PlaneGeometry(0.76 * s, 0.56 * s), B({ transparent: true, alphaTest: 0.5, side: THREE.DoubleSide })); spec.position.y = h / 2 + 0.25; g.add(spec);
-  const glow = new THREE.PointLight(0x2ad6b4, 0.5, 3, 2); glow.position.y = 0.6; g.add(glow);
-  solid(x - r - 0.1, z - r - 0.1, x + r + 0.1, z + r + 0.1);
-  W.tanks[key] = { g, water, spec, glow, t: Math.random() * 6 };
-}
-export function setTank(key, spriteCanvas, done) {
-  const t = W.tanks[key]; if (!t) return;
-  if (spriteCanvas) { const tx = new THREE.CanvasTexture(spriteCanvas); tx.magFilter = THREE.NearestFilter; tx.encoding = THREE.sRGBEncoding; t.spec.material.map = tx; t.spec.material.needsUpdate = true; }
-  t.spec.visible = !done && !!spriteCanvas; t.water.visible = !done; t.glow.intensity = done ? 0 : 0.5;
-}
+const meshOfKind = (n, k) => node(n)?.children.find((c) => c.isMesh && c.userData.k === k);
 
 // ---- the Symbiont: a living thing with strands along its back ----
-function symbiontMesh(n, scale = 1, dried = false) {
-  const g = new THREE.Group();
-  const flesh = L({ color: dried ? 0x6a6060 : 0x8a2232, emissive: dried ? 0x000000 : 0x1a0006 });
-  const vein = L({ color: dried ? 0x4a4444 : 0xb8485a, emissive: dried ? 0 : 0x2a0810 });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), flesh); body.scale.set(1.0, 0.42, 1.6); g.add(body);
-  const strands = [];
-  for (let i = 0; i < n; i++) {
-    const x = (i - (n - 1) / 2) * 0.05;
-    const s = new THREE.Group(); s.position.set(x, 0.04, 0); g.add(s);
-    for (let k = 0; k < 6; k++) { const seg = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), k % 2 ? vein : flesh); seg.position.z = -0.12 + k * 0.048; seg.scale.set(1, 1.2, 1.3); s.add(seg); }
-    strands.push(s);
-  }
-  // tendrils that wrap the arm
-  for (const z of [-0.1, 0.08]) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 6, 16, Math.PI * 1.3), flesh); t.position.set(0, -0.02, z); t.rotation.set(0, Math.PI / 2, Math.PI * 0.85); g.add(t); }
-  g.scale.setScalar(scale);
-  g.userData = { body, strands };
-  return g;
+function symbiont(n, scale = 1, dried = false) {
+  const g = new THREE.Group(), src = W.common.find("sym"), st = W.common.find("strand");
+  const body = src.clone(true); body.position.set(0, 0, 0); g.add(body); const strands = [];
+  for (let i = 0; i < n; i++) { const s = st.clone(true); s.position.set((i - (n - 1) / 2) * 0.046, 0.034, 0); g.add(s); strands.push(s); }
+  if (dried) g.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.onBeforeCompile = () => {}; o.material = new THREE.MeshStandardMaterial({ color: 0x3a3230, roughness: 0.95 }); } });
+  g.scale.setScalar(scale); g.userData = { body, strands }; return g;
 }
 
-// ---- the units: VALE security, white shells, a red visor, jars in the chest ----
-function unitModel(col, boss, f2 = false) {
-  const g = new THREE.Group();
-  const shell = L({ color: f2 ? 0xdde8e6 : 0xe8e8e4 }), joint = L({ color: 0x2a2c30 }), red = L({ color: f2 ? 0x13a89a : 0xb5122c });
-  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
-  add(new THREE.BoxGeometry(0.2, 0.9, 0.22), joint, -0.2, 0.45, 0); add(new THREE.BoxGeometry(0.2, 0.9, 0.22), joint, 0.2, 0.45, 0);
-  add(new THREE.BoxGeometry(0.26, 0.4, 0.3), shell, -0.2, 0.3, 0.02); add(new THREE.BoxGeometry(0.26, 0.4, 0.3), shell, 0.2, 0.3, 0.02);
-  add(new THREE.BoxGeometry(0.84, 0.9, 0.5), shell, 0, 1.33, 0);
-  add(new THREE.BoxGeometry(0.86, 0.08, 0.52), red, 0, 1.05, 0);
-  const chest = add(new THREE.PlaneGeometry(0.58, 0.38), B({ map: tex(jarsTex([[col, col, col], [col, col, col], [col, col, col]])), toneMapped: false }), 0, 1.4, 0.256);
-  const armL = add(new THREE.BoxGeometry(0.17, 0.82, 0.2), shell, -0.54, 1.25, 0); armL.rotation.z = 0.12;
-  const armR = add(new THREE.BoxGeometry(0.17, 0.82, 0.2), shell, 0.54, 1.25, 0); armR.rotation.z = -0.12;
-  const head = new THREE.Group(); head.position.set(0, 1.98, 0); g.add(head);
-  const hb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.38, 0.44), shell); head.add(hb);
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.16), B({ map: tex(faceTex("#ff2a3a")), toneMapped: false })); face.position.set(0, 0.02, 0.225); head.add(face);
-  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), B({ color: col })); tip.position.set(0.16, 0.24, 0); head.add(tip);
-  // the cable out of its back, into the ceiling
-  const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4), joint); cb.position.set(0, 2.35, -0.3); cb.rotation.x = -0.3; g.add(cb);
-  const glow = new THREE.PointLight(new THREE.Color(col), 0.7, 3.5, 2); glow.position.set(0, 1.4, 0.6); g.add(glow);
-  g.scale.setScalar(boss ? 1.4 : 1);
-  W.scene.add(g);
-  return { g, head, face, chest, tip, glow, armL, armR, col, dead: false, t: Math.random() * 6 };
+// ---- the units: they were lit where they stand ----
+function wireUnit(id, col) {
+  const g = node("unit:" + id), sub = (n) => { let r = null; g.traverse((o) => { if (o.name === n) r ||= o; }); return r; };
+  g.rotation.order = "YXZ"; g.rotation.set(0, UNIT_FACE[id], 0);
+  const r = { g, head: sub("head"), armL: sub("armL"), armR: sub("armR"), face: sub("visor")?.children[0], tip: sub("tip")?.children[0], jars: [], col, dead: false, seated: id === "original", t: Math.random() * 6, room: roomAt(g.position.x, g.position.z) };
+  g.traverse((o) => { const m = /^jar(\d+)_(\d+)$/.exec(o.name); if (m && o.children[0]) { o.children[0].material = jarMat(col); r.jars.push({ c: +m[1], r: +m[2], m: o.children[0].material }); } });
+  if (r.tip) r.tip.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(3) });
+  r.arm0 = [r.armL, r.armR].map((a) => a && a.rotation.clone()); return r;
 }
 
-// ---- the arm, and the Symbiont on it ----
+// ---- your arm, and the Symbiont on it ----
 function buildArm() {
-  const g = new THREE.Group();
-  const skin = L({ color: 0xa88470 }), chrome = L({ color: 0xb8c0c4, emissive: 0x111118 });
-  const fore = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.5), skin); g.add(fore);
-  const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.11, 0.2), L({ color: 0x6a5a4a })); sleeve.position.z = 0.3; g.add(sleeve);
-  const port = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.005, 8, 16), chrome); port.rotation.x = Math.PI / 2; port.position.set(0, 0.042, 0.02); g.add(port);
-  const portLed = new THREE.Mesh(new THREE.CircleGeometry(0.008, 10), B({ color: 0xff2a3a })); portLed.rotation.x = -Math.PI / 2; portLed.position.set(0, 0.043, 0.02); g.add(portLed);
-  const hand = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.12), skin); hand.position.set(0, -0.005, -0.3); g.add(hand);
-  const holder = new THREE.Group(); holder.position.set(0, 0.06, 0.0); g.add(holder);
-  g.position.set(-0.24, -0.27, -0.42); g.rotation.set(0.62, 0.42, 0.18);
-  W.camera.add(g);
-  W.arm = { g, holder, sym: null, n: 0, portLed, rest: { p: [-0.24, -0.27, -0.42], r: [0.62, 0.42, 0.18] }, up: { p: [0, -0.17, -0.36], r: [1.05, 0, 0] } };
+  const g = W.common.find("arm").clone(true); g.position.set(0, 0, 0); const holder = new THREE.Group(); holder.position.set(0, 0.06, 0); g.add(holder);
+  let portLed = null; g.traverse((o) => { if (o.name === "portLed") portLed = o.children[0]; if (o.isMesh) { o.frustumCulled = false; if (o.userData.k !== "emit") o.material = o.material.clone(); } });
+  if (portLed) portLed.material = B({ color: 0xff2a3a });
+  g.position.set(-0.2, -0.27, -0.36); g.rotation.set(0.16, -0.34, -0.3); W.camera.add(g);
+  W.arm = { g, holder, sym: null, n: 0, portLed, rest: { p: [-0.2, -0.27, -0.36], r: [0.16, -0.34, -0.3] }, up: { p: [0, -0.17, -0.36], r: [1.05, 0, 0] } };
 }
 export function setArm(fitted, n = 3) {
   const a = W.arm; if (!a) return;
   if (!fitted) { if (a.sym) { a.holder.remove(a.sym); a.sym = null; } a.n = 0; return; }
   if (a.sym && a.n === n) return;
   if (a.sym) a.holder.remove(a.sym);
-  a.sym = symbiontMesh(n, 0.42); a.sym.position.set(0, -0.012, -0.02); a.n = n; a.holder.add(a.sym);
+  a.sym = symbiont(n, 0.42); a.sym.position.set(0, -0.012, -0.02); a.n = n; a.holder.add(a.sym);
 }
 export function raiseArm(up = true, ms = 600) {
   const a = W.arm; if (!a) return Promise.resolve();
@@ -702,43 +325,43 @@ export function setUnit(id, state) {
   const r = W.units[id]; if (!r) return;
   r.dead = state === "dead";
   if (r.dead) {
-    r.face.material.map = tex(faceTex("#000", true)); r.face.material.needsUpdate = true;
-    r.chest.material.map = tex(jarsTex([["#222", "#222", "#222"], ["#222", "#222", "#222"], ["#222", "#222", "#222"]], false)); r.chest.material.needsUpdate = true;
-    r.glow.intensity = 0; r.tip.material.color.set(0x222222);
-    if (!r.seated) r.g.rotation.x = -0.2; r.head.rotation.x = 0.7; r.armL.rotation.z = 0.05; r.armR.rotation.z = -0.05;
+    if (r.face) r.face.material = B({ color: 0x0a0203 }); if (r.tip) r.tip.material.color.set(0x111111);
+    for (const j of r.jars) { j.m.uniforms.uK.value = 0; j.m.uniforms.uC.value.set(0x000000); }
+    if (!r.seated) r.g.rotation.x = 0.1; if (r.head) { r.head.rotation.set(0.62, 0.2, 0.12); } r.armL && (r.armL.rotation.x += 0.3); r.armR && (r.armR.rotation.x += 0.16);
   }
 }
-export function setUnitChest(id, cols) { const r = W.units[id]; if (!r || r.dead) return; r.chest.material.map = tex(jarsTex(cols)); r.chest.material.needsUpdate = true; }
-export function setLift(on) { if (W.liftLamp) W.liftLamp.material.color.set(on ? 0x40ff80 : 0x55080e); }
+export function setUnitChest(id, cols) { const r = W.units[id]; if (!r || r.dead) return; for (const j of r.jars) { const c = cols[j.c]?.[j.r]; j.m.uniforms.uK.value = c ? (j.r === 1 ? 2.1 : 0.9) : 0.05; if (c) { const q = new THREE.Color(c); j.m.uniforms.uC.value.setRGB(q.r ** 1.5, q.g ** 1.5, q.b ** 1.5); } } }
+export function setLift(on) { if (W.liftLamp) W.liftLamp.material.color.set(on ? 0x40ff80 : 0x55080e).multiplyScalar(on ? 3 : 1); }
 export function openLift() { if (!W.liftDoorL) return Promise.resolve(); return tween(1400, (k) => { W.liftDoorL.position.x = -0.4 - 0.75 * k; W.liftDoorR.position.x = 0.4 + 0.75 * k; }); }
 export function setPower(on) {
   const p = W.power; if (!p) return;
-  for (const l of p.lights) l.intensity = on ? 1.0 : 0;
-  for (const e of p.eggs) e.material.color.set(on ? 0xffa040 : 0x3a2a12);
-  W.vatWater.material.color.set(on ? 0x2ad6b4 : 0x1a2a2a);
+  if (on) W.rooms.incub.tint.set(1, 1, 1); else W.rooms.incub.tint.set(0.13, 0.2, 0.34);
+  for (const e of p.eggs) if (e) e.material.color.setScalar(on ? 1 : 0.06);
+  W.vatWater.material.uniforms.uK.value = on ? 1 : 0.1;
   p.screen.material.map = tex(screenTex(on ? ["INCUBATION", "POWER: ON", "BROOD TANKS READY"] : ["INCUBATION", "POWER: OFF", "BROOD: 0/3"], on ? "#7fd6c4" : "#ff6a5a")); p.screen.material.needsUpdate = true;
   W.powered = on;
 }
 export function setCradle(empty) { if (W.cradleSym) W.cradleSym.visible = !empty; if (W.cradleScreen) { W.cradleScreen.material.map = tex(screenTex(empty ? ["SYMBIONT MK-0", "STATUS: BONDED", "SUBJECT: 17"] : ["SYMBIONT MK-0", "STATUS: GROWN", "AWAITING PORT", "SUBJECT: 17"], empty ? "#ff6a5a" : "#7fd6c4")); W.cradleScreen.material.needsUpdate = true; } }
 
 // ---- the loop ----
-export function initWorld(host, opts = {}) {
+export async function initWorld(host, opts = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(1.25, window.devicePixelRatio || 1) * 0.7);
+  const mobile = matchMedia("(pointer: coarse)").matches;
+  W.prMax = Math.min(mobile ? 1.75 : 2, window.devicePixelRatio || 1); W.pr = mobile ? Math.min(1.35, W.prMax) : W.prMax;
+  renderer.setPixelRatio(W.pr);
   renderer.outputEncoding = THREE.sRGBEncoding;
+  W.aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  W.post = makePost(renderer);
   const cv = renderer.domElement; cv.className = "world"; host.appendChild(cv);
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(68, 1, 0.03, 120);
+  const camera = new THREE.PerspectiveCamera(68, 1, 0.03, 80);
   scene.add(camera);
   Object.assign(W, { renderer, scene, camera, cv, host, onUse: opts.onUse, label: opts.label, solids: [] });
   if (opts.pos) Object.assign(W, opts.pos);
   setLayout(opts.floor || 1);
-  buildComplex(W.floor);
-  for (const id of Object.keys(UNIT_FACE)) {
-    const p = POIS.find((q) => q.id === id);
-    const r = id === "original" ? originalModel(opts.unitCol?.[id] || "#ff2a3a") : unitModel(opts.unitCol?.[id] || "#ff3b4c", BOSSES.has(id), W.floor === 2); r.boss = BOSSES.has(id); r.g.position.set(p.at[0], 0, p.at[1]); r.g.rotation.y = UNIT_FACE[id];
-    W.units[id] = r;
-  }
+  scene.background = new THREE.Color(0x020304); scene.fog = new THREE.FogExp2(W.floor === 40 ? 0x0a0604 : W.floor === 2 ? 0x040a0a : 0x05070a, 0.028);
+  await loadFloor(W.floor, opts.onStep || (() => {}));
+  for (const id of Object.keys(UNIT_FACE)) { const r = wireUnit(id, opts.unitCol?.[id] || "#ff3b4c"); r.boss = BOSSES.has(id); W.units[id] = r; }
   buildArm();
   resize(); addEventListener("resize", resize);
   bindInput();
@@ -751,14 +374,15 @@ export function initWorld(host, opts = {}) {
     animate(now / 1000, dt);
     applyCamera();
     updatePrompt();
-    renderer.render(scene, camera);
+    W.post.render(scene, camera, now / 1000);
+    adapt(now);
   };
   W.raf = requestAnimationFrame(loop);
   return W;
 }
 function resize() {
   const w = W.host.clientWidth || innerWidth, h = W.host.clientHeight || innerHeight;
-  W.renderer.setSize(w, h); W.camera.aspect = w / h; W.camera.fov = w / h < 0.8 ? 78 : 68; W.camera.updateProjectionMatrix();
+  W.renderer.setSize(w, h); const db = W.renderer.getDrawingBufferSize(new THREE.Vector2()); W.post?.setSize(db.x, db.y); W.camera.aspect = w / h; W.camera.fov = w / h < 0.8 ? 78 : 68; W.camera.updateProjectionMatrix();
   // keep the arm in the bottom-left of the view, whatever the screen's shape
   if (W.arm) {
     const hw = Math.tan((W.camera.fov * Math.PI) / 360) * 0.42 * W.camera.aspect;
@@ -768,20 +392,54 @@ function resize() {
     if (!W.focus) W.arm.g.position.set(...W.arm.rest.p);
   }
 }
+// keep it smooth: if frames are slow, render fewer pixels; if there's room, more
+let aT = 0, aN = 0, aLast = 0;
+function adapt(now) {
+  if (aLast) { aT += now - aLast; aN++; } aLast = now;
+  if (aT < 2000) return;
+  const ms = aT / aN; aT = 0; aN = 0;
+  let pr = W.pr;
+  if (ms > 24 && pr > (W.prMin || 0.7)) pr = Math.max(W.prMin || 0.7, pr - 0.2);
+  else if (ms < 15 && pr < W.prMax) pr = Math.min(W.prMax, pr + 0.1);
+  if (ms > 45 && pr <= 0.7 && !W.prMin) W.post.on = false;
+  if (pr !== W.pr) { W.pr = pr; W.renderer.setPixelRatio(pr); resize(); }
+}
+// the light in each room, roughly: what falls on your arm
+const LIGHT = { 1: { decon: [0.5, 1.05, 0.62], incub: [1.15, 0.8, 0.45], contain: [0.45, 0.95, 0.9], genetics: [0.85, 1.05, 0.75], records: [0.7, 0.82, 1.05], surgery: [1.1, 1.0, 0.88], lobby: [1.0, 0.36, 0.36], fitting: [1.0, 0.95, 0.88] },
+  2: { fitting: [0.4, 0.9, 1.05], reception: [0.8, 1.0, 1.15], decon: [1.1, 0.72, 0.36], incub: [0.6, 1.05, 0.95], contain: [0.75, 1.05, 0.5], lobby: [0.4, 1.0, 0.7] },
+  40: { cor0: [1, 0.82, 0.6], cor1: [1, 0.82, 0.6], cor2: [1, 0.82, 0.6], fitting: [0.9, 0.75, 0.7], reception: [1, 0.85, 0.6], decon: [0.5, 0.85, 1.05], contain: [0.5, 0.55, 1.0], genetics: [0.85, 1.05, 0.7], records: [1.05, 0.75, 0.45], lobby: [0.55, 0.6, 0.95] } };
+let shotAt = 0;
+function lights(t, dt) {
+  const here = roomAt(W.x, W.z); W.here = here;
+  // photograph rooms for their reflections: this one first, then the rest, a few frames apart
+  if (W.frame > 1 && W.frame - shotAt > 2) {
+    const k = !W.rooms[here].shot ? here : Object.keys(W.rooms).find((q) => !W.rooms[q].shot);
+    if (k) { shotAt = W.frame; shootRoom(W.renderer, W.scene, W.rooms[k], [W.arm.g, ...W.hazes]); }
+  }
+  const h = W.handRoom.hand, r = W.rooms[here];
+  if (r.shot && h.env !== r.env) { h.env = r.env; for (const m of h.mats) m.envMap = r.env; }
+  const c = LIGHT[W.floor]?.[here] || [0.8, 0.88, 0.95], k = Math.min(1, dt * 5), dim = W.rooms[here].tint; h.tint.lerp(tmpV.set(c[0] * Math.max(0.3, dim.x), c[1] * Math.max(0.3, dim.y), c[2] * Math.max(0.3, dim.z)), W.frame < 3 ? 1 : k);
+  // tubes that stutter, and the red lamp turning
+  if (W.floor === 40) return;
+  const a = Math.max(0, Math.sin(t * 1.6)), b = Math.max(0, Math.sin(t * 1.6 + 2));
+  if (t > nextDip) { dip = 0.25 + Math.random() * 0.4; dipEnd = t + 0.04 + Math.random() * 0.09; nextDip = dipEnd + (Math.random() < 0.6 ? 0.06 : 2 + Math.random() * 6); }
+  const f = t < dipEnd ? dip : 1;
+  W.rooms.cor1.tint.set(f * (1 + a * 0.35), f, f); W.rooms.cor2.tint.set(1 + b * 0.35, 1, 1);
+}
+let nextDip = 3, dip = 1, dipEnd = 0; const tmpV = new THREE.Vector3();
 function animate(t, dt) {
   for (const r of Object.values(W.units)) {
     if (r.dead) continue;
     r.t += dt;
-    r.head.rotation.y = Math.sin(r.t * 0.6) * 0.3; r.head.position.y = 1.98 + Math.sin(r.t * 2) * 0.008;
-    r.glow.intensity = 0.55 + Math.sin(r.t * 4) * 0.15;
+    if (r.head) { r.head.rotation.y = Math.sin(r.t * 0.6) * 0.26; r.head.rotation.x = Math.sin(r.t * 0.43) * 0.05; r.headY ??= r.head.position.y; r.head.position.y = r.headY + Math.sin(r.t * 2) * 0.004; }
+    if (!r.seated) for (const [i, a] of [r.armL, r.armR].entries()) if (a) a.rotation.x = r.arm0[i].x + Math.sin(r.t * 0.9 + i * 2) * 0.025;
   }
-  for (const tk of Object.values(W.tanks)) { tk.t += dt; tk.spec.position.y = tk.water.position.y + Math.sin(tk.t * 0.8) * 0.06; tk.spec.rotation.y = Math.sin(tk.t * 0.3) * 0.6; }
-  for (const p of W.flicker || []) p.material.color.setScalar(Math.random() < 0.06 ? 0.2 : 1);
-  for (const [i, a] of (W.alarm || []).entries()) a.intensity = Math.max(0, Math.sin(t * 1.6 + i * 2)) * 1.4;
+  for (const tk of Object.values(W.tanks)) { tk.t += dt; tk.spec.position.y = 1.25 + Math.sin(tk.t * 0.8) * 0.06; tk.spec.rotation.y = Math.sin(tk.t * 0.3) * 0.6; }
+  W.time.value = t % 1000; W.frame = (W.frame || 0) + 1; lights(t, dt);
   // the Symbiont breathes
   const sy = W.arm?.sym;
-  if (sy) { const k = 1 + Math.sin(t * 2.4) * 0.05; sy.userData.body.scale.set(1.0 * k, 0.42 * k, 1.6); sy.userData.strands.forEach((s, i) => (s.position.y = 0.04 + Math.sin(t * 3 + i) * 0.004)); }
-  if (W.cradleSym && W.cradleSym.visible) { const k = 1 + Math.sin(t * 1.6) * 0.06; W.cradleSym.userData.body.scale.set(k, 0.42 * k, 1.6); }
+  if (sy) { const k = 1 + Math.sin(t * 2.4) * 0.05; sy.userData.body.scale.set(k, k, 1); sy.userData.strands.forEach((s, i) => (s.position.y = 0.034 + Math.sin(t * 3 + i) * 0.004)); }
+  if (W.cradleSym && W.cradleSym.visible) { const k = 1 + Math.sin(t * 1.6) * 0.06; W.cradleSym.userData.body.scale.set(k, k, 1); }
   if (W.arm?.portLed) W.arm.portLed.material.color.setScalar(0.5 + Math.max(0, Math.sin(t * 2.4)) * 0.5).multiply(new THREE.Color(1, 0.16, 0.22));
   if (W.vatCopy) { W.vatCopy.position.y = 1.0 + Math.sin(t * 0.7) * 0.05; W.vatCopy.rotation.y = Math.sin(t * 0.2) * 0.4; }
   if (W.bath) W.bath.material.color.setRGB(0.4 + Math.sin(t * 2) * 0.08, 1, 0.3);
@@ -846,7 +504,7 @@ function updatePrompt() {
   if (id === promptFor) return;
   promptFor = id;
   if (!p) { el.hidden = true; return; }
-  el.hidden = false; el.textContent = "✋ " + W.label(p.id);
+  el.hidden = false; el.textContent = "\uE004 " + W.label(p.id);
 }
 export function refreshPrompt() { promptFor = undefined; }
 export function use() { if (W.busy || W.focus) return; const p = nearPoi(); if (p) W.onUse?.(p.id); }

@@ -132,12 +132,12 @@ export const SLOTS0 = 3, MAX_SLOTS = 5;
 
 // Serums: in your pockets, used in a fight (or out of one). Five at most.
 export const SERUMS = {
-  adrenaline: { name: "Adrenaline", when: "fight", text: "+2 Charge now.", icon: "⚡" },
-  coagulant: { name: "Coagulant", when: "any", text: "Heal 8 Body.", icon: "✚" },
-  dart: { name: "Neurotoxin dart", when: "spun", text: "Its bites this pull do nothing.", icon: "➶" },
+  adrenaline: { name: "Adrenaline", when: "fight", text: "+2 Charge now.", icon: "\uE002" },
+  coagulant: { name: "Coagulant", when: "any", text: "Heal 8 Body.", icon: "\uE00A" },
+  dart: { name: "Neurotoxin dart", when: "spun", text: "Its bites this pull do nothing.", icon: "\uE00B" },
   hormone: { name: "Growth hormone", when: "spun", pick: "mine", text: "A specimen in your window gets +6 Pulse for the fight.", icon: "▲" },
-  mutagen: { name: "Mutagen shot", when: "any", pick: "any", text: "Mutate a specimen now, at the mutagen bath's odds.", icon: "☣" },
-  sedative: { name: "Sedative", when: "fight", text: "The unit's trick stops for the rest of the fight.", icon: "☾" },
+  mutagen: { name: "Mutagen shot", when: "any", pick: "any", text: "Mutate a specimen now, at the mutagen bath's odds.", icon: "\uE00C" },
+  sedative: { name: "Sedative", when: "fight", text: "The unit's trick stops for the rest of the fight.", icon: "\uE00D" },
 };
 export const SERUM_POOL = Object.keys(SERUMS);
 export const MAX_SERUMS = 5;
