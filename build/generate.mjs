@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217l" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217m" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -1139,7 +1139,7 @@ function hubPage() {
   };
   // Deep Dive's group game, right under the dailies.
   const PARTY_INVITE = `
-      <a class="pp-invite" href="/deep-dive/?party=1">${ico("phone")}<div><b>Got company? Pass the phone</b><span>One phone, 2 to 6 players. Everyone answers in secret and the rarest answer wins.</span></div></a>`;
+      <a class="pp-invite" href="/deep-dive/?room=1">${ico("phone")}<div><b>Play live with friends</b><span>A phone each, or pass one round. Everyone answers at once and the rarest answer wins.</span></div></a>`;
   // The school tools sit below the puzzles and games, just above the pickers and timers.
   const TEACH = `
       <section class="hub-cat">
@@ -1496,6 +1496,7 @@ const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you 
   <p>Lobster Pots saves your progress, streaks and achievements in your own browser. If you play the <strong>Daily Catch</strong>, your result is posted to a worldwide leaderboard so you can compare it with other players: the nickname you choose, your score, your finishing place, whether you were locked up, the date, and a random ID created by the game in your browser. The random ID only stops the same browser posting twice in a day; it isn't linked to your name, email or device, and a scrambled version of it adds up your monthly league points. The leaderboard is stored with Supabase (in London, UK) and anyone can see the nicknames and scores on it. Don't use your real name as a nickname if you'd rather not. To have an entry removed, email us with the nickname and date.</p>
   <h2>Daily puzzles and Deep Dive</h2>
   <p>The daily puzzles post your result to a public leaderboard: the nickname shown (one is made up for you, and you can change it), your score, the date and a random ID created in your browser so the same browser can't post twice in a day. In <strong>Deep Dive</strong> and <strong>Shoal</strong>, each answer the game accepts is also saved without your nickname: the prompt, your answer, its score, the date and that random ID. We use these only to show everyone what other players said and to work out how rare or common each answer is, and only totals are ever shown. When you type an answer the game's own lists don't recognise, just the prompt and your answer are sent through our server to Anthropic, whose Claude model checks whether it's correct; the verdict is kept so the same answer isn't checked twice. All of this is stored with Supabase (in London, UK). Deep Dive also notes, against the same random ID, how each prompt went (answered, wrong, passed or out of time) and where a dive stopped, so we can spot prompts that are too hard or too slow and fix them.</p>
+  <p>In a Deep Dive <strong>live room</strong>, the name you type, your answers and a random key kept in your browser are stored so the people in the room can play together. Only people in that room can see them, and they're deleted within a day, so a first name or nickname is all you need.</p>
   <h2>Friend leagues</h2>
   <p>If you make or join a <strong>friend league</strong>, we store the league name and, for each member, the name they joined with, the same random browser ID the daily boards use, and a scrambled (hashed) copy of a random key kept in their browser, so only that browser can rename itself or leave. Anyone with the league link or code can see its names and scores, so please use first names or nicknames. The browser that made the league keeps a key that lets it remove names or delete the league, which deletes its members too.</p>
   <h2>Class leaderboards</h2>
@@ -1531,6 +1532,22 @@ const ABOUT_BODY = `  <p class="lede">SpinDecks is a growing set of simple, fast
   <p><a href="${TRIP_MATHS}" target="_blank" rel="noopener">Trip Maths</a> is our AI maths tutor for GCSE and A level: practice that adapts to you, exam-style papers marked straight away, and a tutor that talks the method through. It's free to start, with a paid Premium plan.</p>
   <h2>Get in touch</h2>
   <p>Ideas, bugs or requests are welcome at <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>. If SpinDecks saves you time, you can <a href="https://ko-fi.com/spindecks" target="_blank" rel="noopener">leave a tip</a> — entirely optional.</p>`;
+
+// spindecks.app/join: short enough to say out loud. It asks for a live room's code.
+function joinPage() {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Join a room | SpinDecks</title>
+<meta name="robots" content="noindex" />
+<script>(function () { var c = (location.search + location.hash).match(/^[?#]([a-z]{4})$/i); location.replace("/deep-dive/?room=" + (c ? c[1].toUpperCase() : "0")); })();</script>
+</head>
+<body><p><a href="/deep-dive/?room=0">Join a Deep Dive room</a></p></body>
+</html>
+`;
+}
 
 function notFoundPage() {
   const h = head({ title: "Page not found | SpinDecks", description: "That page doesn’t exist. Head back to the SpinDecks tools.", canonicalPath: "/404" });
@@ -1596,6 +1613,7 @@ write("privacy/index.html", staticPage(PAGES.privacy, PRIVACY_BODY));
 write("terms/index.html", staticPage(PAGES.terms, TERMS_BODY));
 write("about/index.html", staticPage(PAGES.about, ABOUT_BODY));
 for (const [page, body] of LANDING) write(`${page.slug}/index.html`, staticPage(page, body()));
+write("join/index.html", joinPage());
 write("404.html", notFoundPage());
 write("sitemap.xml", sitemap());
 write("robots.txt", ROBOTS);
