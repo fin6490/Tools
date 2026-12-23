@@ -8,22 +8,22 @@
 // (deepdive.js, divebank.js) and flips the points. The daily is the same for
 // everyone, ramps from easy to hard, never shares a prompt with today's Deep
 // Dive, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217f";
-import { getState, save } from "./storage.js?v=20261217f";
-import * as sound from "./sound.js?v=20261217f";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217f";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261217f";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261217f";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261217f";
-import { DIVE_CORE } from "./deepdive.js?v=20261217f";
-import { ico, badge, lockedBadge } from "./art.js?v=20261217f";
-import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261217f";
-import { pictureButton } from "./resultpic.js?v=20261217f";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217g";
+import { getState, save } from "./storage.js?v=20261217g";
+import * as sound from "./sound.js?v=20261217g";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261217g";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261217g";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261217g";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261217g";
+import { DIVE_CORE } from "./deepdive.js?v=20261217g";
+import { ico, badge, lockedBadge } from "./art.js?v=20261217g";
+import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261217g";
+import { pictureButton } from "./resultpic.js?v=20261217g";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217f";
-import { track, shareLink } from "./track.js?v=20261217f";
-import { renderYesterday } from "./yesterday.js?v=20261217f";
-import { renderReminder } from "./remind.js?v=20261217f";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217g";
+import { track, shareLink } from "./track.js?v=20261217g";
+import { renderYesterday } from "./yesterday.js?v=20261217g";
+import { renderReminder } from "./remind.js?v=20261217g";
 
 const { ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -266,8 +266,8 @@ function shoalScene(scale) {
     { at: "sky", top: 56, x: 74, html: DS.sail(), cls: "sea-boat" }, { at: "sky", top: 26, x: 44, html: DS.gull(), cls: "sea-gull" },
     { at: 0, x: 50, off: 24, html: reefHtml(), cls: "sea-still sh-reefwrap" },
     D(130, 22, DS.tangs("gold")), D(230, 76, DS.turtle(), "sea-flip"), D(330, 26, DS.manta()),
-    D(430, 74, DS.jelly(), "sh-moon"), D(520, 24, DS.school(9, "#e9f7ff")), D(620, 74, DS.dolphin()),
-    D(720, 26, DS.tangs(), "sea-flip"), D(800, 72, DS.school(7, "#fffbe8"), "sea-flip"), D(890, 24, DS.dolphin(), "sea-flip"),
+    D(430, 74, DS.jelly(), "sh-moon"), D(520, 28, DS.school(9)), D(620, 74, DS.dolphin()),
+    D(720, 26, DS.tangs(), "sea-flip"), D(800, 72, DS.school(7), "sea-flip"), D(890, 24, DS.dolphin(), "sea-flip"),
   ];
   return createSeaScene({
     dir: "up", max: MAXFISH, pxPer: 3.2,

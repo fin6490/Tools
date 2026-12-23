@@ -1,6 +1,7 @@
 """Render SpinDecks' sea art.
     python render.py <name> <out.png> [width] [samples]
 Sprites (clear background): sub fish tang turtle jelly jelly2 shark whale manta dolphin angler chest
+    ship sailboat wreck anchor squid snailfish isopod siphon lanternfish fry gull eyes cloud vents
 Scenes: dive reef divetall reeftall · reefstrip (clear background)
 pack.py turns the results into assets/art/*.webp."""
 import sys, os
@@ -8,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sealib as S
 from sealib import *
 import models as M
+import props as P
 from bpy_extras.object_utils import world_to_camera_view as w2c
 
 name, out = sys.argv[1], sys.argv[2]
@@ -32,8 +34,10 @@ def studio(key=3.0, rim=(.5, .85, 1), fill=(.3, .55, .8), strength=.75):
 def sprite():
     reset(None)
     rot = lambda yaw, roll=0, pitch=0: (math.radians(roll), math.radians(pitch), math.radians(yaw)); marks = {}
-    dark = name in ('angler', 'jelly', 'jelly2')
-    if name == 'sub': root, marks = M.submarine(); root.rotation_euler = rot(-13, 2, 0)
+    dark = name in ('angler', 'jelly', 'jelly2', 'siphon', 'eyes', 'vents')
+    PROPS = dict(ship=(P.ship, (-24, 7)), sailboat=(P.sailboat, (-26, 6)), wreck=(P.wreck, (-14, 9)), anchor=(P.anchor, (24, 4, 9)), squid=(P.squid, (16, 10, 8)), snailfish=(P.snailfish, (22, 6)), isopod=(P.isopod, (30, 20)), siphon=(P.siphon, (0, 6)), lanternfish=(P.lanternfish, (16, 5)), fry=(P.fry, (12, 4)), gull=(P.gull, (38, 16, -6)), eyes=(P.eyes, (0, 0)), cloud=(P.cloud, (0, 4)), vents=(P.vents, (0, 10)))
+    if name in PROPS: make, a = PROPS[name]; root = make(rot=rot(*a))
+    elif name == 'sub': root, marks = M.submarine(); root.rotation_euler = rot(-13, 2, 0)
     elif name == 'fish': root = M.reef_fish(rot=rot(10, 4))
     elif name == 'tang': root = M.tang(rot=rot(10, 4))
     elif name == 'turtle': root = M.turtle(rot=rot(16, 14, 8))
@@ -45,7 +49,7 @@ def sprite():
     elif name == 'dolphin': root = M.dolphin(rot=rot(18, 6, -12))
     elif name == 'angler': root = M.angler(rot=rot(24, 4))
     elif name == 'chest': root = M.chest(rot=rot(24, 18))
-    cam = camera((0, -14, .9), (0, 0, 0)); studio(1.5, (.45, .6, 1), (.16, .2, .45), .55) if dark else studio()
+    cam = camera((0, -14, .9), (0, 0, 0)); studio(1.5, (.45, .6, 1), (.16, .2, .45), .55) if dark else studio(3.2, (.9, .95, 1), (.8, .9, 1), .8) if name in ('ship', 'sailboat', 'gull', 'cloud') else studio()
     k = frame_ortho(root, cam); h = max(2, round(W * k)); render(out, W, h, SPP, True)
     print('SIZE', W, h, *[f'{n}={round(q.x * W, 1)},{round((1 - q.y) * h, 1)}' for n, p in marks.items() for q in [w2c(bpy.context.scene, cam, root.matrix_world @ Vector(p))]])
 
@@ -154,7 +158,14 @@ def reefstrip():
     render(out, W, round(W * .185), SPP, True)
 
 
+def cliff():
+    """One repeat of the canyon wall, lit from the open water."""
+    H = 9.0; reset(None); P.cliff(H); light('SUN', (5, -3, 6), 1.5, (.72, .86, 1), .15); light('SUN', (8, 1.5, 1), 2.2, (.35, .65, 1), .3); world(fill=(.1, .14, .34), strength=.45)
+    camera((.62, -14, 0), (.62, 0, 0), ortho=H); render(out, W, round(W * H / 1.9), SPP, True)
+
+
 if name == 'reefstrip': reefstrip()
+elif name == 'cliff': cliff()
 elif name.startswith(('dive', 'reef')):
     tall = name.endswith('tall'); (dive if name.startswith('dive') else reef)(tall); render(out, W, round(W * 1.25) if tall else round(W * 600 / 1320), SPP)
 else: sprite()

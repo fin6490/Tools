@@ -2,10 +2,10 @@
 // closed Daily Champion boards. A placing counts once that day's board has
 // closed (midnight UK time); the check reads the last two weeks of boards, so
 // recent results count straight away. Rules and art live in pals.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261217f";
-import { PALS, TIERS, METAL_COLOR, T_VERSION, readT, writeT, award, statsOf, currentPal, nextTrophy, palSvg, dayNum } from "./pals.js?v=20261217f";
-import { DAILIES, dailyDone, computeCombo, computeWeek, weekStartDay } from "./dailies.js?v=20261217f";
-import { enabled as supaEnabled, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261217f";
+import { el, escapeHtml } from "./quizkit.js?v=20261217g";
+import { PALS, TIERS, METAL_COLOR, T_VERSION, readT, writeT, award, statsOf, currentPal, nextTrophy, palImg, palMini, dayNum } from "./pals.js?v=20261217g";
+import { DAILIES, dailyDone, computeCombo, computeWeek, weekStartDay } from "./dailies.js?v=20261217g";
+import { enabled as supaEnabled, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261217g";
 
 const fmtDay = (d) => new Date(Date.UTC(2026, 0, 1) + (d - 1) * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const OPEN_KEY = "spindeck.trophyCabOpen";
@@ -76,7 +76,7 @@ export function renderCabinet(mount) {
     det.addEventListener("toggle", () => { open = det.open; try { localStorage.setItem(OPEN_KEY, open ? "1" : "0"); } catch {} });
     const sum = el("summary", "tr-sum");
     sum.innerHTML = `<span class="tr-sum-top"><span class="tr-ttl">🏆 Trophies &amp; pals</span><b class="tr-count">${got}/${PALS.length}</b><span class="tr-caret" aria-hidden="true">▾</span></span>
-      <span class="tr-minis" aria-hidden="true">${PALS.map((p) => `<span class="tr-mini${t.got[p.id] ? "" : " locked"}${p.id === mine ? " mine" : ""}" style="--metal:${METAL_COLOR[p.metal]}">${palSvg(p.id)}</span>`).join("")}</span>
+      <span class="tr-minis" aria-hidden="true">${PALS.map((p) => `<span class="tr-mini${t.got[p.id] ? "" : " locked"}${p.id === mine ? " mine" : ""}" style="--metal:${METAL_COLOR[p.metal]}">${palMini(p.id)}</span>`).join("")}</span>
       <span class="tr-next">${next ? `Next up: <b>${escapeHtml(next.name)}</b>. ${escapeHtml(next.req)}.${(() => { const tx = next.prog(s)[2]; return tx ? ` <span class="muted">${escapeHtml(tx)}.</span>` : ""; })()}` : "Every pal unlocked. You're a legend! 🦈"}</span>`;
     det.appendChild(sum);
 
@@ -94,7 +94,7 @@ export function renderCabinet(mount) {
         const [have, need, txt] = p.prog(s);
         const card = el("div", "tr-card" + (has ? " has" : " locked") + (p.id === mine ? " mine" : "") + (next && p.id === next.id ? " next" : ""));
         card.style.setProperty("--metal", METAL_COLOR[p.metal]);
-        card.innerHTML = `<div class="tr-fig">${palSvg(p.id)}</div>
+        card.innerHTML = `<div class="tr-fig">${palImg(p.id)}</div>
           <p class="tr-name">${escapeHtml(p.name)}</p>
           <p class="tr-req">${escapeHtml(p.req)}</p>
           ${has ? `<p class="tr-prog got">✓ Unlocked ${fmtDay(t.got[p.id])}</p>` : `<div class="tr-bar"><span style="width:${Math.round(100 * have / need)}%"></span></div>${txt ? `<p class="tr-prog">${escapeHtml(txt)}</p>` : ""}`}`;
