@@ -9,30 +9,30 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217o";
-import { US, us } from "./locale.js?v=20261217o";
-import { getState, save } from "./storage.js?v=20261217o";
-import * as sound from "./sound.js?v=20261217o";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217o";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217o";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217o";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217o";
-import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217o";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217o";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261217o";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217o";
-import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217o";
-import { pictureButton } from "./resultpic.js?v=20261217o";
-import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261217o";
-import { GK_BANK, GK_FILES } from "./divebank.js?v=20261217o";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217o";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261217o";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261217p";
+import { US, us } from "./locale.js?v=20261217p";
+import { getState, save } from "./storage.js?v=20261217p";
+import * as sound from "./sound.js?v=20261217p";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217p";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261217p";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay } from "./dailies.js?v=20261217p";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261217p";
+import { myLeagues, leagueUrl, renderLeagueLines } from "./leagues.js?v=20261217p";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261217p";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261217p";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261217p";
+import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261217p";
+import { pictureButton } from "./resultpic.js?v=20261217p";
+import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261217p";
+import { GK_BANK, GK_FILES } from "./divebank.js?v=20261217p";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261217p";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261217p";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217o";
-import { track, shareLink } from "./track.js?v=20261217o";
-import { renderYesterday } from "./yesterday.js?v=20261217o";
-import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261217o";
-import { renderReminder } from "./remind.js?v=20261217o";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261217p";
+import { track, shareLink } from "./track.js?v=20261217p";
+import { renderYesterday } from "./yesterday.js?v=20261217p";
+import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261217p";
+import { renderReminder } from "./remind.js?v=20261217p";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1091,7 +1091,7 @@ const hasList = (p) => !p || !p.k || p.k in GK_LISTS;
 function fetchList(k) {
   const n = parseInt(k, 36) % GK_FILES;
   if (!gkFiles.has(n)) {
-    const get = (again) => import(`./gk/${n}.js?v=20261217o${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
+    const get = (again) => import(`./gk/${n}.js?v=20261217p${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
     gkFiles.set(n, get("").catch(() => new Promise((r) => setTimeout(r, 1000)).then(() => get("&again"))).catch(() => { gkFiles.delete(n); }));
   }
   return gkFiles.get(n);
@@ -1641,6 +1641,7 @@ function createDive(root, CFG) {
         const qi = Math.max(0, Math.min(N_PROMPTS, parseInt(q.get("q"), 10) || 0));
         sessionStorage.setItem(CH_KEY, JSON.stringify({ depth, name, day, r: qi ? r : null, q: qi }));
         track("challenge_open", { game: "deep-dive", rare: qi ? 1 : 0 });
+        logDiveStep({ day: puzzleDay(), mode: "daily", step: 3, outcome: "next" });
         ["c", "n", "d", "r", "q"].forEach((k) => q.delete(k));
         tidy = true;
       }
@@ -1727,7 +1728,7 @@ function createDive(root, CFG) {
     const set = new Set();
     for (let d = day; d <= day + 5; d++) diveDayPlan(d).forEach((f) => set.add(f));
     try {
-      const m = await Promise.race([import("./shoal.js?v=20261217o"), new Promise((r) => setTimeout(r, 2500, null))]);
+      const m = await Promise.race([import("./shoal.js?v=20261217p"), new Promise((r) => setTimeout(r, 2500, null))]);
       if (m) for (let d = day; d <= day + 1; d++) m.shoalPlanFor(d).forEach((f) => set.add(f));
       endSkip = { day, set };
     } catch {}
@@ -1773,6 +1774,15 @@ function createDive(root, CFG) {
     renderIntro(renderPrompt);
   }
 
+  // Share (or copy) a result. Challenges and replies are counted, anonymously.
+  async function sendShare(btn, idle, kind, makeText, rare = 0) {
+    const text = makeText();
+    track("share", { game: "deep-dive", kind, rare });
+    if (kind !== "result") logDiveStep({ day: puzzleDay(), mode: "daily", step: 5, outcome: "next" });
+    try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
+    try { await navigator.clipboard.writeText(text); btn.textContent = "Copied ✓"; setTimeout(() => (btn.innerHTML = idle), 1600); } catch { btn.textContent = "Copy failed"; }
+  }
+
   // The lobby's challenge card: "Sam dived to 4,210 m today. Can you go deeper?"
   function challengeCard() {
     if (!challenge) return null;
@@ -1799,6 +1809,26 @@ function createDive(root, CFG) {
     x.addEventListener("click", () => { clearChallenge(); box.remove(); });
     box.appendChild(x);
     return box;
+  }
+
+  // A challenge link opens on just the dare: how deep they went, how rare their
+  // best answer was, and one button to beat them. "Look around first" is the lobby.
+  let dareSkipped = false;
+  function renderDare() {
+    const ch = challenge, today = ch.day === puzzleDay();
+    panel.innerHTML = "";
+    const card = el("div", "dd-lobby dd-dare");
+    const rare = ch.q && ch.r != null
+      ? `<p class="dd-dare-rare">${ico("gem")}<span>Their rarest answer: <b>${ch.r === 0 ? "nobody else had said it" : `only ${ch.r}% of divers said it`}</b></span></p>` : "";
+    card.innerHTML = `${heroHtml(myPal())}<p class="dd-challenge-kick">${ico("flag")} You've been challenged</p>`
+      + `<h2 class="dd-dare-who">${escapeHtml(ch.name)} dived to</h2><p class="dd-dare-depth">${fmtM(ch.depth)}</p><p class="dd-dare-zone">${escapeHtml(zoneFor(ch.depth).name)}</p>${rare}`;
+    const go = el("button", "btn primary dd-dare-go", savedRun() ? "Carry on your dive ▼" : `Beat ${escapeHtml(ch.name)} ▼`);
+    go.addEventListener("click", () => { track("challenge_take", { game: "deep-dive" }); logDiveStep({ day: puzzleDay(), mode: "daily", step: 4, outcome: "next" }); startDaily(go); });
+    card.append(go, el("p", "dd-dare-sub", `${today ? "You get the same seven questions." : "Today's seven questions are new."} Any right answer takes you down, and the rarer it is, the deeper you go.`));
+    const look = el("button", "dd-textbtn", "Look around first"); look.type = "button";
+    look.addEventListener("click", () => { dareSkipped = true; renderLobby(); });
+    card.appendChild(look);
+    panel.appendChild(card);
   }
 
   // "Add Deep Dive to your home screen": the browser's own prompt where there is
@@ -2006,7 +2036,7 @@ function createDive(root, CFG) {
     panel.innerHTML = `<p class="muted dd-boardload">Loading…</p>`;
     try {
       const o = { fx, sound, from, code: room || "", onExit: () => renderLobby(), daily: divedToday() ? null : () => startDaily() };
-      if (room != null) (await import("./diveroom.js?v=20261217o")).startRoom(panel, o); else (await import("./partydive.js?v=20261217o")).startParty(panel, o);
+      if (room != null) (await import("./diveroom.js?v=20261217p")).startRoom(panel, o); else (await import("./partydive.js?v=20261217p")).startParty(panel, o);
     } catch { renderLobby("Couldn't load that. Check your connection and try again."); }
   }
   function partyEntry() {
@@ -2150,6 +2180,7 @@ function createDive(root, CFG) {
   /* ---------- lobby ---------- */
   function renderLobby(flash) {
     stopTimer(); game = null; panel.classList.remove("dd-classmode");
+    if (challenge && !dareSkipped && !flash && !divedToday()) { renderDare(); return; }
     panel.innerHTML = "";
     const card = el("div", "dd-lobby");
     const hero = el("div", "dd-hero");
@@ -2781,12 +2812,14 @@ function createDive(root, CFG) {
     // Came from a challenge link? Say who won, right under the depth.
     let chLine = null;
     if (KS3 && g.daily && !g.ai && challenge) {
-      const ch = challenge, d = (dailyReplay ? (todaysDepth() ?? m) : m) - ch.depth;
-      chLine = el("p", "dd-chresult" + (d > 0 ? " won" : ""));
-      const FLAG = ico("flag");
-      chLine.innerHTML = d > 0 ? `${FLAG} You beat <b>${escapeHtml(ch.name)}</b>'s ${fmtM(ch.depth)} by ${fmtM(d)}! Send it back to them.`
-        : d === 0 ? `${FLAG} Dead level with <b>${escapeHtml(ch.name)}</b> at ${fmtM(ch.depth)}!`
-        : `${FLAG} <b>${escapeHtml(ch.name)}</b>'s ${fmtM(ch.depth)} holds, by ${fmtM(-d)}. Send them yours anyway?`;
+      const ch = challenge, mine = dailyReplay ? (todaysDepth() ?? m) : m, d = mine - ch.depth, who = escapeHtml(ch.name), top = Math.max(1, mine, ch.depth);
+      chLine = el("div", "dd-duel" + (d > 0 ? " won" : ""));
+      const bar = (cls, nm, v) => `<p class="dd-duel-row${cls}"><span>${nm}</span><span>${fmtM(v)}</span><span class="dd-duel-bar"><i style="width:${Math.max(2, Math.round(v / top * 100))}%"></i></span></p>`;
+      const rows = [bar(" me", "You", mine), bar("", who, ch.depth)];
+      chLine.innerHTML = `<p class="dd-duel-ttl">${ico("flag")} ${d > 0 ? `You beat ${who} by ${fmtM(d)}!` : d === 0 ? `Dead level with ${who}!` : `${who} wins by ${fmtM(-d)}`}</p>${(d >= 0 ? rows : rows.reverse()).join("")}`;
+      const idle = `Send it back to ${who}`, send = el("button", "btn primary", idle);
+      send.addEventListener("click", () => sendShare(send, idle, "reply", () => `${ch.name}, you dived to ${fmtM(ch.depth)}. I got ${fmtM(mine)}. ${d >= 0 ? "Your move!" : "I'll get you tomorrow!"}\n${challengeUrl(mine, dailyReplay ? null : rarestOf(g))}`));
+      chLine.appendChild(send);
       clearChallenge();
     }
 
@@ -2954,11 +2987,11 @@ function createDive(root, CFG) {
       if (champ) others.appendChild(champ);
       const gm = el("div", "dl-grid-mount"); others.appendChild(gm); renderDailyGrid(gm, "deep-dive");
     }
-    // The main thing to do next, straight after the daily: keep going.
+    // After the next daily and the share buttons: keep going with Endless.
     let keep = null;
     if (ENDLESS_ON && g.daily && !g.ai) {
       keep = el("div", "dd-keep");
-      const kb = el("button", "btn primary dd-keep-go", savedEnd() ? "Carry on your Endless dive ▼" : "Keep diving: Endless ▼");
+      const kb = el("button", "btn dd-keep-go", savedEnd() ? "Carry on your Endless dive ▼" : "Keep diving: Endless ▼");
       kb.addEventListener("click", () => startEndless(kb, "results"));
       keep.append(kb, el("p", "dd-keep-sub", `Questions keep coming until you've missed three.${c.endBest ? ` Your best: ${fmtM(c.endBest)}.` : ""}`));
     }
@@ -2996,12 +3029,7 @@ function createDive(root, CFG) {
     const shareText = () => isChallenge
       ? `${shareLabel} — ${fmtM(chDepth)}\n${dailyReplay ? "" : g.results.map((r) => sq(r.tier)).join("") + "\n"}${rareLine}${rareLine ? "Can you find a rarer one?" : `I dived to ${fmtM(chDepth)}. Can you go deeper?`}\n${challengeUrl(chDepth, dailyReplay ? null : rr)}`
       : `${shareLabel} — ${m} m\n${g.results.map((r) => sq(r.tier)).join("")}\n${rareLine}How deep can you go? ${CFG.shareUrl}/?${g.archive ? "day=" + g.archive + "&" : ""}s=1`;
-    share.addEventListener("click", async () => {
-      const text = shareText();
-      track("share", { game: "deep-dive", kind: isChallenge ? "challenge" : "result", rare: rareLine ? 1 : 0 });
-      try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => (share.innerHTML = shareIdle), 1600); } catch { share.textContent = "Copy failed"; }
-    });
+    share.addEventListener("click", () => sendShare(share, shareIdle, isChallenge ? "challenge" : "result", shareText, rareLine ? 1 : 0));
     const back = el("button", "btn ghost", "Back");
     back.addEventListener("click", () => renderLobby());
     // The same result as a picture, for a group chat or a story.
@@ -3015,7 +3043,7 @@ function createDive(root, CFG) {
         ask: "Can you go deeper?", url: CFG.shareUrl.replace(/^https?:\/\//, ""), pal: palUrl(myPalId()),
       }),
     });
-    if (keep) row.append(share, picture, back); else if (isChallenge) row.append(share, picture, again, back); else row.append(again, share, picture, back);
+    if (keep) { row.classList.add("dd-sharerow"); row.append(share, picture, back); } else if (isChallenge) row.append(share, picture, again, back); else row.append(again, share, picture, back);
     wrap.appendChild(row);
 
     // Order under the depth, chosen from play data: when the board sat first,
@@ -3025,11 +3053,13 @@ function createDive(root, CFG) {
     // grid of other dailies sits near the end.
     {
       const anchor = wrap.querySelector(".dd-rarest") || wrap.querySelector(".dd-streakline") || wrap.querySelector(".dd-zone");
-      const lift = [chLine, keep, nextUp, row, nudge, tomorrow, subEl, others && others.tagName === "DETAILS" ? null : champ].filter(Boolean);
+      const lift = [chLine, nextUp, row, keep, nudge, tomorrow, subEl, others && others.tagName === "DETAILS" ? null : champ].filter(Boolean);
       if (anchor && lift.length) anchor.after(...lift);
       if (others) wrap.appendChild(others);
     }
     panel.appendChild(wrap);
+    // However far down the last answer left them, open on the depth.
+    { const y = finalEl.getBoundingClientRect().top; if (y < 60) window.scrollBy(0, y - 150); }
     fx(sound.fanfare);
   }
 
