@@ -18,3 +18,12 @@ alter policy "post a dive score" on public.dive_scores with check (
   char_length(name) >= 1 and char_length(name) <= 24 and depth >= 0
   and ((depth <= 15000 and mode = any (array['daily'::text, 'random'::text, 'alevel-daily'::text, 'alevel-random'::text, 'gcse-random'::text, 'ks3-random'::text, 'newyear-random'::text]))
     or (mode = 'endless' and depth <= 99999)));
+
+-- 24 Dec 2026 (migration dive_steps_next_outcome): 'next' rows count taps after a
+-- dive and on challenge links. step: 1 = went on to Shoal, 2 = went on to the
+-- Angle, 3 = opened a challenge link, 4 = took the challenge, 5 = sent one.
+-- The Angle/Shoal card is a half-and-half test: ascii(right(device_id, 1)) % 2 = 1
+-- sees the Angle (js/dailies.js, nextArm).
+alter table public.dive_steps drop constraint if exists dive_steps_outcome_check;
+alter table public.dive_steps add constraint dive_steps_outcome_check
+  check (outcome = any (array['start'::text, 'hit'::text, 'miss'::text, 'pass'::text, 'time'::text, 'resume'::text, 'finish'::text, 'next'::text]));

@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261217o";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261217p";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -506,7 +506,7 @@ export async function gradeDiveAnswer({ theme, prompt, tiers, answer, pk, ans })
 
 /* One row per prompt outcome (and start / resume / finish), anonymous (device
    id only), so we can see where divers stop and why. Insert-only. */
-const STEP_OUTCOMES = new Set(["start", "hit", "miss", "pass", "time", "resume", "finish"]);
+const STEP_OUTCOMES = new Set(["start", "hit", "miss", "pass", "time", "resume", "finish", "next"]);
 export function logDiveStep({ day, mode, step, outcome, first = false }) {
   if (!SUPABASE_ENABLED || !STEP_OUTCOMES.has(outcome)) return;
   const row = { day: day | 0, mode: mode === "daily" || mode === "party" || mode === "endless" || mode === "room" ? mode : "random", device_id: deviceId(), step: Math.max(0, Math.min(20, step | 0)), outcome, first_dive: !!first };
@@ -638,13 +638,18 @@ export async function topPuzzleScores({ game, limit = 12, scope = "today", day }
 export async function puzzleRankPct({ game, score, day } = {}) {
   if (!PUZZLE_GAMES.includes(game)) return null;
   try {
-    const q = `select=score&game=eq.${game}&mode=eq.daily&day=eq.${+day}&limit=5000`;
+    const q = `select=score,device_id&game=eq.${game}&mode=eq.daily&day=eq.${+day}&limit=5000`;
     const res = await fetch(`${SUPABASE_URL}/rest/v1/puzzle_scores?${q}`, { headers: { apikey: SUPABASE_ANON_KEY } });
     if (!res.ok) return null;
     const rows = await res.json();
-    if (!Array.isArray(rows) || rows.length < 3) return null;
-    const below = rows.filter((r) => (+r.score || 0) < score).length;
-    return { pct: Math.round((below / rows.length) * 100), total: rows.length };
+    if (!Array.isArray(rows)) return null;
+    // One best score per player: a game can post again when its score goes up.
+    const best = new Map();
+    rows.forEach((r, i) => { const k = r.device_id || "row" + i, s = +r.score || 0; if (!best.has(k) || s > best.get(k)) best.set(k, s); });
+    const all = [...best.values()];
+    if (all.length < 3) return null;
+    const below = all.filter((s) => s < score).length;
+    return { pct: Math.round((below / all.length) * 100), total: all.length };
   } catch { return null; }
 }
 

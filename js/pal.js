@@ -3,7 +3,7 @@
 // today's progress and your next trophy. Before your first daily, the daily
 // pages show an egg to hatch instead. Optional: your pal as the mouse cursor.
 // Records each finished daily for the trophies (pals.js holds the rules).
-import { readT, writeT, award, currentPal, nextTrophy, statsOf, palSvg, cursorUrl, PAL_BY_ID, METAL_COLOR, dayNum, T_VERSION } from "./pals.js?v=20261217o";
+import { readT, writeT, award, currentPal, nextTrophy, statsOf, palSvg, cursorUrl, PAL_BY_ID, METAL_COLOR, dayNum, T_VERSION } from "./pals.js?v=20261217p";
 
 const DAILY_PATHS = ["/daily/", "/daily-angle/", "/maths-1-percent-quiz/", "/maths-daily-quiz/", "/maths-grid/", "/maths-hivemind/", "/maths-connections/", "/maths-pips/", "/chess-puzzle/", "/lexicon/", "/deep-dive/", "/math-krillion/", "/emoji-algebra/"];
 const onDailyPage = DAILY_PATHS.includes(location.pathname);
@@ -96,15 +96,16 @@ function closeBubble() {
   if (!dock) return;
   const b = dock.querySelector(".pal-bubble");
   if (b.hidden) return;
-  b.hidden = true; dock.querySelector(".pal-btn").setAttribute("aria-expanded", "false");
+  b.hidden = true; dock.classList.remove("pal-mini"); dock.querySelector(".pal-btn").setAttribute("aria-expanded", "false");
   untuck(2500);
 }
 function toggleBubble(msg, autoHide, fresh) {
   if (!dock) return;
   const b = dock.querySelector(".pal-bubble"), btn = dock.querySelector(".pal-btn");
   clearTimeout(bubbleTimer); bubbleTimer = null;
-  if (!b.hidden && !msg && !fresh) { closeBubble(); return; }
+  if (!b.hidden && !msg && !fresh && !dock.classList.contains("pal-mini")) { closeBubble(); return; }
   untuck();
+  dock.classList.remove("pal-mini");
   b.innerHTML = bubbleHtml(msg, fresh);
   b.hidden = false; btn.setAttribute("aria-expanded", "true");
   // the click that finished a daily is still bubbling: don't let it close this
@@ -117,6 +118,20 @@ function toggleBubble(msg, autoHide, fresh) {
     writeT(t); render();
   });
   if (autoHide) bubbleTimer = setTimeout(closeBubble, autoHide);
+}
+// On a phone, news that arrives by itself is one line beside the pal, so it never
+// covers the buttons of the result it's celebrating. Tap it for the full bubble.
+function notice(line, ms, msg, fresh) {
+  if (!dock) return;
+  if (!narrow.matches) { toggleBubble(msg, ms, fresh); return; }
+  const b = dock.querySelector(".pal-bubble");
+  clearTimeout(bubbleTimer);
+  untuck();
+  b.innerHTML = `<button type="button" class="pal-line">${line}</button>`;
+  b.hidden = false; dock.classList.add("pal-mini");
+  justOpened = true; setTimeout(() => { justOpened = false; }, 350);
+  b.querySelector(".pal-line").addEventListener("click", (e) => { e.stopPropagation(); toggleBubble(msg, 0, fresh); });
+  bubbleTimer = setTimeout(closeBubble, ms);
 }
 function cheer() {
   if (!dock) return;
@@ -131,7 +146,7 @@ function announce(fresh) {
   writeT(t);
   if (!ids.length) return;
   render(); cheer();
-  toggleBubble("", 9000, ids);
+  notice(`🎉 New pal: <b>${esc(PAL_BY_ID[ids[0]].name)}</b>${ids.length > 1 ? ` +${ids.length - 1}` : ""}`, 9000, "", ids);
 }
 
 // A daily just finished: log it, award anything new, and cheer.
@@ -146,7 +161,7 @@ document.addEventListener("spindeck:daily-done", (e) => {
   writeT(t);
   render();
   if (fresh.length) { announce(fresh); return; }
-  if (t.counts[d] > before) { cheer(); toggleBubble(t.counts[d] >= (t.total || 10) ? "Every daily done today! 🎉" : `Nice one! ${t.counts[d]} of ${t.total || 10} today.`, 3500); }
+  if (t.counts[d] > before) { const m = t.counts[d] >= (t.total || 10) ? "Every daily done today! 🎉" : `Nice one! ${t.counts[d]} of ${t.total || 10} today.`; cheer(); notice(m, 3500, m); }
 });
 window.addEventListener("spindeck:trophies", (e) => { render(); if (e.detail && e.detail.fresh) announce(e.detail.fresh); });
 window.addEventListener("storage", (e) => { if (e.key === "spindeck.trophies") render(); });
@@ -164,5 +179,5 @@ render();
 }
 // On the daily pages, check the closed Champion boards once a day (placings).
 if (onDailyPage && location.pathname !== "/daily/" && (readT().checked !== dayNum() || readT().v !== T_VERSION)) {
-  setTimeout(() => { import("./trophies.js?v=20261217o").then((m) => m.checkBoards()).catch(() => {}); }, 4000);
+  setTimeout(() => { import("./trophies.js?v=20261217p").then((m) => m.checkBoards()).catch(() => {}); }, 4000);
 }
