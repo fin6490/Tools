@@ -2,16 +2,16 @@
 // the complex. Everything laid over the 3D: the HUD, what's said, the fitting
 // bay, the labs (breed, splice, mutate, clone, graft), the tanks, the units and
 // their fights, the panels, death and the next copy, the lift.
-import * as E from "./engine.js?v=vd9";
-import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=vd9";
-import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, glance, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vd9";
-import { runDuel, itemPic } from "./duel.js?v=vd9";
-import * as ST from "./stage.js?v=vd9";
-import { specHTML, specInfo, artURL } from "./specs.js?v=vd9";
-import { runEvent } from "./puzzles.js?v=vd9";
-import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=vd9";
-import * as T from "./story.js?v=vd9";
-import { checkAccess } from "./access.js?v=vd9";
+import * as E from "./engine.js?v=ve0";
+import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=ve0";
+import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, glance, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=ve0";
+import { runDuel, itemPic } from "./duel.js?v=ve0";
+import * as ST from "./stage.js?v=ve0";
+import { specHTML, specInfo, artURL } from "./specs.js?v=ve0";
+import { runEvent } from "./puzzles.js?v=ve0";
+import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=ve0";
+import * as T from "./story.js?v=ve0";
+import { checkAccess } from "./access.js?v=ve0";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -301,6 +301,7 @@ async function fight(id) {
     for (const b of rw.bred) lines.push(`The Spawning Bed twitches. <b>${b.name}</b> is born ${b.at.tank ? "into the tank" : `on strand ${b.at.strand + 1}`}.`);
     if (rw.hungry) lines.push(rw.hungry.ate ? `The Symbiont's hungry and you've no Biomass. It eats your <b>${rw.hungry.ate}</b>.` : `The Symbiont feeds: <b>−${rw.hungry.fed} Biomass</b>, one for each strand.`);
     await say(lines);
+    if (rw.picks === 0) await say([`The chest's welded itself shut. Whatever was in there, it's keeping.`]);
     await salvage();
     hud();
     if (id === "original") { await story(T.ENDING40(copyShown())); run.story.won40 = 1; save(); return ending(); }
@@ -352,7 +353,7 @@ function offerHTML(o, i, was) {
 function salvage() {
   return new Promise((res) => {
     const s = run.salvage; if (!s) return res();
-    const el = sheet(`<h3>Take one</h3><p class="muted">Its chest is open. Three things you could do with what's in it: each one says what it does to an ordinary pull. The rest goes for Biomass.</p><div class="slots">${s.opts.map((o, i) => offerHTML(o, i, s.was)).join("")}</div><div class="row-btns"><button class="btn ghost" id="svSkip">Render the lot · +4\uE001</button></div>`, "wide");
+    const el = sheet(`<h3>${s.picks > 1 ? "Take two" : "Take one"}</h3><p class="muted">${s.picks > 1 ? "The chest's blown wide open. Take two things: each one says what it does to an ordinary pull." : "Its chest is open. Each of these says what it does to an ordinary pull. The rest goes for Biomass."}</p><div class="slots">${s.opts.map((o, i) => offerHTML(o, i, s.was)).join("")}</div><div class="row-btns"><button class="btn ghost" id="svSkip">Render the lot · +4\uE001</button></div>`, "wide");
     el.onclick = (e) => {
       if (e.target.id === "svSkip") { E.skipSalvage(run); S.coin(); save(); closeSheet(); return res(); }
       const b = e.target.closest(".slot"); if (!b) return;
@@ -362,6 +363,7 @@ function salvage() {
       if (!got) toast("Nowhere to put it. It dies on the floor.", 2600);
       else if (o.now) toast(`Done. An ordinary pull: <b>${fmt(o.now.mid)}</b>.`, 2600);
       oddsSeen = null;
+      if (run.salvage) return salvage().then(res);
       res();
     };
   });
