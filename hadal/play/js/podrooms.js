@@ -30,7 +30,7 @@ function at(room, spot, g, label) {
 }
 // the modelled piece called name (rooms.py) takes the place of g's plain shapes, all but the ones to keep
 const sk = (room, name, g, ...keep) => skinned(name, g, { pack: room.key, world: true, keep });
-const inner = (room, name, g, ...keep) => skinned(name, g, { pack: room.key, keep });
+const pc = (room, name, g, ...keep) => skinned(name, g, { pack: room.key, keep });
 // The pod's own door, where your hatch would be: the way back to the corridor.
 function door(room, col, label) {
   const g = new THREE.Group();
@@ -134,7 +134,7 @@ function nursery(room) {
   }
   cots.add(mobile); R.parts.nursery.mobile = mobile;
   const tins = mobile.children.filter((o) => R.parts.nursery.fish.some((f) => f.position.y === o.position.y && f.position.z === o.position.z) || R.parts.nursery.fish.includes(o) || Math.abs(o.position.x) === 0.017 || o.geometry.type === "ExtrudeGeometry");
-  inner(room, "mobile", mobile, ...tins); sk(room, "cots", cots, mobile, ...R.parts.nursery.cards);
+  pc(room, "mobile", mobile, ...tins); sk(room, "cots", cots, mobile, ...R.parts.nursery.cards);
   at(room, "bunk", cots, "The cots");
   // the toy chest where the locker would be, ducks round the sides, a lid on top
   const chest = new THREE.Group();
@@ -143,7 +143,7 @@ function nursery(room) {
   for (const [dz, dx] of [[-0.45, -0.25], [-0.45, 0.25], [0.45, -0.25], [0.45, 0.25]]) chest.add(cyl(0.03, 0.46, 0xb07a4a, -2.9 + dx, 0.24, -0.9 + dz, 8));
   chest.add(rbox(0.56, 0.05, 0.96, 0.02, 0xa06a3a, -2.9, 0.03, -0.9));
   const lid = rbox(0.54, 0.05, 0.94, 0.022, 0xb07a4a, -2.9, 0.48, -0.9); chest.add(lid); R.parts.nursery.lid = lid;
-  inner(room, "lid", lid); sk(room, "chest", chest, lid);
+  pc(room, "lid", lid); sk(room, "chest", chest, lid);
   at(room, "locker", chest, "The toy chest");
   // a growth chart on the valve wall, and a music box on a shelf
   const wall = new THREE.Group();
@@ -161,7 +161,7 @@ function nursery(room) {
   key.add(cyl(0.006, 0.05, brass, 0, -0.01, 0, 6)); const bow = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.005, 5, 12), mat({ color: brass })); bow.position.y = 0.025; bow.rotation.y = Math.PI / 2; key.add(bow);
   R.parts.nursery.key = key;
   wall.add(chart, frame, shelf, bracket(-0.65), bracket(-0.25), mbox, key);
-  inner(room, "musicbox", mbox); inner(room, "key", key); sk(room, "wallN", wall, chart, mbox, key);
+  pc(room, "musicbox", mbox); pc(room, "key", key); sk(room, "wallN", wall, chart, mbox, key);
   at(room, "valves", wall, "The growth chart");
   // a little round tea table laid for four, and a rocking horse by the galley
   const tea = new THREE.Group();
@@ -294,7 +294,7 @@ function larder(room) {
   const dial = cyl(0.07, 0.02, 0xe8e8e0, -3.07, 1.6, -0.9, 16); dial.rotation.z = Math.PI / 2; cold.add(dial); R.parts.larder.dial = dial;
   cold.add(new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.01, 5, 16), mat({ color: 0x4a4a4a })));
   cold.children.at(-1).position.set(-3.065, 1.6, -0.9); cold.children.at(-1).rotation.y = Math.PI / 2;
-  inner(room, "handle", handle); sk(room, "cold", cold, handle);
+  pc(room, "handle", handle); sk(room, "cold", cold, handle);
   at(room, "locker", cold, "The cold room door");
   // hooks on a rail, with frosted bags hanging off them, on the valve wall
   const hooks = new THREE.Group();
@@ -328,7 +328,7 @@ function larder(room) {
   const face = new THREE.Mesh(new THREE.CircleGeometry(0.07, 18), mat({ map: cnv(32, 32, (c) => { c.fillStyle = "#f8f4e8"; c.beginPath(); c.arc(16, 16, 15, 0, 7); c.fill(); c.strokeStyle = "#a33"; c.lineWidth = 2; c.beginPath(); c.moveTo(16, 16); c.lineTo(24, 8); c.stroke(); txt(c, "kg", 16, 25, 6, "#333"); }) })); face.position.set(0, 0.05, -0.122); face.rotation.y = Math.PI; scales.add(face);
   const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.008, 5, 18), mat({ color: 0xb8b0a0 })); bezel.position.set(0, 0.05, -0.122); scales.add(bezel);
   block.add(scales); R.parts.larder.scales = scales;
-  inner(room, "scales", scales, face); sk(room, "block", block, scales);
+  pc(room, "scales", scales, face); sk(room, "block", block, scales);
   at(room, "galley", block, "The chopping block");
   door(room, "#7a8e9a");
 }
@@ -366,7 +366,7 @@ function copies(room) {
     chairs.add(tube([[-2.42, 1.32, z + 0.2], [-2.38, 1.0, z + 0.26], [-2.42, 0.72, z + 0.22], [-2.52, 0.62, z + 0.12]], 0.004, 0xc8e8f0, 14));
   }
   R.parts.copies.chairs = chairs;
-  R.parts.copies.bodies.forEach((b, i) => { inner(room, "head" + i, b.children[2]); inner(room, "body" + i, b, b.children[2]); }); sk(room, "chairs", chairs, ...R.parts.copies.bodies);
+  R.parts.copies.bodies.forEach((b, i) => { pc(room, "head" + i, b.children[2]); pc(room, "body" + i, b, b.children[2]); }); sk(room, "chairs", chairs, ...R.parts.copies.bodies);
   at(room, "bunk", chairs, "The chairs");
   // the filing cabinet where the locker would be (its top drawer slides out)
   const files = new THREE.Group();
