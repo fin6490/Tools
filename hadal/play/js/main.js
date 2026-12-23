@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=n0m";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0m";
-import { fontReady, drawIcon } from "./font.js?v=n0m";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0m";
-import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0m";
+import * as E from "./engine.js?v=n0n";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0n";
+import { fontReady, drawIcon } from "./font.js?v=n0n";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0n";
+import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0n";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -20,24 +20,24 @@ function setKeeper(podKey) {
   TB.setLensColour(k && k.name !== "MOTHER" ? k.col : null);
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=n0m";
-import * as R from "./run.js?v=n0m";
-import * as CH from "./chart.js?v=n0m";
-import * as A from "./audio.js?v=n0m";
-import { checkAccess } from "./access.js?v=n0m";
-import { initWorld, loadPod, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0m";
-import * as TB from "./table.js?v=n0m";
-import { setMood } from "./mood.js?v=n0m";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0m";
-import { buildRoom17 } from "./room17.js?v=n0m";
-import * as CO from "./corridor.js?v=n0m";
-import * as PR from "./podrooms.js?v=n0m";
-import * as PP from "./podpuzzles.js?v=n0m";
+import * as PZ from "./puzzles.js?v=n0n";
+import * as R from "./run.js?v=n0n";
+import * as CH from "./chart.js?v=n0n";
+import * as A from "./audio.js?v=n0n";
+import { checkAccess } from "./access.js?v=n0n";
+import { initWorld, loadPod, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0n";
+import * as TB from "./table.js?v=n0n";
+import { setMood } from "./mood.js?v=n0n";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0n";
+import { buildRoom17 } from "./room17.js?v=n0n";
+import * as CO from "./corridor.js?v=n0n";
+import * as PR from "./podrooms.js?v=n0n";
+import * as PP from "./podpuzzles.js?v=n0n";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
 const ui = {
-  reel: $("#reelBtn"), omen: $("#omen"), torch: $("#torchBtn"), wrench: $("#wrenchBtn"), cardInfo: $("#cardInfo"), motherText: $("#motherText"), adaText: $("#adaText"), hint: $("#hint"), detail: $("#detail"),
+  reel: $("#reelBtn"), end: $("#endBtn"), omen: $("#omen"), torch: $("#torchBtn"), wrench: $("#wrenchBtn"), cardInfo: $("#cardInfo"), motherText: $("#motherText"), adaText: $("#adaText"), hint: $("#hint"), detail: $("#detail"),
   breath: $("#breath"), air: $("#airPct"), deck: $("#deckN"), bubbles: $("#bubbleN"),
   stand: $("#standBtn"), sit: $("#sitBtn"), left: $("#leftBtn"), right: $("#rightBtn"), back: $("#backBtn"),
   hud: $("#hud"), nav: $("#nav"), flip: $("#flipBtn"), put: $("#putBtn"),
@@ -272,6 +272,12 @@ function refresh({ cards = true } = {}) {
   ui.reel.hidden = mode !== "seated" || TB.inspecting() || !!S.result;
   ui.reel.disabled = busy || !E.canReel(S);
   ui.reel.innerHTML = `Reel<span class="long">&nbsp;in (${E.reelCost(S)} Breath)</span><span class="short">&nbsp;(${E.reelCost(S)})</span>`;
+  // the lever's off the edge of a phone: the same thing, by your thumb. Gold when it's all that's left to do.
+  const drawing = S.phase === "draw", stuck = !drawing && !S.hand.some((c, i) => [0, 1, 2, 3].some((l) => E.canPlay(S, i, l)));
+  ui.end.hidden = mode !== "seated" || TB.inspecting() || !!S.result;
+  ui.end.disabled = busy || !(drawing || S.phase === "main");
+  ui.end.textContent = drawing ? (S.deck.length ? "Draw" : "Take a Bubble") : "End turn";
+  ui.end.classList.toggle("primary", drawing || stuck);
   renderOmens();
   renderItems();
   const targets = sel !== null && mode === "seated" ? [0, 1, 2, 3].filter((l) => E.canPlay(S, sel, l)) : [];
@@ -316,7 +322,7 @@ function setNav(insp = TB.inspecting()) {
   ui.back.hidden = mode !== "spot";
   ui.hud.hidden = mode === "intro";
   // the torch, the wrench and the reel are for the battle table only
-  if (scene !== "battle") ui.torch.hidden = ui.wrench.hidden = ui.reel.hidden = true;
+  if (scene !== "battle") ui.torch.hidden = ui.wrench.hidden = ui.reel.hidden = ui.end.hidden = true;
 }
 
 /* ---------- input ---------- */
@@ -474,6 +480,7 @@ function renderOmens() {
   ui.omen.classList.toggle("now", list.some((o) => o.in === 0));
 }
 ui.reel.addEventListener("click", reelIn);
+ui.end.addEventListener("click", () => onPick({ kind: S?.phase === "draw" ? (S.deck.length ? "deck" : "bubble") : "end" }));
 function renderScore(b, hit) {
   const maxYou = S ? E.hullOf(S, "player") : E.BALLAST_MAX, maxHer = S ? E.hullOf(S, "mother") : E.BALLAST_MAX;
   const pips = (el, n, max) => { el.innerHTML = ""; for (let i = 0; i < max; i++) { const p = document.createElement("i"); if (i < n) p.className = "on"; el.appendChild(p); } };
