@@ -116,7 +116,7 @@ function nursery(room) {
       cot.add(rod([x, 0.84, -0.46], [x, 0.84, 0.46], 0.016, cream), rod([x, 0.45, -0.46], [x, 0.45, 0.46], 0.012, cream));
       for (let k = 0; k < 8; k++) cot.add(cyl(0.009, 0.38, cream, x, 0.645, -0.385 + k * 0.11, 6));
     }
-    const card = plane(0.22, 0.12, mat({ map: cnv(32, 16, (c) => { c.fillStyle = "#fff"; c.fillRect(0, 0, 32, 16); txt(c, z < 2 ? "No. 11" : "No. 12", 16, 8, 7, "#334"); }) }), 0.32, 0.7, 0.5, LEFT);
+    const card = plane(0.22, 0.12, mat({ map: cnv(32, 16, (c) => { c.fillStyle = "#fff"; c.fillRect(0, 0, 32, 16); txt(c, z < 2 ? "No. 11" : "No. 12", 16, 8, 7, "#334"); }) }), 0.325, 0.7, z < 2 ? 0.42 : -0.42, LEFT); // side by side where the two cots meet, so you can read both at once
     cot.add(card); (R.parts.nursery.cards ||= []).push(card);
     cot.position.set(-2.8, 0, z); cots.add(cot);
   }
@@ -371,12 +371,19 @@ function copies(room) {
   // the filing cabinet where the locker would be (its top drawer slides out)
   const files = new THREE.Group();
   files.add(rbox(0.5, 1.4, 0.7, 0.02, 0x6a7070, -2.95, 0.7, -0.9));
+  const drawer = new THREE.Group(); files.add(drawer);
   for (let k = 0; k < 4; k++) {
-    files.add(rbox(0.025, 0.28, 0.62, 0.01, 0x7a8282, -2.69, 0.25 + k * 0.32, -0.9));
-    files.add(rod([-2.665, 0.32 + k * 0.32, -0.97], [-2.665, 0.32 + k * 0.32, -0.83], 0.012, 0x2a2a2a));
-    files.add(plane(0.16, 0.06, mat({ map: cnv(24, 8, (c) => { c.fillStyle = "#f0ecd8"; c.fillRect(0, 0, 24, 8); txt(c, ["0001-", "1000-", "2000-", "4000-"][k], 12, 4, 6, "#333"); }) }), -2.675, 0.39 + k * 0.32, -0.9, LEFT));
+    const to = k === 3 ? drawer : files;
+    to.add(rbox(0.025, 0.28, 0.62, 0.01, 0x7a8282, -2.69, 0.25 + k * 0.32, -0.9));
+    to.add(rod([-2.665, 0.32 + k * 0.32, -0.97], [-2.665, 0.32 + k * 0.32, -0.83], 0.012, 0x2a2a2a));
+    to.add(plane(0.16, 0.06, mat({ map: cnv(24, 8, (c) => { c.fillStyle = "#f0ecd8"; c.fillRect(0, 0, 24, 8); txt(c, ["0001-", "1000-", "2000-", "4000-"][k], 12, 4, 6, "#333"); }) }), -2.675, 0.39 + k * 0.32, -0.9, LEFT));
   }
-  R.parts.copies.files = files;
+  // what's in the top drawer, shut away inside the cabinet until it opens
+  const inside = new THREE.Group(); drawer.add(inside);
+  inside.add(box(0.3, 0.01, 0.58, 0x39443f, -2.86, 1.09, -0.9), box(0.3, 0.16, 0.01, 0x4a5652, -2.86, 1.17, -0.62), box(0.3, 0.16, 0.01, 0x4a5652, -2.86, 1.17, -1.18));
+  for (let i = 0; i < 11; i++) { const m = box(0.006, 0.2 + (i % 3) * 0.008, 0.52, [0xb89a5a, 0xa88a4e, 0xc4a868][i % 3], -2.99 + i * 0.024, 1.2, -0.9); m.rotation.z = 0.12; inside.add(m); if (i % 2) inside.add(box(0.007, 0.03, 0.09, 0xe8dcb8, -3.0 + i * 0.024, 1.315, -1.1 + (i % 5) * 0.1)); }
+  R.parts.copies.files = files; R.parts.copies.drawer = drawer;
+  sk(room, "drawer", drawer, inside, ...drawer.children.filter((o) => o.geometry?.type === "PlaneGeometry"));
   sk(room, "files", files, ...files.children.filter((o) => o.geometry?.type === "PlaneGeometry"));
   at(room, "locker", files, "The filing cabinet");
   // a long mirror on the valve wall, in an arched frame
@@ -424,7 +431,7 @@ function core(room) {
   for (const z of [0.9, 1.75, 2.6]) {
     racks.add(rbox(0.6, 2.0, 0.7, 0.02, 0x1e2422, -2.85, 1.0, z));
     racks.add(plane(0.5, 0.9, vent, -2.545, 1.55, z, -LEFT + Math.PI), plane(0.5, 0.4, vent, -2.545, 0.25, z, -LEFT + Math.PI));
-    for (let k = 0; k < 10; k++) { const l = box(0.01, 0.05, 0.05, basic({ color: k % 3 ? 0x2f6d3a : 0x8c2b25 }), -2.54, 0.3 + k * 0.16, z - 0.21 + (k % 2) * 0.14 + (k % 4 > 1 ? 0.14 : 0)); racks.add(l); R.parts.core.leds.push(l); }
+    for (let k = 0; k < 10; k++) { const l = box(0.012, 0.042, 0.042, basic({ color: k % 3 ? 0x2f6d3a : 0x8c2b25 }), -2.505, 0.3 + k * 0.16, z - 0.21 + (k % 2) * 0.14 + (k % 4 > 1 ? 0.14 : 0)); racks.add(l); R.parts.core.leds.push(l); }
     // cables up into the ceiling, sagging
     for (const dz of [-0.2, 0.05, 0.22]) racks.add(tube([[-2.85, 2.0, z + dz], [-2.7 + dz * 0.4, 2.15, z + dz * 1.4], [-2.95, 2.3, z + dz]], 0.018, dz > 0 ? 0x2a2a2a : 0x3a1a1a, 10));
   }
@@ -464,7 +471,7 @@ function core(room) {
   const crtBack = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 0.3, 4, 1), mat({ color: 0x1a1e1c, flatShading: true })); crtBack.rotation.set(Math.PI / 2, Math.PI / 4, 0); crtBack.position.set(1.3, 1.0, 3.68); term.add(crtBack);
   term.add(rbox(0.2, 0.05, 0.18, 0.015, 0x1a1e1c, 1.3, 0.78, 3.6), rbox(0.08, 0.06, 0.08, 0.01, 0x1a1e1c, 1.3, 0.73, 3.6));
   term.add(rbox(0.5, 0.025, 0.16, 0.01, 0x24282a, 1.3, 0.765, 3.33));
-  const scr = plane(0.5, 0.34, basic({ map: cnv(48, 32, (c) => { c.fillStyle = "#041208"; c.fillRect(0, 0, 48, 32); c.fillStyle = "#4ad06a"; c.font = "5px monospace"; ["CARETAKER UNIT 7", "LOG 4111", "> _"].forEach((l, i) => c.fillText(l, 3, 8 + i * 7)); }) }), 1.3, 1.0, 3.415, BACK);
+  const scr = plane(0.5, 0.34, basic({ map: cnv(48, 32, (c) => { c.fillStyle = "#041208"; c.fillRect(0, 0, 48, 32); c.fillStyle = "#4ad06a"; c.font = "5px monospace"; ["CARETAKER UNIT 7", "LOG 4111", "> _"].forEach((l, i) => c.fillText(l, 3, 8 + i * 7)); }) }), 1.3, 1.03, 3.3925, BACK);
   term.add(scr); R.parts.core.screen = scr;
   sk(room, "term", term, scr);
   at(room, "galley", term, "The logs");
@@ -511,7 +518,7 @@ export function showRoom(key) {
   if (R.cabin) R.cabin.visible = !key;
   for (const [k, r] of Object.entries(R.rooms)) r.group.visible = k === key;
   if (W.wallMat) W.wallMat.color.setHex(key ? TINT[key] : 0xffffff);
-  W.podTint = key ? new THREE.Color(TINT[key]) : null; W.stale = true;
+  W.podNow = key; W.podTint = key ? new THREE.Color(TINT[key]) : null; W.stale = true;
   return dressRoom(key, R.rooms[key]?.group);
 }
 

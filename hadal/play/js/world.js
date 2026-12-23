@@ -149,11 +149,15 @@ function mixCorridor(now) {
 }
 // the lamp, the room's spill and the porthole, each in its colour of the moment
 const lin = (c) => c.clone().convertSRGBToLinear();
+// Away from the lamp your eyes get used to the dark, over a second or so.
+let eye = 1, eyeAt = 0; const R_ = { chapel: 3, core: 3.4, copies: 2.5 };
 function mixLights(now) {
+  const off = Math.min(1, Math.max(0, Math.max(Math.abs(camAt.x) - 0.9, camAt.z - 0.9) / 1.2)), dt = Math.min(0.1, Math.max(0, now - eyeAt) / 1000); eyeAt = now;
+  eye += ((1 + off * (W.podTint ? (R_[W.podNow] || 2.1) : 1.2)) - eye) * Math.min(1, dt * 2.4);
   if (W.cor) mixCorridor(now);
   const room = W.room; if (!room) return;
-  const L = lin(W.lamp.color).multiplyScalar(W.lamp.intensity * 0.72), tint = W.podTint || { r: 1, g: 1, b: 1 };
-  const A = lin(W.amb.color).multiplyScalar(W.amb.intensity * 9 * (0.35 + 0.65 * W.lampDim)).add(lin(W.back.color).multiplyScalar(W.back.intensity * 0.5)), B = lin(W.blue.color).multiplyScalar(W.blue.intensity * 1.6);
+  const L = lin(W.lamp.color).multiplyScalar(W.lamp.intensity * 0.72 * eye), tint = W.podTint || { r: 1, g: 1, b: 1 };
+  const A = lin(W.amb.color).multiplyScalar(W.amb.intensity * 9 * (0.35 + 0.65 * W.lampDim) * eye * eye).add(lin(W.back.color).multiplyScalar(W.back.intensity * 0.5)), B = lin(W.blue.color).multiplyScalar(W.blue.intensity * 1.6 * eye);
   room.mix.set(L.r * tint.r, A.r * tint.r, B.r, L.g * tint.g, A.g * tint.g, B.g, L.b * tint.b, A.b * tint.b, B.b);
   // reflections were caught in one light; follow it as it dims
   const k = room.shotK ? Math.min(2.5, (L.g + A.g * 0.5) / room.shotK) : 1; room.tint.set(k, k, k);
