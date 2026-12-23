@@ -4,9 +4,9 @@
 /* global THREE */
 
 const VERT = `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
-const BRIGHT = `uniform sampler2D tSrc; uniform float uThresh; varying vec2 vUv;
+const BRIGHT = `uniform sampler2D tSrc; uniform float uThresh; uniform float uMax; varying vec2 vUv;
 void main() {
-  vec3 c = texture2D(tSrc, vUv).rgb;
+  vec3 c = texture2D(tSrc, vUv).rgb; c *= min(1.0, uMax / max(0.001, max(c.r, max(c.g, c.b)))); // one hot pixel mustn't bloom into a block
   float l = max(c.r, max(c.g, c.b));
   float k = smoothstep(uThresh, uThresh + 0.6, l);
   gl_FragColor = vec4(c * k, 1.0);
@@ -24,12 +24,14 @@ void main() {
 const METER = `uniform sampler2D tSrc; uniform float uK; void main(){ float s = 0.0, w = 0.0;
   for (int i = 0; i < 9; i++) for (int j = 0; j < 9; j++) { vec2 u = (vec2(float(i), float(j)) + 0.5) / 9.0; float k = 1.0 - 0.6 * length(u - 0.5); vec3 c = min(texture2D(tSrc, u).rgb, vec3(4.0)); s += k * log(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004)); w += k; }
   gl_FragColor = vec4(vec3(exp(s / w)), uK); }`;
-const COMP = `uniform sampler2D tEye; uniform float uKey; uniform sampler2D tScene; uniform sampler2D tB1; uniform sampler2D tB2; uniform float uBloom; uniform float uExpo; uniform float uTime; uniform vec3 uTint; uniform float uVig; varying vec2 vUv;
+const COMP = `uniform sampler2D tEye; uniform float uKey; uniform sampler2D tScene; uniform sampler2D tB1; uniform sampler2D tB2; uniform float uBloom; uniform float uExpo; uniform float uTime; uniform vec3 uTint; uniform float uVig; uniform float uGrit; uniform float uFlash; uniform float uCut; varying vec2 vUv;
 vec3 aces(vec3 x) { x *= 0.6; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 vec3 toSRGB(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c)); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   vec3 c = texture2D(tScene, vUv).rgb;
+  // a fight's seen through a worse camera: the colours come apart at the edges
+  if (uGrit > 0.01) { vec2 o = (vUv - 0.5) * dot(vUv - 0.5, vUv - 0.5) * 0.020 * uGrit; c.r = texture2D(tScene, vUv + o).r; c.b = texture2D(tScene, vUv - o).b; }
   vec3 b = texture2D(tB1, vUv).rgb * 0.7 + texture2D(tB2, vUv).rgb * 0.9;
   c += b * uBloom;
   c = aces(c * uExpo * clamp(pow(uKey / max(texture2D(tEye, vec2(0.5)).r, 0.002), 0.45), 0.5, 1.65));
@@ -40,7 +42,13 @@ void main() {
   // vignette and grain
   vec2 q = vUv - 0.5; float v = 1.0 - dot(q, q) * uVig;
   c *= clamp(v, 0.0, 1.0);
-  c += (hash(vUv * 977.0 + uTime) - 0.5) * 0.035;
+  c += (hash(vUv * 977.0 + uTime) - 0.5) * (0.035 + 0.045 * uGrit);
+  if (uGrit > 0.01) {
+    float g = dot(c, vec3(0.3, 0.59, 0.11)); vec3 d = mix(vec3(g), c, 0.80); d = mix(d * vec3(0.90, 1.02, 0.94), d, smoothstep(0.1, 0.6, g)); d = (d - 0.5) * 1.10 + 0.485;
+    vec2 q4 = mod(gl_FragCoord.xy, 4.0); float th = fract(dot(floor(q4), vec2(0.5, 0.25)) + 0.125 * mod(floor(q4.x * 0.5) + floor(q4.y * 0.5) * 3.0, 4.0)); // a cheap ordered dither
+    d = floor(d * 26.0 + th) / 26.0; c = mix(c, d, uGrit);
+  }
+  c = mix(c, vec3(1.0, 0.96, 0.86), clamp(uFlash, 0.0, 1.0)) * uCut;
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -55,9 +63,9 @@ export function makePost(renderer) {
   const quad = new THREE.Mesh(tri, null); quad.frustumCulled = false;
   const sc = new THREE.Scene(); sc.add(quad);
   const mat = (frag, u) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms: u, depthTest: false, depthWrite: false });
-  const bright = mat(BRIGHT, { tSrc: { value: null }, uThresh: { value: 0.85 } });
+  const bright = mat(BRIGHT, { tSrc: { value: null }, uThresh: { value: 0.85 }, uMax: { value: 60 } });
   const blur = mat(BLUR, { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } });
-  const comp = mat(COMP, { tEye: { value: null }, uKey: { value: 0.11 }, tScene: { value: null }, tB1: { value: null }, tB2: { value: null }, uBloom: { value: 0.9 }, uExpo: { value: 1.15 }, uTime: { value: 0 }, uTint: { value: new THREE.Vector3(0.86, 0.95, 1.12) }, uVig: { value: 1.25 } });
+  const comp = mat(COMP, { tEye: { value: null }, uKey: { value: 0.11 }, tScene: { value: null }, tB1: { value: null }, tB2: { value: null }, uBloom: { value: 0.9 }, uExpo: { value: 1.15 }, uTime: { value: 0 }, uTint: { value: new THREE.Vector3(0.86, 0.95, 1.12) }, uVig: { value: 1.25 }, uGrit: { value: 0 }, uFlash: { value: 0 }, uCut: { value: 1 } });
   const meter = mat(METER, { tSrc: { value: null }, uK: { value: 1 } }); meter.transparent = true;
   const eye = rt(1, 1); let lastT = -1; comp.uniforms.tEye.value = eye.texture;
   const P = { eye, scene: null, a1: null, b1: null, a2: null, b2: null, w: 1, h: 1, on: true, comp, bright };

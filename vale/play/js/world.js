@@ -5,9 +5,10 @@
 // Walk with WASD / the arrows / the stick on the left of a phone; drag to
 // look; E, Space, the hand button or a tap to use what the prompt names.
 /* global THREE */
-import { makePost } from "./post.js?v=vd8";
-import { buildPack, makeRooms, shootRoom, jarMat, sacMat } from "./pack.js?v=vd8";
-const VER = "vd8";
+import { makePost } from "./post.js?v=vd9";
+import { buildPack, makeRooms, shootRoom, jarMat, sacMat } from "./pack.js?v=vd9";
+import { loadStage, tickStage, stage } from "./stage.js?v=vd9";
+const VER = "vd9";
 
 export const W = { pois: [], units: {}, tanks: {}, solids: [], busy: 0, keys: new Set(), yaw: 0, pitch: 0, x: 0, z: 0.4, walk: 0, hazes: [], time: { value: 0 } };
 const tweens = new Set();
@@ -164,7 +165,7 @@ async function loadFloor(floor, onStep) {
   W.pack = await buildPack(W.renderer, W.scene, ASSETS, "f" + floor, VER, W.rooms, (k) => onStep(k * 0.9));
   W.solids.push(...W.pack.solids);
   W.handRoom = makeRooms({ hand: [-30, -70, 30, 10] }); W.handRoom.hand.env = blank;
-  W.common = await buildPack(W.renderer, new THREE.Scene(), ASSETS, "common", VER, W.handRoom); onStep(1);
+  W.common = await buildPack(W.renderer, new THREE.Scene(), ASSETS, "common", VER, W.handRoom); await loadStage(W, ASSETS, VER, tween); onStep(1);
   const dress = { 1: dress1, 2: dress2, 40: dress40 }[floor]; dress(); doorSigns(floor); haze();
 }
 const node = (n) => W.pack.find(n);
@@ -306,7 +307,7 @@ function wireUnit(id, col) {
 // ---- your arm, and the Symbiont on it ----
 function buildArm() {
   const g = W.common.find("arm").clone(true); g.position.set(0, 0, 0); const holder = new THREE.Group(); holder.position.set(0, 0.06, 0); g.add(holder);
-  let portLed = null; g.traverse((o) => { if (o.name === "portLed") portLed = o.children[0]; if (o.isMesh) { o.frustumCulled = false; if (o.userData.k !== "emit") o.material = o.material.clone(); } });
+  let portLed = null; g.traverse((o) => { if (o.name === "portLed") portLed = o.children[0]; if (o.isMesh) o.frustumCulled = false; }); // (never clone these materials: a clone loses its shader)
   if (portLed) portLed.material = B({ color: 0xff2a3a });
   g.position.set(-0.2, -0.27, -0.36); g.rotation.set(0.16, -0.34, -0.3); W.camera.add(g);
   W.arm = { g, holder, sym: null, n: 0, portLed, rest: { p: [-0.2, -0.27, -0.36], r: [0.16, -0.34, -0.3] }, up: { p: [0, -0.17, -0.36], r: [1.05, 0, 0] } };
@@ -355,6 +356,7 @@ export async function initWorld(host, opts = {}) {
   renderer.setPixelRatio(W.pr);
   renderer.outputEncoding = THREE.sRGBEncoding;
   W.aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // only a fight's lamp casts any
   W.post = makePost(renderer);
   const cv = renderer.domElement; cv.className = "world"; host.appendChild(cv);
   const scene = new THREE.Scene();
@@ -376,7 +378,7 @@ export async function initWorld(host, opts = {}) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     for (const t of tweens) { const k = Math.min(1, (now - t.start) / t.ms); t.fn(t.ez(k), k); if (k >= 1) { tweens.delete(t); t.res(); } }
     if (!W.focus) step(dt);
-    animate(now / 1000, dt);
+    animate(now / 1000, dt); tickStage(now / 1000, dt);
     applyCamera();
     updatePrompt();
     W.post.render(scene, camera, now / 1000);
@@ -416,7 +418,7 @@ let shotAt = 0;
 function lights(t, dt) {
   const here = roomAt(W.x, W.z); W.here = here;
   // photograph rooms for their reflections: this one first, then the rest, a few frames apart
-  if (W.frame > 1 && W.frame - shotAt > 2) {
+  if (W.frame > 1 && W.frame - shotAt > 2 && !stage.on && !stage.cut) {
     const k = !W.rooms[here].shot ? here : Object.keys(W.rooms).find((q) => !W.rooms[q].shot);
     if (k) { shotAt = W.frame; shootRoom(W.renderer, W.scene, W.rooms[k], [W.arm.g, ...W.hazes]); }
   }
@@ -433,7 +435,7 @@ function lights(t, dt) {
 let nextDip = 3, dip = 1, dipEnd = 0; const tmpV = new THREE.Vector3();
 function animate(t, dt) {
   for (const r of Object.values(W.units)) {
-    if (r.dead) continue;
+    if (r.dead || (stage.on && r === stage.unit)) continue;
     r.t += dt;
     if (r.head) { r.head.rotation.y = Math.sin(r.t * 0.6) * 0.26; r.head.rotation.x = Math.sin(r.t * 0.43) * 0.05; r.headY ??= r.head.position.y; r.head.position.y = r.headY + Math.sin(r.t * 2) * 0.004; }
     if (!r.seated) for (const [i, a] of [r.armL, r.armR].entries()) if (a) a.rotation.x = r.arm0[i].x + Math.sin(r.t * 0.9 + i * 2) * 0.025;
@@ -455,9 +457,9 @@ const wideFight = () => W.host.clientWidth >= 820 && W.camera.aspect > 1.15; // 
 function applyCamera() {
   const c = W.camera; if (!W.busy) W.glance = false;
   // in a fight the reels cover the bottom half, so the unit stands in the top half
-  const up = W.lift = lerp(W.lift || 0, W.camera.aspect < 0.8 ? (W.focus?.unit ? (W.focus.boss ? 0.14 : 0.2) : W.glance && W.busy ? 0.24 : 0) : 0, 0.08), sz = W.host;
+  const up = W.lift = lerp(W.lift || 0, stage.on ? stage.lift : W.focus?.unit ? 0.2 : W.camera.aspect < 0.8 ? ( W.glance && W.busy ? 0.24 : 0) : 0, 0.08), sz = W.host;
   // on a wide screen the reels are on the right, so the unit stands on the left
-  const side = W.side = lerp(W.side || 0, wideFight() && W.focus?.unit ? 0.2 : 0, 0.08);
+  const side = W.side = lerp(W.side || 0, 0, 0.08);
   if (up > 0.002 || side > 0.002) c.setViewOffset(sz.clientWidth, sz.clientHeight, sz.clientWidth * side, sz.clientHeight * up, sz.clientWidth, sz.clientHeight); else if (c.view) c.clearViewOffset();
   if (W.focus) { c.position.copy(W.focus.pos); c.rotation.set(W.focus.pitch, W.focus.yaw, 0, "YXZ"); return; }
   const bob = Math.sin(W.walk) * 0.025;

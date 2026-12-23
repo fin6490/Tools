@@ -2,15 +2,16 @@
 // the complex. Everything laid over the 3D: the HUD, what's said, the fitting
 // bay, the labs (breed, splice, mutate, clone, graft), the tanks, the units and
 // their fights, the panels, death and the next copy, the lift.
-import * as E from "./engine.js?v=vd8";
-import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=vd8";
-import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, glance, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vd8";
-import { runDuel } from "./duel.js?v=vd8";
-import { specHTML, specInfo, artURL } from "./specs.js?v=vd8";
-import { runEvent } from "./puzzles.js?v=vd8";
-import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=vd8";
-import * as T from "./story.js?v=vd8";
-import { checkAccess } from "./access.js?v=vd8";
+import * as E from "./engine.js?v=vd9";
+import { UNITS, ORGANS, SERUMS, MUTATE, COST, MAX_TANK, MAX_STRAND, MIN_STRAND, MAX_SERUMS, FLOOR_UNITS, FLOORS, MAX_SLOTS, BONDS, BOND_ORDER, PERKS, KNOWN_CUT, SIG } from "./data.js?v=vd9";
+import { initWorld, W, POIS, setArm, raiseArm, focusOn, unfocus, glance, setUnit, setUnitChest, setLift, openLift, setPower, setCradle, setTank, shake, posNow, refreshPrompt, use } from "./world.js?v=vd9";
+import { runDuel } from "./duel.js?v=vd9";
+import * as ST from "./stage.js?v=vd9";
+import { specHTML, specInfo, artURL } from "./specs.js?v=vd9";
+import { runEvent } from "./puzzles.js?v=vd9";
+import { S, start as startAudio, setMuted, isMuted } from "./sfx.js?v=vd9";
+import * as T from "./story.js?v=vd9";
+import { checkAccess } from "./access.js?v=vd9";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -285,13 +286,13 @@ async function unitUse(id) {
 async function fight(id) {
   W.busy++;
   closeSheet();
-  await focusOn(id, UNITS[id].boss ? (innerWidth < innerHeight * 0.8 ? 4.1 : 3.4) : 2.4);
-  await raiseArm(true);
+  S.relay(); document.body.classList.add("staged");
+  await ST.openStage(id);
   const res = await runDuel(run, id, ui);
   if (res === "won") {
     const rw = E.winFight(run);
     setUnit(id, "dead"); save(); hud();
-    await raiseArm(false); await unfocus();
+    await ST.closeStage(); document.body.classList.remove("staged");
     W.busy--;
     const extra = [rw.over ? `+${rw.over} overkill` : "", rw.fast ? `+${rw.fast} for a pull to spare` : ""].filter(Boolean).join(", ");
     const lines = [`You pull the Symbiont's teeth out of ${UNITS[id].name}'s port. <b>+${rw.bio} Biomass</b>${extra ? ` <small>(${extra})</small>` : ""}, <b>+${rw.cells} power cells</b>.`];
@@ -313,13 +314,13 @@ async function fight(id) {
     location.reload();
     return;
   } else {
-    await raiseArm(false); await unfocus();
+    await ST.closeStage(); document.body.classList.remove("staged");
     W.busy--;
   }
   hud(); refreshPrompt();
 }
 const ui = {
-  setChest: (id, cols) => setUnitChest(id, cols), shake: (a) => shake(a), save: () => { save(); hud(); }, confirm,
+  stage: ST, setChest: (id, cols) => setUnitChest(id, cols), shake: (a) => shake(a), save: () => { save(); hud(); }, confirm,
   info: (html, actions) => info(html, actions), get copy() { return copyShown(); },
 };
 

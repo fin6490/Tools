@@ -2,18 +2,29 @@
 // unit's Core with your bonds before it chews through your Body. Every pull it
 // shows you where it'll bite; you spin, then nudge, hold and re-pull, sacrifice
 // and bleed, use your serums; then cash in. The bonds score straight off its
-// Core, then it bites, and your front row blocks with its Hide.
-import * as E from "./engine.js?v=vd8";
-import { UNITS, TRICKS, BONDS, SERUMS, ORGANS } from "./data.js?v=vd8";
-import { specHTML, specInfo, famHue } from "./specs.js?v=vd8";
-import { BOT } from "./story.js?v=vd8";
-import { S } from "./sfx.js?v=vd8";
-import * as FX from "./fx.js?v=vd8";
+// Core, then the lever goes and the next fuse blows, live or dead, and then it
+// bites, and your front row blocks with its Hide.
+import * as E from "./engine.js?v=vd9";
+import { UNITS, TRICKS, BONDS, SERUMS, ORGANS, FUSE } from "./data.js?v=vd9";
+import { specHTML, specInfo, famHue } from "./specs.js?v=vd9";
+import { BOT } from "./story.js?v=vd9";
+import { S, bedStart, bedStop, bedMood, bedHush } from "./sfx.js?v=vd9";
+import * as FX from "./fx.js?v=vd9";
 
 const $ = (s, r = document) => r.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// the serums' pictures, in the order art/table_items.py renders them
+export const ITEM_ART = ["adrenaline", "coagulant", "dart", "hormone", "mutagen", "tester", "puller", "lead", "sedative"];
+export const itemPic = (id) => `<i class="pic" style="--i:${ITEM_ART.indexOf(id)}"></i>`;
 const n = (x) => Math.round(x).toLocaleString("en-GB");
 
+// what it slides across the table to you, the first time
+const RULES = `<div class="rules"><h4>BEFORE WE START</h4><ol>
+  <li>Line up your strands. The bonds hit its <b>Core</b>.</li>
+  <li>Then you throw the lever, and the next <b>fuse</b> blows. It showed you how many are <b class="lv">live</b> and how many are <b class="dd">dead</b>. Nobody knows the order.</li>
+  <li>Cable on <b>IT</b>: a live one <b>doubles</b> what you just did.</li>
+  <li>Cable on <b>YOU</b>: a dead one <b>earths</b> you, and nothing it does this pull lands. A live one stops your heart: −${FUSE.shock} Body.</li>
+  <li>Then it bites where it said it would. Keep count.</li></ol></div>`;
 export function runDuel(run, uid, ui) {
   return new Promise((resolve) => {
     const def = UNITS[uid];
@@ -30,29 +41,38 @@ export function runDuel(run, uid, ui) {
       </div>
       <div class="d-say" id="dSay"></div>
       <div class="d-clash" id="dClash"></div>
-      <div class="d-me">
-        <div class="d-read" id="dRead"></div>
-        <div class="d-fangs" id="dFangs"></div>
-        <div class="d-gridwrap me" id="dWrap"><div class="d-grid me" id="dMe"></div><svg class="d-lines" id="dLines"></svg><div class="d-pops" id="dPops"></div></div>
-        <div class="d-ctrls" id="dCtrls"></div>
-        <div class="d-row"><div class="charge" id="dCharge"></div><div class="d-organs" id="dOrg"></div></div>
-        <div class="d-items" id="dItems"></div>
-        <div class="d-btns">
-          <button class="btn ghost" id="dFlee">Unplug</button>
-          <button class="btn ghost" id="dBleed">Bleed</button>
-          <button class="btn" id="dRe">Re-pull · 2\uE002</button>
-          <button class="btn primary" id="dGo">Pull</button>
+      <div class="d-deck">
+        <div class="d-left">
+          <div class="d-items" id="dItems"></div>
+          <div class="d-row"><div class="charge" id="dCharge"></div><div class="d-organs" id="dOrg"></div></div>
+          <div class="d-vitals"><canvas id="dEcg" width="260" height="44"></canvas><div class="bar body"><i id="dBody"></i><span id="dBodyT"></span></div></div>
         </div>
-        <div class="bar body"><i id="dBody"></i><span id="dBodyT"></span></div>
+        <div class="d-me">
+          <div class="d-read" id="dRead"></div>
+          <div class="d-fangs" id="dFangs"></div>
+          <div class="d-gridwrap me" id="dWrap"><div class="d-grid me" id="dMe"></div><svg class="d-lines" id="dLines"></svg><div class="d-pops" id="dPops"></div></div>
+          <div class="d-ctrls" id="dCtrls"></div>
+        </div>
+        <div class="d-right">
+          <div class="d-rack"><small>IN THE BREAKER</small><div class="d-pips" id="dRack"></div></div>
+          <div class="d-clamp" id="dClamp"><small>CLAMP THE CABLE TO</small><div><button data-clamp="it">IT</button><button data-clamp="me">YOU</button></div></div>
+          <div class="d-btns">
+            <button class="btn ghost" id="dFlee">Unplug</button>
+            <button class="btn ghost" id="dBleed">Bleed</button>
+            <button class="btn" id="dRe">Re-pull</button>
+            <button class="btn primary" id="dGo">Pull</button>
+          </div>
+        </div>
       </div>`;
-    const el = { me: $("#dMe"), wrap: $("#dWrap"), lines: $("#dLines"), pops: $("#dPops"), read: $("#dRead"), fangs: $("#dFangs"), clash: $("#dClash"), say: $("#dSay"), ctrls: $("#dCtrls"), charge: $("#dCharge"), org: $("#dOrg"), items: $("#dItems"), go: $("#dGo"), re: $("#dRe"), bleed: $("#dBleed"), flee: $("#dFlee") };
+    const el = { me: $("#dMe"), wrap: $("#dWrap"), lines: $("#dLines"), pops: $("#dPops"), read: $("#dRead"), fangs: $("#dFangs"), clash: $("#dClash"), say: $("#dSay"), ctrls: $("#dCtrls"), charge: $("#dCharge"), org: $("#dOrg"), items: $("#dItems"), go: $("#dGo"), re: $("#dRe"), bleed: $("#dBleed"), flee: $("#dFlee"), rack: $("#dRack"), clamp: $("#dClamp") };
+    const ST = ui.stage; let rackLive = 0, rackDead = 0, blown = []; // what it showed you, and what's gone since
     const say = (t, cls = "") => { el.say.innerHTML = t; el.say.className = `d-say ${cls}`; };
 
     // ---- drawing ----
     function bars(core = shownCore) {
       $("#dCore").style.width = `${Math.max(0, core) / f.coreMax * 100}%`; $("#dCoreT").textContent = `CORE ${n(Math.max(0, core))} / ${n(f.coreMax)}`;
       $("#dBody").style.width = `${Math.max(0, run.body) / run.bodyMax * 100}%`; $("#dBodyT").textContent = `BODY ${Math.max(0, run.body)} / ${run.bodyMax}`;
-      $("#dBody").classList.toggle("low", run.body * 3 < run.bodyMax);
+      const low = run.body * 3 < run.bodyMax; $("#dBody").classList.toggle("low", low); document.body.classList.toggle("dying", low); if (ST?.stage) ST.stage.low = low; bedMood(low, E.overtime(f));
       const over = E.overtime(f), live = f.st === "aim" || f.st === "spun";
       $("#dPulls").innerHTML = over ? `<span class="ot">OVERTIME ${over}</span>` : Array.from({ length: f.pulls }, (_, i) => `<i class="${i < f.pull - (live ? 1 : 0) ? "used" : live && i === f.pull - 1 ? "now" : ""}"></i>`).join("");
     }
@@ -103,9 +123,13 @@ export function runDuel(run, uid, ui) {
       fangs(f.st === "spun" ? p : null);
       if (p && !final) {
         const rows = p.me.steps.map((s) => `<div class="bnd k-${s.kind}"><b>${BONDS[s.kind].name} ×${s.len}</b><span class="pl">${n(s.pulse)}</span>×<span class="sr">${s.surge}</span>=<span class="ot">${n(s.out)}</span></div>`).join("");
-        const left = Math.max(0, f.core - p.toBot);
-        const fw = [p.mirrored ? `mirror −${n(p.mirrored)}` : "", p.levy ? `levy −${n(p.levy)}` : "", p.plated ? `plating −${n(p.plated)}` : "", p.firewall ? `firewall −${n(p.firewall)}` : "", p.bites.toCore ? `+${n(p.bites.toCore)} bitten back` : "", p.leech ? `leeches ${n(p.leech)} back` : ""].filter(Boolean).join(", ");
-        el.read.innerHTML = `${rows || `<div class="bnd none">No bonds: scrap ${n(p.score)}</div>`}<div class="tot">Cash in <b>${n(p.toBot)}</b>${fw ? ` <small>(${fw})</small>` : ""} → Core <b class="${left <= 0 ? "good" : ""}">${left <= 0 ? "DOWN" : n(left)}</b> · ${E.trickNow(f) === "dark" ? `<span class="warn">? in the dark</span>` : p.toMe ? `<span class="bad">you take −${p.toMe}</span>` : `<span class="good">nothing gets through</span>`}</div>`;
+        const cut = [p.mirrored ? `mirror −${n(p.mirrored)}` : "", p.levy ? `levy −${n(p.levy)}` : "", p.plated ? `plating −${n(p.plated)}` : "", p.firewall ? `firewall −${n(p.firewall)}` : "", p.leech ? `leeches ${n(p.leech)} back` : ""].filter(Boolean).join(", ");
+        const dark = E.trickNow(f) === "dark", q = f.known1, odds = E.oddsLive(f), nn = f.fuses.length;
+        const plate = (live) => { const x = E.preview(run, live), left = f.core - x.toBot, sure = q === live || odds === (live ? 1 : 0), no = odds === (live ? 0 : 1);
+          const you = dark && !x.earthed ? `YOU ?${x.shock ? ` −${x.shock}` : ""}` : x.toMe ? `YOU −${x.toMe}${x.shock ? " ⚡" : ""}` : x.earthed ? "EARTHED" : "BLOCKED";
+          return `<div class="way ${live ? "live" : "dead"} ${no ? "no" : ""} ${sure ? "sure" : ""}"><small>${live ? "LIVE" : "DEAD"} <em>${sure ? "next" : no ? "no" : `${live ? E.liveLeft(f) : E.deadLeft(f)}/${nn}`}</em></small><b>${left <= 0 ? "KILLS IT" : `−${n(x.toBot)}`}</b><span class="${x.toMe || (dark && !x.earthed) ? "bad" : "good"}">${you}</span></div>`; };
+        const flat = E.preview(run, false), early = f.core - flat.bondHit <= 0;
+        el.read.innerHTML = `<div class="bnds">${rows || `<div class="bnd none">No bonds: scrap ${n(p.raw)}</div>`}${cut ? `<div class="bnd none">${cut}</div>` : ""}</div>${early ? `<div class="ways"><div class="way sure kill"><small>YOUR BONDS ALONE</small><b>KILLS IT</b><span class="good">NO FUSE</span></div></div>` : `<div class="ways">${plate(true)}${plate(false)}</div>`}`;
       } else if (f.st === "aim") {
         const total = f.intent.reduce((a, x) => a + x.bite, 0);
         if (E.trickNow(f) === "dark") el.read.innerHTML = `<div class="tot">It's dark. Something is going to bite, somewhere. Put your thickest shells in front.</div>`;
@@ -125,15 +149,31 @@ export function runDuel(run, uid, ui) {
       const cap = E.capNow(run);
       el.charge.innerHTML = `<span>Charge</span>${Array.from({ length: Math.max(cap, f.charge) }, (_, i) => `<i class="${i < f.charge ? "on" : ""}"></i>`).join("")}`;
       el.org.innerHTML = run.machine.organs.map((o) => `<span class="mchip" title="${ORGANS[o.id].text(o.l, o)}">${ORGANS[o.id].name}${o.l > 1 ? " " + "I".repeat(o.l) : ""}${o.id === "gut" && o.n ? ` +${o.n}` : ""}</span>`).join("");
-      el.items.innerHTML = run.serums.map((id, i) => `<button class="it ${mode?.i === i ? "on" : ""}" data-it="${i}" ${E.serumUsable(run, i) && !anim && !ended ? "" : "disabled"}><span>${SERUMS[id].icon}</span><small>${SERUMS[id].name}</small></button>`).join("");
+      el.items.innerHTML = run.serums.map((id, i) => `<button class="it ${mode?.i === i || mode?.arm === i ? "on" : ""} ${E.serumUsable(run, i) && !anim && !ended ? "" : "cant"}" data-it="${i}">${itemPic(id)}<small>${SERUMS[id].name}</small></button>`).join("") || `<p class="none">Nothing on the table.</p>`;
+      rack();
+      el.clamp.classList.toggle("off", !(spun || f.st === "aim") || anim || ended);
+      el.clamp.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", f.at === b.dataset.clamp); b.disabled = anim || ended || !(f.st === "aim" || f.st === "spun"); });
       el.re.disabled = !(spun && E.canRespin(run));
       el.bleed.disabled = !(spun && E.canBleed(run));
-      el.bleed.textContent = "Bleed · 2 Body → 1\uE002";
+      el.bleed.innerHTML = "Bleed<small>−2 Body, +1\uE002</small>"; el.re.innerHTML = "Re-pull<small>2\uE002</small>"; el.flee.innerHTML = "Unplug<small>−4 Body</small>";
       el.flee.disabled = anim || ended;
       if (!ended) {
         el.go.disabled = anim || !(f.st === "aim" || f.st === "spun" || f.st === "scored");
-        el.go.textContent = f.st === "aim" ? "Pull" : f.st === "spun" ? "Cash in" : f.st === "scored" ? "Next pull" : "…";
+        el.go.textContent = f.st === "aim" ? "Pull" : f.st === "spun" ? "Throw it" : f.st === "scored" ? "Next pull" : "…";
       }
+    }
+    // what's left in the breaker: it told you what went in, and you've seen what came out
+    function rack() {
+      const left = f.fuses.length, L = E.liveLeft(f), D = left - L; if (anim && f.loaded && !rackLive && !rackDead) return;
+      const pip = (k, gone) => `<i class="${k} ${gone ? "gone" : ""}"></i>`;
+      el.rack.innerHTML = Array.from({ length: rackLive }, (_, i) => pip("live", i >= L)).join("") + Array.from({ length: rackDead }, (_, i) => pip("dead", i >= D)).join("") + (f.known1 != null ? `<b class="${f.known1 ? "live" : "dead"}">NEXT: ${f.known1 ? "LIVE" : "DEAD"}</b>` : "");
+    }
+    async function loadRack() {
+      const { live: L, dead: D } = f.loaded; rackLive = rackDead = 0; el.rack.innerHTML = "";
+      document.body.classList.add("laying"); ST.look("table"); await wait(420);
+      say(`${def.name} lays out <b class="lv">${L} live</b>, <b class="dd">${D} dead</b>.`, "unit");
+      await ST.layRack(L, D, (live) => { S.fuse(live); if (live) rackLive++; else rackDead++; el.rack.innerHTML += `<i class="${live ? "live" : "dead"}"></i>`; });
+      await wait(900); say("And loads them where you can't see the order.", "unit"); await ST.feedRack(() => S.load()); await wait(250); document.body.classList.remove("laying"); ST.look("unit");
     }
     const live = () => { const p = E.preview(run); draw(p); return p; };
 
@@ -164,7 +204,8 @@ export function runDuel(run, uid, ui) {
     }
     async function aim() {
       anim = true; controls();
-      E.beginPull(run);
+      E.beginPull(run); ST.clampStage("it"); bars();
+      if (f.loaded) await loadRack();
       ui.setChest?.(uid, E.windowOf(f.bot).map((col) => col.map((u) => famHue(f.bot.specs[u].fams[0]))));
       anim = false;
       if (f.phase || def.trick === "cycle" || def.trick === "mirror") { const D = E.defOf(f), t = E.trickNow(f); const tr = $("#dTrick"); if (tr) { tr.innerHTML = `${f.known ? `<span class="known">KNOWN −10% CORE</span> ` : ""}${D.trick === "mirror" ? (t ? `<b>Mirror: immune to ${BONDS[f.immune].name} this pull.</b> Hit it with something else.` : `<b>Mirror.</b> ${TRICKS.mirror.text}`) : `<b>${D.trick === "cycle" ? (D.phase2 || f.phase ? "Surge" : TRICKS.cycle.name) + ": " : ""}${t ? TRICKS[t].name : "asleep"}.</b> ${t ? TRICKS[t].text.replace(/\b150\b/, String(D.plating || 150)) : ""}`}`; FX.kick(tr); } }
@@ -187,7 +228,7 @@ export function runDuel(run, uid, ui) {
       await spinAnim(f.me, el.me, f.me.strands.map((_, c) => c !== f.frost));
       anim = false;
       if (f.shoved != null) { say(`${def.name} shoves strand ${f.shoved + 1} a step.`, "warn"); ui.shake?.(0.03); }
-      else say("Nudge, hold and re-pull, or cash in.");
+      else say("Line them up. Then choose who's on the cable, and throw it.");
       live();
     }
     async function respinAnim() {
@@ -214,7 +255,7 @@ export function runDuel(run, uid, ui) {
     async function cashIn() {
       anim = true; mode = null; controls();
       const coreBefore = f.core;
-      const p = E.lock(run);
+      const p = E.lock(run); const base = p.bondHit / p.surge;
       draw(p, true); el.read.innerHTML = ""; fangs(null);
       const coreBar = $("#dCore").parentElement, bodyBar = $("#dBody").parentElement;
       const cellEl = (c, r) => el.me.querySelectorAll(".col")[c]?.querySelectorAll(":scope > .sp")[r];
@@ -224,7 +265,7 @@ export function runDuel(run, uid, ui) {
       const w = el.wrap.getBoundingClientRect();
       el.lines.setAttribute("viewBox", `0 0 ${w.width} ${w.height}`);
       let shown = 0, core = coreBefore;
-      const scale = p.score ? p.bondHit / p.score : 0;
+      const scale = p.raw ? base / p.raw : 0;
       const total = (v) => { const t = el.read.querySelector(".tot b"); if (t) t.textContent = n(v); else el.read.innerHTML = `<div class="tot big"><b>${n(v)}</b></div>`; };
       const drain = (by, ms = 420) => { const from = core; core -= by; return FX.count(from, core, ms, (v) => { shownCore = v; bars(v); }); };
       for (const [i, st] of p.me.steps.entries()) {
@@ -244,9 +285,21 @@ export function runDuel(run, uid, ui) {
         await Promise.all([counting, drain(st.out * scale)]);
         shown += st.out;
       }
-      if (!p.me.steps.length) { total(p.score); S.zero(); if (p.score) await drain(p.score * scale); await wait(300); }
+      if (!p.me.steps.length) { total(p.raw); S.zero(); if (p.raw) await drain(p.raw * scale); await wait(300); }
       if (p.firewall) { say(`Firewall: ${n(p.firewall)} soaked up.`, "warn"); await wait(400); }
       if (p.levy) { say(`Levy: it skims <b>${n(p.levy)}</b> off the top.`, "warn"); await wait(400); }
+      // then the lever. Nobody knows, not even it
+      if (!p.early) {
+        say(p.onMe ? "The cable's on you." : `The cable's on ${def.name}.`, "warn"); document.body.classList.add("hush"); bedHush(true); ST.look("lever");
+        await ST.throwLever(p.live, p.onMe, { hush: S.hush, live: S.live, dead: S.dud, out: () => { S.out(); document.body.classList.add("out"); ecg.flat = 1; } });
+        document.body.classList.remove("hush", "out"); bedHush(false); ST.look("unit"); rack();
+        el.clash.innerHTML = `<span class="tag big ${p.live ? "live" : "dead"}">${p.live ? "LIVE" : "DEAD"}</span>`; FX.stamp(el.clash.querySelector(".tag.big"));
+        if (p.surge > 1) { say(`It takes it, ×${p.surge}.`, "good"); const c0 = $("#dCore").parentElement; FX.hit(c0, "#ffd9a0"); FX.burst(FX.centreOf(c0), "#ffd9a0", 26, 420); await Promise.all([FX.count(shown || p.raw, p.score, 620, total), drain(p.bondHit - base, 620)]); FX.kick(el.read.querySelector(".tot b"), 1.6); }
+        else if (p.shock) { say("Your heart stops. Then it doesn't.", "bad"); bars(shownCore); FX.hit(bodyBar, "#fff"); pop([el.wrap.clientWidth / 2, 20], `−${p.shock}`, "bite"); }
+        else if (p.earthed) say("Nothing. You're earthed: it can't touch you this pull.", "good");
+        else say("Nothing. A dud.", "");
+        await wait(650); el.clash.innerHTML = "";
+      }
       S.power(p.score > 1000);
       if (p.score >= 1000) { ui.shake?.(Math.min(0.08, p.score / 40000)); el.read.querySelector(".tot")?.classList.add("huge"); FX.kick(el.read.querySelector(".tot b"), 1.8); }
       $(".d-bot").classList.add("hit"); setTimeout(() => $(".d-bot")?.classList.remove("hit"), 500);
@@ -277,7 +330,7 @@ export function runDuel(run, uid, ui) {
       }
       if (core !== f.core) await drain(core - f.core, 250);
       shownCore = f.core;
-      if (p.toMe) { document.body.classList.add("hurt"); setTimeout(() => document.body.classList.remove("hurt"), 500); ui.shake?.(0.05); }
+      if (p.toMe - p.shock > 0) { document.body.classList.add("hurt"); setTimeout(() => document.body.classList.remove("hurt"), 500); ui.shake?.(0.05); }
       const parts = [`<span class="good dmg">−${n(p.toBot)} <small>CORE</small></span>`];
       if (p.toMe) parts.push(`<span class="bad dmg">−${p.toMe} <small>BODY</small></span>`);
       if (p.heal) parts.push(`<span class="good dmg">+${p.heal} <small>BODY</small></span>`);
@@ -293,7 +346,7 @@ export function runDuel(run, uid, ui) {
       controls();
     }
     function finish(res) {
-      ended = true; controls(); el.fangs.innerHTML = "";
+      ended = true; controls(); el.fangs.innerHTML = ""; bedStop();
       const lines = BOT[uid];
       if (res === "won") {
         say(lines.win, "good"); S.blow();
@@ -301,7 +354,7 @@ export function runDuel(run, uid, ui) {
         const extra = [over >= 150 ? `overkill ${n(over)}` : "", spare >= 1 ? `${spare} pull${spare > 1 ? "s" : ""} to spare` : ""].filter(Boolean).join(" · ");
         el.clash.innerHTML = `<span class="tag big">UNIT DOWN</span>`; el.read.innerHTML = `<div class="tot"><b class="good">${extra || "clean kill"}</b></div>`;
       } else { say(lines.lose, "bad"); el.clash.innerHTML = `<span class="tag big bad">FLATLINE</span>`; }
-      el.go.disabled = false; el.go.textContent = res === "won" ? "Take what's in it" : "…";
+      el.go.disabled = false; el.go.textContent = res === "won" ? "Take what's in it" : "…"; if (res === "lost") { ecg.flat = 99; S.out(); if (ST?.stage) ST.stage.want = 0.08; }
       el.go.dataset.end = res;
       FX.stamp(el.clash.querySelector(".tag.big"));
       if (res === "won") { FX.burst(FX.centreOf($("#dCore").parentElement), "#ffc94a", 40, 420); ui.shake?.(0.08); }
@@ -311,7 +364,7 @@ export function runDuel(run, uid, ui) {
     function close(res) {
       if (closed) return; closed = true;
       root.hidden = true; root.innerHTML = ""; root.onclick = null;
-      document.body.classList.remove("fighting");
+      document.body.classList.remove("fighting", "dying", "hush", "out", "laying"); ecg.stop = true; bedStop();
       resolve(res);
     }
 
@@ -328,13 +381,19 @@ export function runDuel(run, uid, ui) {
         if (f.st === "scored") { E.nextRound(run); el.clash.innerHTML = ""; return aim(); }
         return;
       }
+      if (b?.dataset.clamp) { if (f.at !== b.dataset.clamp && E.clampTo(run, b.dataset.clamp)) { S.clamp(); ST.clampStage(f.at); say(f.at === "me" ? `On you. <b class="dd">Dead</b>: nothing it does lands. <b class="lv">Live</b>: −${f.lead ? FUSE.shock * 2 : FUSE.shock} Body.` : `On it. <b class="lv">Live</b>: your bonds hit ×${f.lead ? FUSE.lead : FUSE.jolt}. <b class="dd">Dead</b>: nothing extra.`); if (f.st === "spun") live(); else controls(); } return; }
       if (b?.id === "dRe") { S.click(); return respinAnim(); }
       if (b?.id === "dBleed") { if (E.bleed(run)) { S.lose(); document.body.classList.add("hurt"); setTimeout(() => document.body.classList.remove("hurt"), 400); live(); } return; }
       if (b?.id === "dFlee") { if (await ui.confirm(`Unplug from ${def.name}? It costs you 4 Body, and it's back to full next time.`, "Unplug", "Stay")) { E.flee(run); close("fled"); } return; }
       if (b?.dataset.nudge != null) { if (E.nudge(run, +b.dataset.nudge, +b.dataset.d)) { S.nudge(); live(); FX.slide(el.me.querySelectorAll(".col")[+b.dataset.nudge], +b.dataset.d); } return; }
       if (b?.dataset.hold != null) { if (E.toggleHold(run, +b.dataset.hold)) { S.hold(); live(); } return; }
       if (b?.dataset.it != null) {
-        const i = +b.dataset.it, it = SERUMS[run.serums[i]];
+        const i = +b.dataset.it, id = run.serums[i], it = SERUMS[id];
+        if (!E.serumUsable(run, i)) { say(`<b>${it.name}.</b> ${it.text}`); return; }
+        if (mode?.arm !== i && mode?.i !== i) { mode = { arm: i }; S.click(); say(`<b>${it.name}.</b> ${it.text} <b class="lv">Tap again to use it.</b>`); controls(); return; }
+        if (mode?.arm === i) mode = null;
+        if (id === "tester") { E.useSerum(run, i); S.level(); say(`The needle ${f.known1 ? `jumps. The next one's <b class="lv">live</b>` : `doesn't move. The next one's <b class="dd">dead</b>`}.`, "warn"); live(); ui.save?.(); return; }
+        if (id === "puller") { const r = E.useSerum(run, i); S.fuse(r.fuse); anim = true; controls(); say(`You pull one. It was <b class="${r.fuse ? "lv" : "dd"}">${r.fuse ? "live" : "dead"}</b>.`, "warn"); await ST.spitFuse(r.fuse, false); anim = false; live(); ui.save?.(); return; }
         if (mode?.i === i) { mode = null; say(""); controls(); return; }
         if (it.pick === "mine" || it.pick === "any") { mode = { i, pick: "mine" }; say(`${it.name}: tap one of your specimens.`, "warn"); controls(); return; }
         if (E.useSerum(run, i)) { S.buy(); say(`${it.name}. ${it.text}`); if (f.st === "spun") live(); else draw(); ui.save?.(); }
@@ -352,14 +411,27 @@ export function runDuel(run, uid, ui) {
       else if (a === "sac") { S.bad(); say("That strand can't lose another specimen this fight."); }
     };
 
+    // ---- your heart, on a screen the size of a matchbox ----
+    const ecg = { t: 0, x: 0, flat: 0, stop: false, last: performance.now() };
+    (function beat(now) {
+      if (ecg.stop) return; requestAnimationFrame(beat); const cv = $("#dEcg"); if (!cv || !now) return;
+      const g = cv.getContext("2d"), w = cv.width, h = cv.height, dt = Math.min(0.05, (now - ecg.last) / 1000); ecg.last = now; ecg.flat = Math.max(0, ecg.flat - dt);
+      const k = Math.max(0, run.body) / run.bodyMax, rate = 0.95 + (1 - k) * 1.35, was = ecg.t % 1; ecg.t += dt * rate; if (ecg.t % 1 < was && !ecg.flat && document.body.classList.contains("dying")) S.heart();
+      const y = (p) => { if (ecg.flat || run.body <= 0) return 0; const b = (c, s, a) => a * Math.exp(-(((p - c) / s) ** 2)); return b(0.16, 0.03, 0.14) - b(0.245, 0.012, 0.2) + b(0.275, 0.013, 1) - b(0.31, 0.014, 0.36) + b(0.48, 0.045, 0.22); };
+      const adv = dt * 90, x0 = ecg.x; ecg.x += adv; g.fillStyle = "rgba(3,9,6,1)"; g.fillRect(x0 % w, 0, adv + 16, h); if ((x0 % w) + adv + 16 > w) g.fillRect(0, 0, 16, h);
+      g.strokeStyle = k < 0.34 ? "#ff4a3c" : "#8fe0a4"; g.lineWidth = 2; g.beginPath(); const Y = h * 0.68 - y(ecg.t % 1) * h * 0.55; g.moveTo(x0 % w, ecg.y ?? Y); if (ecg.x % w > x0 % w) g.lineTo(ecg.x % w, Y); g.stroke(); ecg.y = Y;
+    })(performance.now());
+
     // ---- start ----
     (async () => {
       draw();
       const hello = typeof BOT[uid].hello === "function" ? BOT[uid].hello(ui.copy || 1) : BOT[uid].hello;
-      anim = true; controls();
+      anim = true; controls(); bedStart(); S.lampOn();
+      document.body.classList.add("laying");
       for (const l of hello) { say(l, "unit"); await wait(1400); }
       anim = false;
       await aim();
+      if (!run.story.fuses) { run.story.fuses = 1; ui.save?.(); await ui.info(RULES); }
     })();
   });
 }

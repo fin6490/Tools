@@ -4,7 +4,7 @@
 // organs that scale it, and the lab that breeds, splices, mutates and clones
 // what's on it. Everything that changes a run goes through here, so a
 // script can play it as well as a person.
-import { speciesOf, SIG, RES, resOf, BONDS, LEN, LINES, STARTER, NEW_STRAND, MIN_STRAND, MAX_STRAND, MAX_TANK, POOL, MUTATE, COST, ORGANS, ORGAN_POOL, SLOTS0, MAX_SLOTS, SERUMS, SERUM_POOL, MAX_SERUMS, UNITS, FLOOR_UNITS, BODY0, CHARGE0, CAP0, FAMS, PULLS0, RESIDUE, PERKS, KNOWN_CUT, FLOORS, CYCLE } from "./data.js?v=vd8";
+import { speciesOf, SIG, RES, resOf, BONDS, LEN, LINES, STARTER, NEW_STRAND, MIN_STRAND, MAX_STRAND, MAX_TANK, POOL, MUTATE, COST, ORGANS, ORGAN_POOL, SLOTS0, MAX_SLOTS, SERUMS, SERUM_POOL, MAX_SERUMS, UNITS, FLOOR_UNITS, BODY0, CHARGE0, CAP0, FAMS, PULLS0, RESIDUE, PERKS, KNOWN_CUT, FLOORS, CYCLE, FUSE } from "./data.js?v=vd9";
 
 // ---- randomness that survives a save ----
 export function rand(run) {
@@ -36,7 +36,7 @@ export const where = (run, uid) => { const r = strandOf(run, uid); return r >= 0
 export function newRun(seed = (Date.now() % 2147483647) | 1, extra = {}) {
   return {
     v: 4, rs: seed, next: 1, copy: 1, body: BODY0, bodyMax: BODY0, bio: 2, cells: 0,
-    specs: {}, machine: null, tank: [], serums: ["coagulant"], bag: [], eggs: [], fights: 0,
+    specs: {}, machine: null, tank: [], serums: ["coagulant", "tester"], bag: [], eggs: [], fights: 0,
     dead: {}, kills: 0, phase: "walk", fight: null, salvage: null, story: {}, solved: {}, taken: {}, pos: null,
     stats: { best: 0, rounds: 0, colonies: 0, bred: 0, spliced: 0, mutated: 0 }, ...extra,
   };
@@ -195,6 +195,7 @@ export function startFight(run, uid) {
     unit: uid, core, coreMax: core, known, pull: 0, pulls: PULLS0, charge: CHARGE0, bonus: perk(run, "spark"),
     me, bot: botSide(def), st: "ready", intent: [], hurt: 0, cara: {}, molted: {}, sedated: false,
     gone: [], fry: [], darts: [], clamp: null, harvest: null, shoved: null, bled: false, nudged: 0, last: null, log: [],
+    fuses: [], loads: 0, at: "it", known1: null, lead: false,
   };
   run.phase = "fight";
   return run.fight;
@@ -208,6 +209,25 @@ export const capNow = (run) => capOf(run.machine.organs);
 export const overtime = (f) => Math.max(0, f.pull - f.pulls);
 export const canNudge = (run, c) => run.fight?.st === "spun" && run.fight.charge >= 1 && c !== run.fight.clamp;
 export const canRespin = (run) => run.fight?.st === "spun" && run.fight.charge >= 2 && run.fight.me.held.some((h, c) => !h && c !== run.fight.clamp && c !== run.fight.frost);
+
+// ---- the fuses ----
+// The unit lays a rack of them on the table, so many live and so many dead, and
+// loads it where you can't see the order. Every cash-in blows the next one. You
+// choose who's on the end of the cable: clamped to IT, a live one doubles what
+// your bonds do; clamped to YOU, a dead one earths you, so nothing it does this
+// pull lands, and a live one stops your heart for a bit.
+export const liveLeft = (f) => f.fuses.filter(Boolean).length;
+export const deadLeft = (f) => f.fuses.length - liveLeft(f);
+export const oddsLive = (f) => (f.known1 != null ? +f.known1 : f.fuses.length ? liveLeft(f) / f.fuses.length : 0);
+function loadFuses(run, f) {
+  const d = defOf(f).fuses || FUSE.rack, k = f.loads++;
+  let [live, dead] = d[Math.min(k, d.length - 1)];
+  if (k >= d.length) { const n = live + dead; live = clamp(live + ri(run, 3) - 1, 1, n - 1); dead = n - live; } // after the ones it always plays, it varies
+  const rack = [...Array(live).fill(true), ...Array(dead).fill(false)];
+  for (let i = rack.length - 1; i > 0; i--) { const j = ri(run, i + 1); [rack[i], rack[j]] = [rack[j], rack[i]]; }
+  f.fuses = rack; f.loaded = { live, dead };
+}
+export function clampTo(run, who) { const f = run.fight; if (!f || (f.st !== "aim" && f.st !== "spun")) return false; f.at = who === "me" ? "me" : "it"; return true; }
 
 // Where it means to bite this pull, and how hard: it gets angrier as the fight goes on.
 function rollIntent(run, f) {
@@ -230,6 +250,8 @@ export function beginPull(run) {
   if (defOf(f).trick === "cycle") { const cy = defOf(f).cycle || CYCLE; f.season = cy[(f.pull - 1) % cy.length]; }
   f.clamp = trickOf(f) === "clamp" ? ri(run, f.me.strands.length) : null;
   f.frost = trickOf(f) === "frost" ? ri(run, f.me.strands.length) : null;
+  f.at = "it"; f.known1 = null; f.lead = false; f.loaded = null;
+  if (!f.fuses.length) loadFuses(run, f);
   f.regrew = 0;
   if (trickOf(f) === "regrow" && f.pull > 1 && f.core < f.coreMax) { const g = Math.min(f.coreMax - f.core, Math.round(f.coreMax * (defOf(f).regrow || 0.1))); f.core += g; f.regrew = g; }
   f.staticked = 0;
@@ -319,8 +341,9 @@ function bitesOf(run, f, mg) {
   return out;
 }
 // The pull as it would land now: what scores, what gets through. Changes nothing.
-export function preview(run) {
-  const f = run.fight;
+// live: suppose the next fuse is live (or not). The screen shows you both.
+export function preview(run, live = false) {
+  const f = run.fight, onMe = f.at === "me", jolt = live ? (f.lead ? FUSE.lead : FUSE.jolt) : 1;
   const mg = cellsOf(f.me, f, true);
   let harvest = null;
   if (trickOf(f) === "harvest") { for (const col of mg) for (const e of col) if (!harvest || e.pulse > harvest.pulse) harvest = e; if (harvest) harvest.dead = "harvested"; }
@@ -331,14 +354,17 @@ export function preview(run) {
   if (trickOf(f) === "mirror") { for (const st of me.steps) if (st.kind === f.immune) { st.cut = st.out; st.why = "mirror"; mirrored += st.out; st.out = 0; } me.total = Math.max(0, me.total - mirrored); }
   if (trickOf(f) === "plating") { const P = defOf(f).plating || 150; for (const st of me.steps) { const cut = Math.min(st.out, P); st.cut = cut; st.out -= cut; plated += cut; } me.total = Math.max(0, me.total - plated); }
   const fw = trickOf(f) === "firewall" ? defOf(f).firewall || 0 : 0;
-  const bites = bitesOf(run, f, mg);
+  const earthed = onMe && !live, shock = onMe && live ? (f.lead ? FUSE.shock * 2 : FUSE.shock) : 0;
+  const bites = earthed ? { hits: [], toMe: 0, toCore: 0, cara: [], molt: [] } : bitesOf(run, f, mg);
+  const surge = onMe ? 1 : jolt, raw = me.total;
+  me.total = Math.round(me.total * surge);
   let bondHit = Math.max(0, me.total - fw);
   const levy = trickOf(f) === "levy" ? Math.round(bondHit * (defOf(f).levy || 0.25)) : 0;
   bondHit -= levy;
   // leech: what gets through, it drinks back
   const leech = trickOf(f) === "leech" ? bites.toMe * (defOf(f).leech || 40) : 0;
   const toBot = Math.max(0, bondHit + bites.toCore - leech);
-  return { me, mg, harvest: harvest && [harvest.c, harvest.r], firewall: Math.min(fw, me.total), plated, mirrored, levy, leech, bondHit, bites, toBot, toMe: bites.toMe, score: me.total };
+  return { me, mg, harvest: harvest && [harvest.c, harvest.r], firewall: Math.min(fw, me.total), plated, mirrored, levy, leech, bondHit, bites, toBot, toMe: bites.toMe + shock, score: me.total, raw, surge, live, onMe, earthed, shock };
 }
 export function damage() { return 0; } // the old 1-5 squash is gone: scores land as they are
 
@@ -346,10 +372,14 @@ export function damage() { return 0; } // the old 1-5 squash is gone: scores lan
 export function lock(run) {
   const f = run.fight;
   if (f.st !== "spun") return null;
-  const p = preview(run);
+  // the bonds land first. If that's enough, the lever never gets thrown
+  const flat = preview(run, false), early = f.core - flat.bondHit <= 0, live = early ? false : !!f.fuses.shift();
+  const p = early ? flat : preview(run, live);
+  p.early = early;
+  f.known1 = null;
   // kill it with your bonds alone and it never gets to bite
   p.bitten = f.core - p.bondHit > 0;
-  if (!p.bitten) { p.toBot = p.bondHit; p.toMe = 0; p.leech = 0; p.bites = { hits: [], toMe: 0, toCore: 0, cara: [], molt: [] }; }
+  if (!p.bitten) { p.toBot = p.bondHit; p.toMe = p.shock; p.leech = 0; p.bites = { hits: [], toMe: 0, toCore: 0, cara: [], molt: [] }; }
   const O = run.machine.organs, mineW = windowOf(f.me);
   for (const k of p.bites.cara) if (!resonant(f.me.specs[k], "shed")) f.cara[k] = 1;
   for (const k of p.bites.molt) if (!resonant(f.me.specs[k], "lazarus")) f.molted[k] = 1;
@@ -366,6 +396,7 @@ export function lock(run) {
     }
   }
   for (const col of p.mg) { const e = col[1]; if (!e.dead && has(e.s, "pump")) f.bonus += resonant(e.s, "gills") ? 2 : 1; }
+  if (p.earthed) f.bonus += FUSE.earth;
   if (p.toMe > 0) { f.hurt++; scavenge(f, 1); if (organLv(O, "thorn") === 2) heal += 1; }
   else if (organLv(O, "lung") === 2) heal += 1;
   if (organLv(O, "parasite")) run.body -= 1;
@@ -460,11 +491,13 @@ export function feedMachine(run) {
 
 // ---- serums ----
 export function serumUsable(run, i) {
-  const it = SERUMS[run.serums[i]]; if (!it) return false;
+  const id = run.serums[i], it = SERUMS[id]; if (!it) return false;
   const f = run.fight;
   if (it.when === "any") return run.serums[i] === "coagulant" ? run.body < run.bodyMax : !f || f.st === "spun";
   if (it.when === "fight") return !!f && f.st !== "won" && f.st !== "lost";
-  if (it.when === "spun") return !!f && f.st === "spun";
+  if (it.fuse && !(f?.fuses.length && f.known1 == null)) return false;
+  if (id === "puller" && f.fuses.length < 2) return false;
+  if (it.when === "spun") return !!f && f.st === "spun" && !(id === "lead" && f.lead);
   return false;
 }
 export function useSerum(run, i, target) {
@@ -476,6 +509,9 @@ export function useSerum(run, i, target) {
   else if (id === "hormone") { if (!windowOf(f.me).flat().includes(target)) return false; f.me.temp[target] = (f.me.temp[target] || 0) + 6; }
   else if (id === "mutagen") { if (!run.specs[target]) return false; const r = mutateNow(run, target); run.serums.splice(i, 1); return r; }
   else if (id === "sedative") f.sedated = true;
+  else if (id === "tester") f.known1 = f.fuses[0];
+  else if (id === "puller") { const live = f.fuses.shift(); run.serums.splice(i, 1); return { fuse: live }; }
+  else if (id === "lead") f.lead = true;
   run.serums.splice(i, 1);
   return true;
 }
