@@ -301,6 +301,8 @@ const Slots = (() => {
         el.auto = h('button.btn.sl-auto', { onclick: toggleAuto }, 'Auto'),
         el.gamble = h('button.btn.ghost.sl-gamble', { onclick: gamble, hidden: true }, '🃏 Gamble'))),
       el.heat = h('p.small.sl-heat')));
+    // on a short screen, open with the buttons in view and let the sign on top go under the bar
+    requestAnimationFrame(() => { const c = el && el.msg.parentElement, r = c && c.getBoundingClientRect(); if (r && r.bottom > innerHeight) scrollBy(0, r.bottom - innerHeight + 2); });
     { const m = el.msg; new MutationObserver(() => m.classList.toggle('long', m.textContent.length > 36)).observe(m, { childList: true, characterData: true, subtree: true }); } // the message window is one line tall, or two small ones
     showGrid(mach.view(mach.stops(Math.random)));
     renderMeters(); renderBet();
