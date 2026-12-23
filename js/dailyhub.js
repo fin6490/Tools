@@ -2,14 +2,14 @@
 // the dailies you've finished today, shows today's progress, and (on /daily/)
 // draws the combined Daily Champion leaderboard, syncing ticks from the server
 // so games played in their own app (Lobster Pots) count too.
-import { DAILIES, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261217h";
-import { renderCabinet } from "./trophies.js?v=20261217h";
-import { renderReminder } from "./remind.js?v=20261217h";
-import { myClass, classUrl } from "./classes.js?v=20261217h";
-import { myLeagues, leagueUrl } from "./leagues.js?v=20261217h";
-import { renderResultLine } from "./diveresult.js?v=20261217h";
-import { getState } from "./storage.js?v=20261217h";
-import { currentPal, readT, palSvg } from "./pals.js?v=20261217h";
+import { DAILIES, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261217i";
+import { renderCabinet } from "./trophies.js?v=20261217i";
+import { renderReminder } from "./remind.js?v=20261217i";
+import { myClass, classUrl } from "./classes.js?v=20261217i";
+import { myLeagues, leagueUrl } from "./leagues.js?v=20261217i";
+import { renderResultLine } from "./diveresult.js?v=20261217i";
+import { getState } from "./storage.js?v=20261217i";
+import { currentPal, readT, palSvg } from "./pals.js?v=20261217i";
 
 function paintTicks() {
   const done = dailyDone();
@@ -50,7 +50,8 @@ renderReminder(document.getElementById("dailyReminder"), { source: "daily-page" 
   if (fm && fn) {
     fm.innerHTML = `<section class="dl-festive"><p class="dl-festive-ttl">${fn.today || "🎄 Festive dailies"}</p>`
       + `<p class="dl-festive-txt">On Christmas Eve, Christmas Day, Boxing Day, New Year's Eve and New Year's Day, Deep Dive, Shoal, Connections and Percentile get festive prompts.</p>`
-      + `<a class="btn ghost dl-festive-go" href="/christmas-quiz/">Warm up with the Christmas Quiz →</a></section>`;
+      + `<a class="btn ghost dl-festive-go" href="/christmas-quiz/">Warm up with the Christmas Quiz →</a>`
+      + `<a class="btn ghost dl-festive-go" href="/deep-dive/?party=1">Got company? Pass the phone →</a></section>`;
   }
 }
 const mount = document.getElementById("dailyComboBoard");

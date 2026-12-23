@@ -288,7 +288,7 @@ export const POINTLESS_PAGE = {
 export function pointlessBody() {
   const samples = RARE_SAMPLES.map(([q, common, rare], i) => `    <li class="lp-qi"><p class="lp-q"><span class="lp-qn">${i + 1}.</span> ${esc(q)}</p><details class="lp-ans"><summary>Show obvious and rare answers</summary><p><b>Most people say:</b> ${esc(common)}.<br><b>Dives deeper:</b> ${esc(rare)}.</p></details></li>`).join("\n");
   return `  <p class="lede">The best bit of a Pointless-style quiz is when the answer nobody else thought of wins. <b>Deep Dive</b> is a free daily game built on that idea: name something that fits the prompt, and the rarer your answer, the deeper your submarine sinks. Seven prompts a day, the same for everyone, with a leaderboard.</p>
-  <div class="lp-cta"><a class="btn primary" href="/deep-dive/">Play today's Deep Dive</a> <a class="btn ghost" href="/maths-hivemind/">Try the opposite game</a></div>
+  <div class="lp-cta"><a class="btn primary" href="/deep-dive/">Play today's Deep Dive</a> <a class="btn ghost" href="/deep-dive/?party=1">Play together on one phone</a></div>
   <h2>How Deep Dive works</h2>
   <ul>
     <li>Each prompt asks you to name something: a film with a number in its title, something there are seven of, a shape you'd see on a road sign.</li>
@@ -360,7 +360,8 @@ ${samples}
   </ol>
   <div class="lp-cta"><a class="btn primary" href="/maths-hivemind/">Play today's seven prompts</a></div>
   <h2>Playing as a family</h2>
-  <p>Shoal is made for the sofa. Put it on the TV or a laptop, read each prompt out and agree an answer together, or play on your own phones and compare who caught the most fish. Over Christmas and New Year the dailies get festive prompts, and there's a <a href="/christmas-quiz/">Christmas Quiz</a> for a ready-made round.</p>
+  <p>Got one phone between you? <a href="/deep-dive/?party=1">Pass the phone</a> is a free party game for 2 to 6 players: everyone answers the same question in secret, and the rarest answer wins.</p>
+  <p>Shoal is made for the sofa too. Put it on the TV or a laptop, read each prompt out and agree an answer together, or play on your own phones and compare who caught the most fish. Over Christmas and New Year the dailies get festive prompts, and there's a <a href="/christmas-quiz/">Christmas Quiz</a> for a ready-made round.</p>
   <h2>If you like the opposite</h2>
   <p><a href="/deep-dive/">Deep Dive</a> flips it: the rarest right answer wins, like the end of a Pointless-style round. Play both and see whether you think like the crowd or against it. More on that on our <a href="/games-like-pointless/">games like Pointless</a> page.</p>
 ${faqHtml(FORTUNES_FAQ)}
