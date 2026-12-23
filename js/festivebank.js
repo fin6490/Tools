@@ -1,6 +1,6 @@
 // festivebank.js — the festive prompts Deep Dive and Shoal deal on the
 // Christmas and New Year days (puzzle days from js/festive.js). Same shape as
-// divebank.js: six comma-separated rarity tiers, 0 = what nearly everyone says
+// build/divebank.mjs: six comma-separated rarity tiers, 0 = what nearly everyone says
 // … 5 = the rarest. They only seed the rarity: the crowd's answers take over,
 // and an unlisted answer is checked automatically. Each list is dealt in place
 // of that many general-knowledge prompts of the same level, so the daily still

@@ -16,6 +16,9 @@ const PHRASES = [
   ["e.g. The Chase…", "e.g. Jeopardy!…"], ["e.g. the M25…", "e.g. Route 66…"], ["e.g. 999…", "e.g. 911…"], ["e.g. BBC One…", "e.g. ESPN2…"],
   ["e.g. a fiver, a grand…", "e.g. a buck, a grand…"], ["e.g. Doctor Who…", "e.g. The Simpsons…"], ["e.g. Winston Churchill…", "e.g. George Washington…"],
   ["e.g. beer…", "e.g. ice cream…"], ["e.g. the National Lottery…", "e.g. Powerball…"],
+  ["on holiday for the sun", "on vacation for the sun"], ["Name a football club from anywhere", "Name a soccer club from anywhere"], ["Name a fizzy or soft drink", "Name a soda or soft drink"],
+  ["Name a pudding or dessert", "Name a dessert"], ["Name a bank or building society", "Name a bank"], ["e.g. Barclays…", "e.g. Bank of America…"],
+  ["the men's football World Cup", "the men's soccer World Cup"], ["e.g. a football match…", "e.g. a football game…"],
 ];
 const WORDS = [
   [/(Trip )?\bMaths\b/g, (m, t) => (t ? m : "Math")], [/\bmaths\b/g, "math"], [/\bMATHS\b/g, "MATH"],

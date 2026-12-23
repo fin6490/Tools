@@ -6,18 +6,18 @@
 // It's just for fun: nothing goes on a leaderboard, touches a streak or feeds
 // the daily's rarity, and it never uses a question from the coming dailies.
 // Loaded by js/deepdive.js when someone opens it (or by /deep-dive/?party=1).
-import { US } from "./locale.js?v=20261217k";
-import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261217k";
-import { DIVE_CORE } from "./deepdive.js?v=20261217k";
-import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261217k";
-import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261217k";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217k";
-import { dayNumber } from "./dailies.js?v=20261217k";
-import { PALS, palUrl } from "./pals.js?v=20261217k";
-import { ico, medal } from "./art.js?v=20261217k";
-import { track } from "./track.js?v=20261217k";
+import { US } from "./locale.js?v=20261217l";
+import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261217l";
+import { DIVE_CORE } from "./deepdive.js?v=20261217l";
+import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261217l";
+import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261217l";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217l";
+import { dayNumber } from "./dailies.js?v=20261217l";
+import { PALS, palUrl } from "./pals.js?v=20261217l";
+import { ico, medal } from "./art.js?v=20261217l";
+import { track } from "./track.js?v=20261217l";
 
-const { TIERS, GK, gkFactory, crowdTier, canonAnswer, pkOf, diveDayPlan } = DIVE_CORE;
+const { whenLists, TIERS, GK, gkFactory, crowdTier, canonAnswer, pkOf, diveDayPlan } = DIVE_CORE;
 const MIN = 2, MAX = 6, KEY = "spindeck.party", KEEP_MS = 6 * 3600e3;
 const FIRST_PALS = ["penguin", "octopus", "turtle", "lobster", "seal", "whale"];
 const PAL_IDS = PALS.map((p) => p.id);
@@ -54,7 +54,7 @@ const ALL_Q = new Map([...POOLS.F, ...POOLS.X, ...POOLS.N].map((q) => [q.text, q
 async function comingUp() {
   const out = new Set(), day = dayNumber();
   let shoal = null;
-  try { shoal = (await import("./shoal.js?v=20261217k")).shoalPlanFor; } catch {}
+  try { shoal = (await import("./shoal.js?v=20261217l")).shoalPlanFor; } catch {}
   for (let d = day - 1; d <= day + 6; d++) for (const f of [...diveDayPlan(d), ...(shoal ? shoal(d) : [])]) out.add(f);
   return out;
 }
@@ -231,12 +231,12 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null }
     S.game = G; store(S);
     track("party_start", { players: players.length, questions: qs.length, xmas: xmas ? 1 : 0, from });
     logDiveStep({ day: dayNumber(), mode: "party", step: players.length, outcome: "start" });
-    readout();
+    whenLists(prompts, readout);
   }
   async function resume() {
     G = S.game; readyPrompts(G.q.map((t) => ALL_Q.get(t)));
     logDiveStep({ day: dayNumber(), mode: "party", step: G.players.length, outcome: "resume" });
-    readout();
+    whenLists(prompts, readout);
     skip = await comingUp();
   }
   const turnOrder = () => G.players.map((_, k) => (k + G.hist.length) % G.players.length);
@@ -259,7 +259,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null }
       const others = G.q.map((t) => ALL_Q.get(t)), q = nextQ(p.kind, others, S.seen, skip);
       if (!q) return;
       G.q[i] = q.text; const np = q.make(); np.pk = pkOf(np.text); np.kind = q.kind; prompts[i] = np;
-      store(S); track("party_swap", {}); readout();
+      store(S); track("party_swap", {}); whenLists([np], readout);
     }));
   }
 
@@ -403,7 +403,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null }
     w.appendChild(own);
     w.appendChild(btn("ghost pp-out", "Back to Deep Dive", () => { clear(); onExit(); }));
     fx(sound.fanfare);
-    if (topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261217k").then((m) => m.burst(150)).catch(() => {});
+    if (topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261217l").then((m) => m.burst(150)).catch(() => {});
   }
 
   setup();
