@@ -7,7 +7,9 @@
 // automatically. lvl: 1 easy, 2 medium, 3 hard (a daily ramps up through them).
 // fam: prompts of one family aren't dealt together. from: puzzle day a prompt
 // joins the daily rotation (add new prompts with a future `from`, so a day's
-// daily never changes once it has started).
+// daily never changes once it has started). until: the last day it can be dealt.
+// Prompts most divers left blank are retired this way, never deleted, so the
+// archive still deals past days as they were.
 export const GK_BANK = [
   // ===== Easy =====
   { lvl: 1, fam: "title", text: "Name a film with a number in its title", example: "sequel numbers don't count — e.g. 101 Dalmatians, Se7en…", g: [
@@ -191,7 +193,7 @@ export const GK_BANK = [
     "Three sheets to the wind, seven-year itch, cat o' nine tails, a hundred to one, ten-gallon hat, possession is nine-tenths of the law, five o'clock shadow, two-bit, two can play at that game",
     "One over the eight, three score and ten, threescore and ten, forty days and forty nights, six ways to Sunday, a nine days' wonder, nine days' wonder, in twos and threes",
   ] },
-  { lvl: 2, fam: "place", text: "Name a famous place with a number in its name", example: "e.g. Area 51, Route 66…", g: [
+  { lvl: 2, fam: "place", until: 357, text: "Name a famous place with a number in its name", example: "e.g. Area 51, Route 66…", g: [
     "Area 51, Route 66, 10 Downing Street, Downing Street, Number 10",
     "Fifth Avenue, 5th Avenue, Studio 54, 42nd Street, One World Trade Center, 221B Baker Street",
     "Seven Sisters, Twelve Apostles, Thousand Islands, Seven Dials, Five Points, Pier 39, Seventh Avenue, Sixth Avenue, 30 Rockefeller Plaza, 30 Rock, Three Peaks, Platform 9 3/4, Platform Nine and Three Quarters, Three Mile Island",
@@ -353,7 +355,7 @@ export const GK_BANK = [
     "Colonel, anemone, network, artwork, leonine, saturnine, monetary, ozone, throne, antenna",
     "Lieutenant, countenance, phonetic, honeymoon, abstention",
   ] },
-  { lvl: 3, fam: "measure", text: "Name a unit that measures one particular thing", example: "e.g. knots for speed at sea, carats for gems…", g: [
+  { lvl: 3, fam: "measure", until: 357, text: "Name a unit that measures one particular thing", example: "e.g. knots for speed at sea, carats for gems…", g: [
     "Knots, knot, light year, calories, calorie, horsepower",
     "Carat, decibel, volt, watt, pixel, megabyte, hand, hands",
     "Scoville, Scoville unit, fathom, furlong, nautical mile, hertz, lumen, Beaufort scale, SPF",
@@ -385,7 +387,7 @@ export const GK_BANK = [
     "2067, 1971, 1983, 1864, 1993, 1945",
     "1969, 1066, 1408, 1990",
   ] },
-  { lvl: 3, fam: "place", text: "Name a famous address with a house number", example: "e.g. 10 Downing Street…", g: [
+  { lvl: 3, fam: "place", until: 357, text: "Name a famous address with a house number", example: "e.g. 10 Downing Street…", g: [
     "10 Downing Street, Downing Street, Number 10, 10 Downing St",
     "221B Baker Street, 221B Baker St, Baker Street",
     "4 Privet Drive, Privet Drive, 1600 Pennsylvania Avenue, Pennsylvania Avenue, 742 Evergreen Terrace, Evergreen Terrace",
@@ -1002,7 +1004,7 @@ export const GK_BANK = [
     "Henri Poincaré, Henri Poincare, Poincaré, Poincare, Joseph-Louis Lagrange, Lagrange, Pierre-Simon Laplace, Laplace, Joseph Fourier, Fourier, Augustin-Louis Cauchy, Cauchy, Bernoulli, Grigori Perelman, Perelman, Terence Tao, Terry Tao, Maryam Mirzakhani, Mirzakhani, G. H. Hardy, Brahmagupta, al-Khwarizmi, Benoit Mandelbrot, Mandelbrot",
     "Sophie Germain, Alexander Grothendieck, Grothendieck, Niels Henrik Abel, Carl Jacobi, Jacobi, Karl Weierstrass, Weierstrass, Omar Khayyam, Aryabhata, Bhaskara, Mary Cartwright, John Conway, John Horton Conway",
   ] },
-  { lvl: 3, fam: "count", from: 357, text: "Name something there are twenty of", example: "e.g. fingers and toes…", g: [
+  { lvl: 3, fam: "count", until: 357, from: 357, text: "Name something there are twenty of", example: "e.g. fingers and toes…", g: [
     "Fingers and toes, digits, teams in the Premier League, Premier League teams, score, a score",
     "Baby teeth, milk teeth, numbers on a dartboard, dartboard numbers, questions in Twenty Questions, Twenty Questions, cigarettes in a pack, faces on a D20, D20",
     "Shillings in a pound, years for a china anniversary, china anniversary, amino acids, faces of an icosahedron, icosahedron faces, fluid ounces in an imperial pint",
@@ -1010,7 +1012,7 @@ export const GK_BANK = [
     "Teams in La Liga, La Liga teams, teams in Serie A, Serie A teams, regions of Italy, Italian regions, overs in a T20 innings, T20 overs",
     "Base 20, vigesimal, Maya numerals, Mayan numbers",
   ] },
-  { lvl: 3, fam: "count", from: 357, text: "Name something there are thirteen of", example: "e.g. cards in a suit…", g: [
+  { lvl: 3, fam: "count", until: 357, from: 357, text: "Name something there are thirteen of", example: "e.g. cards in a suit…", g: [
     "Cards in a suit, baker's dozen, stripes on the American flag, US flag stripes, Thirteen Colonies, American colonies",
     "Players in a rugby league team, rugby league team, people at the Last Supper, Last Supper, witches in a coven, coven",
     "Dwarves in The Hobbit, Thorin's company, Ocean's Thirteen, crew in Ocean's Thirteen",
@@ -1098,7 +1100,7 @@ export const GK_BANK = [
     "Ocean quahog, quahog, clam, red sea urchin, sea urchin, rougheye rockfish, rockfish, tube worm, freshwater pearl mussel, lake sturgeon",
     "Glass sponge, immortal jellyfish, Turritopsis, hydra, black coral, olm",
   ] },
-  { lvl: 3, fam: "animal", from: 357, text: "Name an animal with a number in its name", example: "e.g. the three-toed sloth…", g: [
+  { lvl: 3, fam: "animal", until: 357, from: 357, text: "Name an animal with a number in its name", example: "e.g. the three-toed sloth…", g: [
     "Two-toed sloth, three-toed sloth, seven-spot ladybird, 7-spot ladybird, centipede, millipede",
     "Nine-banded armadillo, two-spot ladybird, one-humped camel, two-humped camel, three-spined stickleback",
     "Four-eyed fish, three-banded armadillo, 22-spot ladybird, ten-spined stickleback, 14-spot ladybird",
@@ -1114,7 +1116,7 @@ export const GK_BANK = [
     "Theorbo, viola d'amore, hurdy-gurdy, qanun, kanun, bandurria, cittern, clavichord, harp guitar",
     "Baryton, sarangi, rubab, gusli, kantele, Aeolian harp",
   ] },
-  { lvl: 3, fam: "music", from: 357, text: "Name a classical piece known by its number", example: "e.g. Beethoven's 5th…", g: [
+  { lvl: 3, fam: "music", until: 357, from: 357, text: "Name a classical piece known by its number", example: "e.g. Beethoven's 5th…", g: [
     "Beethoven's 5th, Beethoven's Fifth, Beethoven's Fifth Symphony, Beethoven's 9th, Beethoven's Ninth, Beethoven's Ninth Symphony, 1812 Overture, The 1812 Overture",
     "Moonlight Sonata, Mozart's 40th, Mozart's Symphony No. 40, New World Symphony, Dvořák's 9th, Dvorak's 9th, Rachmaninoff's Piano Concerto No. 2, Rachmaninov's 2nd, Rachmaninoff's 2nd",
     "Beethoven's 7th, Beethoven's 6th, Pastoral Symphony, Unfinished Symphony, Schubert's 8th, Brandenburg Concerto No. 3, Brandenburg Concertos, Hungarian Rhapsody No. 2, Pomp and Circumstance March No. 1, Gymnopédie No. 1, Gymnopedie No. 1, Hungarian Dance No. 5",
@@ -1611,7 +1613,7 @@ export const GK_BANK = [
     "Nereid, Proteus, Amalthea, Himalia, Pan, Atlas, Prometheus, Pandora, Janus, Epimetheus, Puck",
     "Larissa, Metis, Adrastea, Thebe, Nix, Hydra, Kerberos, Styx, Dysnomia, Hi'iaka, Namaka, Daphnis, Cordelia, Ophelia, Sycorax",
   ] },
-  { lvl: 3, fam: "time", from: 358, text: "Name a famous speed", example: "e.g. the speed of light…", g: [
+  { lvl: 3, fam: "time", until: 357, from: 358, text: "Name a famous speed", example: "e.g. the speed of light…", g: [
     "Speed of light, light speed, speed of sound, Mach 1, 70 mph",
     "30 mph, 88 mph, warp speed, escape velocity, terminal velocity",
     "60 mph, 20 mph, 100 mph, the sound barrier, 0 to 60, ludicrous speed, Usain Bolt's top speed",
@@ -1811,7 +1813,7 @@ export const GK_BANK = [
     "Cast Away, Meet the Parents, X-Men, Chicken Run, Billy Elliot, Pure Shores, Who Let the Dogs Out, Oops I Did It Again, Rock DJ, Craig David",
     "Euro 2000 France won, Michael Schumacher's first Ferrari title, Steve Redgrave fifth gold, Cathy Freeman 400m, Denise Lewis heptathlon",
   ] },
-  { lvl: 3, fam: "people", from: 358, text: "Name a famous person born on Christmas Day", example: "e.g. Isaac Newton…", g: [
+  { lvl: 3, fam: "people", until: 357, from: 358, text: "Name a famous person born on Christmas Day", example: "e.g. Isaac Newton…", g: [
     "Isaac Newton, Newton, Annie Lennox, Jesus",
     "Humphrey Bogart, Shane MacGowan, Dido, Justin Trudeau",
     "Sissy Spacek, Kenny Everett, Jimmy Buffett, Cab Calloway, Chris Kamara, Alastair Cook",
@@ -1819,7 +1821,7 @@ export const GK_BANK = [
     "Noel Redding, Barbara Mandrell, Quentin Crisp, Evangeline Booth",
     "Dorothy Wordsworth, Anwar Sadat, Atal Bihari Vajpayee",
   ] },
-  { lvl: 3, fam: "history", from: 358, text: "Name something that happened in 1966", example: "e.g. England won the World Cup…", g: [
+  { lvl: 3, fam: "history", until: 357, from: 358, text: "Name something that happened in 1966", example: "e.g. England won the World Cup…", g: [
     "England won the World Cup, World Cup, World Cup win, 1966 World Cup, Geoff Hurst hat-trick",
     "Aberfan disaster, Aberfan, Star Trek first aired, Star Trek, Batman TV series, Revolver, Beatles' last concert, Pet Sounds",
     "Pickles found the World Cup, World Cup trophy stolen, Jules Rimet trophy stolen, Severn Bridge opened, Walt Disney died, Cultural Revolution, Indira Gandhi became prime minister",
@@ -1843,7 +1845,7 @@ export const GK_BANK = [
     "Thousand Year Reich, Thousand Days, thousand-yard stare, grand, a grand, Thousand Foot Krutch",
     "Thousand Hands, Thousand-armed Avalokiteshvara, Thousand Buddha Caves, Mogao Caves, Thousand Pillar Temple, Thousand Character Classic, chiliagon, millipede",
   ] },
-  { lvl: 3, fam: "count", from: 358, text: "Name something there are 64 of", example: "e.g. squares on a chessboard…", g: [
+  { lvl: 3, fam: "count", until: 357, from: 358, text: "Name something there are 64 of", example: "e.g. squares on a chessboard…", g: [
     "Squares on a chessboard, chessboard squares, squares on a draughts board",
     "Nintendo 64, N64, Commodore 64, C64, When I'm Sixty-Four, When I'm 64",
     "Crayons in a big box of Crayola, Crayola 64, 64 Zoo Lane, 64-bit, discs in Othello, Othello counters",
@@ -1851,7 +1853,7 @@ export const GK_BANK = [
     "Arts in Kama Sutra, 64 arts, Yoginis, 64 Yoginis, Chausath Yogini, squares in a magic square of order 8, 64th notes, hemidemisemiquavers per semibreve",
     "Sixty-Four Thousand Dollar Question, $64000 Question, square of eight, cube of four, 2 to the 6, 4 cubed, 8 squared",
   ] },
-  { lvl: 3, fam: "count", from: 358, text: "Name something there are 26 of", example: "e.g. letters in the alphabet…", g: [
+  { lvl: 3, fam: "count", until: 357, from: 358, text: "Name something there are 26 of", example: "e.g. letters in the alphabet…", g: [
     "Letters in the alphabet, letters, alphabet letters, red cards in a deck, black cards in a deck",
     "Miles in a marathon, counties in Ireland, Irish counties, Swiss cantons, cantons in Switzerland",
     "Bones in the foot, bones in the human foot, bones in the spine, half a deck, red cards",
@@ -1891,7 +1893,7 @@ export const GK_BANK = [
     "Half-life, radioactive decay, light from the Moon, 1.3 seconds, light from the Sun, ruler drop, contraction, contractions",
     "Leap second, atomic clock tick, caesium oscillation, Planck time, stopwatch final, photo finish, ten-second rule, five-second rule, 3-second rule, three-second violation",
   ] },
-  { lvl: 3, fam: "science", from: 358, text: "Name an element with an atomic number over 50", example: "e.g. gold…", g: [
+  { lvl: 3, fam: "science", until: 357, from: 358, text: "Name an element with an atomic number over 50", example: "e.g. gold…", g: [
     "Gold, lead, uranium, mercury, platinum, plutonium",
     "Iodine, radium, radon, tungsten, barium, xenon, caesium, cesium",
     "Bismuth, polonium, thorium, iridium, osmium, neodymium, europium, americium, einsteinium",
@@ -1899,7 +1901,7 @@ export const GK_BANK = [
     "Praseodymium, promethium, samarium, gadolinium, terbium, dysprosium, holmium, erbium, thulium, ytterbium, lutetium, neptunium, protactinium, berkelium, fermium, mendelevium",
     "Lawrencium, rutherfordium, dubnium, seaborgium, bohrium, hassium, meitnerium, darmstadtium, roentgenium, copernicium, nihonium, flerovium, moscovium, livermorium, tennessine, oganesson",
   ] },
-  { lvl: 3, fam: "science", from: 358, text: "Name a chemical element named after a place", example: "e.g. americium…", g: [
+  { lvl: 3, fam: "science", until: 357, from: 358, text: "Name a chemical element named after a place", example: "e.g. americium…", g: [
     "Americium, Europium, Francium, Germanium, Polonium, Californium",
     "Berkelium, Scandium, Gallium, Ruthenium, Darmstadtium, Dubnium",
     "Copper, Magnesium, Strontium, Yttrium, Ytterbium, Terbium, Erbium",
@@ -1907,7 +1909,7 @@ export const GK_BANK = [
     "Nihonium, Tennessine, Livermorium, Rhenium",
     "Manganese, Uranium, Neptunium, Plutonium, Cerium, Palladium",
   ] },
-  { lvl: 2, fam: "count", from: 358, text: "Name something there are 40 of", example: "e.g. thieves with Ali Baba…", g: [
+  { lvl: 2, fam: "count", until: 357, from: 358, text: "Name something there are 40 of", example: "e.g. thieves with Ali Baba…", g: [
     "Ali Baba's thieves, thieves, forty thieves, days of Lent, Lent, ruby anniversary, ruby wedding",
     "Forty winks, winks, Top 40, days and nights of rain, days and nights of the flood, 40-love, forty love",
     "Life begins at 40, The 40-Year-Old Virgin, 40 Days and 40 Nights, days in the wilderness, years in the desert, days of quarantine, St Swithin's Day",
@@ -1915,7 +1917,7 @@ export const GK_BANK = [
     "Forty Martyrs of Sebaste, Forty Martyrs of England and Wales, 40-hour week, forty-hour week",
     "Forty days of rain, Forty Shades of Green, Forty Elephants gang, Forty Elephants",
   ] },
-  { lvl: 2, fam: "count", from: 358, text: "Name something there are 99 of", example: "e.g. red balloons…", g: [
+  { lvl: 2, fam: "count", until: 357, from: 358, text: "Name something there are 99 of", example: "e.g. red balloons…", g: [
     "Red balloons, 99 Red Balloons, 99 Luftballons, problems, 99 Problems, 99 Flake",
     "Bottles of beer on the wall, Brooklyn Nine-Nine, Wayne Gretzky's number, Gretzky, 99p shop, 99p Stores",
     "Names of Allah, names of God, Agent 99, 99 Homes, 99 percent, 99 per cent",
@@ -1939,7 +1941,7 @@ export const GK_BANK = [
     "Bunting, fairy lights, LED strip, rope light, washing line, paracord, bungee cord, tarpaulin, canvas, PVC, mesh, chicken wire",
     "Trellis, track, rail, cornice, coving, dado rail, picture rail, architrave, beading, ducting, conduit, braid, ribbon by the yard",
   ] },
-  { lvl: 3, fam: "count", from: 358, text: "Name something there are 32 of", example: "e.g. teeth in an adult's mouth…", g: [
+  { lvl: 3, fam: "count", until: 357, from: 358, text: "Name something there are 32 of", example: "e.g. teeth in an adult's mouth…", g: [
     "Adult teeth, teeth, chess pieces, pieces in a chess set, London boroughs",
     "NFL teams, teams in the World Cup, World Cup teams, counties in Ireland, Irish counties, degrees Fahrenheit freezing",
     "Points on a compass, compass points, 32 degrees, freezing point, white squares on a chessboard, black squares on a chessboard, 32-bit",
@@ -1978,5 +1980,118 @@ export const GK_BANK = [
     "Snake, lizard, crocodile, dragon, pangolin, butterfly wing, moth wing, guitar, xylophone, keyboard, slide rule, vernier caliper, micrometer",
     "Model, model railway, scale model, OS map, Ordnance Survey map, architect's drawing, blueprint, floor plan, globe, kettle, limescale, teeth",
     "Beaufort scale, Mohs scale, pH scale, Kelvin scale, Scoville scale, decibel scale, Saffir-Simpson scale, Fujita scale, Glasgow Coma Scale, Likert scale",
+  ] },
+  // ===== Closers everyone can answer, with a long tail of rare ones =====
+  { lvl: 3, fam: "place", exact: true, from: 358, text: "Name a country with four letters in its name", example: "e.g. Peru, Iran…", g: [
+    "Cuba, Peru",
+    "Iran, Iraq, Chad",
+    "Mali, Fiji",
+    "Togo, Oman",
+    "Laos",
+    "Niue",
+  ] },
+  { lvl: 3, fam: "place", exact: true, from: 358, text: "Name a capital city with six letters in its name", example: "e.g. London, Madrid…", g: [
+    "London, Madrid, Berlin",
+    "Dublin, Athens, Lisbon, Moscow, Vienna, Prague",
+    "Warsaw, Ottawa, Havana, Ankara",
+    "Zagreb, Tehran, Manila, Taipei, Beirut, Riyadh, Harare",
+    "Bogota, Bogotá, Skopje, Tirana, Muscat, Kigali, Nassau, Lusaka, Luanda, Astana",
+    "Maputo, Bamako, Dodoma, Malabo, Niamey, Banjul, Asmara, Roseau, Bissau, Majuro, Tarawa",
+  ] },
+  { lvl: 3, fam: "animal", exact: true, from: 358, text: "Name an animal with three letters in its name", example: "e.g. cat, yak…", g: [
+    "Cat, dog",
+    "Pig, cow, ant, bee, rat, bat",
+    "Hen, fox, owl, ape, fly",
+    "Emu, elk, eel, ram, ewe, cod, hog",
+    "Yak, jay, gnu, sow, doe, cub, pup, kid, koi, boa",
+    "Asp, auk, moa, ray, tui, kea, dab, roe, olm, dzo, nit",
+  ] },
+  { lvl: 3, fam: "words", exact: true, from: 358, text: "Name a palindrome: a word or name that reads the same backwards", example: "e.g. noon, Hannah…", g: [
+    "Racecar, race car, level, mum, dad",
+    "Kayak, noon, Hannah, Bob, Anna, civic, radar",
+    "Ava, Eve, Otto, madam, pop, eye, wow, sis, pup, did, nan, rotor, refer",
+    "Stats, solos, tenet, Abba, Elle, toot, peep, deed, poop, nun, gag, bib",
+    "Rotator, reviver, deified, redder, sagas, kook, Ada, minim, taco cat",
+    "Rotavator, redivider, tattarrattat, aibohphobia, Malayalam, detartrated, repaper, Glenelg",
+  ] },
+  { lvl: 3, fam: "film", from: 358, text: "Name a James Bond (007) film", example: "e.g. Goldfinger…", g: [
+    "Skyfall, Goldfinger, Casino Royale, No Time to Die, Dr No, Dr. No",
+    "GoldenEye, Spectre, Quantum of Solace, Live and Let Die, Die Another Day, From Russia with Love, You Only Live Twice",
+    "Diamonds Are Forever, The Spy Who Loved Me, The Man with the Golden Gun, Moonraker, Octopussy, Tomorrow Never Dies, The World Is Not Enough",
+    "Thunderball, On Her Majesty's Secret Service, For Your Eyes Only, A View to a Kill",
+    "Licence to Kill, License to Kill, The Living Daylights",
+    "Never Say Never Again",
+  ] },
+  { lvl: 3, fam: "film", from: 358, text: "Name a film that came out in the 1990s", example: "e.g. Titanic, Toy Story…", g: [
+    "Titanic, The Lion King, Toy Story, Jurassic Park, Home Alone",
+    "The Matrix, Forrest Gump, Pulp Fiction, Aladdin, Men in Black, Mrs Doubtfire, Beauty and the Beast, Pretty Woman, Notting Hill, Mulan, Space Jam",
+    "Goodfellas, Fight Club, The Shawshank Redemption, Saving Private Ryan, Schindler's List, The Silence of the Lambs, Clueless, Scream, The Phantom Menace, Terminator 2, Armageddon, Independence Day, Matilda, Jumanji, A Bug's Life, Trainspotting, The Full Monty, Four Weddings and a Funeral, The Mummy, American Pie, 10 Things I Hate About You",
+    "Speed, Heat, Se7en, Seven, Fargo, The Big Lebowski, Braveheart, Apollo 13, Groundhog Day, Edward Scissorhands, The Sixth Sense, American Beauty, GoldenEye, Twister, Babe, Cool Runnings, Point Break, The Truman Show, The Fifth Element, Pocahontas, Tarzan, Hercules, Hook, Casper, Ghost, Sister Act, Reservoir Dogs, Toy Story 2, Home Alone 2",
+    "The Usual Suspects, LA Confidential, L.A. Confidential, Boogie Nights, Con Air, Face/Off, The Rock, Contact, Starship Troopers, Dances with Wolves, Unforgiven, Happy Gilmore, Wayne's World, Dumb and Dumber, The Mask, The Blair Witch Project, The Iron Giant, Total Recall",
+    "Dark City, Waterworld, Gattaca, Magnolia, Rushmore, Delicatessen, Shallow Grave, Jackie Brown, Being John Malkovich, Run Lola Run, Princess Mononoke, Strictly Ballroom, Muriel's Wedding, Brassed Off, The Castle",
+  ] },
+  { lvl: 3, fam: "film", from: 358, text: "Name a film that lasts three hours or more", example: "e.g. Titanic…", g: [
+    "Titanic, The Lord of the Rings, Lord of the Rings, The Return of the King, Avengers: Endgame, Endgame, Oppenheimer",
+    "The Godfather Part II, The Godfather Part 2, The Wolf of Wall Street, Schindler's List, Ben-Hur, Gone with the Wind, Avatar: The Way of Water, Avatar 2, The Green Mile, King Kong",
+    "Killers of the Flower Moon, The Irishman, Lawrence of Arabia, Dances with Wolves, Pearl Harbor, The Ten Commandments, The Hateful Eight",
+    "Cleopatra, Doctor Zhivago, Spartacus, Malcolm X, Gandhi, Babylon, The Brutalist, Zack Snyder's Justice League, The Deer Hunter, JFK, Seven Samurai",
+    "Magnolia, Barry Lyndon, Once Upon a Time in America, Fiddler on the Roof, RRR, The Right Stuff, Nixon",
+    "Heaven's Gate, Reds, Fanny and Alexander, Lagaan, Jeanne Dielman, Sátántangó, Satantango, Wyatt Earp",
+  ] },
+  { lvl: 3, fam: "tv", from: 358, text: "Name a TV show with more than ten series", example: "e.g. Doctor Who…", g: [
+    "EastEnders, Coronation Street, The Simpsons, Doctor Who, Dr Who, Strictly Come Dancing, I'm a Celebrity",
+    "Emmerdale, Britain's Got Talent, The X Factor, Top Gear, The Great British Bake Off, Bake Off, Casualty, Love Island, The Apprentice, Family Guy, South Park, Countdown, Blue Peter",
+    "Grey's Anatomy, Have I Got News for You, QI, Mock the Week, Dancing on Ice, Hollyoaks, Holby City, Silent Witness, Midsomer Murders, Big Brother, Pointless, Mastermind, University Challenge, Dragons' Den, MasterChef, Taskmaster, Match of the Day, The Chase, NCIS, CSI, Law & Order, Supernatural, American Dad, Bob's Burgers, The Big Bang Theory",
+    "Last of the Summer Wine, Red Dwarf, Heartbeat, The Bill, Taggart, Homes Under the Hammer, Antiques Roadshow, A Question of Sport, Gogglebox, Would I Lie to You, 8 Out of 10 Cats, Criminal Minds, The Walking Dead, Survivor, Vera, Call the Midwife, Question Time, Death in Paradise, Waterloo Road, Location Location Location",
+    "M*A*S*H, MASH, Frasier, Cheers, ER, Dallas, Murder She Wrote, Bones, Shameless, It's Always Sunny in Philadelphia, New Tricks",
+    "The Sky at Night, Gardeners' World, Songs of Praise, Time Team, Bullseye, Catchphrase, Gunsmoke, Bonanza, Ski Sunday, Newsround",
+  ] },
+  { lvl: 3, fam: "music", from: 358, text: "Name an album with a number in its title", example: "e.g. 21, 1989…", g: [
+    "21, 25, 19, 1989",
+    "30, 1999, 24K Magic, Now That's What I Call Music 100, Now 100",
+    "2001, Led Zeppelin IV, Led Zeppelin 4, Led Zeppelin II, Led Zeppelin 2, Led Zeppelin III, Led Zeppelin 3, 4, Ten, 808s & Heartbreak, Four",
+    "3 Feet High and Rising, 1984, 2112, 5150, 90125, Bat Out of Hell II, Bat Out of Hell 2, Three Imaginary Boys, 18, 13",
+    "461 Ocean Boulevard, Sixteen Stone, Seventeen Seconds, 100th Window, One Hot Minute, Two Against Nature",
+    "Third, 69 Love Songs, 76:14, 20 Jazz Funk Greats",
+  ] },
+  { lvl: 3, fam: "group", from: 358, text: "Name a band with four members", example: "e.g. The Beatles…", g: [
+    "The Beatles, ABBA, Queen, Coldplay, Little Mix",
+    "U2, Led Zeppelin, Metallica, Arctic Monkeys, Blur, Gorillaz, McFly, Kings of Leon, Blackpink, Westlife",
+    "The Who, Black Sabbath, Red Hot Chili Peppers, Franz Ferdinand, The Killers, Kiss, Boney M, The Monkees, All Saints, Fall Out Boy, Pink Floyd, Weezer",
+    "The Kinks, The Doors, Talking Heads, R.E.M., REM, The Clash, Ramones, The Ramones, Sex Pistols, The Smiths, JLS, The 1975, Boyzone, Stereophonics",
+    "The Stone Roses, Joy Division, New Order, Wolf Alice, Mumford & Sons, Creedence Clearwater Revival, Motley Crue, Mötley Crüe, Vampire Weekend, The Bangles",
+    "Television, Gang of Four, Bad Brains, Kraftwerk, Big Star, Pixies, Sonic Youth, The Stooges, The Slits",
+  ] },
+  { lvl: 3, fam: "flag", from: 358, text: "Name a country with three stripes on its flag", example: "e.g. France, Italy…", g: [
+    "France, Italy, Germany, Ireland",
+    "Netherlands, The Netherlands, Holland, Belgium, Russia",
+    "Austria, Hungary, Romania, Luxembourg, Bulgaria, Mexico, India, Spain",
+    "Colombia, Argentina, Egypt, Nigeria, Iran, Iraq, Croatia, Lithuania, Estonia, Latvia",
+    "Slovenia, Slovakia, Serbia, Armenia, Ivory Coast, Mali, Chad, Peru, Syria, Yemen, Ghana, Bolivia, Ecuador, Venezuela",
+    "Sierra Leone, Gabon, Guinea, Senegal, Cameroon, Azerbaijan, Ethiopia, Paraguay, Nicaragua, Honduras, El Salvador, Guatemala, Moldova, Andorra, Niger, Tajikistan, Lebanon, Mongolia",
+  ] },
+  { lvl: 3, fam: "history", from: 358, text: "Name a US president", example: "anyone from the 1st to the 47th…", g: [
+    "Donald Trump, Trump, Barack Obama, Obama, Joe Biden, Biden",
+    "George Washington, Washington, Abraham Lincoln, Lincoln, John F Kennedy, JFK, Kennedy, George W Bush, George Bush, Bush, Bill Clinton, Clinton",
+    "Ronald Reagan, Reagan, Richard Nixon, Nixon, Thomas Jefferson, Jefferson, Theodore Roosevelt, Teddy Roosevelt, Roosevelt, Franklin D Roosevelt, FDR",
+    "Jimmy Carter, Carter, John Adams, Adams, Gerald Ford, Ford, Lyndon B Johnson, Lyndon Johnson, LBJ, Johnson, Dwight D Eisenhower, Eisenhower, Harry Truman, Truman, Ulysses S Grant, Grant, Andrew Jackson, Jackson, George HW Bush, George H W Bush, Woodrow Wilson, Wilson",
+    "Herbert Hoover, Hoover, James Madison, Madison, James Monroe, Monroe, William Howard Taft, Taft, Grover Cleveland, Cleveland, Calvin Coolidge, Coolidge, James Garfield, Garfield, William McKinley, McKinley, John Quincy Adams, Andrew Johnson",
+    "Chester A Arthur, Chester Arthur, Millard Fillmore, Fillmore, Franklin Pierce, Pierce, James Buchanan, Buchanan, Rutherford B Hayes, Hayes, Benjamin Harrison, William Henry Harrison, Harrison, Martin Van Buren, Van Buren, John Tyler, Tyler, James K Polk, Polk, Zachary Taylor, Taylor, Warren G Harding, Harding",
+  ] },
+  { lvl: 3, fam: "kids", from: 358, text: "Name a toy or game that was big in the 1980s or 1990s", example: "e.g. Rubik's Cube…", g: [
+    "Rubik's Cube, Tamagotchi, Pokémon cards, Pokemon cards, Furby, Game Boy, Yo-yo",
+    "Pogs, Beanie Babies, Barbie, Cabbage Patch Kids, Cabbage Patch dolls, Transformers, Teenage Mutant Ninja Turtles, Power Rangers, Lego, Nintendo, Tetris, Super Mario, Care Bears, My Little Pony, Pokémon, Pokemon",
+    "Polly Pocket, Buzz Lightyear, Tracy Island, Mr Frosty, Super Soaker, Sylvanian Families, He-Man, Star Wars figures, Trivial Pursuit, Twister, Pac-Man, PlayStation, Mega Drive, Sega Mega Drive, Sonic the Hedgehog, Slinky",
+    "Stretch Armstrong, Simon, Micro Machines, Hungry Hippos, Mouse Trap, Operation, Speak & Spell, Bop It, Etch A Sketch, Scalextric, Action Man, Subbuteo, Glo Worm",
+    "Garbage Pail Kids, Crazy Bones, Troll dolls, Trolls, Boglins, Teddy Ruxpin, Slap bracelets, Snap bracelets, ZX Spectrum, Commodore 64, Baby Born, Skip-It, Panini stickers",
+    "Popples, Mighty Max, Zoids, Sindy, Lazer Tag, Puppy Surprise, Kerplunk, Dream Phone, Screwball Scramble, Betty Spaghetty, Manta Force, Weebles",
+  ] },
+  { lvl: 3, fam: "food", from: 358, text: "Name a pasta shape", example: "e.g. spaghetti…", g: [
+    "Spaghetti, penne, macaroni",
+    "Fusilli, tagliatelle, lasagne, lasagna, linguine, farfalle, bows, bow ties, shells, ravioli, tubes, twists",
+    "Rigatoni, conchiglie, fettuccine, vermicelli, tortellini, cannelloni, orzo",
+    "Pappardelle, angel hair, capellini, orecchiette, bucatini, ziti, spirals, rotini, alphabet, alphabetti",
+    "Cavatappi, strozzapreti, tortelloni, ditalini, stelline, campanelle, paccheri, radiatori, wagon wheels",
+    "Casarecce, gemelli, mafaldine, trofie, bigoli, garganelli, rotelle, lumache, calamarata, fregola, pici, agnolotti",
   ] },
 ];

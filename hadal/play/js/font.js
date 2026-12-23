@@ -1,7 +1,7 @@
 // font.js — the lettering and symbols on everything drawn in the pod: cards, the
 // chart, plates. A slab face for words, and HADAL's own symbols (icons.js).
 // Sizes are in the drawing's own units; scale 1 is a capital about 7 units high.
-import { ICONS } from "./icons.js?v=n0j";
+import { ICONS } from "./icons.js?v=n0l";
 
 const FACE = '"Zilla Slab", Rockwell, "Roboto Slab", Georgia, serif', SIZE = 10.2;
 const probe = document.createElement("canvas").getContext("2d");

@@ -13,7 +13,7 @@ import { LANDING } from "./landing.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217g" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217h" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -57,7 +57,7 @@ function appHead(path) {
 }
 
 // The header picture each game draws first (js/deepsea-art.js), fetched early.
-const HERO_ART = { "/deep-dive/": "dive", "/maths-hivemind/": "reef" };
+const HERO_ART = { "/deep-dive/": "dive", "/maths-hivemind/": "reef", "/maths-connections/": "connections", "/daily-angle/": "angle", "/maths-1-percent-quiz/": "ladder" };
 
 function head({ title, description, canonicalPath, jsonld = [], noindex = false }) {
   const url = SITE.origin + canonicalPath;
@@ -65,7 +65,7 @@ function head({ title, description, canonicalPath, jsonld = [], noindex = false 
   // share the site-wide card.
   const slug = canonicalPath.replace(/^\/|\/$/g, "") || "home";
   const own = existsSync(join(ROOT, "assets", "og", slug + ".jpg"));
-  const img = own ? `${SITE.origin}/assets/og/${slug}.jpg?v=2` : SITE.origin + "/assets/og-image.png?v=5";
+  const img = own ? `${SITE.origin}/assets/og/${slug}.jpg?v=3` : SITE.origin + "/assets/og-image.png?v=5";
   const ld = jsonld.map((o) => `<script type="application/ld+json">\n${JSON.stringify(o, null, 2)}\n</script>`).join("\n");
   return `<meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1110,12 +1110,32 @@ function hubPage() {
           <span class="hub-card-desc">${desc}</span></span>
         </a>`;
   };
-  const cards = HUB_CATS.map((c) => `      <section class="hub-cat${c.label === "Daily puzzles" ? " hub-daily" : ""}">
-        <h2 class="hub-cat-ttl">${c.label}${c.label === "Daily puzzles" ? ` <a class="hub-cat-link" href="/daily/">🏆 Champion board →</a>` : ""}</h2>
+  // The school tools sit below the puzzles and games, just above the pickers and timers.
+  const TEACH = `
+      <section class="hub-cat">
+        <h2 class="hub-cat-ttl">For the classroom</h2>
+        <div class="hub-grid">
+          <a class="hub-card hr-feature starter-feature" href="/reveal-cards/?starter=1">
+            <span class="hr-badge starter-badge">Starter</span>
+            <span class="hub-card-title">Lesson starter — questions on the board</span>
+            <span class="hub-card-desc">Pick a pack or generate a topic, put 4–10 questions on one board, and reveal the answers together. An instant Do Now, starter or plenary.</span>
+          </a>
+          <a class="hub-card hr-feature cl-feature" href="/class-live/">
+            <span class="hr-badge cl-badge">Live · classroom</span>
+            <span class="hub-card-title">SpinDecks Live — whole-class quiz</span>
+            <span class="hub-card-desc">Host a quiz on the board; your class joins from their own phones or laptops with a PIN and races to answer. Works with every question pack.</span>
+          </a>
+        </div>
+      </section>`;
+  // The picture at the top is Deep Dive, so the first section lists the other four.
+  const cats = HUB_CATS.map((c) => (c.label === "Daily puzzles" ? { ...c, name: "Today's other four", slugs: c.slugs.slice(1) } : c));
+  const cards = cats.map((c) => `      <section class="hub-cat${c.label === "Daily puzzles" ? " hub-daily" : ""}">
+        <h2 class="hub-cat-ttl">${c.name || c.label}${c.label === "Daily puzzles" ? ` <a class="hub-cat-link" href="/daily/">🏆 Champion board →</a>` : ""}</h2>${c.label === "Daily puzzles" ? `
+        <p class="hub-daily-prog" data-daily-progress></p>` : ""}
         <div class="hub-grid">
 ${c.slugs.map(hubCard).filter(Boolean).join("\n")}
         </div>
-      </section>`).join("\n");
+      </section>${c.label === "Word & puzzle games" ? TEACH : ""}`).join("\n");
   const ld = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -1139,21 +1159,6 @@ ${simpleHeader()}
     <span class="hub-dive-txt"><span class="hub-dive-kick" data-hub-kick>Today's Deep Dive</span><span class="hub-dive-ttl" data-hub-ttl>Think of an answer nobody else will</span><span class="btn primary hub-dive-go" data-hub-go>Play free →</span></span>
   </a>
   <p class="lede">${HUB.intro}</p>
-  <a class="hub-card hr-feature dl-feature" href="/daily/">
-    <span class="hr-badge dl-badge">Daily · new every day</span>
-    <span class="hub-card-title">Today's daily puzzles</span>
-    <span class="hub-card-desc">Deep Dive, Shoal, Connections, Angle and Percentile: about fifteen minutes in all, the same for everyone, with a Daily Champion board. <b class="dl-feature-prog" data-daily-progress></b></span>
-  </a>
-  <a class="hub-card hr-feature starter-feature" href="/reveal-cards/?starter=1">
-    <span class="hr-badge starter-badge">Starter</span>
-    <span class="hub-card-title">Lesson starter — questions on the board</span>
-    <span class="hub-card-desc">Pick a pack (GCSE maths and “aiming for grade” sets included) or generate a topic, put 4–10 questions on one board, and reveal the answers together. An instant Do Now, starter or plenary.</span>
-  </a>
-  <a class="hub-card hr-feature cl-feature" href="/class-live/">
-    <span class="hr-badge cl-badge">Live · classroom</span>
-    <span class="hub-card-title">SpinDecks Live — whole-class quiz</span>
-    <span class="hub-card-desc">Host a quiz on the board; your class joins from their own phones or laptops with a PIN and races to answer. Works with every question pack — GCSE maths and any topic.</span>
-  </a>
   <div class="hub-cats">
 ${cards}
       <section class="hub-cat hub-premium" data-premium-section hidden>

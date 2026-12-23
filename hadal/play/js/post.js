@@ -44,7 +44,8 @@ export function makePost(renderer) {
   const gl2 = renderer.capabilities.isWebGL2;
   const type = gl2 ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const mobile = matchMedia("(pointer: coarse)").matches;
-  const rt = (w, h, samples = 0) => { const t = new THREE.WebGLRenderTarget(w, h, { type, samples: gl2 ? samples : 0 }); t.texture.minFilter = t.texture.magFilter = THREE.LinearFilter; t.texture.generateMipmaps = false; return t; };
+  // the scene's buffer has a stencil only because that's what makes its depth 24 bits deep: at 16, a card's face sinks into the card
+  const rt = (w, h, samples = 0, deep = false) => { const t = new THREE.WebGLRenderTarget(w, h, { type, samples: gl2 ? samples : 0, stencilBuffer: deep, depthBuffer: deep }); t.texture.minFilter = t.texture.magFilter = THREE.LinearFilter; t.texture.generateMipmaps = false; return t; };
   const tri = new THREE.BufferGeometry(); tri.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const quad = new THREE.Mesh(tri, null); quad.frustumCulled = false;
@@ -57,7 +58,7 @@ export function makePost(renderer) {
   P.setSize = (w, h) => {
     for (const k of ["scene", "a1", "b1", "a2", "b2"]) P[k]?.dispose();
     P.w = w; P.h = h;
-    P.scene = rt(w, h, mobile ? 0 : 4);
+    P.scene = rt(w, h, mobile ? 0 : 4, true);
     const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), qw = Math.max(1, w >> 2), qh = Math.max(1, h >> 2);
     P.a1 = rt(hw, hh); P.b1 = rt(hw, hh); P.a2 = rt(qw, qh); P.b2 = rt(qw, qh);
   };

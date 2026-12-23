@@ -85,6 +85,7 @@ export function jarMat(col) {
 }
 
 // ---- a pack in the scene ----
+const SHARED = {};   // the hull and deck textures are the same in every pod
 export async function buildPack(renderer, scene, base, name, v, rooms, onStep = () => {}) {
   loadTex.aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const pk = await fetchPack(`${base}${name}.bin?v=${v}`); onStep(0.4);
@@ -92,7 +93,7 @@ export async function buildPack(renderer, scene, base, name, v, rooms, onStep = 
   const jobs = [];
   for (const k of ["p", "pl"]) if (kinds.has("p")) jobs.push(loadTex(`${base}${name}_${k}.webp?v=${v}`, true).then((t) => (baked[k] = t)));
   if (kinds.has("shell")) jobs.push(loadTex(`${base}${name}_l.webp?v=${v}`, true).then((t) => (baked.l = t)));
-  for (const t of new Set(pk.meshes.map((m) => m.tex).filter(Boolean))) { sets[t] = {}; for (const c of "cnr") jobs.push(loadTex(`${base}tex/${t}_${c}.webp?v=${v}`, c === "c", true).then((x) => (sets[t][c] = x))); }
+  for (const t of new Set(pk.meshes.map((m) => m.tex).filter(Boolean))) { sets[t] = {}; for (const c of "cnr") jobs.push((SHARED[t + c] ||= loadTex(`${base}tex/${t}_${c}.webp?v=${v}`, c === "c", true)).then((x) => (sets[t][c] = x))); }
   let done = 0; const total = jobs.length; await Promise.all(jobs.map((j) => j.then(() => onStep(0.4 + (0.6 * ++done) / total))));
   const nodes = pk.nodes.map((n) => { const g = new THREE.Group(); g.name = n.n; g.position.fromArray(n.t); g.quaternion.fromArray(n.q); g.scale.fromArray(n.s); return g; });
   const root = new THREE.Group(); scene.add(root);
@@ -113,7 +114,7 @@ export async function buildPack(renderer, scene, base, name, v, rooms, onStep = 
     (m.n >= 0 ? nodes[m.n] : root).add(o);
   }
   root.updateMatrixWorld(true);
-  return { root, nodes, solids: pk.solids, strips: pk.strips, find: (n) => nodes.find((x) => x.name === n) };
+  return { root, nodes, textures: Object.values(baked), solids: pk.solids, strips: pk.strips, find: (n) => nodes.find((x) => x.name === n) };
 }
 
 // ---- what each room reflects: a picture taken from its middle ----

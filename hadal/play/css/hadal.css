@@ -235,3 +235,9 @@ html, body { font-size: 15px; }
 .omen { font-size: 13px; }
 @media (max-width: 640px) { .btn { font-size: 14px; } .detail, .card-info { font-size: 13px; } }
 @media (max-width: 480px) { .score .pips i { width: 10px; height: 10px; } }
+
+/* the title: the pod, lit, behind it */
+#intro { background: radial-gradient(ellipse 62% 58% at 50% 46%, rgba(3, 12, 14, .82), rgba(3, 12, 14, .55) 60%, rgba(1, 4, 5, .72) 100%); }
+#intro .panel { text-shadow: 0 1px 3px #000, 0 0 16px #000; }
+/* a hint is read over a lit paper chart, so it brings its own dark */
+.hint:not(:empty) { width: fit-content; max-width: min(92vw, 620px); margin: 0 auto; padding: 5px 13px; border-radius: 7px; background: rgba(5, 16, 18, .84); color: #cfe0da; text-shadow: none; }
