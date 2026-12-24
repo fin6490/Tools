@@ -2,14 +2,14 @@
 // the dailies you've finished today, shows today's progress, and (on /daily/)
 // draws the combined Daily Champion leaderboard, syncing ticks from the server
 // so games played in their own app (Lobster Pots) count too.
-import { DAILIES, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261224a";
-import { renderCabinet } from "./trophies.js?v=20261224a";
-import { renderReminder } from "./remind.js?v=20261224a";
-import { myClass, classUrl } from "./classes.js?v=20261224a";
-import { myLeagues, leagueUrl } from "./leagues.js?v=20261224a";
-import { renderResultLine } from "./diveresult.js?v=20261224a";
-import { getState } from "./storage.js?v=20261224a";
-import { currentPal, readT, palSvg } from "./pals.js?v=20261224a";
+import { DAILIES, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261224b";
+import { renderCabinet } from "./trophies.js?v=20261224b";
+import { renderReminder } from "./remind.js?v=20261224b";
+import { myClass, classUrl } from "./classes.js?v=20261224b";
+import { myLeagues, leagueUrl } from "./leagues.js?v=20261224b";
+import { renderResultLine } from "./diveresult.js?v=20261224b";
+import { getState } from "./storage.js?v=20261224b";
+import { currentPal, readT, palSvg } from "./pals.js?v=20261224b";
 
 function paintTicks() {
   const done = dailyDone();
