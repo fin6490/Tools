@@ -1,8 +1,9 @@
 """Lobster Pots' "Your skipper" art: six skippers, six boat colours with matching buoys, the menu icons and the logo.
-    python skippers.py faces|crew|boats|buoys|icons|logo <out folder> [size] [samples] [names…]
+    python skippers.py faces|crew|boats|buoys|trims|wear|where|icons|logo <out folder> [size] [samples] [names…]
 tools/skippers.py in fin6490/lobster-pots turns these PNGs into assets/art/*.webp. The boat and its crew are separate
 layers in one frame, so any skipper can sail any boat."""
-import sys, os
+import sys, os, json
+sys.modules['skippers'] = sys.modules[__name__]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harbour as H
 import sealib as S
@@ -12,13 +13,16 @@ from harbour import D, hat, peaked, souwester, woolly, felt, frame, studio
 # shell colours: belly, main, dark, light, trim
 SHELL = dict(captain=('#c9252f', '#ee3f3f', '#d92f38', '#ff6558'), souwester=('#c9571a', '#f5832f', '#e06a1f', '#ffab5c'), woolly=('#157a80', '#22b3ad', '#19969a', '#5fdccf'),
              boater=('#c23c78', '#f26ca5', '#dc5590', '#ff9cc4'), pirate=('#5a34ac', '#8a5ce6', '#7347cf', '#b08cff'), crown=('#c98312', '#ffc02e', '#eba51c', '#ffdf7d'),
-             santa=('#177046', '#2fae68', '#22935a', '#74dba0'), chef=('#cfa77c', '#f8e6cc', '#e6c9a2', '#fff6e6'), cowboy=('#8a4b1e', '#cf7d3a', '#b0642a', '#f0ad6c'), viking=('#28508c', '#4a8be0', '#3a72c0', '#93c2fa'), wizard=('#1d2458', '#3f4db0', '#303b8c', '#7f8df0'))
-BROW = dict(captain='#a81f2a', souwester='#a8480f', woolly='#0e5f68', boater='#a02a62', pirate='#43228a', crown='#a06408', santa='#0f5535', chef='#a47b4e', cowboy='#6d3813', viking='#1c3b6b', wizard='#151a45')
+             santa=('#177046', '#2fae68', '#22935a', '#74dba0'), chef=('#cfa77c', '#f8e6cc', '#e6c9a2', '#fff6e6'), cowboy=('#8a4b1e', '#cf7d3a', '#b0642a', '#f0ad6c'), viking=('#28508c', '#4a8be0', '#3a72c0', '#93c2fa'), wizard=('#1d2458', '#3f4db0', '#303b8c', '#7f8df0'),
+             partyhat=('#5f9a1c', '#98d23a', '#7dba2a', '#c4ef7a'), topper=('#23273a', '#454c69', '#363c55', '#727b9e'), propeller=('#2f8fc4', '#66c8f4', '#48b0e2', '#a8e4ff'), blossom=('#9a78cf', '#cdaaf8', '#b692e6', '#e6d2ff'), jester=('#8f1a5c', '#d8348c', '#b82876', '#f77fbb'), space=('#8f9db2', '#dfe7f1', '#bccadb', '#ffffff'))
+BROW = dict(captain='#a81f2a', souwester='#a8480f', woolly='#0e5f68', boater='#a02a62', pirate='#43228a', crown='#a06408', santa='#0f5535', chef='#a47b4e', cowboy='#6d3813', viking='#1c3b6b', wizard='#151a45', partyhat='#41700f', topper='#12141f', propeller='#1c6a96', blossom='#6f4fa3', jester='#640f3e', space='#66748a')
 OLD, NEW = ('captain', 'souwester', 'woolly', 'boater', 'pirate', 'crown'), ('santa', 'chef', 'cowboy', 'viking', 'wizard')      # chosen on the sheet; bought at the hat shop
+MORE = ('partyhat', 'topper', 'propeller', 'blossom', 'jester', 'space')      # also bought there: see green.py
 PAINT = dict(red=('#e8503f', '#f0604c', '#7d211d', '#8f2822'), blue=('#2c7fd8', '#4a98ea', '#153f73', '#1a4c88'), green=('#2f9f68', '#45b87e', '#14543a', '#1a6446'),
-             yellow=('#f7b928', '#ffcb4d', '#8a5c0a', '#a06c10'), purple=('#8558de', '#9c72ee', '#3f2680', '#4c2f96'), pink=('#f0669c', '#ff86b4', '#86284f', '#9b325e'))
-FLAG = dict(red='#ffc928', blue='#ff6a4a', green='#ffc928', yellow='#e8503f', purple='#ffc928', pink='#3fb7e0')
-ROOF = dict(red='#2f7fb8', blue='#f0a92c', green='#d9573f', yellow='#2f7fb8', purple='#33a89c', pink='#6a55c4')
+             yellow=('#f7b928', '#ffcb4d', '#8a5c0a', '#a06c10'), purple=('#8558de', '#9c72ee', '#3f2680', '#4c2f96'), pink=('#f0669c', '#ff86b4', '#86284f', '#9b325e'),
+             black=('#3a4058', '#4d5676', '#151829', '#1d2138'), mint=('#7fdcc2', '#a5eed8', '#2b7a68', '#34907a'), gold=('#eba51c', '#ffd760', '#7a4a08', '#94600e'))      # the last three are sold at the boatyard
+FLAG = dict(red='#ffc928', blue='#ff6a4a', green='#ffc928', yellow='#e8503f', purple='#ffc928', pink='#3fb7e0', black='#ffffff', mint='#ffd23f', gold='#e2333f')
+ROOF = dict(red='#2f7fb8', blue='#f0a92c', green='#d9573f', yellow='#2f7fb8', purple='#33a89c', pink='#6a55c4', black='#d8404a', mint='#ff8f7a', gold='#9c2f3c')
 
 
 def boater(q):
@@ -58,6 +62,7 @@ def topped(e, who):
     elif who == 'boater': boater(at((-9, 6, 0), .96, 1.04))
     elif who == 'pirate': tricorn(at((-4, 4, 0), .9, 1.03))
     elif who in NEW: r, k, z, y = dict(santa=((-6, 4, 0), .96, 1.0, .06), chef=((-6, 5, 0), .94, 1.05, .06), cowboy=((-8, 5, 0), .98, 1.03, .06), viking=((-8, 4, 0), .98, 1.0, .05), wizard=((-7, 6, 0), .96, 1.03, .06))[who]; globals()[who](at(r, k, z, y))
+    elif who in MORE: import green; r, k, z, y = green.HATS[who]; green.BUILD[who](at(r, k, z, y))
     elif who == 'crown': PL.crown(e, (0, .02, 1.05), (-6, 6, 0), 1.0)
 def happy(who): return lambda e: topped(e, who)
 def wet(who):
@@ -78,6 +83,7 @@ def swapped(fn, e, swap):
     real = H.mat
     def m(n, c='#ffffff', *a, **k):
         if k.get('grad'): k['grad'] = [(z, swap.get(h, h)) for z, h in k['grad']]
+        if n == 'hull' and swap.get('#e8503f') == PAINT['gold'][0]: k.update(metal=.85); a = (.24,)
         return real(n, swap.get((n, c), swap.get(c, c)), *a, **k)
     H.mat = m
     try: fn(e)
@@ -111,7 +117,7 @@ def figure(e):
 TRIMS = dict(lights=lights, flowers=flowers, jolly=jolly, figure=figure)
 
 
-def afloat(name, folder, size, spp, who=None, col='red', trim=None):
+def afloat(name, folder, size, spp, who=None, col='red', trim=None, wear=None):
     """One layer of the boat picture: the boat, or (cut out where the boat hides them) the crew. Both share one frame."""
     reset(None); PL.OPEN.clear(); PL.SHUT.clear(); e = empty('boat'); swapped(lambda q: H.boat(q, False), e, paint(col)); hullset = [o for o in bpy.data.objects if o.type in ('MESH', 'CURVE')]
     c = empty('crew', parent=e, loc=(.72, -.02, .84), rot=(0, 0, D(14)), scale=.5); topped(c, who or 'captain'); e.rotation_euler = (0, 0, D(12)); crew = [o for o in bpy.data.objects if o.type in ('MESH', 'CURVE') and o not in hullset]
@@ -122,10 +128,32 @@ def afloat(name, folder, size, spp, who=None, col='red', trim=None):
     else:
         for o in crew: o.hide_render = True
     if trim:          # only the trimmings, cut out where the boat and the crew hide them
-        for o in crew: o.hide_render = False
-        for o in hullset + crew: o.is_holdout = True
+        for o in crew: o.hide_render = o in PL.SHUT
+        for o in hullset + crew: o.is_holdout = trim != 'sail'; o.hide_render = o.hide_render or trim == 'sail'          # (the sail goes up behind the lot)
         TRIMS[trim](e); bpy.context.view_layer.update()
+    if wear:          # only what the skipper has put on
+        import green
+        for o in crew: o.hide_render = o in PL.SHUT
+        for o in hullset + crew: o.is_holdout = True
+        green.WEAR[wear](c); bpy.context.view_layer.update()
     render(os.path.join(folder, name + '.png'), size, round(size * 3.3 / 4.1), spp, True); print('OK', name, flush=True)
+
+
+# ------------------------------------------------ clothes, as layers over any face ------------------------------------------------
+UP = 5                            # how far above the faces the camera is
+SPAN = (4.3, .2)                  # the clothes' own picture: how much it shows, and how high its middle is
+def where(who):
+    """Where the camera sat for a face: how much it shows, and its middle."""
+    reset(None); PL.OPEN.clear(); PL.SHUT.clear(); e = empty(who); (wet(who[4:]) if who[:4] == 'wet_' else happy(who))(e)
+    for o in PL.SHUT: o.hide_render = True
+    cam = camera((0, -14 * math.cos(D(UP)), 14 * math.sin(D(UP))), (0, 0, 0)); w, h = frame(cam); inv = cam.matrix_world.to_3x3().inverted(); bpy.context.view_layer.update(); p = cam.matrix_world.to_3x3().inverted() @ cam.location; return [round(max(w, h), 4), round(p.x, 4), round(p.y, 4)]
+def worn(name, folder, size, spp):
+    """One thing to wear, cut out where the lobster hides it."""
+    import green
+    reset(None); PL.OPEN.clear(); PL.SHUT.clear(); e = empty('x'); topped(e, 'captain'); [bpy.data.objects.remove(o) for o in [o for o in bpy.data.objects if green.V.under(o, ('hat',)) and o.type in ('MESH', 'CURVE')]]
+    for o in PL.SHUT: o.hide_render = True
+    for o in bpy.data.objects: o.is_holdout = o.type in ('MESH', 'CURVE')
+    green.WEAR[name](e); cam = camera((0, -14 * math.cos(D(UP)), 14 * math.sin(D(UP))), (0, 0, 0)); bpy.context.view_layer.update(); cam.location = cam.location + cam.matrix_world.to_3x3() @ Vector((0, SPAN[1], 0)); cam.data.type = 'ORTHO'; cam.data.ortho_scale = SPAN[0]; studio(); render(os.path.join(folder, 'wear_' + name + '.png'), size, size, spp, True); print('OK wear', name, flush=True)
 
 
 # ------------------------------------------------ icons ------------------------------------------------
@@ -231,7 +259,9 @@ if __name__ == '__main__':
             if on(w): H.shoot(w, happy(w), 0, 5, folder, size, spp); H.shoot('wet_' + w, wet(w), 0, 5, folder, size, spp)
     elif what == 'crew': [afloat('crew_' + w, folder, size, spp, w) for w in SHELL if on(w)]
     elif what == 'boats': [afloat('boat_' + c, folder, size, spp, None, c) for c in PAINT if on(c)]
-    elif what == 'trims': [afloat('trim_' + t, folder, size, spp, None, 'red', t) for t in TRIMS if on(t)]
+    elif what == 'trims': import green; TRIMS.update(green.BOATS); [afloat('trim_' + t, folder, size, spp, None, 'red', t) for t in TRIMS if on(t)]
+    elif what == 'wear': import green; [(worn(w, folder, size, spp), afloat('crew_wear_' + w, folder, 480, spp, None, 'red', None, w)) for w in green.WEAR if on(w)]
+    elif what == 'where': open(os.path.join(folder, 'where.json'), 'w').write(json.dumps(dict(span=SPAN, **{p + w: where(p + w) for w in SHELL for p in ('', 'wet_')}))); print('OK where', flush=True)
     elif what == 'buoys': [H.shoot('buoy_' + c, lambda e, c=c: swapped(H.buoy, e, buoypaint(c)), -8, 8, folder, size, spp, False) for c in PAINT if on(c)]
     elif what == 'icons': [H.shoot('i_' + n, f, y, u, folder, size, spp) for n, (f, y, u) in ICONS.items() if on(n)]
     elif what == 'logo': logo(folder, size, spp)

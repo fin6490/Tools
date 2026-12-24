@@ -8,6 +8,7 @@ The town never moves and is only ever seen from the south, so its light and shad
 painted into one picture; faces nobody can see are thrown away. x is right, y is away from you, z is up: metres,
 in a world where a lobster in a hat is about 1.5 m tall."""
 import sys, os, json, struct
+sys.modules['village'] = sys.modules[__name__]          # green.py shares this module, however it was started
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sealib as S
 import pals as PL
@@ -84,7 +85,7 @@ def awning(e, w, z, a, b='#fffaf0', out=1.1, y=0, drop=.45, n=None):
 def board(e, txt, w, h, z, back, ink, y=0, size=.42, rot=(0, 0, 0), x=0, sp=1.0):
     q = empty('bd', parent=e, loc=(x, y, z), rot=tuple(D(a) for a in rot)); B(q, 'bo', (w + .14, .08, h + .14), mat('be', ink, .6), (0, .02, 0)); B(q, 'bk', (w, .1, h), planks('bdp', back, back, .3, 9, turn=False, line=back, dirt=.1), (0, 0, 0)); words(q, txt, size, mat('ink', ink, .5), (0, -.06, 0), sp=sp); return q
 def lamp(e, x, y, lit=True):
-    q = empty('lamp', parent=e, loc=(x, y, 0)); k = mat('iron', '#22344a', .45, .4); L8('base', [(0, .2), (.12, .2), (.2, .1), (.5, .07), (2.7, .05), (2.75, .16), (2.8, .16)], k, parent=q, seg=10); L8('lan', [(2.8, .13), (3.2, .19), (3.2, 0)], mat('lg', '#ffe6a0', .2, emit=1.6), parent=q, seg=6); L8('cap', [(3.2, .26), (3.4, .1), (3.5, .05), (3.56, 0)], k, parent=q, seg=6); SOLID.append((x, y, .28))
+    q = empty('lamp', parent=e, loc=(x, y, 0)); k = mat('iron', '#22344a', .45, .4); L8('base', [(0, .2), (.12, .2), (.2, .1), (.5, .07), (2.7, .05), (2.75, .16), (2.8, .16)], k, parent=q, seg=10); L8('lan', [(2.8, .13), (3.2, .19), (3.2, 0)], mat('lg', '#ffe6a0', .2, emit=1.6), parent=q, seg=6); L8('cap', [(3.2, .26), (3.4, .1), (3.5, .05), (3.56, 0)], k, parent=q, seg=6); SOLID.append((x, y, .28)); LAMPS.append((x, y, 3.0))
 def barrel(e, x, y, z=0, k=1, solid=True):
     q = empty('brl', parent=e, loc=(x, y, z), scale=k); w = planks('bw', '#a06a3c', '#8d5a34', .16, 9, turn=False); L8('b', [(0, 0), (0, .3), (.45, .4), (.9, .3), (.9, .26), (.86, .25), (.86, 0)], w, parent=q, seg=14)
     for h in (.2, .7): L8('hp', [(h - .04, .36), (h - .04, .385), (h + .04, .385), (h + .04, .36)], mat('hp', '#4a5560', .45, .6), parent=q, seg=14)
@@ -123,11 +124,11 @@ def bunting(e, a, b, sag=.7, n=11):
 
 
 # ------------------------------------------------ the six shops ------------------------------------------------
-SOLID, WALLS, SHOPS = [], [], {}      # circles and turned boxes you can't walk through; where each shop's door and keeper are
+SOLID, WALLS, SHOPS, LAMPS = [], [], {}, []      # (LAMPS: where light falls in the evening) circles and turned boxes you can't walk through; where each shop's door and keeper are
 def shop(id, x, y, a, w, d, keeper=(1.5, -.9), dx=0, reach=1.9):
     """Everything inside is in the shop's own space: the front wall is y=0, the door faces you."""
     e = empty(id, loc=(x, y, 0), rot=(0, 0, D(a))); c, s = math.cos(D(a)), math.sin(D(a)); at = lambda u, v: (round(x + u * c - v * s, 3), round(y + u * s + v * c, 3))
-    WALLS.append((*at(0, d / 2), w / 2, d / 2, a)); SHOPS[id] = dict(door=at(dx, -1.15), keeper=at(*keeper), face=a, reach=reach); return e, at
+    WALLS.append((*at(0, d / 2), w / 2, d / 2, a)); SHOPS[id] = dict(door=at(dx, -1.15), face=a, reach=reach, **(dict(keeper=at(*keeper)) if keeper else {})); return e, at
 
 def hats():
     e, at = shop('hats', -7.4, 8.6, 0, 4.6, 3.6, (2.0, -1.0), -1.0); w = plaster('pk', '#f7a9b9'); r = tiles('rf', '#2f97a0', '#27868f', '#1c6570'); z = 3.1
@@ -198,9 +199,10 @@ def lo(fn, e):
 # ------------------------------------------------ the ground, the hill and the sea wall ------------------------------------------------
 QUAY = [(-17, 11.5), (-17, -8), (-9.6, -8), (-9.0, -7.4), (-9.0, -.6), (-8.4, 0), (8.4, 0), (9.0, -.6), (9.0, -7.4), (9.6, -8), (17, -8), (17, 11.5)]
 JETTY = (-1.3, 1.3, -8.6, 0)
+WALK = [(-34.4, 11.5), (-34.4, -6.5), (-17.9, -6.5), (-17.9, -2.4), (-17, -2.2)] + QUAY[1:]      # the quay, the green and its beach
 def hill(x, y):
     """Height of the land behind the quay."""
-    t = max(0, y - 13.2); back = 7.5 * (1 - math.exp(-t * .085)); side = 1.4 * max(0, abs(x + 4) - 16) * .32 if x < 0 else 0
+    t = max(0, y - 13.2); back = 7.5 * (1 - math.exp(-t * .085)); side = 1.4 * max(0, abs(x + 4) - 33.5) * .32 if x < 0 else 0
     dip = max(0, x - 13) * .42; return max(-2.5, min(back + side * (1 if y > -9 else 0), 11) - dip * (1 if x > 13 else 0) + .5 * noise.noise((x * .16, y * .16, 2)) * min(1, t / 4) + (0 if t else -.02))
 def ground():
     e = empty('ground'); pave = mat('pv', '#ecdcb8', .85, cells=(.95, '#cfb98d'), bump=(4, .2)); stone = surf('sw', '#b9a684', '#a89472', '#7f6f55', .9, .42, .03, dirt=.4); cap = surf('cap', '#f4ead2', '#eadfc3', '#c2b08c', 1.1, 3, .02, dirt=.2)
@@ -218,13 +220,13 @@ def ground():
     for x in (x0 - .05, x1 + .05):
         for a, b in ((-8.4, -5.8), (-5.8, -3.2)): wire('rope', [(x, a, .66), (x, (a + b) / 2, .36), (x, b, .66)], .035, mat('rp', '#f3e2b4', .8), parent=e)
     # grass and hill
-    bm = bmesh.new(); X = [-40 + i * 2 for i in range(41)]; Y = [11.3 + j * (.8 + j * .13) for j in range(16)]; V = [[bm.verts.new((x, y, hill(x, y))) for x in X] for y in Y]
+    bm = bmesh.new(); X = [-58 + i * 2 for i in range(50)]; Y = [11.3 + j * (.8 + j * .13) for j in range(16)]; V = [[bm.verts.new((x, y, hill(x, y))) for x in X] for y in Y]
     for a, b in zip(V, V[1:]):
         for i in range(len(X) - 1): bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
     g = mat('grass', '#7cc05e', .95, spots=(.35, '#8fcf6b', .55), bump=(2.5, .25)); finish(bm, 'hill', g, parent=e)
     for s in (-1, 1):          # the ends of the quay: a bank on the left, rocks and open sea on the right
         if s < 0:
-            bm = bmesh.new(); V = [[bm.verts.new((-17 - i * 1.2, -9.5 + j * 1.05, (0 if i == 0 else .35 + 1.1 * (1 - math.exp(-i * .5)) * 2.2 + .3 * noise.noise((i * .4, j * .4, 7))) - (3.2 if j == 0 else 0))) for i in range(18)] for j in range(21)]
+            bm = bmesh.new(); V = [[bm.verts.new((-34.6 - i * 1.2, -9.5 + j * 1.05, (0 if i == 0 else .35 + 1.1 * (1 - math.exp(-i * .5)) * 2.2 + .3 * noise.noise((i * .4, j * .4, 7))) - (3.2 if j == 0 else 0))) for i in range(18)] for j in range(21)]
             for a, b in zip(V, V[1:]):
                 for i in range(17): bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces); finish(bm, 'bank', g, parent=e)
@@ -235,12 +237,12 @@ def ground():
     for x in range(-16, 16, 2): B(e, 'gw', (2.0, .35, .9), wl, (x + 1, 13.0, .4)); B(e, 'gc', (2.04, .5, .12), cap, (x + 1, 13.0, .9))
 def cottages():
     e = empty('cots'); W = ('#f7efe0', '#f6b45f', '#e97862', '#8fc6dc', '#f3d27a', '#f0a5b4', '#cfe3b4', '#ffffff'); C = ('#3f7fa6', '#8a5140', '#4a5a6c', '#b8553f', '#5c6f86')
-    for i, (x, y, k, a) in enumerate(((-13.5, 14.8, 1.5, 6), (-9.6, 17.6, 1.55, 3), (-4.4, 16.0, 1.45, 0), (3.6, 16.2, 1.4, -2), (8.4, 17.4, 1.5, -4), (-15.8, 20.5, 1.5, 8), (-6.6, 22.5, 1.5, 2), (-1.2, 21.0, 1.5, 0), (5.2, 23.0, 1.5, -3), (-11.6, 25.5, 1.5, 5), (12.2, 15.2, 1.35, -8), (-20, 16.0, 1.5, 14))):
+    for i, (x, y, k, a) in enumerate(((-13.5, 14.8, 1.5, 6), (-9.6, 17.6, 1.55, 3), (-4.4, 16.0, 1.45, 0), (3.6, 16.2, 1.4, -2), (8.4, 17.4, 1.5, -4), (-15.8, 20.5, 1.5, 8), (-6.6, 22.5, 1.5, 2), (-1.2, 21.0, 1.5, 0), (5.2, 23.0, 1.5, -3), (-11.6, 25.5, 1.5, 5), (12.2, 15.2, 1.35, -8), (-15.2, 25.5, 1.5, 6))):
         q = empty('c', parent=e, loc=(x, y, hill(x, y) - .25), rot=(0, 0, D(a)), scale=k); w = plaster('cw', W[i % 8]); w_, h = 1.9 + .3 * (i % 3), 1.75 + .25 * (i % 2); r = tiles('rf', C[i % 5], C[i % 5], '#2c3a4a')
         B(q, 'w', (w_, 1.8, h * 1.6), w, (0, .9, h * .8)); gable(q, w_, 1.8, h * 1.6, w_ * .5, w, r, .2, .08, .9, 'x' if i % 3 else 'y'); B(q, 'dr', (.45, .06, .95), mat('dr', ('#2f6f8f', '#e2574a', '#3f8f5a')[i % 3], .5), (-w_ * .22, -.02, .48))
         for u, z in ((w_ * .24, .95), (-w_ * .24, 2.05), (w_ * .24, 2.05)): B(q, 'wf', (.52, .06, .58), WHITE(), (u, -.01, z)); B(q, 'wg', (.4, .05, .46), glass(i % 4 == 1), (u, -.035, z), bev=.005); B(q, 'mv', (.04, .04, .46), WHITE(), (u, -.06, z), bev=.004)
         B(q, 'ch', (.28, .3, .7), mat('ch', '#b5644a', .8), (w_ * .3, 1.1, h * 1.6 + w_ * .4))
-    for x, y, k in ((-11.6, 14.6, .85), (-6.9, 15.4, .8), (.6, 15.4, .75), (6.2, 15.6, .8), (10.6, 14.6, .7), (-17.8, 13.5, 1), (-13.2, 21, 1.1), (-9, 21, 1), (2.2, 20, 1), (9, 22, 1), (-3.8, 25, 1.2), (3, 27, 1.2), (-19, 23, 1.2), (12.5, 20, .9), (-8, 28, 1.3), (-16, 28, 1.3), (-21.5, 4, 1.1), (-20.5, -2, 1), (-22.5, -6, 1.2), (-20.2, 9, 1)): tree(e, x, y, (hill(x, y) if y > 11 else 2.0) - .2, k, R.choice(('#5aa85a', '#6cb85f', '#7ac267')))
+    for x, y, k in ((-11.6, 14.6, .85), (-6.9, 15.4, .8), (.6, 15.4, .75), (6.2, 15.6, .8), (10.6, 14.6, .7), (-16.2, 14.2, .9), (-13.2, 21, 1.1), (-9, 21, 1), (2.2, 20, 1), (9, 22, 1), (-3.8, 25, 1.2), (3, 27, 1.2), (12.5, 20, .9), (-8, 28, 1.3), (-16, 28, 1.3)): tree(e, x, y, (hill(x, y) if y > 11 else 2.0) - .2, k, R.choice(('#5aa85a', '#6cb85f', '#7ac267')))
     # the church up the hill
     q = empty('ch', parent=e, loc=(9.6, 27.5, hill(9.6, 27.5) - .3), scale=1.5); w = surf('cs', '#efe4cc', '#e4d7ba', '#c3b391', .5, .24, .015); r = tiles('rf', '#5c6f86', '#52647a', '#39485a'); B(q, 'n', (2.2, 3.4, 2.2), w, (1.2, 1.4, 1.1)); gable(q, 2.2, 3.4, 2.2, 1.3, w, r, .15, .08, 1.4).location.x = 1.2; B(q, 't', (1.3, 1.3, 4.0), w, (-.6, .4, 2.0)); L8('sp', [(4.0, .98), (4.05, .98), (6.6, .03), (6.6, 0)], r, parent=q, loc=(-.6, .4, 0), seg=4, rot=(0, 0, D(45)))
 def lighthouse():
@@ -266,8 +268,8 @@ def props():
     for j in range(6): z = 1.65 - j * .26; wire('nh', [(-1.5, -.03 - j * .035, z), (0, -.06 - j * .035, z - .1), (1.5, -.03 - j * .035, z)], .016, mat('nn', '#2f8f86', .9), parent=q)
     for i, c in enumerate(('#ff7a3a', '#ffd23f', '#ff7a3a', '#ffffff')): ball('nf', .13, mat('nf', c, .4, coat=.6), 10, parent=q, loc=(-1.1 + i * .7, -.26, .32))
     WALLS.append((-13.4, -5.6, 1.75, .3, 14))
-    sg = empty('post', parent=e, loc=(-1.95, 1.7, 0)); B(sg, 'p', (.13, .13, 2.5), wd, (0, 0, 1.25)); SOLID.append((-1.95, 1.7, .2))
-    for z, t, c, a, f in ((2.25, 'HATS', '#ff9fb2', 0, -1), (1.9, 'POTS', '#6fc0cc', 0, 1), (1.55, 'BOATS', '#ffd16a', 0, 1), (1.2, 'FISH', '#a9dcf0', 0, -1)): q = empty('ar', parent=sg, loc=(f * .32, -.09, z)); slab('arr', [(-f * .5, -.14), (f * .42, -.14), (f * .62, 0), (f * .42, .14), (-f * .5, .14)], .06, mat('ar', c, .7), .01, parent=q); words(q, t, .2, mat('ai', '#2a3a4c', .6), (0, -.045, 0), th=.008)
+    sg = empty('post', parent=e, loc=(-1.95, 1.7, 0)); B(sg, 'p', (.13, .13, 2.75), wd, (0, 0, 1.37)); SOLID.append((-1.95, 1.7, .2))
+    for z, t, c, a, f in ((2.5, 'HATS', '#ff9fb2', 0, -1), (2.17, 'POTS', '#6fc0cc', 0, 1), (1.84, 'BOATS', '#ffd16a', 0, 1), (1.51, 'FISH', '#a9dcf0', 0, -1), (1.18, 'PETS', '#a8dfa0', 0, -1)): q = empty('ar', parent=sg, loc=(f * .32, -.09, z)); slab('arr', [(-f * .5, -.14), (f * .42, -.14), (f * .62, 0), (f * .42, .14), (-f * .5, .14)], .06, mat('ar', c, .7), .01, parent=q); words(q, t, .2, mat('ai', '#2a3a4c', .6), (0, -.045, 0), th=.008)
 def patterns():
     """The 'tx' map: every face laid flat in metres, for surf()."""
     bpy.context.view_layer.update()
@@ -278,14 +280,14 @@ def patterns():
             n = [abs(c) for c in p.normal]; a = n.index(max(n)); u, v = ((1, 2), (0, 2), (0, 1))[a]
             for i in p.loop_indices: c = V[o.data.loops[i].vertex_index].co; uv[i].uv = (c[u] * k[u] + j, c[v] * k[v])
 def town():
-    SOLID.clear(); WALLS.clear(); SHOPS.clear(); ground(); hats(); office(); pots(); sally(); biscoe(); yard(); cottages(); lighthouse(); props(); patterns()
+    SOLID.clear(); WALLS.clear(); SHOPS.clear(); LAMPS.clear(); ground(); hats(); office(); pots(); sally(); biscoe(); yard(); cottages(); lighthouse(); props(); import green; green.green(); patterns()
 
 
 # ------------------------------------------------ looking at it ------------------------------------------------
 SUN = dict(loc=(9, -11, 14), energy=3.3, col=(1, .95, .85), angle=.09); FILL = ('#a9d4f2', 1.05)
 CAM = dict(back=14.6, up=7.6, ahead=2.6, aim=1.55, fov=47)
 def sunlight(): light('SUN', SUN['loc'], SUN['energy'], SUN['col'], SUN['angle']); world(fill=FILL[0], strength=FILL[1])
-SPOTS = dict(jetty=(0, -5), centre=(0, 4.5), hats=(-7.6, 5.6), pots=(7.8, 5.6), sally=(-11.6, 1.6), biscoe=(11.6, 2.0), yard=(11.0, -4.6))
+SPOTS = dict(jetty=(0, -5), centre=(0, 4.5), hats=(-7.6, 5.6), pots=(7.8, 5.6), sally=(-11.6, 1.6), biscoe=(11.6, 2.0), yard=(11.0, -4.6), pets=(-21.4, 5.2), pearl=(-27.4, 5.4), home=(-29.6, 2.2), beach=(-24.6, -3.4), gate=(-17.4, 3.2), post=(3.4, 5.6), statue=(-12.6, -3.0))
 def look(folder, width, spp, spots, tall=True):
     reset(None, 11); town(); sunlight(); sea = mat('sea', '#2fa9c9', .12, coat=.5, bump=(1.2, .25)); B(empty('w'), 'sea', (300, 300, .1), sea, (0, 100, WATER - .05), bev=.001); e = empty('me', scale=.5); K.topped(e, 'captain')
     world([(.4, '#bfe6f5'), (1, '#5cb8ea')], FILL[0], FILL[1])
@@ -301,7 +303,7 @@ def solid_mesh(o, dg):
     return me
 def eyes_():
     """Where the camera can be."""
-    P = [(x, y) for x in (-15.5, -12, -8, -4, 0, 4, 8, 12, 15.5) for y in (1, 4.5, 8)] + [(x, y) for x in (-15.5, -11, 11, 15.5) for y in (-7, -3)] + [(0, -7.5), (0, -3)]
+    P = [(x, y) for x in (-30, -26.5, -23, -19.5, -17.5) for y in (-6, -2, 2, 5.5)] + [(x, y) for x in (-15.5, -12, -8, -4, 0, 4, 8, 12, 15.5) for y in (1, 4.5, 8)] + [(x, y) for x in (-15.5, -11, 11, 15.5) for y in (-7, -3)] + [(0, -7.5), (0, -3)]
     return [Vector((x, y - CAM['back'], CAM['up'])) for x, y in P]
 def seen_faces(me):
     """The faces some camera has a clear line to."""
@@ -339,29 +341,53 @@ def bake(folder, size=2048, spp=64):
         o = bpy.data.objects.new(name, q); bpy.context.collection.objects.link(o); return o
     seen, rest = part('seen', True), part('rest', False); print('seen', len(seen.data.polygons), flush=True)
     B(empty('w'), 'sea', (300, 300, .1), mat('sea', '#2fa9c9', .4), (0, 100, WATER - .05), bev=.001)
-    # lay it out flat: far things get less of the picture, lettering more
-    seen.data.uv_layers.new(name='bake'); seen.data.uv_layers.active = seen.data.uv_layers['bake']; bpy.context.view_layer.objects.active = seen; seen.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=D(62), island_margin=0, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
-    uv = seen.data.uv_layers['bake'].data; kind = seen.data.attributes['k'].data
-    for p in seen.data.polygons:
-        k = (.4, .95, 1.5, .2, 1.35)[kind[p.index].value]
-        for i in p.loop_indices: uv[i].uv = uv[i].uv * k
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=.0011); bpy.ops.object.mode_set(mode='OBJECT')
-    img = bpy.data.images.new('atlas', size, size, float_buffer=True, alpha=False); img.colorspace_settings.name = 'Non-Color'
+    # two pieces, so a phone only draws the end of the village it can see; each is laid out flat on a picture of its own
+    sizes = dict(quay=size, green=round(size * .75)); parts = {}
+    for name, west in (('quay', False), ('green', True)):
+        b = bmesh.new(); b.from_mesh(seen.data); b.faces.ensure_lookup_table(); bmesh.ops.delete(b, geom=[f for f in b.faces if (f.calc_center_median().x < -17.02) != west], context='FACES'); q = bpy.data.meshes.new(name); b.to_mesh(q); b.free()
+        for m in mats: q.materials.append(m)
+        o = parts[name] = bpy.data.objects.new(name, q); bpy.context.collection.objects.link(o)
+    bpy.data.objects.remove(seen)
+    for name, o in parts.items():       # far things get less of the picture, lettering more
+        [q.select_set(False) for q in bpy.data.objects]; o.data.uv_layers.new(name='bake'); o.data.uv_layers.active = o.data.uv_layers['bake']; bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=D(62), island_margin=0, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
+        uv = o.data.uv_layers['bake'].data; kind = o.data.attributes['k'].data
+        for p in o.data.polygons:
+            k = (.4, .95, 1.5, .2, 1.35)[kind[p.index].value]
+            for i in p.loop_indices: uv[i].uv = uv[i].uv * k
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=.0011 if name == 'quay' else .0014); bpy.ops.object.mode_set(mode='OBJECT')
+    slots = []
     for m in {m.name: m for m in mats if m}.values():
-        t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = img; m.node_tree.nodes.active = t
+        t = m.node_tree.nodes.new('ShaderNodeTexImage'); m.node_tree.nodes.active = t; slots.append(t)
         for b in [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED']: b.inputs['Metallic'].default_value = 0; b.inputs['Coat Weight'].default_value = 0; b.inputs['Specular IOR Level'].default_value = .2
-    sc.render.engine = 'CYCLES'; c = sc.cycles; c.device = 'CPU'; c.samples = spp; c.max_bounces = 5; c.sample_clamp_indirect = 3; sc.render.bake.margin = 6; sc.render.bake.margin_type = 'EXTEND'
-    def go(kind, flt=None): bpy.ops.object.bake(type=kind, **({'pass_filter': flt} if flt else {})); a = np.empty(size * size * 4, np.float32); img.pixels.foreach_get(a); return a.reshape(size, size, 4)[..., :3].copy()
-    light_ = go('DIFFUSE', {'DIRECT', 'INDIRECT'}); print('light', flush=True); c.samples = 8; colour = go('DIFFUSE', {'COLOR'}); glow = go('EMIT'); print('colour', flush=True); np.savez_compressed(os.path.join(folder, 'bake.npz'), light=light_.astype(np.float16), colour=colour.astype(np.float16), glow=glow.astype(np.float16)); finish_bake(folder)
-    # the model itself: every corner is a place and a spot on the picture
-    M = seen.data; co = np.empty(len(M.vertices) * 3, np.float32); M.vertices.foreach_get('co', co); co = co.reshape(-1, 3); vi = np.empty(len(M.loops), np.int32); M.loops.foreach_get('vertex_index', vi); u = np.empty(len(M.loops) * 2, np.float32); M.uv_layers['bake'].data.foreach_get('uv', u); u = u.reshape(-1, 2)
-    P = np.stack([co[vi, 0], co[vi, 2], -co[vi, 1]], 1); q = np.concatenate([np.round(P * 500), np.round(u * 8192)], 1).astype(np.int32); _, first, inv = np.unique(q, axis=0, return_index=True, return_inverse=True); U = u.copy(); U[:, 1] = 1 - U[:, 1]
-    write(os.path.join(folder, 'town.bin'), dict(walls=WALLS, solid=SOLID, shops=SHOPS, quay=QUAY, jetty=JETTY, cam=CAM, water=WATER), [dict(name='town', pos=P[first], uv=U[first], idx=inv.reshape(-1).astype(np.uint32))]); print('OK bake', len(first), 'corners', len(inv) // 3, 'faces', flush=True)
+    sc.render.engine = 'CYCLES'; c = sc.cycles; c.device = 'CPU'; c.max_bounces = 5; c.sample_clamp_indirect = 3; sc.render.bake.margin_type = 'EXTEND'; got = {}
+    def go(name, kind, n, flt=None, k=1):
+        z = sizes[name] // k; img = bpy.data.images.new('atlas', z, z, float_buffer=True, alpha=False); img.colorspace_settings.name = 'Non-Color'; c.samples = n; sc.render.bake.margin = 6 // k; o = parts[name]
+        for t in slots: t.image = img
+        [q.select_set(False) for q in bpy.data.objects]; o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type=kind, **({'pass_filter': flt} if flt else {})); a = np.empty(z * z * 4, np.float32); img.pixels.foreach_get(a); bpy.data.images.remove(img); print(name, kind, flush=True); return a.reshape(z, z, 4)[..., :3].astype(np.float16)
+    for name in parts: got[name] = dict(light=go(name, 'DIFFUSE', spp, {'DIRECT', 'INDIRECT'}), colour=go(name, 'DIFFUSE', 8, {'COLOR'}), glow=go(name, 'EMIT', 8))
+    # the evening: no sun, the lamps lit, and a light on behind every window
+    for o in [o for o in bpy.data.objects if o.type == 'LIGHT']: bpy.data.objects.remove(o)
+    world(fill='#000000', strength=0)
+    for x, y, z in LAMPS: light('POINT', (x, y, z), 130, (1, .8, .5), .16)
+    for s_ in SHOPS.values(): a = D(s_['face']); x, y = s_['door']; light('POINT', (x - math.sin(a) * .1, y + math.cos(a) * .1, 2.35), 34, (1, .8, .5), .2)
+    for m in {m.name: m for m in mats if m}.values():
+        for b in [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED']: b.inputs['Emission Color'].default_value = (1, 1, 1, 1); b.inputs['Emission Strength'].default_value = 1 if m.name.split('.')[0] in ('glass', 'lg', 'lan', 'ln') and 'ln' != m.name.split('.')[0] else 0
+    for name in parts: got[name].update(lamps=go(name, 'DIFFUSE', max(24, spp // 2), {'DIRECT', 'INDIRECT'}, 2), panes=go(name, 'EMIT', 8, None, 2))
+    np.savez_compressed(os.path.join(folder, 'bake.npz'), **{f'{n}_{k}': a for n, g in got.items() for k, a in g.items()}); finish_bake(folder); out = []
+    for name, o in parts.items():       # the models themselves: every corner is a place and a spot on the picture
+        M = o.data; co = np.empty(len(M.vertices) * 3, np.float32); M.vertices.foreach_get('co', co); co = co.reshape(-1, 3); vi = np.empty(len(M.loops), np.int32); M.loops.foreach_get('vertex_index', vi); u = np.empty(len(M.loops) * 2, np.float32); M.uv_layers['bake'].data.foreach_get('uv', u); u = u.reshape(-1, 2)
+        P = np.stack([co[vi, 0], co[vi, 2], -co[vi, 1]], 1); q = np.concatenate([np.round(P * 500), np.round(u * 8192)], 1).astype(np.int32); _, first, inv = np.unique(q, axis=0, return_index=True, return_inverse=True); U = u.copy(); U[:, 1] = 1 - U[:, 1]; out.append(dict(name=name, pos=P[first], uv=U[first], idx=inv.reshape(-1).astype(np.uint32))); print('OK', name, len(first), 'corners', len(inv) // 3, 'faces', flush=True)
+    write(os.path.join(folder, 'town.bin'), facts(), out); print('OK bake', flush=True)
+def facts():
+    import green
+    return dict(walls=WALLS, solid=SOLID, shops=SHOPS, sites=green.SITES, quay=WALK, jetty=JETTY, beach=[-17.4, green.BEACH, 1.35, 7.4, 1.25], cam=CAM, water=WATER)
 def finish_bake(folder):
-    """Light x colour, tidied and saved: quick to redo with other settings."""
+    """Light x colour, tidied and saved, and one grey picture of the evening: up to .6 is lamplight, above it a lit window."""
     import numpy as np, cv2
-    z = np.load(os.path.join(folder, 'bake.npz')); L_ = z['light'].astype(np.float32); C = z['colour'].astype(np.float32); L_ = cv2.bilateralFilter(L_, 5, .12, 2.2); out = tone(L_ * C + z['glow'].astype(np.float32)); s = np.where(out <= .0031308, out * 12.92, 1.055 * np.power(np.maximum(out, 1e-8), 1 / 2.4) - .055)
-    cv2.imwrite(os.path.join(folder, 'town.png'), (s[::-1, :, ::-1] * 255 + .5).astype(np.uint8))
+    z = np.load(os.path.join(folder, 'bake.npz')); f = lambda n, k: z[f'{n}_{k}'].astype(np.float32)
+    for n in ('quay', 'green'):
+        L_ = cv2.bilateralFilter(f(n, 'light'), 5, .12, 2.2); out = tone(L_ * f(n, 'colour') + f(n, 'glow')); s = np.where(out <= .0031308, out * 12.92, 1.055 * np.power(np.maximum(out, 1e-8), 1 / 2.4) - .055); cv2.imwrite(os.path.join(folder, n + '.png'), (s[::-1, :, ::-1] * 255 + .5).astype(np.uint8))
+        l = cv2.bilateralFilter(f(n, 'lamps').mean(-1), 7, .2, 3); l = np.sqrt(np.clip(l / .5, 0, 1)) * .6; l = np.where(f(n, 'panes').mean(-1) > .5, 1, l); cv2.imwrite(os.path.join(folder, n + '_lamps.png'), (l[::-1] * 255 + .5).astype(np.uint8))
 def write(path, head, parts):
     """A small file of our own: a line of JSON, then each part's numbers end to end."""
     import numpy as np
@@ -380,6 +406,8 @@ SHELLS = [(-1.6, 0), (0, 1), (1, 2)]              # a lobster's back runs throug
 def colour_at(m, z, zc):
     """What a corner is painted: (palette slot or -1, linear colour). z is its height on the object, zc its face's."""
     f = json.loads(m['flat']) if m and 'flat' in m else dict(col='#cccccc', grad=None); g = f.get('grad'); n = m.name.split('.')[0] if m else ''
+    if n[:3] == 'pal' and n[3:].isdigit(): return int(n[3:]), (1, 1, 1)          # paint the game fills in
+    if n in ('pane', 'bulb'): return -3 if n == 'pane' else -2, lin(f['col'])[:3]          # windows and lamps: they shine in the evening
     if n == 'r' and f['col'] == '#ee3f3f': zs = [a for a, _ in SHELLS]; z = min(max(z, zs[0]), zs[-1]); i = 0 if z < 0 else 1; return i + (z - zs[i]) / (zs[i + 1] - zs[i]), (1, 1, 1)
     if n == 'd' and f['col'] == '#d92f38': return 3, (1, 1, 1)
     if n == 'hull' and g:                         # the boat: two darks below the white line, two lights above it
@@ -390,7 +418,7 @@ def colour_at(m, z, zc):
     if n == 'fl' and f['col'] == '#ffc928': return 5, (1, 1, 1)
     if not g: return -1, lin(f['col'])[:3]
     z = z + (zc - z) * .02; k = [a for a, _ in g]; z = min(max(z, k[0]), k[-1]); i = max(0, min(len(g) - 2, sum(1 for a in k if a <= z) - 1)); t = (z - k[i]) / max(1e-6, k[i + 1] - k[i]); a, b = lin(g[i][1]), lin(g[i + 1][1]); return -1, tuple(a[j] + (b[j] - a[j]) * t for j in range(3))
-def model(objs, size, budget=420):
+def model(objs, size, budget=420, bev=2):
     """Join objects into one light mesh: place, normal, palette slot and colour at every corner. size: how big the whole thing is."""
     import numpy as np
     from mathutils.bvhtree import BVHTree
@@ -398,7 +426,7 @@ def model(objs, size, budget=420):
     for o in objs:
         if o.type == 'CURVE': o.data.resolution_u = 4; o.data.bevel_resolution = 1; [setattr(q, 'resolution_u', 4) for q in o.data.splines]
         for m in o.modifiers:
-            if m.type == 'BEVEL': m.segments = 2
+            if m.type == 'BEVEL': m.segments = bev
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     for o in objs:
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); mw = o.matrix_world; soft = o.type == 'CURVE' or all(p.use_smooth for p in me.polygons)
@@ -459,6 +487,9 @@ def cast(folder):
     e = fresh(); H.boat(e, False); bpy.context.view_layer.update(); q = model(drawn(), 3.8, 900); out.append(pack('boat', q, shade([q])[0], 1.15))
     for t in K.TRIMS: e = fresh(); K.TRIMS[t](e); bpy.context.view_layer.update(); q = model(drawn(), 3.0, 420); out.append(pack('trim_' + t, q, shade([q])[0], 1.15))
     for n, f, k in (('bottle', K.i_bottle, .3), ('coin', K.i_coin, .3), ('gull', H.gull, .34), ('buoy', H.buoy, .8)): e = fresh(); f(e); bpy.context.view_layer.update(); q = model(drawn(), 2.4, 300); out.append(pack(n, q, shade([q])[0], k))
+    import green
+    for t, f in green.BOATS.items(): e = fresh(); hold = empty('h', parent=e); H.boat(hold, False); f(e); bpy.context.view_layer.update(); q = model([o for o in drawn() if not under(o, ('h',))], 3.0, 420); out.append(pack('trim_' + t, q, shade([q])[0], 1.15))
+    green.more(out, fresh, low, K_)
     write(os.path.join(folder, 'cast.bin'), dict(shell={k: list(v) for k, v in K.SHELL.items()}, paint={k: [K.PAINT[k][2], K.PAINT[k][3], K.PAINT[k][0], K.PAINT[k][1], K.ROOF[k], K.FLAG[k]] for k in K.PAINT}), out); print('OK cast', sum(p['idx'].size for p in out) // 3, 'faces', flush=True)
 
 
