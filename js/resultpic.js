@@ -5,9 +5,9 @@
 //   pictureButton({ row, label, draw: () => opts, text }) adds a "Picture"
 //   button to `row` and opens the picture, with Share and Save, under it.
 
-import { el } from "./quizkit.js?v=20261224o";
-import { artUrl } from "./deepsea-art.js?v=20261224o";
-import { track } from "./track.js?v=20261224o";
+import { el } from "./quizkit.js?v=20261225a";
+import { artUrl } from "./deepsea-art.js?v=20261225a";
+import { track } from "./track.js?v=20261225a";
 
 const W = 1080, H = 1350, FONT = "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 const load = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });

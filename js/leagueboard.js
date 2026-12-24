@@ -2,16 +2,16 @@
 // and shares the link; friends join with a name; the page shows the league's
 // tables: points from all of today's dailies and this week's total (the weekly
 // winner), with the Deep Dive depths folded underneath.
-import { el, escapeHtml } from "./quizkit.js?v=20261224o";
-import { ico, medal } from "./art.js?v=20261224o";
-import { renderComboBoard, dailyDone, dayNumber, nextDaily } from "./dailies.js?v=20261224o";
-import { myDeviceId } from "./supa.js?v=20261224o";
-import { track } from "./track.js?v=20261224o";
-import { rosterMap } from "./classes.js?v=20261224o";
+import { el, escapeHtml } from "./quizkit.js?v=20261225a";
+import { ico, medal } from "./art.js?v=20261225a";
+import { renderComboBoard, dailyDone, dayNumber, nextDaily } from "./dailies.js?v=20261225a";
+import { myDeviceId } from "./supa.js?v=20261225a";
+import { track } from "./track.js?v=20261225a";
+import { rosterMap } from "./classes.js?v=20261225a";
 import {
   enabled, CODE_RE, normCode, PAGE, leagueUrl, myLeagues, inLeague, ownedLeagues, ownsLeague, forgetLeague, forgetOwnedLeague,
   leagueInfo, createLeague, joinLeague, leaveLeague, leagueRoster, removeLeagueMember, deleteLeague, standings, leagueDives,
-} from "./leagues.js?v=20261224o";
+} from "./leagues.js?v=20261225a";
 
 const app = document.getElementById("leagueApp");
 const esc = (s) => escapeHtml(String(s ?? "")).replace(/"/g, "&quot;");

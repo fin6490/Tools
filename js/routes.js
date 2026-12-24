@@ -118,7 +118,7 @@ export const ROUTES = {
   "percentile": {
     "slug": "maths-1-percent-quiz",
     "title": "Percentile (maths 1% Club) — Daily Maths Quiz | SpinDecks",
-    "description": "A free 1% Club-style maths quiz every day. Eleven questions get harder, from the 90% question to the 1% question, and one wrong answer knocks you out. See what percentage of today's players got each one right. Logic, patterns and number puzzles, the same for everyone. No sign-up."
+    "description": "A free 1% Club-style maths quiz every day. Eleven questions get harder, from the 90% question to the 1% question, and one wrong answer knocks you out. See what percentage of today's players got each one right. Picture puzzles, logic, patterns, words and numbers. No sign-up."
   },
   "angle": {
     "slug": "daily-angle",
