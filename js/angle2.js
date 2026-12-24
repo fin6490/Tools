@@ -11,8 +11,8 @@
 // so it's the same for everyone. State is saved after every action, so a
 // refresh resumes mid-round. Helpers from angle.js are passed in (no import
 // cycle): { anglePuzzle, angleSvg, bandFor, angleType }.
-import { el, escapeHtml } from "./quizkit.js?v=20261217o";
-import * as sound from "./sound.js?v=20261217o";
+import { el, escapeHtml } from "./quizkit.js?v=20261217p";
+import * as sound from "./sound.js?v=20261217p";
 
 export const ANGLE2_DAY = 354;
 export const ANGLE_SPOT_DAY = 356;
@@ -165,7 +165,7 @@ function factWorking(f) {
 }
 
 /* ---------- the game ---------- */
-// ctx: { panel, state, persist, fx, helpers:{anglePuzzle, angleSvg, bandFor, angleType}, title, onBack, onFinish(state) }
+// ctx: { panel, state, persist, fx, helpers:{anglePuzzle, angleSvg, bandFor, angleType}, title, onBack, onRound1(result, more), onFinish(state) }
 export function renderAngle2(ctx) {
   const { panel, state, persist, fx, helpers } = ctx;
   const { anglePuzzle, angleSvg, bandFor, angleType } = helpers;
@@ -244,12 +244,18 @@ export function renderAngle2(ctx) {
     function done() {
       form.querySelectorAll("input,button").forEach((x) => { x.disabled = true; });
       drawFig();
+      // The result goes right under the drawing, where the guess box was.
+      form.hidden = true; fig.after(after);
+      body.querySelector(".a2-sub").hidden = true;
+      toTop();
       const t = angleType(puzzle.deg);
       after.innerHTML = "";
       after.appendChild(el("p", "conn-res-ttl", state.won ? `Got it in ${state.guesses.length}!` : `It was ${puzzle.deg}°`));
       after.appendChild(el("p", "conn-res-sub muted", (state.won ? `${puzzle.deg}° · ` : "") + t.note));
       after.appendChild(el("p", "a2-pts", `+${state.p1} points`));
-      after.appendChild(nextBtn("Next: Draw it →", advance));
+      after.appendChild(nextBtn(state.practice ? "Next: Draw it →" : "Go for 1000: three more rounds →", advance));
+      // The daily counts from here: the other rounds only add to the score.
+      if (!state.practice && ctx.onRound1) { const more = el("div", "a2-more"); list.after(more); ctx.onRound1(after, more); }
     }
     form.querySelectorAll(".ang-nudge").forEach((b) => b.addEventListener("click", () => {
       const cur = parseInt(input.value, 10);
