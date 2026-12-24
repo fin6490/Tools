@@ -11,11 +11,11 @@
 //  • Teacher plays along on a live accounts spreadsheet; each pupil fills a
 //    printed sheet. Biggest running total wins.
 // Reuses the lobster-* styling for a consistent print-and-play look. Zero deps.
-import { el, escapeHtml } from "./quizkit.js?v=20261224l";
-import { howToPlay } from "./howto.js?v=20261224l";
-import { getState, save } from "./storage.js?v=20261224l";
-import * as sound from "./sound.js?v=20261224l";
-import { burst } from "./confetti.js?v=20261224l";
+import { el, escapeHtml } from "./quizkit.js?v=20261224m";
+import { howToPlay } from "./howto.js?v=20261224m";
+import { getState, save } from "./storage.js?v=20261224m";
+import * as sound from "./sound.js?v=20261224m";
+import { burst } from "./confetti.js?v=20261224m";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 

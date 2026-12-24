@@ -6,21 +6,26 @@
 // The room lives in the database (supabase/dive_rooms.sql): each phone asks how
 // it's doing every second or two and draws what comes back, so a phone that
 // drops out can come straight back in. The host is whoever joined first and is
-// still there. Just for fun: nothing goes on a leaderboard or near a streak, and
-// the names and answers are deleted within a day.
-import { US } from "./locale.js?v=20261224l";
-import { el, escapeHtml } from "./quizkit.js?v=20261224l";
-import { DIVE_CORE } from "./deepdive.js?v=20261224l";
-import { PARTY, startParty } from "./partydive.js?v=20261224l";
-import { diveRoom, diveStats, logDiveStep } from "./supa.js?v=20261224l";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224l";
-import { dayNumber } from "./dailies.js?v=20261224l";
-import { qrSvg } from "./qr.js?v=20261224l";
-import { ico } from "./art.js?v=20261224l";
-import { track } from "./track.js?v=20261224l";
+// still there. The names and answers are deleted within a day.
+//
+// The host picks the questions. Party ones are just for fun. Or everyone plays
+// today's daily dive together: it's scored as it is alone (a chain bonus, nothing
+// shared), and each player's dive counts as their own daily, on the leaderboard
+// and all, if they haven't had today's and were there from the first question.
+import { US } from "./locale.js?v=20261224m";
+import { el, escapeHtml } from "./quizkit.js?v=20261224m";
+import { DIVE_CORE } from "./deepdive.js?v=20261224m";
+import { PARTY, startParty } from "./partydive.js?v=20261224m";
+import { diveRoom, diveStats, logDiveStep } from "./supa.js?v=20261224m";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224m";
+import { dayNumber } from "./dailies.js?v=20261224m";
+import { qrSvg } from "./qr.js?v=20261224m";
+import { siteName, isAutoName } from "./myname.js?v=20261224m";
+import { ico } from "./art.js?v=20261224m";
+import { track } from "./track.js?v=20261224m";
 
-const { whenLists, listsFor, pkOf } = DIVE_CORE;
-const { load, store, LENGTHS, FIRST_PALS, PAL_IDS, ALL_Q, reduced, xmasSeason, comingUp, pickQuestions, gainsOf, totalsOf,
+const { whenLists, listsFor, pkOf, TIERS, canonAnswer, chainMult, N_PROMPTS } = DIVE_CORE;
+const { load, store, LENGTHS, FIRST_PALS, PAL_IDS, ALL_Q, reduced, xmasSeason, comingUp, pickQuestions, gainsOf, keyOf, fmtM,
   makeBtn: btn, palImg: pal, makeScreen, makeSea, judgeAnswer, answerRow, rarerOnes, winnersOf, podium, modeTabs } = PARTY;
 const MAX = 8, SECS = 30, SPARE = 2000; // the room allows 32 seconds a question, so a slow phone still makes it
 const BACK_MS = 3 * 3600e3, IDLE_MS = 20 * 60e3;
@@ -37,12 +42,13 @@ const SORRY = {
   name: "Add your name first.",
 };
 
-export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, code = "" }) {
+export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, code = "", together = null }) {
   const S = load(), me = S.room = { token: "", name: "", pal: "", code: "", at: 0, ...(S.room || {}) };
   if (!/^[a-f0-9]{32}$/.test(me.token)) me.token = newToken();
+  if (!me.name.trim() && !isAutoName(siteName())) me.name = siteName().slice(0, 16);
   if (!PAL_IDS.includes(me.pal)) me.pal = FIRST_PALS[Math.floor(Math.random() * FIRST_PALS.length)];
   store(S);
-  let room = "", st = null, ui = null, key = "", sent = null, timers = [], pollT = null, fails = 0, changed = 0, alive = true, lock = null, logged = "";
+  let room = "", st = null, ui = null, key = "", sent = null, timers = [], pollT = null, fails = 0, changed = 0, alive = true, lock = null, logged = "", D = null;
   const prompts = new Map(), stats = {};
   const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
   const clear = () => { timers.forEach(clearTimeout); timers = []; };
@@ -53,8 +59,8 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
 
   /* ---------- talking to the room ---------- */
   async function call(what, p = {}) {
-    const s = await diveRoom(what, room, me.token, p);
-    if (alive && s) take(s);
+    const at = room, s = await diveRoom(what, at, me.token, p);
+    if (alive && s && at === room) take(s); // unless they've left it since
     return s;
   }
   function take(s) {
@@ -69,7 +75,7 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
     const n = st ? st.players.length : 0;
     st = { ...s, at }; changed = Date.now();
     if (st.phase === "lobby" && n && st.players.length > n) fx(sound.tick);
-    render();
+    if (st.day && st.phase !== "lobby" && (!D || D.id !== gameId())) openDay(); else render();
   }
   function poll(now) {
     clearTimeout(pollT);
@@ -135,6 +141,8 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
     });
   }
   function promptOf(text) {
+    const own = st.day && D.g ? D.g.prompts.find((p) => p.text === text) : null;
+    if (own) { own.kind = own.noCrowd ? "D" : "N"; return own; }
     if (!prompts.has(text)) {
       const q = ALL_Q.get(text);
       // A question this phone's copy of the site doesn't have yet goes to the answer checker.
@@ -145,7 +153,71 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
     }
     return prompts.get(text);
   }
+  const statsNow = () => (st.day && D.g ? D.g.stats : stats);
+  // Metres for each finished question, player by player.
+  function wonIn(rs) {
+    if (!st.day) return rs.map(gainsOf);
+    const chain = [];
+    return rs.map((r) => r.map((a, i) => {
+      if (a.tier < 0) { chain[i] = 0; return { t: -1, m: 0, k: 0 }; }
+      const mult = chainMult(chain[i] = (chain[i] || 0) + 1);
+      return { t: a.tier, m: Math.round(TIERS[a.tier].pts * 10 * mult), k: 1, mult, same: r.some((b, j) => j !== i && b.tier >= 0 && b.key === a.key) };
+    }));
+  }
+  const deepest = () => st.nq * (st.day ? 1.4 : 1); // thousands of metres; a full chain goes further
+  const sum = (won, np) => Array.from({ length: np }, (_, i) => won.reduce((t, r) => t + r[i].m, 0));
+
+  /* ---------- today's dive, together ---------- */
+  // D is this phone's side of it: `counts` when it's going to be this player's own
+  // daily, else `why` not. me.day remembers that through a refresh.
+  const gameId = () => `${st.code}.${st.game}.${st.day}`;
+  async function openDay() {
+    const d = D = { id: gameId(), g: null, counts: false, why: "", as: {}, logged: 0, base: 0, ready: false, first: st.phase === "ask" && st.qi === 0, over: false }, back = me.day === d.id;
+    try { d.g = together ? await together.open(back) : null; } catch {}
+    if (!alive || !st || D !== d) return;
+    d.ready = true;
+    if (!d.g || together.day() !== st.day || !st.qs.every((t, i) => d.g.prompts[i] && d.g.prompts[i].text === t)) { d.g = null; d.why = "other"; }
+    else if (together.done()) d.why = back ? "posted" : "done";
+    else if (!d.first && !back) d.why = "late";
+    else { d.counts = true; d.base = d.g.had.length; d.logged = back ? Math.max(d.base, st.phase === "ask" ? st.qi : st.qi + 1) : d.base; me.day = d.id; store(S); if (!back && !d.base) together.start(d.g); }
+    render();
+  }
+  // Bring this player's own dive up to date with the room's finished questions.
+  function syncDay(openAt = 0) {
+    if (!D || !D.counts || D.over) return;
+    const ps = roster(true), i = ps.findIndex((p) => p.id === st.me), rs = rounds(ps), won = wonIn(rs), g = D.g;
+    let chain = 0; g.chain = g.bestChain = 0;
+    g.results = rs.map((r, q) => {
+      const a = r[i], w = won[q][i], p = g.prompts[q];
+      chain = a.tier >= 0 ? chain + 1 : 0; g.chain = chain; g.bestChain = Math.max(g.bestChain, chain);
+      return a.tier >= 0 ? { answer: a.raw, tier: a.tier, gain: w.m, mult: w.mult, prompt: p.text, reveal: p.reveal, canon: canonAnswer(p, D.as[q] || a.raw) }
+        : { answer: a.raw || null, tier: -1, gain: 0, prompt: p.text, why: a.raw ? "wrong" : "pass" };
+    });
+    g.i = g.results.length; g.depth = g.results.reduce((t, r) => t + r.gain, 0);
+    if (g.i >= D.base) together.keep(g, openAt);
+    for (; D.logged < g.i; D.logged++) {
+      if (st.phase === "show" && D.logged === st.qi && rs[D.logged][i].st === "wait") break; // still being checked
+      together.step(g, D.logged);
+    }
+  }
+  // The dive's over: up on the board, and in the streak, there and then.
+  function finishDay() {
+    if (!D || !D.counts || D.over) return;
+    syncDay(); D.over = true;
+    if (together.day() !== st.day || D.g.results.length !== N_PROMPTS || !st.qs.every((t, i) => t === D.g.prompts[i].text)) { D.counts = false; D.why = "other"; return; }
+    together.finish(D.g, me.name.trim());
+  }
+  const WHY = { done: "You'd already had today's dive, so this one's just for fun.", late: "You joined part-way, so this one's just for fun.", other: "This one's just for fun: it won't go on the leaderboard." };
+
   function render() {
+    if (st.day && st.phase !== "lobby" && !(D && D.ready)) return; // openDay() draws it
+    // Answered this one already, in a dive they'd started alone: that answer stands.
+    if (st.phase === "ask" && D && st.day && D.counts && !answered() && D.g.had[st.qi]) {
+      const h = D.g.had[st.qi], p = D.g.prompts[st.qi], raw = String(h.answer || "").slice(0, 60);
+      sent = { game: st.game, qi: st.qi, raw, early: true };
+      if (h.canon) D.as[st.qi] = h.canon.disp;
+      send(sent, { raw, tier: h.tier, key: raw ? keyOf(p, raw) : "", st: h.tier >= 0 ? "ok" : raw ? "no" : "pass" });
+    }
     const k = st.phase === "ask" ? `ask${st.game}.${st.qi}.${answered() ? 1 : 0}` : st.phase === "show" ? `show${st.game}.${st.qi}` : st.phase + st.game;
     if (k === key && ui) { if (ui.update) ui.update(); return; }
     key = k; ui = null;
@@ -153,7 +225,7 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
   }
 
   /* ---------- make a room or join one ---------- */
-  function onePhone() { stop(); address(""); startParty(panel, { fx, sound, from, onExit, daily }); }
+  function onePhone() { stop(); address(""); startParty(panel, { fx, sound, from, onExit, daily, together }); }
   function home(msg = "", want = "", joining = false) {
     want = cleanCode(want);
     const w = screen("pr-home");
@@ -219,19 +291,27 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
   }
 
   /* ---------- waiting to start ---------- */
-  async function start(b) {
+  const canDay = () => !!together && !together.done();
+  async function start(b, today = canDay() && S.pick !== "party") {
     if (b.disabled) return; b.disabled = true; fx(sound.beep);
     const xmas = xmasSeason() && S.noXmas !== true;
     try {
-      const qs = pickQuestions(S.len, xmas, S.seen, await comingUp()).map((q) => q.text);
-      const s = await call("start", { qs });
+      const g = today ? await together.open() : null;
+      const s = await call("start", g ? { qs: g.prompts.map((p) => p.text), day: together.day() } : { qs: pickQuestions(S.len, xmas, S.seen, await comingUp()).map((q) => q.text) });
       if (s && s.err === "few") banner("You need at least two players.");
     } catch { banner("Couldn't start. Check your connection and try again."); }
     b.disabled = false;
   }
-  // The host's choices: how many questions, and Christmas ones in December.
+  // The host's choices: today's dive or party questions; how many of those, and
+  // Christmas ones in December.
   function options(w) {
     const box = el("div", "pr-opts"), seg = el("div", "seg-toggle pp-len");
+    if (canDay()) {
+      const two = el("div", "seg-toggle pr-pick"), say = el("p", "pr-pickline", "Seven questions. Everyone's dive goes on today's leaderboard.");
+      const show = () => { const day = S.pick !== "party"; [...two.children].forEach((c, i) => { c.classList.toggle("is-active", (i === 0) === day); c.setAttribute("aria-pressed", String((i === 0) === day)); }); box.classList.toggle("is-day", day); say.hidden = !day; };
+      [["day", "Today's dive"], ["party", "Party questions"]].forEach(([id, label]) => { const b = el("button", "seg", label); b.type = "button"; b.addEventListener("click", () => { S.pick = id; store(S); fx(sound.tick); show(); }); two.appendChild(b); });
+      box.append(two, say); show();
+    }
     LENGTHS.forEach((n) => { const b = el("button", "seg" + (S.len === n ? " is-active" : ""), `${n}`); b.type = "button"; b.setAttribute("aria-label", `${n} questions`); b.addEventListener("click", () => { S.len = n; store(S); [...seg.children].forEach((c) => c.classList.toggle("is-active", c === b)); fx(sound.tick); }); seg.appendChild(b); });
     const a = el("div", "pp-opt"); a.append(el("span", "dojo-lbl", "Questions"), seg); box.appendChild(a);
     if (xmasSeason()) {
@@ -280,7 +360,7 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
 
   /* ---------- a question ---------- */
   function topRow(w) {
-    const r = el("div", "pp-top", `<span class="pp-count">Question ${st.qi + 1} of ${st.nq}</span>`);
+    const r = el("div", "pp-top", `<span class="pp-count">${st.day ? "Today's dive · " : "Question "}${st.qi + 1} of ${st.nq}</span>`);
     r.appendChild(btn("ghost pp-end", "Leave", leave)); w.appendChild(r);
   }
   const leftMs = () => Math.max(0, st.left - SPARE - (performance.now() - st.at));
@@ -300,18 +380,50 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
   }
   const inNow = () => new Set(st.inn);
   function asking() {
-    const text = st.qs[st.qi], w = screen("pr-ask");
-    promptOf(text); logGame("start");
+    const text = st.qs[st.qi], w = screen("pr-ask"), p = promptOf(text);
+    logGame("start"); syncDay(Math.round(Date.now() - Math.max(0, SECS * 1000 - leftMs())));
     topRow(w);
+    if (st.day && WHY[D.why] && !D.told) { D.told = 1; w.appendChild(el("p", "pr-fun", WHY[D.why])); }
     const at = el("div", "pr-clock"); w.appendChild(at);
     w.appendChild(el("div", "dd-prompt pp-q", escapeHtml(text)));
     const form = el("form", "pp-form"), inp = el("input", "dojo-input dd-input pp-in"), ok = el("button", "btn primary", "Lock it in"); ok.type = "submit";
     inp.maxLength = 60; inp.autocomplete = "off"; inp.spellcheck = false; inp.setAttribute("autocapitalize", "off"); inp.enterKeyHint = "done"; inp.placeholder = "Your answer"; inp.setAttribute("aria-label", "Your answer");
+    if (p.numeric || (p.score && p.score.numeric)) inp.inputMode = "numeric";
     form.append(inp, ok); w.appendChild(form);
+    const said = el("p", "dd-feedback pr-said"); said.setAttribute("role", "status"); w.appendChild(said);
     w.appendChild(btn("ghost pp-none", "I've got nothing", () => submit("")));
     const dots = el("p", "pr-in muted"); w.appendChild(dots);
-    form.addEventListener("submit", (e) => { e.preventDefault(); const raw = inp.value.trim(); if (raw) submit(raw); else inp.focus(); });
-    clock(at, () => submit(inp.value.trim()));
+    form.addEventListener("submit", (e) => { e.preventDefault(); const raw = inp.value.trim(); if (!raw) inp.focus(); else if (st.day) tryIt(raw); else submit(raw); });
+    // Today's dive, like diving alone: an answer that doesn't count can be tried
+    // again while there's time. One our lists don't have is checked first.
+    const tried = new Set(), qi = st.qi, game = st.game; let checking = null;
+    const nope = (t) => { said.className = "dd-feedback pr-said bad"; said.textContent = t; inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake"); inp.select(); fx(sound.buzz); };
+    function tryIt(raw) {
+      if (checking || answered()) return;
+      whenLists([p], () => {
+        if (checking || answered() || !w.isConnected) return;
+        let t = -1; try { t = p.score(raw); } catch {}
+        const k = keyOf(p, raw);
+        if (t < 0 && (t === -2 || tried.has(k) || tried.size >= 3)) { nope("That one doesn't count. Try another."); return; }
+        const a = judgeAnswer(p, raw, statsNow());
+        if (a.st === "ok") { lockIn(a); return; }
+        tried.add(k);
+        if (!a.wait) { nope("That one doesn't count. Try another."); return; }
+        checking = a; ok.disabled = inp.disabled = true; said.className = "dd-feedback pr-said dd-checking"; said.textContent = "Not in our list. Checking it…";
+        a.wait.then(() => {
+          if (checking !== a) return; checking = null;
+          if (!alive || !st || st.game !== game || st.qi !== qi || answered() || !w.isConnected) return;
+          ok.disabled = inp.disabled = false;
+          if (a.st === "ok") lockIn(a); else { nope(a.st === "unsure" ? "Couldn't check that one. Try another." : "Checked: that one doesn't count. Try another."); inp.focus({ preventScroll: true }); }
+        });
+      });
+    }
+    clock(at, () => {
+      const raw = inp.value.trim(), a = checking; checking = null;
+      if (a) lockIn(a); // time's up mid-check: it goes in, and settles when the checker's back
+      else if (st.day && raw && tried.has(keyOf(p, raw))) lockIn({ raw: raw.slice(0, 60), tier: -1, key: keyOf(p, raw), st: "no" });
+      else submit(raw);
+    });
     if (st.qi === 0) fx(sound.beep);
     inp.focus({ preventScroll: true });
     const update = () => { const n = inNow().size, all = roster().length; dots.textContent = n ? `${n} of ${all} ${n === 1 ? "is" : "are"} in` : ""; };
@@ -320,24 +432,32 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
   }
   async function submit(raw) {
     if (answered()) return;
-    const game = st.game, qi = st.qi, p = promptOf(st.qs[qi]);
-    sent = { game, qi, raw }; fx(sound.tick); render();
-    const a = raw ? await new Promise((r) => whenLists([p], () => r(judgeAnswer(p, raw, stats)))) : { raw: "", tier: -1, key: "", st: "pass" };
-    const send = async () => {
+    const p = promptOf(st.qs[st.qi]), at = sent = { game: st.game, qi: st.qi, raw }, known = statsNow();
+    fx(sound.tick); render();
+    send(at, raw ? await new Promise((r) => whenLists([p], () => r(judgeAnswer(p, raw, known)))) : { raw: "", tier: -1, key: "", st: "pass" });
+  }
+  function lockIn(a) {
+    if (answered()) return;
+    const at = sent = { game: st.game, qi: st.qi, raw: a.raw };
+    fx(sound.tick); render(); send(at, a);
+  }
+  async function send({ game, qi }, a) {
+    const d = D, go = async () => {
+      if (d && a.as) d.as[qi] = a.as;
       for (let i = 0; i < 5 && alive && room; i++) {
         try { await call("answer", { game, qi, raw: a.raw, tier: a.tier, k: a.key, st: a.st }); poll(); return; } catch { await new Promise((r) => setTimeout(r, 900)); }
       }
     };
     const checked = a.wait; // an unlisted answer goes in now and is settled when the checker's back
-    await send();
-    if (checked) { await checked; await send(); }
+    await go();
+    if (checked) { await checked; await go(); }
   }
   function waiting() {
     const w = screen("pr-waiting"); topRow(w);
     const at = el("div", "pr-clock"); w.appendChild(at); clock(at);
     w.appendChild(el("div", "pp-q pp-qsmall", escapeHtml(st.qs[st.qi])));
     const raw = st.mine ? st.mine.raw : sent.raw;
-    w.appendChild(el("p", "pr-locked", raw ? `Locked in: <b>“${escapeHtml(raw)}”</b>` : "You've passed on this one."));
+    w.appendChild(el("p", "pr-locked", raw ? `${sent && sent.early ? "Your answer from earlier" : "Locked in"}: <b>“${escapeHtml(raw)}”</b>` : sent && sent.early ? "You missed this one earlier." : "You've passed on this one."));
     const crew = el("div", "pr-crew"); w.appendChild(crew);
     const say = el("p", "pp-kick pr-wait"); say.setAttribute("role", "status"); w.appendChild(say);
     const update = () => {
@@ -351,25 +471,25 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
 
   /* ---------- everyone's answers ---------- */
   function reveal() {
-    const ps = roster(true), qi = st.qi, p = promptOf(st.qs[qi]), before = totalsOf(rounds(ps).slice(0, qi), ps.length), last = qi + 1 >= st.nq;
-    const w = screen("pp-reveal pr-reveal"); topRow(w);
+    const ps = roster(true), qi = st.qi, p = promptOf(st.qs[qi]), before = sum(wonIn(rounds(ps)).slice(0, qi), ps.length), last = qi + 1 >= st.nq;
+    const w = screen("pp-reveal pr-reveal"); topRow(w); syncDay();
     w.appendChild(el("div", "pp-q pp-qsmall", escapeHtml(p.text)));
-    const s = mark(makeSea(ps, st.nq), ps); before.forEach((m, i) => s.set(i, m)); w.appendChild(s.box);
+    const s = mark(makeSea(ps, deepest()), ps); before.forEach((m, i) => s.set(i, m)); w.appendChild(s.box);
     const ol = el("ol", "pp-list"); ol.setAttribute("aria-live", "polite"); w.appendChild(ol);
     const foot = el("div", "pp-foot"); foot.hidden = true; w.appendChild(foot);
     const hint = el("div"), nx = btn("primary pp-big", last ? "See who won ▸" : "Next question ▸", () => { fx(sound.beep); nx.disabled = true; call("next", { game: st.game, qi }).catch(() => {}).then(() => { nx.disabled = false; poll(); }); });
     const wait = el("p", "pp-kick pr-wait"); foot.append(hint, nx, wait);
-    let round = rounds(ps)[qi], gains = gainsOf(round), over = false, shown = "";
+    let round = rounds(ps)[qi], gains = wonIn(rounds(ps))[qi], over = false, shown = "";
     const ordered = () => round.map((_, i) => i).sort((a, b) => gains[a].m - gains[b].m);
     const best = (i) => over && gains[i].k === 1 && gains.every((x, j) => j === i || x.m < gains[i].m);
     const addRow = (i) => { const li = el("li", "pp-li" + (ps[i].id === st.me ? " is-me" : ""), answerRow(you(ps[i]), round[i], gains[i], best(i), true)); ol.appendChild(li); return li; };
     const settle = () => {
-      round = rounds(ps)[qi]; gains = gainsOf(round);
+      round = rounds(ps)[qi]; gains = wonIn(rounds(ps))[qi];
       const now = JSON.stringify([round, st.host]); if (now === shown) return; shown = now;
       ol.innerHTML = "";
       ordered().forEach((i) => {
         const li = addRow(i), a = round[i]; li.classList.add("still"); s.set(i, before[i] + gains[i].m);
-        if (isHost() && a.tier < 0 && a.raw && a.st !== "wait") li.querySelector(".pp-li-body").appendChild(btn("ghost pp-allow", a.ov ? "Don't allow it" : "Allow it", () => call("allow", { n: ps[i].id, on: !a.ov }).catch(() => {})));
+        if (isHost() && !st.day && a.tier < 0 && a.raw && a.st !== "wait") li.querySelector(".pp-li-body").appendChild(btn("ghost pp-allow", a.ov ? "Don't allow it" : "Allow it", () => call("allow", { n: ps[i].id, on: !a.ov }).catch(() => {})));
       });
       const tot = before.map((m, i) => m + gains[i].m), top = Math.max(...tot); s.lead(top > 0 ? tot.map((m, i) => (m === top ? i : -1)).filter((i) => i >= 0) : []);
       whenLists([p], () => { hint.innerHTML = rarerOnes(p, round); });
@@ -393,31 +513,34 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
       later(finish, 400 + ps.length * 1050);
       ol.addEventListener("click", finish); s.box.addEventListener("click", finish);
     }
-    return { update: () => { if (over) { settle(); footer(); } } };
+    return { update: () => { syncDay(); if (over) { settle(); footer(); } } };
   }
 
   /* ---------- the winner ---------- */
   function final() {
-    const ps = roster(true), W = winnersOf(ps, rounds(ps), st.qs), w = screen("pp-final pr-final");
-    logGame("finish");
-    podium(w, ps, W, st.qs.length, `Room ${st.code}`, later);
+    const ps = roster(true), rs = rounds(ps), W = winnersOf(ps, rs, st.qs, wonIn(rs)), w = screen("pp-final pr-final");
+    logGame("finish"); finishDay();
+    const show = podium(w, ps, W, deepest(), st.day ? `Today's dive · Room ${st.code}` : `Room ${st.code}`, later);
+    if (st.day) show.after(mine());
     const wait = el("p", "pp-kick pr-wait"); wait.setAttribute("role", "status"); w.appendChild(wait);
     const acts = el("div", "dojo-editbtns pp-acts");
-    const again = btn("primary", "Play again ▸", () => start(again));
+    const again = btn(st.day ? "ghost" : "primary", "Play again ▸", () => start(again, false));
     const share = btn("ghost", "Share", async () => {
-      const text = `Deep Dive with friends 🤿\n${W.lines}Play with yours: spindecks.app/${PAGE}/?room=1&s=1`;
+      const text = `Deep Dive with friends 🤿\n${st.day ? W.lines.replace(/^Best answer:.*\n/m, "") : W.lines}Play with yours: spindecks.app/${PAGE}/?room=1&s=1`;
       track("share", { game: "deep-dive", kind: "room_result" });
       try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
       try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => { share.textContent = "Share"; }, 1600); } catch { share.textContent = "Copy failed"; }
     });
     acts.append(again, share, btn("ghost", "Leave", leave)); w.appendChild(acts);
-    if (daily) {
+    if (daily && canDay() && !st.day) {
       const own = el("section", "pp-own", `<div><p class="pp-own-ttl">Now take today's daily dive</p><p>Seven new questions, the same for everyone. Who goes deepest?</p></div>`);
-      own.querySelector("div").appendChild(btn("ghost pp-daily", "Play today's dive ▸", () => { diveRoom("leave", room, me.token).catch(() => {}); quit(); stop(); daily(); }));
+      const go = btn("ghost pp-daily", "", () => { if (isHost() && roster().length > 1) start(go, true); else off(daily); });
+      go.innerHTML = isHost() ? "Play it together ▸" : "Play today's dive ▸";
+      own.querySelector("div").appendChild(go);
       w.appendChild(own);
     }
     fx(sound.fanfare);
-    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261224l").then((m) => m.burst(150)).catch(() => {});
+    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261224m").then((m) => m.burst(150)).catch(() => {});
     const update = () => {
       const here = roster(), few = here.length < 2;
       again.hidden = !isHost() || few;
@@ -426,6 +549,15 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
     };
     update();
     return { update };
+  }
+  const off = (go) => { diveRoom("leave", room, me.token).catch(() => {}); quit(); stop(); go(); };
+  // Under the podium after today's dive: what became of your own.
+  function mine() {
+    const up = D.counts || D.why === "posted", m = D.counts ? D.g.depth : 0, box = el("section", "pp-own pr-mine", "<div></div>"), at = box.firstChild;
+    at.appendChild(el("p", "pp-own-ttl", D.counts ? (m ? `Your ${fmtM(m)} is on today's board` : "That's today's dive done") : up ? "Your dive is on today's board" : WHY[D.why] || WHY.other));
+    if (up) { const d = D; at.appendChild(btn("primary", "See where you came ▸", () => off(d.counts ? () => together.show(d.g) : onExit))); }
+    else if (daily && canDay()) at.appendChild(btn("ghost", "Take today's dive yourself ▸", () => off(daily)));
+    return box;
   }
   // One start and one finish a game in the step log, from the host's phone.
   function logGame(outcome) {
