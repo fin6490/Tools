@@ -6,7 +6,7 @@
 // First person, one spot per place, turn and tap (it works the same on a phone).
 // Uses the page's global THREE; draws into its own canvas over the cabin.
 
-import { fine } from "./font.js?v=n0s";
+import { fine } from "./font.js?v=n0t";
 const PI = Math.PI;
 const SLAB = '"Zilla Slab", Rockwell, Georgia, serif', HAND = '"Special Elite", "Courier New", monospace';
 const FACE = ["north", "east", "south", "west"];

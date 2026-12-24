@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=n0s";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0s";
-import { fontReady, drawIcon } from "./font.js?v=n0s";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0s";
-import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0s";
+import * as E from "./engine.js?v=n0t";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0t";
+import { fontReady, drawIcon } from "./font.js?v=n0t";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0t";
+import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0t";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -20,19 +20,19 @@ function setKeeper(podKey) {
   TB.setLensColour(k && k.name !== "MOTHER" ? k.col : null);
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=n0s";
-import * as R from "./run.js?v=n0s";
-import * as CH from "./chart.js?v=n0s";
-import * as A from "./audio.js?v=n0s";
-import { checkAccess } from "./access.js?v=n0s";
-import { initWorld, loadPod, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0s";
-import * as TB from "./table.js?v=n0s";
-import { setMood } from "./mood.js?v=n0s";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0s";
-import { buildRoom17 } from "./room17.js?v=n0s";
-import * as CO from "./corridor.js?v=n0s";
-import * as PR from "./podrooms.js?v=n0s";
-import * as PP from "./podpuzzles.js?v=n0s";
+import * as PZ from "./puzzles.js?v=n0t";
+import * as R from "./run.js?v=n0t";
+import * as CH from "./chart.js?v=n0t";
+import * as A from "./audio.js?v=n0t";
+import { checkAccess } from "./access.js?v=n0t";
+import { initWorld, loadPod, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0t";
+import * as TB from "./table.js?v=n0t";
+import { setMood } from "./mood.js?v=n0t";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0t";
+import { buildRoom17 } from "./room17.js?v=n0t";
+import * as CO from "./corridor.js?v=n0t";
+import * as PR from "./podrooms.js?v=n0t";
+import * as PP from "./podpuzzles.js?v=n0t";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -81,7 +81,7 @@ let talking = false;
 let lastSpoke = 0;
 const QUIET_MS = 9000;
 function speak(lines, { urgent = false, force = false, still = null } = {}) {
-  const arr = (Array.isArray(lines) ? lines : [lines]).map((text) => ({ text, still }));   // still: say it only if it's true when its turn comes
+  const arr = (Array.isArray(lines) ? lines : [lines]).map((text) => ({ text: keeper && /\b4111\b/.test(text) ? text.replace(/\b4111\b/g, copyNumber()) : text, still }));   // a caretaker reads your own number off your wrist   // still: say it only if it's true when its turn comes
   if (!urgent && !force && (talking || Date.now() - lastSpoke < QUIET_MS)) return;
   // something urgent cuts off whatever was being said
   if (urgent) { queue.length = 0; A.hush(); if (talking) { speakTok++; talking = false; } }
