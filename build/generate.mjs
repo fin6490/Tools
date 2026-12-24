@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261224k" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261224l" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -737,7 +737,7 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <!-- LOBSTER POTS (print-and-play business game; lobster.js builds the screens) -->
   <main class="view view-lobster" data-view-panel="lobster" hidden>
     <a class="lp-play" href="/lobster-pots/play/">
-      <img src="/assets/shots/lobster-pots.webp?v=20261224k" alt="" width="720" height="394" />
+      <img src="/assets/shots/lobster-pots.webp?v=20261224l" alt="" width="720" height="394" />
       <span class="lp-play-text">
         <span class="lp-play-title">Play Lobster Pots online</span>
         <span class="lp-play-desc">Beat four rival skippers, then spend your catch in the village.</span>
@@ -1339,18 +1339,18 @@ ${SW_REG}
 }
 
 // /league/ — friend leagues for group chats (js/leagueboard.js runs it): make a
-// league, share the link, and friends' daily dives land on one table.
+// league, share the link, and friends' points from the dailies land on one table.
 const LEAGUE_FAQ = [
   ["Does anyone need an account?", "No. You make a league by typing a name, and friends join from the link with whatever name they like. Scores post from each person's own browser, as they do on the main daily boards."],
-  ["What counts on the league table?", "The daily Deep Dive: today's table shows everyone's depth, and the weekly table adds up each person's daily dives from Monday to Sunday. The deepest total on Sunday night wins the week. Below that, the Daily Champion points cover all five dailies."],
-  ["Can I be in more than one league?", "Yes. Join your family league, your friends' league and the office one, up to eight. Your dives count in all of them."],
+  ["What counts on the league table?", "All of the daily puzzles. Each one is worth up to 100 points a day, and a Lobster Pots Daily Catch adds up to 50 more. The weekly table adds up everyone's points from Monday to Sunday, and the most points on Sunday night wins. The Deep Dive depths are underneath if you only play that."],
+  ["Can I be in more than one league?", "Yes. Join your family league, your friends' league and the office one, up to eight. Your points count in all of them."],
   ["Who can see a league?", "Anyone with the link or code can see the names and scores, so use first names or nicknames. The browser that made the league can remove names or delete it."],
-  ["Does it work on more than one device?", "Each league place belongs to the browser you joined on. Play on the same phone or computer each day so your dives count."],
-  ["When do the tables reset?", "Today's table starts again at midnight UK time (when the new daily arrives), and the weekly table on Monday. Last week's winner stays at the top until the next week ends."],
+  ["Does it work on more than one device?", "Each league place belongs to the browser you joined on. Play on the same phone or computer each day so your points count."],
+  ["When do the tables reset?", "Today's table starts again at midnight UK time (when the new daily arrives), and the weekly table on Monday. Last week's winners stay under it until the next week ends."],
 ];
 function leaguePage() {
-  const title = "Friend League — A Daily Deep Dive League for Your Group Chat | SpinDecks";
-  const description = "Make a free league for your friends, family or office. Share the link in your group chat, everyone plays the daily Deep Dive, and the deepest diver this week wins. No sign-up, no emails.";
+  const title = "Friend League — A Daily Puzzle League for Your Group Chat | SpinDecks";
+  const description = "Make a free league for your friends, family or office. Share the link in your group chat, everyone plays the daily puzzles, and the most points this week wins. No sign-up, no emails.";
   const ld = [
     { "@context": "https://schema.org", "@type": "WebPage", name: "Friend leagues", url: SITE.origin + "/league/", description },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: LEAGUE_FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
@@ -1366,16 +1366,16 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main class-main league-main">
   <h1>Friend leagues</h1>
-  <p class="lede">Your group chat's own weekly <a href="/deep-dive/">Deep Dive</a> table.</p>
+  <p class="lede">Your group chat's own <a href="/daily/">daily puzzle</a> table.</p>
   <div id="leagueApp" class="cl-app lg-app"><noscript><p>Leagues need JavaScript.</p></noscript></div>
   <section class="prose cl-about">
 ${fold("How it works", `    <ol>
       <li><b>Make a league.</b> Give it a name, like “The Smiths” or “Office quiz team”, and add your own name.</li>
       <li><b>Share the link.</b> Drop it in the group chat. Friends tap it, type a name and they're in.</li>
-      <li><b>Dive every day.</b> Everyone plays the same seven <a href="/deep-dive/">Deep Dive</a> prompts each day: name a right answer, and the rarer it is, the deeper you go.</li>
-      <li><b>Win the week.</b> Today's table settles the day's arguments; the weekly table adds up everyone's dives, and the deepest total on Sunday night wins.</li>
+      <li><b>Play the dailies.</b> Everyone gets the same <a href="/daily/">puzzles</a> each day. Play one or all of them: each is worth up to 100 points.</li>
+      <li><b>Win the week.</b> Today's table settles the day's arguments; the weekly table adds up everyone's points, and the most on Sunday night wins.</li>
     </ol>
-    <p>Missed a day? The <a href="/deep-dive/?day=355">Deep Dive archive</a> has every past daily to play for fun, and the <a href="/daily/">other dailies</a> count towards the Daily Champion table.</p>
+    <p>Missed a day? The <a href="/deep-dive/?day=355">Deep Dive archive</a> has every past dive to play for fun.</p>
     <h2>Questions</h2>
     <div class="tool-faq">
 ${faq}

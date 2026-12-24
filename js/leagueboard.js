@@ -1,17 +1,17 @@
 // leagueboard.js — the /league/ page. Someone makes a league for a group chat
 // and shares the link; friends join with a name; the page shows the league's
-// tables: today's Deep Dive, this week's total (the weekly winner), last week's
-// winner, and the Daily Champion points for all five dailies.
-import { el, escapeHtml } from "./quizkit.js?v=20261224k";
-import { ico, medal } from "./art.js?v=20261224k";
-import { renderComboBoard, dailyDone, dayNumber } from "./dailies.js?v=20261224k";
-import { myDeviceId } from "./supa.js?v=20261224k";
-import { track } from "./track.js?v=20261224k";
-import { rosterMap } from "./classes.js?v=20261224k";
+// tables: points from all of today's dailies and this week's total (the weekly
+// winner), with the Deep Dive depths folded underneath.
+import { el, escapeHtml } from "./quizkit.js?v=20261224l";
+import { ico, medal } from "./art.js?v=20261224l";
+import { renderComboBoard, dailyDone, dayNumber, nextDaily } from "./dailies.js?v=20261224l";
+import { myDeviceId } from "./supa.js?v=20261224l";
+import { track } from "./track.js?v=20261224l";
+import { rosterMap } from "./classes.js?v=20261224l";
 import {
   enabled, CODE_RE, normCode, PAGE, leagueUrl, myLeagues, inLeague, ownedLeagues, ownsLeague, forgetLeague, forgetOwnedLeague,
   leagueInfo, createLeague, joinLeague, leaveLeague, leagueRoster, removeLeagueMember, deleteLeague, standings, leagueDives,
-} from "./leagues.js?v=20261224k";
+} from "./leagues.js?v=20261224l";
 
 const app = document.getElementById("leagueApp");
 const esc = (s) => escapeHtml(String(s ?? "")).replace(/"/g, "&quot;");
@@ -137,17 +137,23 @@ async function showLeague(code, { justMade = false } = {}) {
   app.appendChild(meRow ? memberBar(code, info, meRow) : joinBar(code, info));
   if (meRow || owner) app.appendChild(inviteBox(code, info, justMade || roster.length < 2));
 
-  const boards = el("div", "lg-boards");
-  app.appendChild(boards);
-  renderDiveTables(boards, roster, meId).catch(() => {});
-
-  const combo = el("section", "lg-combo");
-  combo.appendChild(el("h3", "lg-h", `${ico("trophy")} All five dailies`));
-  combo.appendChild(el("p", "muted lg-sub", "Daily Champion points for Deep Dive, Shoal, Maths Connections, Daily Angle and Percentile: up to 100 points each a day."));
-  const cm = el("div", "cl-boards dl-board-mount");
-  combo.appendChild(cm);
+  const combo = el("section", "lg-combo"), cm = el("div", "cl-boards dl-board-mount"), after = el("div");
+  combo.append(cm, after);
   app.appendChild(combo);
-  renderComboBoard(cm, { only: rosterMap(roster), idPrefix: "lg", tabKey: "spindeck.lgBoardTab", label: info.name, limit: 50, group: "league" }).catch(() => {});
+  const only = rosterMap(roster);
+  renderComboBoard(cm, { only, idPrefix: "lg", tabKey: "spindeck.lgBoardTab", label: info.name, limit: 50, group: "league" }).then(({ rows }) => {
+    const played = new Set(rows.map((r) => r.key)), waiting = [...only].filter(([k]) => !played.has(k)).map(([, n]) => n);
+    if (rows.length && waiting.length) after.appendChild(el("p", "muted lg-waiting", `Still to play today: ${waiting.map(esc).join(", ")}`));
+    if (!meRow) return;
+    const next = nextDaily("", dailyDone());
+    after.appendChild(el("p", "lg-cta", next ? `<a class="btn primary" href="${next.href}">${played.has("d:" + meId) ? "Next:" : "Play"} ${esc(next.short)} ▸</a>` : `<a class="btn ghost" href="/daily/">All of today's dailies done ✓</a>`));
+  }).catch(() => {});
+
+  // Just the Deep Dive, for anyone who wants the depths.
+  const dive = el("details", "lg-dive");
+  dive.appendChild(el("summary", "", `${ico("down")} Deep Dive depths`));
+  dive.addEventListener("toggle", () => { if (dive.open && dive.children.length < 2) renderDiveTables(dive, roster, meId).catch(() => {}); });
+  app.appendChild(dive);
 
   if (owner) app.appendChild(makerPanel(code, info, roster));
 
@@ -199,7 +205,7 @@ function memberBar(code, info, meRow) {
 
 function joinBar(code, info) {
   const f = el("form", "cl-me cl-joinbar lg-joinbar");
-  f.appendChild(el("p", "cl-me-txt", `You've been invited to <b>${esc(info.name)}</b>. Join with the name your friends know you by, then play the daily Deep Dive to get on the table.`));
+  f.appendChild(el("p", "cl-me-txt", `You've been invited to <b>${esc(info.name)}</b>. Join with the name your friends know you by, then play any of today's dailies to get on the table.`));
   const n = input({ ph: "e.g. Sam" });
   const b = button("Join the league", "btn primary", "submit");
   const err = el("p", "cl-err"); err.hidden = true; err.setAttribute("role", "alert");
@@ -220,7 +226,7 @@ function inviteBox(code, info, open) {
   box.open = open;
   box.appendChild(el("summary", "", `${ico("crowd")} Invite friends`));
   const link = `${location.origin}${leagueUrl(code)}`;
-  const text = `Join my Deep Dive league "${info.name}" on SpinDecks. One dive a day; the deepest diver this week wins.`;
+  const text = `Join my league "${info.name}" on SpinDecks. A few quick puzzles a day, and the most points this week wins.`;
   const body = el("div", "lg-invite-body");
   body.appendChild(el("p", "", "Send this link to your group chat. Friends tap it, type a name, and they're in."));
   const row = el("div", "cl-share-row");
@@ -280,7 +286,7 @@ function makerPanel(code, info, roster) {
   return box;
 }
 
-/* ---------- the Deep Dive tables: today, this week, last week's winner ---------- */
+/* ---------- the Deep Dive depths (folded): today, this week, last week's deepest ---------- */
 
 const rowHtml = (i, name, score, extra, me) =>
   `<div class="lb-row dl-combo-row${me ? " me" : ""}"><span class="lb-rank">${i < 3 ? medal(i + 1) : i + 1 + "."}</span><span class="lb-name">${esc(name)}${extra ? ` <span class="muted lg-extra">${extra}</span>` : ""}</span><span class="lb-score">${score}</span></div>`;
@@ -297,7 +303,7 @@ async function renderDiveTables(mount, roster, meId) {
   if (st.lastWeek.length) {
     const w = st.lastWeek[0];
     const ban = el("p", "lg-winner");
-    ban.innerHTML = `${ico("trophy")} <span>Last week's winner: <b>${esc(names.get(w.device_id) || "A diver")}</b> with ${fmtM(w.total)} from ${w.days} ${w.days === 1 ? "dive" : "dives"}.</span>`;
+    ban.innerHTML = `${ico("trophy")} <span>Deepest last week: <b>${esc(names.get(w.device_id) || "A diver")}</b> with ${fmtM(w.total)} from ${w.days} ${w.days === 1 ? "dive" : "dives"}.</span>`;
     wrap.appendChild(ban);
   }
 
@@ -311,17 +317,12 @@ async function renderDiveTables(mount, roster, meId) {
   const dived = new Set(st.today.map((r) => r.device_id));
   const waiting = roster.filter((m) => !dived.has(m.device_id));
   if (waiting.length && st.today.length) t.appendChild(el("p", "muted lg-waiting", `Still to dive: ${waiting.map((m) => esc(m.name)).join(", ")}`));
-  const playedHere = !!dailyDone()["deep-dive"];
-  const cta = el("p", "lg-cta");
-  cta.innerHTML = playedHere ? `<a class="btn ghost" href="/deep-dive/">Deep Dive</a> <a class="btn ghost" href="/daily/">Today's other dailies</a>` : `<a class="btn primary" href="/deep-dive/">Play today's Deep Dive ▼</a>`;
-  t.appendChild(cta);
   wrap.appendChild(t);
 
   // This week.
   const wk = el("section", "lb dl-combo lg-table");
-  const daysLeft = 7 - ((dayNumber() + 2) % 7) - 1;
   wk.appendChild(el("p", "lb-ttl", `${ico("calendar")} This week`));
-  wk.appendChild(el("p", "muted dl-combo-sub", `Daily dives added up since Monday. Deepest total on Sunday wins${daysLeft > 0 ? ` (${daysLeft} ${daysLeft === 1 ? "day" : "days"} after today)` : ": today's the last day"}.`));
+  wk.appendChild(el("p", "muted dl-combo-sub", `Daily dives added up since Monday.`));
   const wl = el("div", "lb-list dl-combo-list");
   if (!st.week.length) wl.appendChild(el("p", "muted lb-empty", "No daily dives this week yet."));
   st.week.forEach((r, i) => { wl.insertAdjacentHTML("beforeend", rowHtml(i, names.get(r.device_id), fmtM(r.total), `${r.days} ${r.days === 1 ? "dive" : "dives"}`, r.device_id === meId)); });

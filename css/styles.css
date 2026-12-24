@@ -5048,3 +5048,8 @@ a.dl-festive span { font-weight: 700; text-decoration: underline; text-underline
 @keyframes an-in { from { opacity: 0; translate: 0 24px; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .an-bar { animation: none; } }
 :root[data-theme="light"] .dd-lobby .dd-bdepth { color: #0d6f93; }
+.lg-dive { margin-top: 16px; }
+.lg-dive > summary { cursor: pointer; font-weight: 800; font-size: 15px; }
+.lg-dive > summary .ico { width: 18px; height: 18px; vertical-align: -3px; }
+/* The pal sits above the countdown bar on a phone, not behind it. */
+@media (max-width: 900px) { body.an-on .pal-dock { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 72px); } }
