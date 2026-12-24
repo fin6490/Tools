@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=n0p";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0p";
-import { fontReady, drawIcon } from "./font.js?v=n0p";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0p";
-import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0p";
+import * as E from "./engine.js?v=n0q";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0q";
+import { fontReady, drawIcon } from "./font.js?v=n0q";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0q";
+import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0q";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -20,19 +20,19 @@ function setKeeper(podKey) {
   TB.setLensColour(k && k.name !== "MOTHER" ? k.col : null);
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=n0p";
-import * as R from "./run.js?v=n0p";
-import * as CH from "./chart.js?v=n0p";
-import * as A from "./audio.js?v=n0p";
-import { checkAccess } from "./access.js?v=n0p";
-import { initWorld, loadPod, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0p";
-import * as TB from "./table.js?v=n0p";
-import { setMood } from "./mood.js?v=n0p";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0p";
-import { buildRoom17 } from "./room17.js?v=n0p";
-import * as CO from "./corridor.js?v=n0p";
-import * as PR from "./podrooms.js?v=n0p";
-import * as PP from "./podpuzzles.js?v=n0p";
+import * as PZ from "./puzzles.js?v=n0q";
+import * as R from "./run.js?v=n0q";
+import * as CH from "./chart.js?v=n0q";
+import * as A from "./audio.js?v=n0q";
+import { checkAccess } from "./access.js?v=n0q";
+import { initWorld, loadPod, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0q";
+import * as TB from "./table.js?v=n0q";
+import { setMood } from "./mood.js?v=n0q";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0q";
+import { buildRoom17 } from "./room17.js?v=n0q";
+import * as CO from "./corridor.js?v=n0q";
+import * as PR from "./podrooms.js?v=n0q";
+import * as PP from "./podpuzzles.js?v=n0q";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -332,7 +332,8 @@ function setNav(insp = TB.inspecting()) {
 }
 
 /* ---------- input ---------- */
-async function act(events) { if (events.length) await playback(events); else refresh(); }
+// saved before it's shown, so closing the page can't take a turn back
+async function act(events) { keepFight(); if (events.length) await playback(events); else refresh(); }
 
 async function onPick(d) {
   if (TB.inspecting()) { if (d?.kind === "inspect") { A.sfx.slide(); TB.flipInspect(); } else putDown(); return; }
@@ -985,31 +986,39 @@ async function playback(events) {
 }
 
 /* ---------- battle flow ---------- */
-function startBattle(enc, lines) {
+let fightKey = null; // set while the fight on the table is one to keep if the page closes
+function keepFight() { if (fightKey && S && scene === "battle") R.saveFight(fightKey, E.freeze(S)); }
+function startBattle(enc, lines, key = null) {
+  const was = key && R.loadFight(key);
+  if (was === "win" || was === "lose") return Promise.resolve(was);
   TB.resetCards();
-  S = E.newBattle({ deck: run.deck, enc, seed: (Math.random() * 2147483646 | 0) + 1, tools: PZ.tools(), watch: PZ.watchLevel(), items: run.items, blind: PZ.has("console"), reel: PZ.reelDiscount(), ballast: run.nextBallast || 0, air: R.airOf(run) });
-  if (run.nextBallast) { run.nextBallast = 0; R.saveRun(run); }
+  fightKey = key;
+  let mid = null; try { mid = was ? E.thaw(was) : null; } catch { mid = null; }
+  if (mid) { mid.enc = enc; mid.reelOff = PZ.reelDiscount(); lines = ["The board is as you left it, Occupant. So am I."]; }
+  S = mid || E.newBattle({ deck: run.deck, enc, seed: (Math.random() * 2147483646 | 0) + 1, tools: PZ.tools(), watch: PZ.watchLevel(), items: run.items, blind: PZ.has("console"), reel: PZ.reelDiscount(), ballast: run.nextBallast || 0, air: R.airOf(run) });
+  if (!mid && run.nextBallast) { run.nextBallast = 0; R.saveRun(run); }
   sel = null; pingMode = false; hoverIdx = null;
   body.classList.remove("air-60", "air-40", "air-20");
   TB.setHull("mother", E.hullOf(S, "mother")); TB.setHull("player", E.hullOf(S, "player"));
-  TB.setBallast("mother", 0); TB.setBallast("player", 0);
+  TB.setBallast("mother", S.ballast.mother); TB.setBallast("player", S.ballast.player);
   setMood(R.actOf(run).key, enc.boss ? enc.key : null);
   if (enc.boss) { A.groan(true); W.shake = 0.03; }
   scene = "battle";
   CH.hideChart(); TB.setBattleVisible(true);
-  refresh();
+  refresh(); keepFight();
   if (lines) speak(lines, { urgent: true });
   const feats = S.terrain.filter(Boolean);
   if (feats.length) ui.detail.innerHTML = "On the floor under the table: " + feats.map((t) => `<b>${TERRAIN[t.id].name}</b> (${TERRAIN[t.id].text})`).join(" ") + " Tap one to read it again.";
   // what this pod does differently, found out at its first exercise; the rest you find out the hard way
   const podNow = run?.pod && podByKey(run.pod);
   if (podNow?.ruleShort && !run.flags.ruled) { run.flags.ruled = true; ui.detail.innerHTML = `<b>${podNow.short}.</b> ${podNow.ruleShort}` + (feats.length ? `<br>${ui.detail.innerHTML}` : ""); }
-  return new Promise((res) => { battleDone = res; });
+  return new Promise((res) => { battleDone = res; if (S.result) finish(); });   // closed on the last blow: it still landed
 }
 
 let airNote = "";
 function finish() {
   const r = S.result, blackout = S.cause === "blackout";
+  if (fightKey) R.saveFight(fightKey, r); fightKey = null;   // the result counts from this moment, even if the page closes
   if (run && S.spent.length) R.spendItems(run, S.spent);
   if (run) { const before = S.air; R.afterBattle(run, r, S.air); R.saveRun(run); airNote = r === "win" ? (before < 100 ? `The scrubbers catch up a little: cabin air <b>${run.air}%</b>. Air you spend stays spent between exercises.` : "") : (run.lives > 0 ? `A spare tank hisses open: cabin air back to <b>${run.air}%</b>.` : ""); }
   mem.battles++;
@@ -1152,7 +1161,7 @@ async function runBattle(node) {
   if (run.wonAt === here) return afterWin(true);   // you'd won it, and left before taking the prize
   let lines = run.pod && enc.edge >= 2 && node.type !== "boss" ? [pick(RUN_LINES.matched)] : node.type === "boss" ? RUN_LINES[BOSS_LINES[enc.key]] : node.type === "elite" || node.type === "gate" ? [pick(RUN_LINES.elite)] : run.won === 0 && !mem.battles ? ["Breathe in. Breathe out. Now: draw."] : [pick(RUN_LINES.battle)];
   for (;;) {
-    const r = await startBattle(enc, lines);
+    const r = await startBattle(enc, lines, `${run.seed}:${here}:${run.won}:${run.lives}`);
     if (r === "win") {
       run.won++;
       // in a pod, an easy win is noticed: the next exercises come to meet you
