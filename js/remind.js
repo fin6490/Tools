@@ -1,7 +1,7 @@
 // remind.js — the opt-in daily reminder. Two ways:
 //  · Notifications (Web Push): the browser subscribes with our public VAPID key,
 //    and the subscription, the chosen hour and the time zone go to push_subs via
-//    push_subscribe(). The daily-reminders Edge Function sends one nudge a day at
+//    push_subscribe(). The daily-reminders Edge Function sends one message a day at
 //    that hour, skipped if this device has already played today's daily.
 //  · Calendar: a recurring daily event, as a file (/reminders/spindecks-daily-HH.ics)
 //    for Apple and Outlook, or a ready-filled Google Calendar event. For browsers
@@ -10,11 +10,11 @@
 // (Android, desktop, iPhone Home Screen app), the Calendar app on iPhone Safari,
 // Google Calendar on Android and Chromebooks. Other options sit one tap behind.
 // Nothing is sent or stored until the player chooses one.
-import { el, escapeHtml } from "./quizkit.js?v=20261224c";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224c";
-import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261224c";
-import { ico } from "./art.js?v=20261224c";
-import { track } from "./track.js?v=20261224c";
+import { el, escapeHtml } from "./quizkit.js?v=20261224d";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224d";
+import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261224d";
+import { ico } from "./art.js?v=20261224d";
+import { track } from "./track.js?v=20261224d";
 
 export const VAPID_PUBLIC = "BFPov7zfGERfUY9JyaRXsFZuaRigfgguSEiQ3SnW02Je2YHOmagr-9Ot6xaQ3HctMNQWmQzeio5v6SMbKLbJ4RA";
 const KEY = "spindeck.reminder";
@@ -34,8 +34,8 @@ function gcalHref(h) {
   const d = new Date(); d.setDate(d.getDate() + 1);
   const ymd = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
   const p = new URLSearchParams({
-    action: "TEMPLATE", text: "SpinDecks daily five", dates: `${ymd}T${pad(h)}0000/${ymd}T${pad(h)}1500`, ctz: zone(),
-    recur: "RRULE:FREQ=DAILY", details: "See where yesterday's dive finished, then play today's Deep Dive, Shoal, Connections, Angle and Percentile: https://spindecks.app/daily/?r=2",
+    action: "TEMPLATE", text: "SpinDecks: where did I finish?", dates: `${ymd}T${pad(h)}0000/${ymd}T${pad(h)}1500`, ctz: zone(),
+    recur: "RRULE:FREQ=DAILY", details: "See where yesterday's dive finished, then play today's three: https://spindecks.app/daily/?r=2",
   });
   return "https://calendar.google.com/calendar/render?" + p.toString();
 }
@@ -86,9 +86,11 @@ async function turnOff() {
   write(null);
 }
 
-// The reminder card. `source` names where it sits (for the analytics event);
-// `lead` replaces its opening words.
-export function renderReminder(mount, { source = "", lead = "" } = {}) {
+// The reminder card, worded as what players want from it: where they finished.
+// `source` names where it sits (for the analytics event); `result: false` is for
+// someone who hasn't played yet, so there's no place to tell them about.
+export function renderReminder(mount, { source = "", result = true } = {}) {
+  const ask = result ? "Tell me where I finished" : "Tell me when it's ready";
   if (!mount) return;
   let open = false, msg = "";
   const draw = () => {
@@ -98,7 +100,7 @@ export function renderReminder(mount, { source = "", lead = "" } = {}) {
     box.setAttribute("aria-label", "Daily reminder");
     if (st && !open) {
       box.innerHTML = st.on === "push"
-        ? `<p class="rm-line">${ico("bell", "rm-ico")} <b>Daily reminder on</b> at ${pad(st.hour)}:00. Skipped on days you've already played.</p>`
+        ? `<p class="rm-line">${ico("bell", "rm-ico")} <b>We'll tell you where you finished</b> at ${pad(st.hour)}:00. Skipped if you've already been back.</p>`
         : `<p class="rm-line">${ico("calendar", "rm-ico")} <b>Calendar reminder</b> at ${pad(st.hour)}:00 each day. Delete it in your calendar to stop it.</p>`;
       const row = el("div", "rm-btns");
       const ch = el("button", "btn ghost rm-small", "Change time");
@@ -119,56 +121,43 @@ export function renderReminder(mount, { source = "", lead = "" } = {}) {
       return;
     }
     if (!open) {
-      // One tap, the best way for this browser, at about the time they play now.
+      // One big button, the best way for this browser, with the time, the other way
+      // and nothing else on a quiet line under it.
       box.classList.add("rm-quick");
       const how = canPush() ? "push" : isIOS() ? "ios" : googleFirst() ? "google" : "ics";
-      const line = el("p", "rm-quickline", `${ico("bell", "rm-ico")} <b>${escapeHtml(lead || "Never miss a dive.")}</b> A nudge each day at `);
       const sel = hourSelect((st && st.hour) ?? defaultHour());
-      line.appendChild(sel);
-      box.appendChild(line);
-      const row = el("div", "rm-btns");
-      const note = el("p", "rm-msg muted");
+      const note = el("p", "rm-msg muted", escapeHtml(msg));
       const picked = (method) => () => { write({ on: "calendar", hour: +sel.value, t: Date.now() }); track("reminder_on", { method, hour: +sel.value, source, quick: 1 }); setTimeout(draw, 400); };
-      const calA = (cls, label) => { const a = el("a", "btn " + cls + " rm-cal", `${ico("calendar", "rm-ico")} ${label}`); calLink(a, +sel.value); a.addEventListener("click", picked("calendar")); return a; };
-      const gcalA = (cls, label) => { const a = el("a", "btn " + cls + " rm-gcal", `${ico("calendar", "rm-ico")} ${label}`); a.href = gcalHref(+sel.value); a.target = "_blank"; a.rel = "noopener"; a.addEventListener("click", picked("google")); return a; };
-      let links = [];
+      const calA = (cls, label) => { const a = el("a", cls + " rm-cal", label); calLink(a, +sel.value); a.addEventListener("click", picked("calendar")); return a; };
+      const gcalA = (cls, label) => { const a = el("a", cls + " rm-gcal", label); a.href = gcalHref(+sel.value); a.target = "_blank"; a.rel = "noopener"; a.addEventListener("click", picked("google")); return a; };
+      const BIG = "btn primary rm-push", cal = ico("calendar", "rm-ico");
+      let main, alt;
       if (how === "push") {
-        const on = el("button", "btn primary rm-push", `${ico("bell", "rm-ico")} Turn on reminders`);
-        on.type = "button";
-        on.addEventListener("click", async () => {
-          on.disabled = true; on.textContent = "Asking your browser…";
+        main = el("button", BIG, `${ico("bell", "rm-ico")} ${ask}`);
+        main.type = "button";
+        main.addEventListener("click", async () => {
+          main.disabled = true; main.textContent = "Asking your browser…";
           track("reminder_open", { source, quick: 1 });
           const r = await turnOnPush(+sel.value);
           if (r.ok) { track("reminder_on", { method: "push", hour: +sel.value, source, quick: 1 }); msg = ""; draw(); return; }
-          on.disabled = false; on.innerHTML = `${ico("bell", "rm-ico")} Turn on reminders`;
+          main.disabled = false; main.innerHTML = `${ico("bell", "rm-ico")} ${ask}`;
           note.textContent = r.why === "blocked" ? "Notifications are blocked for SpinDecks in your browser settings. Allow them there, or use your calendar instead."
             : r.why === "dismissed" ? "No problem. You can use your calendar instead."
             : "Couldn't turn on notifications just now. Try again, or use your calendar.";
         });
-        const alt = el("button", "btn ghost rm-small", "Use my calendar");
+        alt = el("button", "rm-alt", "use my calendar");
         alt.type = "button"; alt.addEventListener("click", () => { open = true; track("reminder_open", { source }); draw(); });
-        row.append(on, alt);
-        note.textContent = "One nudge a day, skipped if you've already played. Turn it off here any time.";
-      } else if (how === "ios") {
-        const a = calA("primary", "Add to Calendar"), g = gcalA("ghost rm-small", "Google Calendar");
-        links = [a, g]; row.append(a, g);
-        note.textContent = "Opens your Calendar app with a daily alert, ready to add.";
-      } else if (how === "google") {
-        const g = gcalA("primary", "Add to Google Calendar"), a = calA("ghost rm-small", "Other calendar");
-        links = [g, a]; row.append(g, a);
-      } else {
-        const a = calA("primary", "Add to my calendar"), g = gcalA("ghost rm-small", "Google Calendar");
-        links = [a, g]; row.append(a, g);
-      }
-      sel.addEventListener("change", () => links.forEach((a) => { if (a.classList.contains("rm-gcal")) a.href = gcalHref(+sel.value); else calLink(a, +sel.value); }));
-      box.appendChild(row);
-      if (msg) note.textContent = msg;
-      box.appendChild(note);
+      } else if (how === "google") { main = gcalA(BIG, `${cal} Add to Google Calendar`); alt = calA("rm-alt", "another calendar"); }
+      else { main = calA(BIG, `${cal} ${how === "ios" ? "Add to Calendar" : "Add to my calendar"}`); alt = gcalA("rm-alt", "Google Calendar"); }
+      sel.addEventListener("change", () => [main, alt].forEach((a) => { if (a.classList.contains("rm-gcal")) a.href = gcalHref(+sel.value); else if (a.classList.contains("rm-cal")) calLink(a, +sel.value); }));
+      const line = el("p", "rm-quickline", how === "push" ? "A message at " : "A daily alert at ");
+      line.append(sel, document.createTextNode(how === "push" ? (result ? " once places are final, or " : " each day, or ") : result ? " to see where you finished, or use " : ", or use "), alt, document.createTextNode("."));
+      box.append(main, line, note);
       mount.appendChild(box);
       return;
     }
     box.classList.add("open");
-    box.appendChild(el("p", "rm-ttl", `${ico("bell", "rm-ico")} A daily reminder for the daily five`));
+    box.appendChild(el("p", "rm-ttl", `${ico("bell", "rm-ico")} Tell me where I finished`));
     const lab = el("label", "rm-when", "At ");
     const cur = (st && st.hour) ?? defaultHour();
     const sel = hourSelect(cur);
@@ -199,7 +188,7 @@ export function renderReminder(mount, { source = "", lead = "" } = {}) {
           : "Couldn't turn on notifications just now. Try again, or add a calendar reminder.";
       });
       row.appendChild(on);
-      note.textContent = "One nudge a day at that time, skipped if you've already played. Turn it off here any time.";
+      note.textContent = "One message a day at most, skipped if you've already been back. Turn it off here any time.";
     } else if (isIOS() && !standalone()) {
       note.innerHTML = "On iPhone and iPad, notifications work once SpinDecks is on your Home Screen (Share, then <b>Add to Home Screen</b>). Or add a daily event to your calendar.";
     } else {

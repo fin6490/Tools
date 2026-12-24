@@ -1,9 +1,10 @@
-// daily-reminders — sends the once-a-day Web Push to players who turned reminders
-// on (push_subs), at the hour they chose in their own time zone. Players who
-// dived on yesterday's daily get "Your Dive #N result is in" (result.js);
-// everyone else gets "today's daily five is ready". Called hourly by pg_cron
-// with the x-cron-key header (the key lives in private.app_kv, generated in the
-// database). Skips devices that have already played today's daily, and removes
+// daily-reminders — sends the once-a-day Web Push to players who tapped "Tell me
+// where I finished" (push_subs), at the hour they chose in their own time zone.
+// Players who dived yesterday get their final place, players of the other dailies
+// their best finish (result.js), and everyone else "today's dive is ready". Called
+// hourly by pg_cron with the x-cron-key header (the key lives in private.app_kv,
+// generated in the database). Skips devices that have already played today, goes
+// quiet for anyone who hasn't played (or signed up) in QUIET_AFTER days, and removes
 // subscriptions the push service says are gone. The VAPID key pair is generated
 // here on first use and kept in private.app_kv; GET returns only the public key.
 //
@@ -12,9 +13,10 @@
 // POST { endpoint: "https…" }  -> send one test reminder to that subscription
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2?target=deno";
 import { newVapidKeys, sendPush } from "./pushlib.js";
-import { message, placings } from "./result.js";
+import { bestPlacings, message, placings } from "./result.js";
 
 const SUBJECT = "https://spindecks.app";
+const QUIET_AFTER = 3;
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
 const dayNumber = () => Math.max(1, Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 86400000) + 1);
@@ -34,22 +36,30 @@ async function config(admin: any) {
   return data || {};
 }
 
-// Yesterday's daily, every diver placed. An empty map if it can't be read, so
-// the reminder still goes out with its usual words.
+const startOf = (d: number) => new Date(Date.UTC(2026, 0, 1) + (d - 1) * 86400000).toISOString();
+
+// Yesterday's places: every diver, and everyone's best finish in the other games.
+// Empty maps if they can't be read, so the message still goes out in its usual words.
 // deno-lint-ignore no-explicit-any
 async function yesterday(admin: any, day: number) {
-  const t = (d: number) => new Date(Date.UTC(2026, 0, 1) + (d - 1) * 86400000).toISOString();
-  const rows: unknown[] = [];
-  try {
+  // deno-lint-ignore no-explicit-any
+  const all = async (page: (from: number) => any) => {
+    const rows: unknown[] = [];
     for (let from = 0; from < 20000; from += 1000) {
-      const { data, error } = await admin.from("dive_scores").select("device_id,depth").eq("mode", "daily")
-        .gte("created_at", t(day - 1)).lt("created_at", t(day)).order("id").range(from, from + 999);
-      if (error) return new Map();
+      const { data, error } = await page(from);
+      if (error) return [];
       rows.push(...(data || []));
       if (!data || data.length < 1000) break;
     }
-    return placings(rows);
-  } catch { return new Map(); }
+    return rows;
+  };
+  try {
+    const [dives, others] = await Promise.all([
+      all((from) => admin.from("dive_scores").select("device_id,depth").eq("mode", "daily").gte("created_at", startOf(day - 1)).lt("created_at", startOf(day)).order("id").range(from, from + 999)),
+      all((from) => admin.from("puzzle_scores").select("device_id,game,score").eq("mode", "daily").eq("day", day - 1).order("id").range(from, from + 999)),
+    ]);
+    return { dives: placings(dives), others: bestPlacings(others) };
+  } catch { return { dives: new Map(), others: new Map() }; }
 }
 
 Deno.serve(async (req) => {
@@ -67,31 +77,38 @@ Deno.serve(async (req) => {
     const only = body && typeof body.endpoint === "string" ? body.endpoint : null;
     const day = dayNumber();
 
-    let q = admin.from("push_subs").select("id,endpoint,p256dh,auth,local_hour,tz,device_id,last_sent_day,fails");
+    let q = admin.from("push_subs").select("id,created_at,endpoint,p256dh,auth,local_hour,tz,device_id,last_sent_day,fails");
     q = only ? q.eq("endpoint", only) : q.or(`last_sent_day.is.null,last_sent_day.lt.${day}`);
     const { data: subs, error } = await q.limit(5000);
     if (error) return json({ code: "db", error: error.message }, 500);
     const all = subs || [];
     const due = only ? all : all.filter((s: { tz: string; local_hour: number }) => hourIn(s.tz) === s.local_hour);
 
-    // Already played today's daily on this device? Then no nudge needed.
-    const played = new Set<string>();
+    // Already played today on this device? Then no message needed. Nor for anyone
+    // who has been away for QUIET_AFTER days: their next game starts it again.
+    const played = new Set<string>(), recent = new Set<string>();
     const devs = [...new Set(due.map((s: { device_id: string | null }) => s.device_id).filter(Boolean))] as string[];
     if (!only) {
-      const start = new Date(Date.UTC(2026, 0, 1) + (day - 1) * 86400000).toISOString();
+      const start = startOf(day), since = startOf(day - QUIET_AFTER);
       for (let i = 0; i < devs.length; i += 150) {
         const chunk = devs.slice(i, i + 150);
         const [a, b] = await Promise.all([
-          admin.from("dive_scores").select("device_id").eq("mode", "daily").gte("created_at", start).in("device_id", chunk),
-          admin.from("puzzle_scores").select("device_id").eq("day", day).in("device_id", chunk),
+          admin.from("dive_scores").select("device_id,created_at").gte("created_at", since).in("device_id", chunk),
+          admin.from("puzzle_scores").select("device_id,day").gte("day", day - QUIET_AFTER).in("device_id", chunk),
         ]);
-        for (const r of [...(a.data || []), ...(b.data || [])]) if (r.device_id) played.add(r.device_id);
+        for (const r of a.data || []) { recent.add(r.device_id); if (new Date(r.created_at).toISOString() >= start) played.add(r.device_id); }
+        for (const r of b.data || []) { recent.add(r.device_id); if (r.day >= day) played.add(r.device_id); }
+        if (a.error || b.error) chunk.forEach((d) => recent.add(d));
       }
     }
-    const send = due.filter((s: { device_id: string | null }) => !(s.device_id && played.has(s.device_id)));
-    const placed = send.length || dry ? await yesterday(admin, day) : new Map();
-    const results = send.filter((s: { device_id: string | null }) => s.device_id && placed.has(s.device_id)).length;
-    if (dry) return json({ day, checked: all.length, due: due.length, skippedPlayed: due.length - send.length, wouldSend: send.length, withResult: results, diversYesterday: placed.size });
+    type Sub = { device_id: string | null; created_at: string };
+    const fresh = (s: Sub) => new Date(s.created_at).toISOString() >= startOf(day - QUIET_AFTER);
+    const waiting = due.filter((s: Sub) => !(s.device_id && played.has(s.device_id)));
+    const send = only ? due : waiting.filter((s: Sub) => !s.device_id || recent.has(s.device_id) || fresh(s));
+    const y = send.length || dry ? await yesterday(admin, day) : { dives: new Map(), others: new Map() };
+    const results = send.filter((s: Sub) => s.device_id && (y.dives.has(s.device_id) || y.others.has(s.device_id))).length;
+    const counts = { day, checked: all.length, due: due.length, skippedPlayed: due.length - waiting.length, quiet: waiting.length - send.length, withResult: results };
+    if (dry) return json({ ...counts, wouldSend: send.length, diversYesterday: y.dives.size, othersYesterday: y.others.size });
 
     const jwk = JSON.parse(cfg.vapid_jwk), pub = cfg.vapid_public;
     const sent: number[] = [], gone: number[] = [], failed: { id: number; fails: number }[] = [];
@@ -100,7 +117,7 @@ Deno.serve(async (req) => {
     const worker = async () => {
       while (i < send.length) {
         const s = send[i++];
-        const payload = JSON.stringify(message(day, s.device_id ? placed.get(s.device_id) : null));
+        const payload = JSON.stringify(message(day, s.device_id ? y.dives.get(s.device_id) : null, s.device_id ? y.others.get(s.device_id) : null));
         let st = 0;
         try { st = await sendPush(s, payload, { jwk, pub, subject: SUBJECT }); } catch { st = -1; }
         statuses[st] = (statuses[st] || 0) + 1;
@@ -117,7 +134,7 @@ Deno.serve(async (req) => {
     if (dead.length) await admin.from("push_subs").delete().in("id", dead);
     for (const f of failed.filter((f) => f.fails < 5)) await admin.from("push_subs").update({ fails: f.fails }).eq("id", f.id);
 
-    return json({ day, checked: all.length, due: due.length, skippedPlayed: due.length - send.length, sent: sent.length, withResult: results, gone: gone.length, failed: failed.length, statuses });
+    return json({ ...counts, sent: sent.length, gone: gone.length, failed: failed.length, statuses });
   } catch (e) {
     return json({ code: "server", error: String((e as Error)?.message || e) }, 500);
   }

@@ -2,7 +2,7 @@
 // Strategy: network-first for navigations and same-origin GETs, falling back
 // to the cache when offline; the app shell is pre-cached on install so a cold
 // offline load still works. Bump CACHE when shipping new assets.
-const CACHE = "spindeck-v20261224c";
+const CACHE = "spindeck-v20261224d";
 
 // Core shell — enough to boot the app offline. Tool-page HTML and JS modules
 // are cached lazily on first visit (JS carries ?v= tokens, so a bump re-fetches).
@@ -64,9 +64,9 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = {}; }
-  const title = d.title || "Today's daily five is ready";
+  const title = d.title || "Today's dive is ready";
   event.waitUntil(self.registration.showNotification(title, {
-    body: d.body || "Deep Dive, Shoal, Connections, Angle and Percentile: new puzzles, the same for everyone.",
+    body: d.body || "Deep Dive, then the Angle and Percentile: new puzzles, the same for everyone.",
     icon: "/assets/icon-192.png",
     badge: "/assets/icon-192.png",
     tag: d.tag || "daily",

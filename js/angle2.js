@@ -11,8 +11,8 @@
 // so it's the same for everyone. State is saved after every action, so a
 // refresh resumes mid-round. Helpers from angle.js are passed in (no import
 // cycle): { anglePuzzle, angleSvg, bandFor, angleType }.
-import { el, escapeHtml } from "./quizkit.js?v=20261224c";
-import * as sound from "./sound.js?v=20261224c";
+import { el, escapeHtml } from "./quizkit.js?v=20261224d";
+import * as sound from "./sound.js?v=20261224d";
 
 export const ANGLE2_DAY = 354;
 export const ANGLE_SPOT_DAY = 356;
@@ -193,6 +193,7 @@ export function renderAngle2(ctx) {
   const pts = () => [state.p1 || 0, (R.draws || []).reduce((s, d) => s + drawPoints(d.err), 0), (R.picks || []).filter((p) => p.ok).length * 30, r4pts()];
   function drawSteps() {
     const p = pts();
+    steps.hidden = false;
     steps.innerHTML = ROUNDS.map(([ico, name], i) => {
       const n = i + 1, done = R.round > n || state.over, cur = R.round === n && !state.over;
       return `<span class="a2-step${done ? " done" : ""}${cur ? " cur" : ""}"><span class="a2-step-n">${done ? "✓" : n}</span>${ico} ${name}${done ? ` <b>${p[i]}</b>` : ""}</span>`;
@@ -202,7 +203,7 @@ export function renderAngle2(ctx) {
   const nextBtn = (label, go) => { const b = el("button", "btn primary a2-next", label); b.addEventListener("click", () => { fx(sound.beep); go(); }); return b; };
   const advance = () => { R.round += 1; save(); show(); };
   // Each new screen starts in view (round 1's guess list can leave you scrolled down).
-  const toTop = () => { try { const r = steps.getBoundingClientRect(); if (r.top < 0 || r.top > window.innerHeight * 0.5) steps.scrollIntoView({ behavior: "smooth", block: "start" }); } catch {} };
+  const toTop = () => { try { const at = steps.hidden ? body : steps, r = at.getBoundingClientRect(); if (r.top < 0 || r.top > window.innerHeight * 0.5) at.scrollIntoView({ behavior: "smooth", block: "start" }); } catch {} };
 
   /* ----- round 1: guess it ----- */
   function round1() {
@@ -246,16 +247,19 @@ export function renderAngle2(ctx) {
       drawFig();
       // The result goes right under the drawing, where the guess box was.
       form.hidden = true; fig.after(after);
-      body.querySelector(".a2-sub").hidden = true;
-      toTop();
+      body.querySelector(".a2-sub").hidden = true; body.querySelector(".a2-ttl").hidden = true;
+      fig.classList.add("done"); // smaller, so the result and what's next fit on a phone
+      if (!state.practice) steps.hidden = true;
       const t = angleType(puzzle.deg);
       after.innerHTML = "";
       after.appendChild(el("p", "conn-res-ttl", state.won ? `Got it in ${state.guesses.length}!` : `It was ${puzzle.deg}°`));
       after.appendChild(el("p", "conn-res-sub muted", (state.won ? `${puzzle.deg}° · ` : "") + t.note));
-      after.appendChild(el("p", "a2-pts", `+${state.p1} points`));
-      after.appendChild(nextBtn(state.practice ? "Next: Draw it →" : "Go for 1000: three more rounds →", advance));
-      // The daily counts from here: the other rounds only add to the score.
+      after.appendChild(el("p", "a2-pts", `+${state.p1} points${state.practice ? "" : " · done ✓"}`));
+      // The daily counts from here: the other rounds only add to the score. So the
+      // next puzzle comes first and the rest of this one sits under it.
       if (!state.practice && ctx.onRound1) { const more = el("div", "a2-more"); list.after(more); ctx.onRound1(after, more); }
+      { const b = nextBtn(state.practice ? "Next: Draw it →" : "Go for 1000: three more rounds →", advance); if (!state.practice) b.classList.replace("primary", "ghost"); after.appendChild(b); }
+      toTop();
     }
     form.querySelectorAll(".ang-nudge").forEach((b) => b.addEventListener("click", () => {
       const cur = parseInt(input.value, 10);
