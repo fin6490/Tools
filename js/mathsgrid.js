@@ -4,14 +4,15 @@
 // (all nine, no wrong guesses). After a daily, the grid shows how rare each answer
 // was among today's players (from the answers posted with each score) and the
 // crowd's favourite for every square. Rules and the daily grid: mathsgrid-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261224g";
-import { getState, save } from "./storage.js?v=20261224g";
-import * as sound from "./sound.js?v=20261224g";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224g";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero, howToPlay } from "./dailies.js?v=20261224g";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261224g";
-import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261224g";
-import { track, shareLink } from "./track.js?v=20261224g";
+import { el, escapeHtml } from "./quizkit.js?v=20261224h";
+import { getState, save } from "./storage.js?v=20261224h";
+import * as sound from "./sound.js?v=20261224h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224h";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261224h";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261224h";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261224h";
+import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261224h";
+import { track, shareLink } from "./track.js?v=20261224h";
 
 const GAME = "maths-grid";
 const GUESSES = 12;
@@ -67,32 +68,26 @@ export function initMathsGrid(root) {
   function renderLobby(flash) {
     panel.innerHTML = "";
     g = null; crowd = null;
+    const sd = savedDaily(), done = !!(sd && sd.over);
     const card = el("div", "mg-lobby");
     card.appendChild(lobbyHero("mathsgrid"));
-    card.appendChild(el("p", "dojo-eyebrow", "Maths · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Maths Grid"));
-    card.appendChild(el("p", "dojo-lede", "Nine squares. Find a number that fits both its row and its column."));
+    if (!done) card.appendChild(el("p", "dojo-lede", "Find a number that fits both its row and its column."));
+    card.appendChild(lobbyStatus({ done: done ? `Done today: ${sd.picks.filter(Boolean).length}/9` : "", streak: cfg().streak }));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
-    const sd = savedDaily();
-    const btns = el("div", "mg-lobby-btns");
-    const go = el("button", "btn primary dojo-begin", sd && sd.over ? "See today's result" : sd ? "Carry on with today's grid" : "▶ Play today's grid");
+    const go = el("button", "btn primary dojo-begin", done ? "See today's result" : sd ? "Carry on" : "Play today's grid");
     go.addEventListener("click", () => startDaily());
-    const prac = el("button", "btn ghost", "Random practice grid");
-    prac.addEventListener("click", () => startPractice());
-    btns.append(go);
-    card.appendChild(btns);
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME);
-    card.appendChild(howToPlay([
+    card.appendChild(lobbyNext(go, GAME));
+    card.appendChild(lobbyLinks([
+      howLink([
       `Every square needs a whole number from <b>1 to ${MAX_N}</b> that fits <b>both</b> its row rule and its column rule.`,
       "You can only use each number once.",
       `You have <b>${GUESSES} guesses</b> for the nine squares.`,
       "At the end you see how rare your answers were, and everyone's favourite for each square.",
       "Easier on Monday, trickier by Saturday.",
+    ]),
+      { icon: "dice", label: "Practice", cls: "conn-practice", go: () => startPractice() },
     ]));
-    prac.classList.add("conn-practice"); card.appendChild(prac);
-    if (sd && sd.over) card.appendChild(el("p", "dojo-hint", `✓ Today's grid is done: ${sd.picks.filter(Boolean).length}/9, ${sd.score} points. A new grid comes at midnight (UK time).`));
-    const cs = cfg();
-    if (cs.streak > 0) card.appendChild(el("p", "dojo-hint", `Daily streak: ${cs.streak} ${cs.streak === 1 ? "day" : "days"}.`));
     const lb = el("div", "mg-board-lb"); card.appendChild(lb);
     renderPuzzleBoard(lb, { game: GAME, day: dayNumber(), preview: true });
     panel.appendChild(card);

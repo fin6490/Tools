@@ -2551,12 +2551,12 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 /* leaderboard */
 .dd-board { max-width: 460px; margin: 16px auto 0; }
 .dd-board-ttl { font-weight: 800; margin: 0 0 6px; }
-.dd-boardlist { list-style: none; counter-reset: dd; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 420px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.dd-boardlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 420px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .dd-boardlist::-webkit-scrollbar { width: 8px; }
 .dd-boardlist::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 8px; }
-.dd-boardrow { counter-increment: dd; display: grid; grid-template-columns: 26px 1fr auto auto; align-items: center; gap: 8px; background: var(--card-2, #241a2e); border: 1px solid var(--line, #3a2e49); border-radius: 8px; padding: 7px 11px; }
+.dd-boardrow { display: grid; grid-template-columns: 26px 1fr auto auto; align-items: center; gap: 8px; background: var(--card-2, #241a2e); border: 1px solid var(--line, #3a2e49); border-radius: 8px; padding: 7px 11px; }
 .dd-boardrow.you { border-color: #63c6e6; box-shadow: 0 0 0 1px #63c6e6 inset; }
-.dd-brank::before { content: counter(dd); font-weight: 900; opacity: .6; }
+.dd-brank::before { content: attr(data-n); font-weight: 900; opacity: .6; }
 .dd-bname { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dd-bmode { font-size: .72rem; }
 .dd-bdepth { font-weight: 900; color: #63c6e6; }
@@ -4955,3 +4955,96 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .ds-heat { background: linear-gradient(180deg, transparent, rgba(150,44,8,.5) 60%, rgba(190,70,14,.55)); mix-blend-mode: hard-light; }
 @keyframes ds-magma { from { opacity: .55; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ds-magma { animation: none; } }
+
+/* ===================== Start screens (js/lobby.js) =====================
+   Every daily opens the same way: picture, title, one line, one big button. */
+.lob-status { margin: 6px 0 0; font-size: 15px; color: var(--ink-dim); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
+.lob-status[hidden] { display: none; }
+.lob-ok { color: var(--good); }
+.lob-streak { font-weight: 700; color: var(--ink); }
+.lob-play { margin: 16px auto 0; }
+.lob-play .dojo-begin, .dd-lobby .lob-play .dojo-begin, .sh-lobby .lob-play .sh-go { display: block; margin: 0 auto; }
+.lob-next { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 420px; margin: 0 auto 10px; padding: 14px; font-size: 18px; text-align: center; text-decoration: none; }
+.lob-next + .dojo-begin.ghost { font-size: 15px; padding: 10px 14px; }
+.lob-play > .dd-textbtn { display: block; margin: 10px auto 0; }
+.lob-play > .dd-resumeline { margin: 10px 0 0; }
+.lob-today { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; margin: 14px 0 0; font-size: 14px; }
+.lob-today a { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; text-decoration: none; color: var(--ink-dim); }
+.lob-today .lob-then { font-weight: 800; color: var(--accent-2); }
+.lob-today a:hover { text-decoration: underline; }
+.lob-linkbox { margin: 16px auto 0; max-width: 460px; }
+.lob-links { display: flex; justify-content: center; gap: 4px; }
+.lob-link { flex: 1 1 0; max-width: 112px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 2px; border: 0; border-radius: 12px; background: none; box-shadow: none; color: var(--ink-dim); font-size: 12.5px; font-weight: 700; line-height: 1.2; letter-spacing: 0; text-transform: none; text-align: center; text-decoration: none; cursor: pointer; }
+.lob-links > .lob-link { margin: 0; font-family: inherit; }
+.lob-link-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: var(--accent-2); font: 800 18px/1 var(--mono); }
+.lob-link-ico .ico { width: 20px; height: 20px; }
+.lob-link:hover, .lob-link.is-on { color: var(--ink); }
+.lob-link:hover .lob-link-ico, .lob-link.is-on .lob-link-ico { border-color: var(--accent-2); }
+.lob-link:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 1px; }
+.lob-linkbox > .lobby-how.by-link { margin: 0 auto; }
+.lob-linkbox > .lobby-how.by-link > summary { display: none; }
+.lob-linkbox > .lobby-how.by-link .lobby-how-body, .lob-linkbox > :not(.lob-links):not(details):not([hidden]) { margin-top: 12px; }
+.lob-stats { margin: 14px 0 0; font-size: 13.5px; color: var(--ink-dim); }
+.lob-stats b { color: var(--ink); }
+.lob-more { margin: 18px auto 0; border-top: 1px solid var(--line); }
+.lob-more > summary { list-style: none; cursor: pointer; padding: 12px; font-weight: 700; font-size: 14px; color: var(--ink-dim); }
+.lob-more > summary::-webkit-details-marker { display: none; }
+.lob-more > summary::after { content: " ▾"; opacity: .7; }
+.lob-more[open] > summary::after { content: " ▴"; }
+.lob-more > summary:hover, .lob-more[open] > summary { color: var(--ink); }
+.lob-more > summary:focus-visible { outline: 3px solid var(--accent-2); border-radius: 8px; }
+.lob-more-body { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 6px; }
+.lob-more-body > * { margin: 0 auto !important; width: 100%; box-sizing: border-box; }
+.lob-more-body .conn-stats { flex-wrap: wrap; }
+.dd-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.dd-ways .btn { flex: 1 1 150px; max-width: 230px; font-size: 14px; padding: 10px 12px; }
+.dd-teach > summary .ico { width: 17px; height: 17px; vertical-align: -3px; }
+/* The short board on a start screen: five rows and yours, and the rest a tap away. */
+.dd-board.is-short .dd-boardtabs, .dd-board.is-short .dd-boardrow:nth-child(n+6):not(.you) { display: none; }
+.dd-board.is-short .dd-boardlist { max-height: none; }
+.dd-boardmore { display: block; margin: 6px auto 0; }
+.dd-lobby .dd-bname, .dd-lobby .lb-name { text-align: left; }
+.lb-list.is-short { max-height: none; }
+.lb-list.is-short .lb-extra { display: none; }
+.lb-all { display: block; margin: 6px auto 0; padding: 7px 14px; border: 0; background: none; box-shadow: none; color: var(--accent-2); font-size: 13.5px; font-weight: 700; line-height: 1.3; cursor: pointer; }
+.lb-all:hover { text-decoration: underline; }
+/* Phones: the theme and fullscreen buttons live in the ⋯ menu. */
+.menu-panel .menu-phone { display: none; }
+@media (max-width: 640px) {
+  .menu-panel .menu-phone { display: block; }
+  .topbar-actions:has(.menu) > #themeToggle, .topbar-actions:has(.menu) > #presentBtn { display: none; }
+}
+/* /daily/: on phones each puzzle is one row: picture, name, one line, and how you did. */
+.dl-class-mount { margin: 6px 0 0; }
+.dl-rows { padding: 0; border: 0; background: none; }
+.static-main .dl-today-share { text-align: center; text-decoration: none; }
+.dl-class-mount + .dl-section-ttl { margin-top: 24px; }
+a.dl-festive { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 14px; padding: 10px 14px; border-radius: 12px; font-size: 14px; text-decoration: none; }
+a.dl-festive span { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 640px) {
+  .dl-rows { grid-template-columns: 1fr; gap: 8px; }
+  .dl-rows .dl-card { display: grid; grid-template-columns: 92px 1fr auto; align-items: center; gap: 0 12px; padding: 0 12px 0 0; overflow: hidden; min-height: 74px; }
+  .dl-rows .dl-card .hub-card-body { padding: 9px 0; min-width: 0; }
+  .dl-rows .dl-card .hub-card-title { font-size: 15.5px; }
+  .dl-rows .dl-paren { display: none; }
+  .dl-rows .dl-card .hub-card-desc { font-size: 13px; line-height: 1.35; margin: 2px 0 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .dl-rows .dl-card .dl-card-tick { position: static; background: none; color: var(--good); padding: 0; font-size: 13px; text-align: right; }
+  .dl-rows .dl-card .dl-bonus-tag { display: none; }
+}
+/* Under a tool: its long name stays, but quietly, and phones get four suggestions. */
+.tool-copy > h1 { font-size: 14px; font-weight: 700; line-height: 1.4; color: var(--ink-dim); text-align: center; }
+@media (max-width: 640px) { .related-grid > .related-card:nth-child(n+5) { display: none; } }
+/* The count to the next daily (js/autonext.js). */
+.an-bar { position: fixed; z-index: 1200; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(440px, calc(100vw - 24px)); box-sizing: border-box; display: flex; align-items: stretch; border: 2px solid var(--accent-2); border-radius: 16px; background: var(--panel); color: var(--ink); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); overflow: hidden; animation: an-in .3s ease both; }
+.an-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 9px 6px 9px 12px; color: inherit; text-decoration: none; }
+.an-ring { --p: 1; flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(closest-side, var(--panel) 78%, transparent 80%), conic-gradient(var(--accent-2) calc(var(--p) * 360deg), var(--line) 0); font: 800 17px/1 var(--mono); }
+.an-txt { flex: 1; min-width: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.an-txt .ico { width: 18px; height: 18px; vertical-align: -3px; }
+.an-now { flex: none; font-size: 14px; font-weight: 800; color: var(--accent-2); }
+.an-x { flex: none; padding: 0 12px; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: var(--panel-2); color: var(--ink); font-size: 14px; font-weight: 800; box-shadow: none; cursor: pointer; }
+.an-x:hover { background: var(--line); }
+.an-go:focus-visible, .an-x:focus-visible { outline: 3px solid var(--accent-2); outline-offset: -4px; }
+.an-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@keyframes an-in { from { opacity: 0; translate: 0 24px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .an-bar { animation: none; } }
+:root[data-theme="light"] .dd-lobby .dd-bdepth { color: #0d6f93; }

@@ -4,14 +4,15 @@
 // answer you see what share of today's players got it right (from the results
 // posted with each score), and the results show the whole ladder. Questions:
 // percentile-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261224g";
-import { getState, save } from "./storage.js?v=20261224g";
-import * as sound from "./sound.js?v=20261224g";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224g";
-import { renderDailyStrip, renderNextUp, markDailyDone, dayNumber, lobbyHero, howToPlay } from "./dailies.js?v=20261224g";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261224g";
-import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261224g";
-import { track, shareLink } from "./track.js?v=20261224g";
+import { el, escapeHtml } from "./quizkit.js?v=20261224h";
+import { getState, save } from "./storage.js?v=20261224h";
+import * as sound from "./sound.js?v=20261224h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224h";
+import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261224h";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261224h";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261224h";
+import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261224h";
+import { track, shareLink } from "./track.js?v=20261224h";
 
 const GAME = "percentile";
 const N = RUNGS.length;
@@ -66,32 +67,26 @@ export function initPercentile(root) {
     stopTimer();
     panel.innerHTML = "";
     g = null;
-    const sd = savedDaily();
+    const sd = savedDaily(), done = !!(sd && sd.over);
     const card = el("div", "pc-lobby");
     card.appendChild(lobbyHero("ladder"));
-    card.appendChild(el("p", "dojo-eyebrow", "Daily maths ladder"));
     card.appendChild(el("h2", "dojo-title", 'Percentile <span class="dojo-title-sub">(maths 1% Club)</span>'));
-    card.appendChild(el("p", "dojo-lede", "Eleven questions, from <b>90%</b> easy to <b>1%</b> hard. One wrong answer and you're out."));
-    if (sd && sd.over) {
-      const c = sd.results.filter((x) => x === 1).length, club = clubOf(c);
-      card.appendChild(el("p", "dojo-flash", `✓ Today's ladder is done: ${c}/${N}${club ? `, in the ${club} club` : ""} · ${sd.score} pts. A new ladder comes at midnight UK time.`));
-    }
-    const btns = el("div", "pc-lobby-btns");
-    const go = el("button", "btn primary dojo-begin", sd && sd.over ? "See today's result" : sd ? "Carry on with today's ladder" : "Start today's ladder");
+    if (!done) card.appendChild(el("p", "dojo-lede", "Eleven questions, from <b>90%</b> easy to <b>1%</b> hard."));
+    else { const club = clubOf(sd.results.filter((x) => x === 1).length); card.appendChild(lobbyStatus({ done: club ? `Done today: the ${club} club` : "Done today" })); }
+    const go = el("button", "btn primary dojo-begin", done ? "See today's result" : sd ? "Carry on" : "Start today's ladder");
     go.addEventListener("click", () => startDaily());
-    const prac = el("button", "btn ghost", "Random practice ladder");
-    prac.addEventListener("click", () => startPractice());
-    btns.append(go, prac);
-    card.appendChild(btns);
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME);
-    // Started or finished today: the rungs you've climbed.
-    if (sd) { const wrap = el("div", "pc-lobby-row"); wrap.innerHTML = ladderHtml(sd.results, -1); card.appendChild(wrap); }
-    card.appendChild(howToPlay([
+    card.appendChild(lobbyNext(go, GAME));
+    card.appendChild(lobbyLinks([
+      howLink([
       "30 seconds a question, rising to 60 for the 1% question. Run out of time and you're out.",
       "Type a number (or tap an option) and lock it in. No second tries.",
       "100 points for every question you clear, plus a speed bonus.",
       "Afterwards, see what share of today's players got each question right.",
+    ]),
+      { icon: "dice", label: "Practice", go: () => startPractice() },
     ]));
+    // Started or finished today: the rungs you've climbed.
+    if (sd) { const wrap = el("div", "pc-lobby-row"); wrap.innerHTML = ladderHtml(sd.results, -1); card.appendChild(wrap); }
     // Yesterday's 1% question, answer folded away: something to come back for.
     try {
       const yq = ladderForDay(dayNumber() - 1)[N - 1];

@@ -6,12 +6,13 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261224g";
-import { getState, save } from "./storage.js?v=20261224g";
-import * as sound from "./sound.js?v=20261224g";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224g";
-import { renderDailyStrip, renderNextUp, markDailyDone, lobbyHero, howToPlay } from "./dailies.js?v=20261224g";
-import { track, shareLink } from "./track.js?v=20261224g";
+import { el, escapeHtml } from "./quizkit.js?v=20261224h";
+import { getState, save } from "./storage.js?v=20261224h";
+import * as sound from "./sound.js?v=20261224h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224h";
+import { renderNextUp, markDailyDone, lobbyHero } from "./dailies.js?v=20261224h";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261224h";
+import { track, shareLink } from "./track.js?v=20261224h";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, and a small time penalty (−1 per 2s, capped). A failed
@@ -422,43 +423,30 @@ export function initConnections(root) {
   function renderLobby(flash) {
     panel.innerHTML = "";
     const card = el("div", "conn-lobby");
-    card.appendChild(lobbyHero("connections"));
-    card.appendChild(el("p", "dojo-eyebrow", "Maths · daily puzzle"));
-    card.appendChild(el("h2", "dojo-title", "Maths Connections"));
-    card.appendChild(el("p", "dojo-lede", "Sort 16 tiles into four hidden groups. Four mistakes and it's over."));
-    const theme = FAMILY_INFO[puzzleForSeed(dateSeed()).family];
-    if (theme) card.appendChild(el("p", "conn-theme", `${theme.icon} Today: <b>${theme.name}</b> — ${theme.blurb}`));
-    if (flash) card.appendChild(el("p", "dojo-flash", flash));
-
     // Today's puzzle is one go: coming back here mid-game carries on where it was.
-    const dg = cfg().game && cfg().game.seed === dateSeed() && !cfg().game.practice ? cfg().game : null;
-    const go = el("button", "btn primary dojo-begin", dg && dg.over ? "See today's result" : dg ? "Carry on with today's puzzle" : "▶ Play today's puzzle");
+    const c = cfg(), dg = c.game && c.game.seed === dateSeed() && !c.game.practice ? c.game : null, done = !!(dg && dg.over);
+    card.appendChild(lobbyHero("connections"));
+    card.appendChild(el("h2", "dojo-title", "Maths Connections"));
+    if (!done) card.appendChild(el("p", "dojo-lede", "Sort 16 tiles into four hidden groups."));
+    card.appendChild(lobbyStatus({ done: done ? "Done today" : "", streak: c.streak }));
+    if (flash) card.appendChild(el("p", "dojo-flash", flash));
+    const go = el("button", "btn primary dojo-begin", done ? "See today's result" : dg ? "Carry on" : "Play today's puzzle");
     go.addEventListener("click", () => { fx(sound.beep); if (dg) resumeOrLobby(); else startGame(false); });
-    card.appendChild(go);
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "connections");
-
-    card.appendChild(howToPlay([
+    card.appendChild(lobbyNext(go, "connections"));
+    card.appendChild(lobbyLinks([
+      howLink([
       "Pick <b>four</b> tiles you think share a hidden maths connection, then press <b>Submit</b>. It could be <b>square numbers</b>, <b>things worth ¼</b> (0.25, 25%, 2/8…), <b>expressions that simplify to 2x</b> or <b>parts of a circle</b>.",
       "Get all four right and the group locks in, colour-coded from easiest (yellow) to trickiest (purple).",
       "<b>Four mistakes</b> and the puzzle ends. If three of your four are in one group, you'll be told “one away”.",
       "Watch out: many tiles look like they belong in more than one group. Only one is correct.",
       "Each weekday has a theme: number properties, maths words, equal values (½ = 0.5 = 50%), algebra (3x − x = 2x) or a mix.",
+    ]),
+      { icon: "dice", label: "Practice", cls: "conn-practice", go: () => { fx(sound.beep); startGame(true); } },
     ]));
-
-    const stats = cfg();
-    const sr = el("div", "conn-stats");
-    const tile = (v, l) => `<div class="conn-stat"><span class="conn-stat-v">${v}</span><span class="conn-stat-l">${l}</span></div>`;
-    sr.innerHTML = tile(stats.played, "Played") + tile(stats.solved, "Solved") + tile((stats.streak || 0) + (stats.streak ? "" : ""), "Streak");
-    card.appendChild(sr);
-
-    const practice = el("button", "btn ghost conn-practice", "Random practice puzzle");
-    practice.addEventListener("click", () => { fx(sound.beep); startGame(true); });
-    card.appendChild(practice);
-
     const lbMount = el("div", "conn-board-lb");
     card.appendChild(lbMount);
     renderPuzzleBoard(lbMount, { game: "connections", day: dayNumber(), preview: true });
-
+    card.appendChild(lobbyStats(c.played ? `${c.played} played` : "", c.played ? `${c.solved} solved` : ""));
     panel.appendChild(card);
   }
 

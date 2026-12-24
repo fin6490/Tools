@@ -1,0 +1,52 @@
+// autonext.js — ten seconds after a daily is finished, on to the next one. A bar
+// along the bottom counts down: tap it to go now, or ✕ (or Escape) to stay.
+//
+// It never takes anyone away from something they're doing. The count waits while
+// they scroll, while a window is open and while the tab is in the background, and
+// it stops for good once they tap or type anything on the page.
+import { el, escapeHtml } from "./quizkit.js?v=20261224h";
+import { gameIcon } from "./art.js?v=20261224h";
+import { track } from "./track.js?v=20261224h";
+
+const SECONDS = 10, PAUSE = 1200;
+const USES = "a, button, input, textarea, select, summary, label, [role=button]";
+let bar = null, stop = () => {}, stayed = false;
+
+// `mount` is the results' "next up" card: when it goes (another game, a tab), so does this.
+export function autoNext(mount, next, from) {
+  stop();
+  if (stayed || !next) return;
+  let left = SECONDS * 1000, last = Date.now(), moved = 0;
+  bar = el("div", "an-bar");
+  bar.setAttribute("role", "region"); bar.setAttribute("aria-label", "Next puzzle");
+  bar.innerHTML = `<a class="an-go" href="${next.href}"><span class="an-ring" aria-hidden="true"><b>${SECONDS}</b></span>`
+    + `<span class="an-txt">Next: ${gameIcon(next.id)} <b>${escapeHtml(next.short)}</b></span><span class="an-now">Go now</span></a>`
+    + `<button type="button" class="an-x" aria-label="Stay on this page">Stay ✕</button>`
+    + `<span class="an-say" role="status">${escapeHtml(next.short)} opens in ${SECONDS} seconds. Press Escape to stay here.</span>`;
+  const ring = bar.querySelector(".an-ring"), num = ring.firstChild;
+  const place = () => { const b = document.getElementById("consentBanner"); bar.style.bottom = b ? `${Math.round(innerHeight - b.getBoundingClientRect().top + 10)}px` : ""; };
+  const stay = (how) => { track("auto_next_stay", { from, how }); stop(); };
+  const go = (where) => { stop(); track("next_game", { to: next.id, from, where }); location.href = next.href; };
+  const onMove = () => { moved = Date.now(); };
+  const onUse = (e) => { if (!bar.contains(e.target) && e.target.closest && e.target.closest(USES)) stay("busy"); };
+  const onKey = (e) => { if (e.key === "Escape") { stayed = true; stay("cross"); } };
+  const busy = () => document.hidden || Date.now() - moved < PAUSE
+    || [...document.querySelectorAll('dialog[open], [aria-modal="true"]')].some((m) => m.getClientRects().length > 0);
+  const tick = () => {
+    const now = Date.now(), dt = Math.min(now - last, 500); last = now;
+    if (!mount.isConnected || !mount.getClientRects().length) { stop(); return; }
+    place();
+    if (busy()) return;
+    left -= dt;
+    num.textContent = Math.max(0, Math.ceil(left / 1000));
+    ring.style.setProperty("--p", Math.max(0, left / (SECONDS * 1000)));
+    if (left <= 0) go("auto");
+  };
+  const timer = setInterval(tick, 200);
+  const on = [["scroll", onMove, window], ["wheel", onMove, window], ["touchmove", onMove, window], ["click", onUse, document], ["focusin", onUse, document], ["keydown", onKey, document], ["pagehide", () => stop(), window]];
+  on.forEach(([t, f, w]) => w.addEventListener(t, f, { passive: true, capture: true }));
+  stop = () => { clearInterval(timer); on.forEach(([t, f, w]) => w.removeEventListener(t, f, { capture: true })); if (bar) bar.remove(); bar = null; document.body.classList.remove("an-on"); stop = () => {}; };
+  bar.querySelector(".an-go").addEventListener("click", (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); go("auto_now"); });
+  bar.querySelector(".an-x").addEventListener("click", () => { stayed = true; stay("cross"); });
+  document.body.appendChild(bar); document.body.classList.add("an-on"); place();
+}

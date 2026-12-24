@@ -2,7 +2,7 @@
     pip install bpy pillow
 Everything is built from code (no .blend files), so any model can be changed
 and rendered again with render.py."""
-import bpy, bmesh, math, random
+import bpy, bmesh, json, math, random
 from mathutils import Vector, Matrix, noise
 
 FOG = (0.02, 0.17, 0.42)     # the colour far things fade to; None = no water between
@@ -47,6 +47,7 @@ class Nodes:
 def mat(name, col, rough=.35, metal=0, coat=0, emit=0, sss=0, trans=0, fog=True, caustic=0, bump=None, grad=None, cells=None, spots=None):
     """grad: [(z, colour)…] up the object · cells: (scale, line colour) plates · spots: (scale, colour, size)."""
     m = bpy.data.materials.new(name); m.use_nodes = True; k = Nodes(m.node_tree); L = k.L
+    m['flat'] = json.dumps(dict(col=col, grad=grad, spots=spots, emit=emit, metal=metal))     # what village.py paints on when it exports a model
     b = next(n for n in k.N if n.type == 'BSDF_PRINCIPLED'); out = next(n for n in k.N if n.type == 'OUTPUT_MATERIAL')
     c = lin(col); b.inputs['Base Color'].default_value = c
     for key, v in (('Roughness', rough), ('Metallic', metal), ('Coat Weight', coat), ('Coat Roughness', .08), ('Transmission Weight', trans), ('Subsurface Weight', sss)): b.inputs[key].default_value = v

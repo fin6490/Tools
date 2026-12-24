@@ -1,16 +1,16 @@
 // app.js — wires the UI to storage, wheel, timer and counters.
-import * as store from "./storage.js?v=20261224g";
-import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261224g";
-import * as sound from "./sound.js?v=20261224g";
-import { burst } from "./confetti.js?v=20261224g";
-import { initCounters } from "./counter.js?v=20261224g";
-import { initImages } from "./images.js?v=20261224g";
-import { initSupport } from "./support.js?v=20261224g";
-import { initAccount, isPremium, upsell } from "./account.js?v=20261224g";
-import { ROUTES } from "./routes.js?v=20261224g";
-import { localise } from "./locale.js?v=20261224g";
-import { VIEW_FILES } from "./views.js?v=20261224g";
-import { track } from "./track.js?v=20261224g";
+import * as store from "./storage.js?v=20261224h";
+import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261224h";
+import * as sound from "./sound.js?v=20261224h";
+import { burst } from "./confetti.js?v=20261224h";
+import { initCounters } from "./counter.js?v=20261224h";
+import { initImages } from "./images.js?v=20261224h";
+import { initSupport } from "./support.js?v=20261224h";
+import { initAccount, isPremium, upsell } from "./account.js?v=20261224h";
+import { ROUTES } from "./routes.js?v=20261224h";
+import { localise } from "./locale.js?v=20261224h";
+import { VIEW_FILES } from "./views.js?v=20261224h";
+import { track } from "./track.js?v=20261224h";
 
 const $ = (sel) => document.querySelector(sel);
 const app = $("#app");
@@ -55,7 +55,7 @@ function applyHead(view) {
    A tool's code is fetched the first time its view is shown, so a page only
    downloads the game being played (plus any tool you soft-navigate to). The
    generator preloads the page's own module so there's no extra round trip. */
-const MOD_TOKEN = "?v=20261224g";
+const MOD_TOKEN = "?v=20261224h";
 const groupsOpts = () => ({
   getWheelText: () => store.activeWheel().text,
   onSendTeams: (teams) => {
@@ -562,6 +562,10 @@ menuPanel.addEventListener("click", (e) => {
   closeMenu();
   if (action === "install") {
     support.install();
+  } else if (action === "theme") {
+    $("#themeToggle").click();
+  } else if (action === "focus") {
+    togglePresent();
   } else if (action === "greenscreen") {
     toggleGreen();
   } else if (action === "support") {

@@ -8,23 +8,23 @@
 // (deepdive.js, divebank.js) and flips the points. The daily is the same for
 // everyone, ramps from easy to hard, never shares a prompt with today's Deep
 // Dive, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261224g";
-import { getState, save } from "./storage.js?v=20261224g";
-import * as sound from "./sound.js?v=20261224g";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224g";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261224g";
-import { renderDailyStrip, markDailyDone, renderNextUp, dayNumber } from "./dailies.js?v=20261224g";
-import { howToPlay } from "./howto.js?v=20261224g";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261224g";
-import { DIVE_CORE } from "./deepdive.js?v=20261224g";
-import { ico, badge, lockedBadge } from "./art.js?v=20261224g";
-import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261224g";
-import { pictureButton } from "./resultpic.js?v=20261224g";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261224h";
+import { getState, save } from "./storage.js?v=20261224h";
+import * as sound from "./sound.js?v=20261224h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224h";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261224h";
+import { markDailyDone, renderNextUp, dayNumber, dailyDone } from "./dailies.js?v=20261224h";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261224h";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261224h";
+import { DIVE_CORE } from "./deepdive.js?v=20261224h";
+import { ico, badge, lockedBadge } from "./art.js?v=20261224h";
+import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261224h";
+import { pictureButton } from "./resultpic.js?v=20261224h";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261224g";
-import { track, shareLink } from "./track.js?v=20261224g";
-import { renderYesterday } from "./yesterday.js?v=20261224g";
-import { renderReminder } from "./remind.js?v=20261224g";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261224h";
+import { track, shareLink } from "./track.js?v=20261224h";
+import { renderYesterday } from "./yesterday.js?v=20261224h";
+import { renderReminder } from "./remind.js?v=20261224h";
 
 const { hasList, listsFor, listsIn, whenLists, ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -362,70 +362,46 @@ export function initShoal(root) {
   /* ---------- lobby ---------- */
   function renderLobby() {
     stopTimer(); game = null;
-    const s = st(), today = dayNumber();
+    const s = st(), today = dayNumber(), done = s.dailyDone === today;
+    s.daily = true;
     panel.innerHTML = "";
     const card = el("div", "dd-lobby sh-lobby");
     const hero = el("div", "dd-hero");
     hero.innerHTML = `
       ${reefHeroHtml(schoolHtml(15))}
-      <p class="dojo-eyebrow">Numbers &amp; pop culture · the most common answer wins</p>
       <h2 class="dojo-title dd-hero-ttl">Shoal <span class="dojo-title-sub">(maths Noillirk)</span></h2>`;
     card.appendChild(hero);
-    card.appendChild(el("p", "dojo-lede", "Seven quick prompts. The answer <b>most people</b> give scores most."));
+    if (!done) card.appendChild(el("p", "dojo-lede", "Seven quick prompts. The answer <b>most people</b> give scores most."));
+    const lr = done && s.lastResult && s.lastResult.day === today ? s.lastResult : null;
+    const live = s.lastDaily === today || s.lastDaily === today - 1 ? s.streak || 0 : 0;
+    card.appendChild(lobbyStatus({ done: lr ? `${fmt(lr.fish)} fish today` : done ? "Done today" : "", streak: live }));
 
-    const modeRow = el("div", "dojo-field dojo-field-inline");
-    modeRow.appendChild(el("label", "dojo-lbl", "Mode"));
-    const seg = el("div", "seg-toggle");
-    const mk = (on, label, title) => {
-      const b = el("button", "seg" + (s.daily === on ? " is-active" : ""), label); b.title = title;
-      b.addEventListener("click", () => { st().daily = on; save(); [...seg.children].forEach((c) => c.classList.toggle("is-active", c === b)); syncDone(); });
-      return b;
-    };
-    seg.append(mk(true, "Daily shoal", "Seven prompts, the same for everyone today"), mk(false, "Random shoal", "Seven fresh prompts every time"));
-    modeRow.appendChild(seg);
-
-    const doneNote = el("p", "dd-donenote muted"); doneNote.hidden = true;
-    card.appendChild(doneNote);
-    const go = el("button", "btn primary dojo-begin sh-go", `${FISHI} Join the shoal`);
+    // Today's Shoal once a day; after that, a random one.
+    const random = () => { fx(sound.beep); game = newGame(false); renderIntro(renderPrompt); };
+    const go = el("button", "btn primary dojo-begin sh-go", done ? "Random shoal" : `${FISHI} Join the shoal`);
     go.addEventListener("click", () => {
-      if (go.disabled) return;
-      fx(sound.beep);
-      game = newGame(st().daily);
-      renderIntro(renderPrompt);
+      if (done) { random(); return; }
+      fx(sound.beep); game = newGame(true); renderIntro(renderPrompt);
     });
-    // Play first, on the first screen of a phone; the mode and the other dailies after.
-    card.appendChild(go);
-    if (s.games || !s.daily) card.appendChild(modeRow);
-    { const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME); }
-    const syncDone = () => {
-      const c = st(), done = c.daily && c.dailyDone === today;
-      doneNote.hidden = !done;
-      if (!done && c.daily && today >= SHOAL_GK_DAY) listsFor(shoalDayPlan(today));
-      if (done) {
-        const lr = c.lastResult && c.lastResult.day === today ? c.lastResult : null;
-        doneNote.textContent = `✓ You've played today's Shoal${lr ? ` — ${fmt(lr.fish)} fish (${sizeFor(lr.fish, lr.scale || 1).name})` : ""}. Play Random to keep practising, or come back tomorrow for a new one.`;
-      }
-      go.disabled = done;
-      go.innerHTML = done ? "✓ Today's Shoal is done" : `${FISHI} Join the shoal`;
-    };
-    syncDone();
-    // The streak, up front: what today's Shoal is worth to it.
-    {
-      const live = s.lastDaily === today || s.lastDaily === today - 1 ? s.streak || 0 : 0, doneToday = s.lastDaily === today;
-      const txt = doneToday ? `${FLAMEI} <b>${live}-day streak.</b> Come back tomorrow to make it ${live + 1}.`
-        : live ? `${FLAMEI} <b>${live}-day streak.</b> Play today's Shoal to make it ${live + 1}.`
-        : s.games ? `${FLAMEI} Play today's Shoal to start a new streak.` : "";
-      if (txt) card.appendChild(el("p", "dd-lobbystreak" + (live && !doneToday ? " at-stake" : ""), txt));
-    }
+    if (!done && today >= SHOAL_GK_DAY) listsFor(shoalDayPlan(today));
+    card.appendChild(lobbyNext(go, GAME));
     {
       const leg = el("div", "dd-legend");
       TIERS.forEach((t) => { const r = el("div", "dd-leg " + t.cls); r.innerHTML = `<span class="dd-leg-name">${t.name}</span><span class="dd-leg-pts">${fmt(t.pts * S)} fish</span>`; leg.appendChild(r); });
-      card.appendChild(howToPlay([
+      card.appendChild(lobbyLinks([
+        howLink([
         "Type the answer you think most people would give. The more common it is, the more fish you catch.",
         "Not on our list? Then hardly anyone says it, so try a more common one while the clock runs.",
         "Scoring answers in a row multiply your catch, up to ×2.2.",
-      ], [leg]));
+        ], [leg]),
+        done ? null : { icon: "dice", label: "Practice", cls: "conn-practice", go: random },
+        dailyDone()["deep-dive"] ? null : { icon: "mask", label: "Deep Dive", cls: "sh-flip", href: "/deep-dive/" },
+      ]));
     }
+    const pb = el("div", "sh-board"); card.appendChild(pb);
+    renderPuzzleBoard(pb, { game: GAME, day: today, preview: true });
+
+    const more = [];
     // Yesterday's daily, with what the shoal said (and what you said).
     if (today - 1 >= SHOAL_GK_DAY) {
       let yp = null;
@@ -433,7 +409,7 @@ export function initShoal(root) {
       if (yp && yp.length) {
         const mine = s.ydAns && s.ydAns.day === today - 1 ? s.ydAns.a : null;
         const list = yp.map((p, i) => ({ p, me: mine ? mine[i] || null : null })).filter(({ p }) => !p.oneShot && !p.noCrowd);
-        const ym = el("div", "yd-mount"); card.appendChild(ym);
+        const ym = el("div", "yd-mount"); more.push(ym);
         renderYesterday(ym, { game: GAME, day: today - 1, label: "shoal", prompts: list.map(({ p }) => ({ text: p.text, pk: shoalKey(p) })), mine: mine ? list.map((x) => x.me) : null });
       }
     }
@@ -441,8 +417,6 @@ export function initShoal(root) {
     const statRow = el("div", "dd-stats");
     const tile = (val, lbl) => `<div class="dd-stat"><span class="dd-stat-val sh-stat-val">${val}</span><span class="dd-stat-lbl">${lbl}</span></div>`;
     statRow.innerHTML = tile(fmt(s.best) + " " + FISHI, "Best shoal") + tile((s.streak || 0) + (s.streak ? " " + FLAMEI : ""), "Day streak") + tile(s.games, "Games");
-    card.appendChild(statRow);
-
     const ach = el("details", "dd-fold dd-ach");
     ach.innerHTML = `<summary>${ico("medal")} Badges · ${s.achievements.filter((id) => ACH.some((a) => a.id === id)).length}/${ACH.length}</summary>`;
     const achRow = el("div", "dd-ach-row");
@@ -453,16 +427,8 @@ export function initShoal(root) {
       achRow.appendChild(b);
     });
     ach.appendChild(achRow);
-    card.appendChild(ach);
-
-
-    const pb = el("div", "sh-board"); card.appendChild(pb);
-    renderPuzzleBoard(pb, { game: GAME, day: today, preview: true });
-
-    const flip = el("a", "sh-flip");
-    flip.href = "/deep-dive/";
-    flip.innerHTML = `<span>${ico("mask", "ico-mask")} Prefer the rare answers? <b>Deep Dive (maths Krillion)</b> is the opposite game</span><span aria-hidden="true">→</span>`;
-    card.appendChild(flip);
+    more.push(ach, statRow);
+    card.appendChild(lobbyMore(...more));
     panel.appendChild(card);
   }
 

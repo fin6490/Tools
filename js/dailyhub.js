@@ -2,14 +2,14 @@
 // the dailies you've finished today, shows today's progress, and (on /daily/)
 // draws the combined Daily Champion leaderboard, syncing ticks from the server
 // so games played in their own app (Lobster Pots) count too.
-import { DAILIES, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261224g";
-import { renderCabinet } from "./trophies.js?v=20261224g";
-import { renderReminder } from "./remind.js?v=20261224g";
-import { myClass, classUrl } from "./classes.js?v=20261224g";
-import { myLeagues, leagueUrl } from "./leagues.js?v=20261224g";
-import { renderResultLine } from "./diveresult.js?v=20261224g";
-import { getState } from "./storage.js?v=20261224g";
-import { currentPal, readT, palSvg } from "./pals.js?v=20261224g";
+import { DAILIES, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote, uiLabel } from "./dailies.js?v=20261224h";
+import { renderCabinet } from "./trophies.js?v=20261224h";
+import { renderReminder } from "./remind.js?v=20261224h";
+import { myClass, classUrl } from "./classes.js?v=20261224h";
+import { myLeagues, leagueUrl } from "./leagues.js?v=20261224h";
+import { renderResultLine } from "./diveresult.js?v=20261224h";
+import { getState } from "./storage.js?v=20261224h";
+import { currentPal, readT, palSvg } from "./pals.js?v=20261224h";
 
 function paintTicks() {
   const done = dailyDone();
@@ -18,7 +18,8 @@ function paintTicks() {
     const on = !!done[card.dataset.dailyId];
     card.classList.toggle("dl-done", on);
     let tick = card.querySelector(".dl-card-tick");
-    if (on && !tick) { tick = document.createElement("span"); tick.className = "dl-card-tick"; tick.textContent = "✓ Done today"; card.appendChild(tick); }
+    if (on && !tick) { tick = document.createElement("span"); tick.className = "dl-card-tick"; card.appendChild(tick); }
+    if (on) { const d = DAILIES.find((x) => x.id === card.dataset.dailyId), t = d ? uiLabel(done[d.id], d) : "done"; tick.textContent = "✓ " + (t === "done" ? "Done" : t); }
     if (!on && tick) tick.remove();
   });
   document.querySelectorAll("[data-daily-progress]").forEach((p) => {
@@ -44,15 +45,10 @@ document.addEventListener("spindeck:daily-done", () => { paintTicks(); paintHubD
 renderResultLine(document.getElementById("dailyResult"), getState().deepdive);
 renderSetCard(document.getElementById("dailySetCard"));
 renderReminder(document.getElementById("dailyReminder"), { source: "daily-page", result: Object.keys(dailyDone()).length > 0 });
-// Through December and the first week of January: the festive days and the Christmas Quiz.
+// Through December and the first week of January: one line for the Christmas Quiz.
 {
   const fm = document.getElementById("dailyFestive"), fn = festiveNote();
-  if (fm && fn) {
-    fm.innerHTML = `<section class="dl-festive"><p class="dl-festive-ttl">${fn.today || "🎄 Festive dailies"}</p>`
-      + (fn.today ? "" : `<p class="dl-festive-txt">Festive prompts at Christmas and New Year.</p>`)
-      + `<a class="btn ghost dl-festive-go" href="/christmas-quiz/">Warm up with the Christmas Quiz →</a>`
-      + `<a class="btn ghost dl-festive-go" href="/deep-dive/?party=1">Got company? Pass the phone →</a></section>`;
-  }
+  if (fm && fn) fm.innerHTML = `<a class="dl-festive" href="/christmas-quiz/">🎄 <span>Take the Christmas Quiz →</span></a>`;
 }
 const mount = document.getElementById("dailyComboBoard");
 if (mount) renderComboBoard(mount).then(({ me }) => { syncDoneFromBoard(me); paintTicks(); }).catch(() => {});
