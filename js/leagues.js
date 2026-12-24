@@ -1,16 +1,17 @@
 // leagues.js — friend leagues: a league for a group chat. Someone makes a league
 // (a 6-character code) and shares the link; friends join with a name. Like the
-// class boards, no scores are copied: a league board is the daily Deep Dive
-// (and the Daily Champion board) filtered down to the league's devices. Unlike
-// classes, a browser can be in several leagues (family, friends, work).
+// class boards, no scores are copied: a league board is the Daily Champion
+// board (points from all the dailies), with the daily Deep Dive's depths under
+// it, filtered down to the league's devices. Unlike classes, a browser can be in
+// several leagues (family, friends, work).
 //
 // What's stored: the league name, and for each member their league name, the
 // browser's random device id and a hash of a random per-browser secret (so only
 // that browser can rename itself or leave). The maker's browser keeps the key
 // that manages the league; the server only has its hash.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261224k";
-import { myDeviceId } from "./supa.js?v=20261224k";
-import { CODE_RE, normCode, classDives, weekStartIso } from "./classes.js?v=20261224k";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261224l";
+import { myDeviceId } from "./supa.js?v=20261224l";
+import { CODE_RE, normCode, classDives, weekStartIso } from "./classes.js?v=20261224l";
 
 export { CODE_RE, normCode };
 export const enabled = SUPABASE_ENABLED;
@@ -155,30 +156,3 @@ export function standings(rows, roster) {
 
 // The league's daily dives from last Monday on (enough for all three tables).
 export const leagueDives = (roster) => classDives(roster, lastWeekIso());
-
-/* ---------- a line on the Deep Dive results ---------- */
-const escHtml = (s) => String(s).replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
-// "In The Smiths you're #2 of 5 today. League →", one line per league (up to
-// three), under the daily dive's results. Replaces its own earlier lines.
-export async function renderLeagueLines(parent) {
-  const mine = myLeagues().slice(0, 3);
-  if (!mine.length || !parent) return;
-  const me = myDeviceId();
-  const lines = await Promise.all(mine.map(async (l) => {
-    const roster = await leagueRoster(l.code, { fresh: true });
-    if (!roster) return null;
-    if (!roster.some((m) => m.device_id === me)) { forgetLeague(l.code); return null; }
-    const st = standings(await leagueDives(roster), roster);
-    const idx = st.today.findIndex((r) => r.device_id === me);
-    const waiting = roster.length - st.today.length;
-    const link = `<a href="${leagueUrl(l.code)}">League →</a>`;
-    const p = document.createElement("p");
-    p.className = "dd-leagueline";
-    p.innerHTML = idx >= 0
-      ? `In <b>${escHtml(l.name)}</b> you're <b>#${idx + 1}</b> of ${st.today.length} today${waiting > 0 ? ` (${waiting} still to dive)` : ""}. ${link}`
-      : `${st.today.length} in <b>${escHtml(l.name)}</b> ${st.today.length === 1 ? "has" : "have"} dived today. ${link}`;
-    return p;
-  }));
-  parent.querySelectorAll(":scope > .dd-leagueline").forEach((x) => x.remove());
-  lines.filter(Boolean).forEach((p) => parent.appendChild(p));
-}

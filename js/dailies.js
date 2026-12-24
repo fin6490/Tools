@@ -9,15 +9,16 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml, mathHtml, shortList } from "./quizkit.js?v=20261224k";
-import { ico, medal, gameIcon } from "./art.js?v=20261224k";
+import { el, escapeHtml, mathHtml, shortList } from "./quizkit.js?v=20261224l";
+import { ico, medal, gameIcon } from "./art.js?v=20261224l";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 export const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, logDiveStep, myDeviceId } from "./supa.js?v=20261224k";
-import { myClass, classRoster } from "./classes.js?v=20261224k";
-import { track, shareLink } from "./track.js?v=20261224k";
-import { readT, palSvg, dayNum } from "./pals.js?v=20261224k";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, logDiveStep, myDeviceId } from "./supa.js?v=20261224l";
+import { myClass, classRoster, rosterMap } from "./classes.js?v=20261224l";
+import { myLeagues, leagueUrl, leagueRoster, forgetLeague } from "./leagues.js?v=20261224l";
+import { track, shareLink } from "./track.js?v=20261224l";
+import { readT, palSvg, dayNum } from "./pals.js?v=20261224l";
 
 // The daily line-up. The first five ("the daily five") are the main games,
 // in play order: each one's results point to the first of them still to play, so
@@ -109,7 +110,7 @@ let justDone = "";
 // itself after a count of ten. Not after the third: that's the day done.
 function moveOn(mount, next, currentId, n) {
   if (!next || !next.core || n === DAILY_SET || justDone !== currentId || document.querySelector(".dd-classmode")) return;
-  import("./autonext.js?v=20261224k").then((m) => m.autoNext(mount, next, currentId)).catch(() => {});
+  import("./autonext.js?v=20261224l").then((m) => m.autoNext(mount, next, currentId)).catch(() => {});
 }
 
 // Record that today's daily `id` is finished. `score` is optional; `label` is a
@@ -315,7 +316,7 @@ function threeDone(box, done, next, currentId, reminder) {
   box.appendChild(card);
   if (reminder) {
     const rm = el("div", "rm-mount"); box.appendChild(rm);
-    import("./remind.js?v=20261224k").then((m) => m.renderReminder(rm, { source: "three" })).catch(() => {});
+    import("./remind.js?v=20261224l").then((m) => m.renderReminder(rm, { source: "three" })).catch(() => {});
   }
 }
 
@@ -323,7 +324,7 @@ async function nextCard(box, next, currentId) {
   const kicker = (name) => `<span class="dl-teaser-kicker">${gameIcon(next.id)} Next up · ${escapeHtml(name || next.short)}</span>`;
   if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261224k");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261224l");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
@@ -337,7 +338,7 @@ async function nextCard(box, next, currentId) {
   // Percentile's first question; the link opens the ladder on it.
   if (next.id === "percentile") {
     try {
-      const { ladderForDay } = await import("./percentile-data.js?v=20261224k");
+      const { ladderForDay } = await import("./percentile-data.js?v=20261224l");
       const q = ladderForDay(dayNumber())[0];
       const a = el("a", "dl-teaser");
       a.href = "/maths-1-percent-quiz/?go=1";
@@ -350,7 +351,7 @@ async function nextCard(box, next, currentId) {
   // Shoal's first question, right here: type an answer and the game opens on it.
   if (next.id === "shoal") {
     try {
-      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261224k");
+      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261224l");
       const day = dayNumber(), p = firstPrompt(day);
       if (p) {
         const f = el("form", "dl-teaser dl-first");
@@ -749,6 +750,7 @@ export async function renderChampionMini(mount, { currentId } = {}) {
   const shown = rows.slice(0, 3);
   if (me && idx >= 3) shown.push(me);
   classLine(box, rows, meKey).catch(() => {});
+  if (currentId !== "deep-dive") { const at = el("div", "dl-champ-leagues"); box.insertBefore(at, foot); renderLeagueLines(at, rows).catch(() => {}); } // (Deep Dive has its own, by its board)
   shown.forEach((r) => {
     const i = rows.indexOf(r);
     const li = el("li", "dl-champ-row" + (r === me ? " me" : ""));
@@ -772,6 +774,27 @@ async function classLine(box, rows, meKey) {
     ? `${ico("crowd")} In <b>${escapeHtml(cls.name)}</b> you're <b>#${idx + 1}</b> of ${mine.length} today. ${link}`
     : `${ico("crowd")} ${mine.length} of ${only.size} in <b>${escapeHtml(cls.name)}</b> have played today. ${link}`;
   box.insertBefore(p, box.querySelector(".dl-champ-list"));
+}
+
+// "In The Smiths you're #2 of 5 today", one line per friend league (up to three):
+// points from all of today's dailies, as on the league's own page. Goes on a
+// daily's results once the score has posted; replaces its own earlier lines.
+export async function renderLeagueLines(parent, rows = null) {
+  const mine = myLeagues().slice(0, 3);
+  if (!mine.length || !parent) return;
+  const all = rows || computeCombo(await dailyComboRows(dayNumber())), me = myDeviceId();
+  const lines = await Promise.all(mine.map(async (l) => {
+    const roster = await leagueRoster(l.code, { fresh: true });
+    if (!roster) return null;
+    if (!roster.some((m) => m.device_id === me)) { forgetLeague(l.code); return null; }
+    const st = onlyClass(all, rosterMap(roster)), idx = st.findIndex((r) => r.key === "d:" + me), waiting = roster.length - st.length;
+    const link = `<a href="${leagueUrl(l.code)}">League →</a>`;
+    return el("p", "dd-leagueline", idx >= 0
+      ? `In <b>${escapeHtml(l.name)}</b> you're <b>#${idx + 1}</b> of ${st.length} today with ${fmtPts(st[idx].total)} pts${waiting > 0 ? ` (${waiting} still to play)` : ""}. ${link}`
+      : `${st.length} in <b>${escapeHtml(l.name)}</b> ${st.length === 1 ? "has" : "have"} played today. ${link}`);
+  }));
+  parent.querySelectorAll(":scope > .dd-leagueline").forEach((x) => x.remove());
+  lines.filter(Boolean).forEach((p) => parent.appendChild(p));
 }
 
 /* ---------- weekly league ---------- */
