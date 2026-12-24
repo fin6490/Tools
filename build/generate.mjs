@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261224e" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261224f" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -735,7 +735,7 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <!-- LOBSTER POTS (print-and-play business game; lobster.js builds the screens) -->
   <main class="view view-lobster" data-view-panel="lobster" hidden>
     <a class="lp-play" href="/lobster-pots/play/">
-      <img src="/assets/shots/lobster-pots.webp?v=20261224e" alt="" width="720" height="394" />
+      <img src="/assets/shots/lobster-pots.webp?v=20261224f" alt="" width="720" height="394" />
       <span class="lp-play-text">
         <span class="lp-play-title">Play Lobster Pots online</span>
         <span class="lp-play-desc">Read the forecast, set your pots and beat four rival skippers.</span>
@@ -1514,7 +1514,7 @@ const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you 
   <h2>The Meridian (premium game)</h2>
   <p>The Meridian saves your game in your own browser. Its AI chat only works for signed-in premium accounts: when you type to a character, your message, the recent conversation and some game context (including anything you chose to enter in the game's “Your file”) are sent through our server to Anthropic, whose Claude model writes the reply. We keep a count of how many chats you've sent each day so we can apply the daily limit, but we don't store what you said. Optional “natural voices” send the characters' lines to OpenAI using a key you provide yourself.</p>
   <h2>Lobster Pots (free game)</h2>
-  <p>Lobster Pots saves your progress, streaks and achievements in your own browser. If you play the <strong>Daily Catch</strong>, your result is posted to a worldwide leaderboard so you can compare it with other players: the nickname you choose, your score, your finishing place, whether you were locked up, the date, and a random ID created by the game in your browser. The random ID only stops the same browser posting twice in a day; it isn't linked to your name, email or device, and a scrambled version of it adds up your monthly league points. The leaderboard is stored with Supabase (in London, UK) and anyone can see the nicknames and scores on it. Don't use your real name as a nickname if you'd rather not. To have an entry removed, email us with the nickname and date.</p>
+  <p>Lobster Pots saves your progress, streaks and achievements in your own browser. If you play the <strong>Daily Catch</strong>, your result is posted to a worldwide leaderboard so you can compare it with other players: the nickname you choose, your score, your finishing place, whether you were locked up, the date, and two random IDs kept in your browser: one made by the game, and the one your other SpinDecks daily puzzles use. The first stops the same browser posting twice in a day and lets you change your name on your own recent scores; a scrambled version of it adds up your monthly league points. The second adds your Lobster Pots bonus to your daily puzzle total. Neither is linked to your real name, email or device. The game and the rest of SpinDecks share one nickname, so changing it in one place changes it in the other. The leaderboard is stored with Supabase (in London, UK) and anyone can see the nicknames and scores on it. Don't use your real name as a nickname if you'd rather not. To have an entry removed, email us with the nickname and date.</p>
   <h2>Daily puzzles and Deep Dive</h2>
   <p>The daily puzzles post your result to a public leaderboard: the nickname shown (one is made up for you, and you can change it), your score, the date and a random ID created in your browser so the same browser can't post twice in a day. In <strong>Deep Dive</strong> and <strong>Shoal</strong>, each answer the game accepts is also saved without your nickname: the prompt, your answer, its score, the date and that random ID. We use these only to show everyone what other players said and to work out how rare or common each answer is, and only totals are ever shown. When you type an answer the game's own lists don't recognise, just the prompt and your answer are sent through our server to Anthropic, whose Claude model checks whether it's correct; the verdict is kept so the same answer isn't checked twice. All of this is stored with Supabase (in London, UK). Deep Dive also notes, against the same random ID, how each prompt went (answered, wrong, passed or out of time) and where a dive stopped, so we can spot prompts that are too hard or too slow and fix them.</p>
   <p>In a Deep Dive <strong>live room</strong>, the name you type, your answers and a random key kept in your browser are stored so the people in the room can play together. Only people in that room can see them, and they're deleted within a day, so a first name or nickname is all you need.</p>

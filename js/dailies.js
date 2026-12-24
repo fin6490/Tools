@@ -9,15 +9,15 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261224e";
-import { ico, medal, gameIcon } from "./art.js?v=20261224e";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261224f";
+import { ico, medal, gameIcon } from "./art.js?v=20261224f";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, logDiveStep, myDeviceId } from "./supa.js?v=20261224e";
-import { myClass, classRoster } from "./classes.js?v=20261224e";
-import { track, shareLink } from "./track.js?v=20261224e";
-import { readT, palSvg, dayNum } from "./pals.js?v=20261224e";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, logDiveStep, myDeviceId } from "./supa.js?v=20261224f";
+import { myClass, classRoster } from "./classes.js?v=20261224f";
+import { track, shareLink } from "./track.js?v=20261224f";
+import { readT, palSvg, dayNum } from "./pals.js?v=20261224f";
 
 // The daily line-up. The first five ("the daily five") are the main games,
 // in play order: each one's results point to the first of them still to play, so
@@ -321,7 +321,7 @@ function threeDone(box, done, next, currentId, reminder) {
   box.appendChild(card);
   if (reminder) {
     const rm = el("div", "rm-mount"); box.appendChild(rm);
-    import("./remind.js?v=20261224e").then((m) => m.renderReminder(rm, { source: "three" })).catch(() => {});
+    import("./remind.js?v=20261224f").then((m) => m.renderReminder(rm, { source: "three" })).catch(() => {});
   }
 }
 
@@ -329,7 +329,7 @@ async function nextCard(box, next, currentId) {
   const kicker = (name) => `<span class="dl-teaser-kicker">${gameIcon(next.id)} Next up · ${escapeHtml(name || next.short)}</span>`;
   if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261224e");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261224f");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
@@ -343,7 +343,7 @@ async function nextCard(box, next, currentId) {
   // Percentile's first question; the link opens the ladder on it.
   if (next.id === "percentile") {
     try {
-      const { ladderForDay } = await import("./percentile-data.js?v=20261224e");
+      const { ladderForDay } = await import("./percentile-data.js?v=20261224f");
       const q = ladderForDay(dayNumber())[0];
       const a = el("a", "dl-teaser");
       a.href = "/maths-1-percent-quiz/?go=1";
@@ -356,7 +356,7 @@ async function nextCard(box, next, currentId) {
   // Shoal's first question, right here: type an answer and the game opens on it.
   if (next.id === "shoal") {
     try {
-      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261224e");
+      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261224f");
       const day = dayNumber(), p = firstPrompt(day);
       if (p) {
         const f = el("form", "dl-teaser dl-first");
@@ -461,7 +461,7 @@ export function lobbyHero(name) {
   d.innerHTML = `<img src="/assets/art/${name}.webp?v=1" alt="" width="1320" height="600" />`;
   return d;
 }
-export { howToPlay } from "./howto.js?v=20261224e";
+export { howToPlay } from "./howto.js?v=20261224f";
 
 export function renderDailyStrip(mount, currentId, { nextButton = true } = {}) {
   if (!mount) return;
@@ -585,10 +585,10 @@ export function computeCombo({ puzzles = [], dives = [], lobster = [] } = {}) {
   };
   puzzles.forEach((r) => { if (BY_ID[r.game]) add(r.game, r.device_id, r.name, r.score, r.created_at); });
   dives.forEach((r) => add("deep-dive", r.device_id, r.name, r.depth, r.created_at));
-  // Bonus: Lobster Pots rows carry a public `player` tag (md5 of the game's own id).
-  lobster.forEach((r) => add(BONUS.id, null, r.name, r.score, r.created_at, r.player ? "p:" + r.player : ""));
-  // The game runs in its own app, which may carry a different id: fold a
-  // Lobster-only player into a web player with exactly the same name.
+  // Bonus: Lobster Pots posts the site's device id with each score, so it lands
+  // on the same player. Older scores (and the phone app's) only have `player`, a
+  // tag of the game's own id: fold those into a web player with the same name.
+  lobster.forEach((r) => add(BONUS.id, r.site_id, r.name, r.score, r.created_at, r.site_id || !r.player ? "" : "p:" + r.player));
   const lob = per[BONUS.id];
   if (lob) {
     const webKeys = new Set();
