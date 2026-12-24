@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=n0r";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0r";
-import { fontReady, drawIcon } from "./font.js?v=n0r";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0r";
-import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0r";
+import * as E from "./engine.js?v=n0s";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0s";
+import { fontReady, drawIcon } from "./font.js?v=n0s";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0s";
+import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0s";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -20,24 +20,24 @@ function setKeeper(podKey) {
   TB.setLensColour(k && k.name !== "MOTHER" ? k.col : null);
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=n0r";
-import * as R from "./run.js?v=n0r";
-import * as CH from "./chart.js?v=n0r";
-import * as A from "./audio.js?v=n0r";
-import { checkAccess } from "./access.js?v=n0r";
-import { initWorld, loadPod, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0r";
-import * as TB from "./table.js?v=n0r";
-import { setMood } from "./mood.js?v=n0r";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0r";
-import { buildRoom17 } from "./room17.js?v=n0r";
-import * as CO from "./corridor.js?v=n0r";
-import * as PR from "./podrooms.js?v=n0r";
-import * as PP from "./podpuzzles.js?v=n0r";
+import * as PZ from "./puzzles.js?v=n0s";
+import * as R from "./run.js?v=n0s";
+import * as CH from "./chart.js?v=n0s";
+import * as A from "./audio.js?v=n0s";
+import { checkAccess } from "./access.js?v=n0s";
+import { initWorld, loadPod, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0s";
+import * as TB from "./table.js?v=n0s";
+import { setMood } from "./mood.js?v=n0s";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0s";
+import { buildRoom17 } from "./room17.js?v=n0s";
+import * as CO from "./corridor.js?v=n0s";
+import * as PR from "./podrooms.js?v=n0s";
+import * as PP from "./podpuzzles.js?v=n0s";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
 const ui = {
-  reel: $("#reelBtn"), sonar: $("#sonarBtn"), end: $("#endBtn"), omen: $("#omen"), torch: $("#torchBtn"), wrench: $("#wrenchBtn"), cardInfo: $("#cardInfo"), motherText: $("#motherText"), adaText: $("#adaText"), hint: $("#hint"), detail: $("#detail"),
+  reel: $("#reelBtn"), sonar: $("#sonarBtn"), bubble: $("#bubbleBtn"), end: $("#endBtn"), omen: $("#omen"), torch: $("#torchBtn"), wrench: $("#wrenchBtn"), cardInfo: $("#cardInfo"), motherText: $("#motherText"), adaText: $("#adaText"), hint: $("#hint"), detail: $("#detail"),
   breath: $("#breath"), air: $("#airPct"), deck: $("#deckN"), bubbles: $("#bubbleN"),
   stand: $("#standBtn"), sit: $("#sitBtn"), left: $("#leftBtn"), right: $("#rightBtn"), back: $("#backBtn"),
   hud: $("#hud"), nav: $("#nav"), flip: $("#flipBtn"), put: $("#putBtn"),
@@ -248,10 +248,11 @@ function hintNow() {
   if (mode === "standing") return "Drag to look around. Tap something to go and look closer. Tap the table to sit.";
   if (mode === "spot") return "";
   if (busy) return S.phase === "resolve" ? "…" : "";
-  if (S.phase === "draw") return "Draw: tap your deck, or the Bubble jar.";
+  if (S.phase === "draw") return W.aspect < 1 ? (S.deck.length ? "Draw a card, or take a free Bubble." : "Your deck's empty. Take a Bubble.") : "Draw: tap your deck, or the Bubble jar.";
   if (pingMode) return "Sonar: tap a lane in the Deep (the far row). 1 Breath.";
   if (sel !== null) return "Tap one of your empty slots to play it. Tap the card again to read it.";
-  return E.canReel(S) ? `Play a card, pop a Bubble, reel in a card (${E.reelCost(S)} Breath), or pull the lever. Hold any card to read it.` : "Play a card, pop a Bubble, or pull the lever to end your turn. Hold any card to read it.";
+  const over = W.aspect < 1 ? "end your turn" : "pull the lever to end your turn";
+  return E.canReel(S) ? `Play a card, pop a Bubble, reel in a card (${E.reelCost(S)} Breath), or ${over}. Hold any card to read it.` : `Play a card, pop a Bubble, or ${over}. Hold any card to read it.`;
 }
 
 function refresh({ cards = true } = {}) {
@@ -270,13 +271,17 @@ function refresh({ cards = true } = {}) {
     b.classList.toggle("used", !!S.used[t]);
   }
   // Reel in: more cards, for Breath
-  ui.reel.hidden = mode !== "seated" || TB.inspecting() || !!S.result;
+  const tall = W.aspect < 1;
+  ui.reel.hidden = mode !== "seated" || TB.inspecting() || !!S.result || (tall && S.phase === "draw");
   ui.reel.disabled = busy || !E.canReel(S);
   ui.reel.innerHTML = `Reel<span class="long">&nbsp;in (${E.reelCost(S)} Breath)</span><span class="short">&nbsp;(${E.reelCost(S)})</span>`;
   // the lever's off the edge of a phone: the same thing, by your thumb. Gold when it's all that's left to do.
   const drawing = S.phase === "draw", stuck = !drawing && !S.hand.some((c, i) => [0, 1, 2, 3].some((l) => E.canPlay(S, i, l)));
   // the sonar set is half off the side of a phone, too
-  ui.sonar.hidden = mode !== "seated" || TB.inspecting() || !!S.result || W.aspect >= 1;
+  ui.sonar.hidden = mode !== "seated" || TB.inspecting() || !!S.result || !tall || drawing;
+  // and so is the bubble jar: when you draw, it's one or the other
+  ui.bubble.hidden = mode !== "seated" || TB.inspecting() || !!S.result || !tall || !drawing || !S.deck.length;
+  ui.bubble.disabled = busy || S.bubbles < 1;
   ui.sonar.disabled = busy || S.phase !== "main" || S.breath < E.PING_COST;
   ui.sonar.classList.toggle("primary", pingMode);
   body.classList.toggle("teach", (mem.battles || 0) < 2);
@@ -492,6 +497,13 @@ function renderOmens() {
 }
 ui.reel.addEventListener("click", () => reelIn());
 ui.sonar.addEventListener("click", () => onPick({ kind: "sonar" }));
+// where a note can sit on a phone without covering a warning, or Ada
+function plates() {
+  const b = Math.max(...[$("#score"), ui.omen, ui.adaText].map((e) => e.getBoundingClientRect().bottom));
+  if (b > 0) document.documentElement.style.setProperty("--plates", `${Math.round(b + 6)}px`);
+}
+if (window.ResizeObserver) { const ro = new ResizeObserver(plates); for (const e of [$("#score"), ui.omen, ui.adaText, ui.motherText]) ro.observe(e); }
+ui.bubble.addEventListener("click", () => onPick({ kind: "bubble" }));
 ui.end.addEventListener("click", () => onPick({ kind: S?.phase === "draw" ? (S.deck.length ? "deck" : "bubble") : "end" }));
 function renderScore(b, hit) {
   const maxYou = S ? E.hullOf(S, "player") : E.BALLAST_MAX, maxHer = S ? E.hullOf(S, "mother") : E.BALLAST_MAX;
@@ -1008,7 +1020,7 @@ function startBattle(enc, lines, key = null) {
   refresh(); keepFight();
   if (lines) speak(lines, { urgent: true });
   const feats = S.terrain.filter(Boolean);
-  if (feats.length) ui.detail.innerHTML = "On the floor under the table: " + feats.map((t) => `<b>${TERRAIN[t.id].name}</b> (${TERRAIN[t.id].text})`).join(" ") + " Tap one to read it again.";
+  if (feats.length) ui.detail.innerHTML = "On the floor: " + feats.map((t) => `<b>${TERRAIN[t.id].name}</b> (${TERRAIN[t.id].text})`).join(" ") + " Tap one to read it again.";
   // what this pod does differently, found out at its first exercise; the rest you find out the hard way
   const podNow = run?.pod && podByKey(run.pod);
   if (podNow?.ruleShort && !run.flags.ruled) { run.flags.ruled = true; ui.detail.innerHTML = `<b>${podNow.short}.</b> ${podNow.ruleShort}` + (feats.length ? `<br>${ui.detail.innerHTML}` : ""); }
