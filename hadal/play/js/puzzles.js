@@ -18,11 +18,11 @@
 // deep, which needs the torch, her logbook and her tallies to open.
 // Progress lives in MOTHER's memory (localStorage) under "cabin3".
 /* global THREE */
-import { W, tween, ease, lerp, skinned as skin } from "./world.js?v=n0q";
-import { fine } from "./font.js?v=n0q";
-import { paintCard, newCardCanvas, toTex } from "./tex.js?v=n0q";
-import { CARDS } from "./cards.js?v=n0q";
-import { rng } from "./engine.js?v=n0q";
+import { W, tween, ease, lerp, skinned as skin } from "./world.js?v=n0r";
+import { fine } from "./font.js?v=n0r";
+import { paintCard, newCardCanvas, toTex } from "./tex.js?v=n0r";
+import { CARDS } from "./cards.js?v=n0r";
+import { rng } from "./engine.js?v=n0r";
 // the modelled piece called `name` (hadal/art/bits.py) takes the place of these plain shapes
 const skinned = (name, obj, o = {}) => skin(name, obj, { pack: "bits", ...o });
 
