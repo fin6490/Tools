@@ -7,13 +7,14 @@
 // answer and graded so it needs the right amount of thinking. Score: 1000,
 // less 50 a slip, 100 a hint and 1 per 2 seconds after the first 30 (never
 // below 50). Random practice puzzles at any level.
-import { el, escapeHtml } from "./quizkit.js?v=20261224g";
-import { getState, save } from "./storage.js?v=20261224g";
-import * as sound from "./sound.js?v=20261224g";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224g";
-import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini, lobbyHero, howToPlay } from "./dailies.js?v=20261224g";
-import { enabled as supaEnabled } from "./supa.js?v=20261224g";
-import { track, shareLink } from "./track.js?v=20261224g";
+import { el, escapeHtml } from "./quizkit.js?v=20261224h";
+import { getState, save } from "./storage.js?v=20261224h";
+import * as sound from "./sound.js?v=20261224h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224h";
+import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini, lobbyHero } from "./dailies.js?v=20261224h";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261224h";
+import { enabled as supaEnabled } from "./supa.js?v=20261224h";
+import { track, shareLink } from "./track.js?v=20261224h";
 
 const GAME = "axiom-daily";
 const COLS = 7, ROWS = 9;
@@ -301,36 +302,30 @@ export function initAxiomDaily(root) {
     panel.innerHTML = "";
     g = null;
     const day = dayNumber(), lv = levelForDay(day), LV = day >= AXD_V2_DAY ? LEVELS2 : LEVELS;
+    const sd = savedDaily(), done = !!(sd && sd.over);
     const card = el("div", "axd-lobby");
     card.appendChild(lobbyHero("axiom"));
-    card.appendChild(el("p", "dojo-eyebrow", "Maths daily quiz"));
     card.appendChild(el("h2", "dojo-title", "Axiom Daily"));
-    card.appendChild(el("p", "dojo-lede", "A crossword made of sums. Make every line true."));
-    const sd = savedDaily();
-    const btns = el("div", "mg-lobby-btns");
-    const go = el("button", "btn primary dojo-begin", sd && sd.over ? "See today's result" : sd ? "Carry on with today's grid" : "▶ Play today's quiz");
+    if (!done) card.appendChild(el("p", "dojo-lede", `A crossword made of sums. Today: <b>${LV[lv].name}</b>.`));
+    card.appendChild(lobbyStatus({ done: !done ? "" : sd.solved ? `Solved in ${fmtTime(sd.secs)}` : "Done today", streak: cfg().streak }));
+    const go = el("button", "btn primary dojo-begin", done ? "See today's result" : sd ? "Carry on" : "Play today's grid");
     go.addEventListener("click", () => { fx(sound.beep); startDaily(); });
-    btns.appendChild(go);
-    card.appendChild(btns);
-    card.appendChild(el("p", "axd-level", `Today: <b>${LV[lv].name}</b> <span class="muted">(${WEEKDAYS[lv]}'s level · ${LV === LEVELS2 ? "a warm-up on Monday, fiendish by Sunday" : "gentle on Monday, fiendish by Sunday"})</span>`));
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME);
-    card.appendChild(howToPlay([
-      "Each line across or down is an <b>equation</b>, and some of its tiles are missing.",
-      "Tap a tile, then a gap. Tap a placed tile to take it back.",
-      "Use <b>only the tiles in your tray</b>. Watch out: a few are decoys.",
-      "A line that doesn't work costs 50 points and a hint costs 100. Quicker is better too.",
-    ]));
+    card.appendChild(lobbyNext(go, GAME));
     const prac = el("div", "axd-prac");
-    prac.appendChild(el("span", "muted", "Practice:"));
     [0, 3, 6].forEach((l) => {
       const b = el("button", "btn ghost axd-pracbtn", LEVELS2[l].name);
       b.addEventListener("click", () => { fx(sound.beep); startPractice(l); });
       prac.appendChild(b);
     });
-    card.appendChild(prac);
-    const cs = cfg();
-    if (sd && sd.over) card.appendChild(el("p", "dojo-hint", sd.solved ? `✓ Solved today in ${fmtTime(sd.secs)}: ${sd.score} points. A new grid comes at midnight (UK time).` : "Today's grid is done. A new one comes at midnight (UK time)."));
-    if (cs.streak > 0) card.appendChild(el("p", "dojo-hint", `Daily streak: ${cs.streak} ${cs.streak === 1 ? "day" : "days"}.`));
+    card.appendChild(lobbyLinks([
+      howLink([
+      "Each line across or down is an <b>equation</b>, and some of its tiles are missing.",
+      "Tap a tile, then a gap. Tap a placed tile to take it back.",
+      "Use <b>only the tiles in your tray</b>. Watch out: a few are decoys.",
+      "A line that doesn't work costs 50 points and a hint costs 100. Quicker is better too.",
+    ]),
+      { icon: "dice", label: "Practice", panel: prac },
+    ]));
     const lb = el("div", "axd-board-lb"); card.appendChild(lb);
     renderPuzzleBoard(lb, { game: GAME, day, preview: true });
     panel.appendChild(card);

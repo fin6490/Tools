@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261224g";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261224h";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -400,7 +400,7 @@ export async function submitDiveScore({ name, depth, mode, board = "ks3" }) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/dive_scores`, {
     method: "POST",
     headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify(row),
+    keepalive: true, body: JSON.stringify(row),
   });
   if (!res.ok) { let d = {}; try { d = await res.json(); } catch {} throw new Error(d.message || "Couldn't post your dive."); }
   return true;
@@ -495,7 +495,8 @@ export async function gradeDiveAnswer({ theme, prompt, tiers, answer, pk, ans })
       headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({ theme: String(theme || "").slice(0, 80), prompt: String(prompt).slice(0, 160), tiers: Array.isArray(tiers) ? tiers.slice(0, 6) : [], answer: a.slice(0, 60), pk: String(pk || "").slice(0, 16), ans: String(ans || "").slice(0, 60) }),
       // The player's clock is paused while this runs, so don't wait forever.
-      signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined,
+      // (Usually a second or two; a title the judge has to look up takes longer.)
+      signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(14000) : undefined,
     });
     if (!res.ok) return { tier: -3, as: "" };
     const d = await res.json();
@@ -790,7 +791,7 @@ export async function submitPuzzleScore({ game, name, score, secs, moves, day, m
   const res = await fetch(`${SUPABASE_URL}/rest/v1/puzzle_scores`, {
     method: "POST",
     headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify(row),
+    keepalive: true, body: JSON.stringify(row),
   });
   if (!res.ok) { let d = {}; try { d = await res.json(); } catch {} throw new Error(d.message || "Couldn't post your score."); }
   return true;

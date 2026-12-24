@@ -2,9 +2,9 @@
 // Pairs, Class quiz, Grid claim…). They all reuse the question sets that the
 // BT Dojo editor + AI generator produce, plus a tiny maths renderer so fractions
 // and powers show properly. The Dojo keeps its own copies; new games use these.
-import { STARTER_PACKS } from "./dojo-packs.js?v=20261224g";
-import { getState, save } from "./storage.js?v=20261224g";
-import { SUPPORT } from "./support.js?v=20261224g";
+import { STARTER_PACKS } from "./dojo-packs.js?v=20261224h";
+import { getState, save } from "./storage.js?v=20261224h";
+import { SUPPORT } from "./support.js?v=20261224h";
 
 export function rint(n) { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; }
 export function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -176,4 +176,15 @@ export function makeGenerateRow(onGenerated) {
   btn.addEventListener("click", doGen);
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") doGen(); });
   return wrap;
+}
+
+// Long boards open on their first ten rows (and yours), with a button for the rest.
+const SHORT_ROWS = 10;
+export function shortList(box, list, n, rows = SHORT_ROWS) {
+  if (n <= rows) return;
+  list.classList.add("is-short"); list.style.setProperty("--short", rows);
+  [...list.children].forEach((r, i) => { if (i >= rows && !r.classList.contains("me")) r.classList.add("lb-extra"); });
+  const b = el("button", "lb-all", `See all ${n}`); b.type = "button";
+  b.addEventListener("click", () => { list.classList.remove("is-short"); b.remove(); });
+  list.after(b);
 }

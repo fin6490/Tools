@@ -7,15 +7,16 @@
 // so an in-progress game from those days still resumes. A wrong move costs a
 // point but you can try again. Spoiler-free share and a daily leaderboard
 // (fewest wrong tries + fastest wins). Resumes on refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261224g";
-import { getState, save } from "./storage.js?v=20261224g";
-import * as sound from "./sound.js?v=20261224g";
-import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261224g";
-import { PUZZLES } from "./chesspuzzles.js?v=20261224g";
-import { WEEK } from "./chesspuzzles2.js?v=20261224g";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224g";
-import { renderDailyStrip, markDailyDone, lobbyHero, howToPlay } from "./dailies.js?v=20261224g";
-import { track, shareLink } from "./track.js?v=20261224g";
+import { el, escapeHtml } from "./quizkit.js?v=20261224h";
+import { getState, save } from "./storage.js?v=20261224h";
+import * as sound from "./sound.js?v=20261224h";
+import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261224h";
+import { PUZZLES } from "./chesspuzzles.js?v=20261224h";
+import { WEEK } from "./chesspuzzles2.js?v=20261224h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224h";
+import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261224h";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261224h";
+import { track, shareLink } from "./track.js?v=20261224h";
 
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const SQ = CHESS_TEST.SQNAME;
@@ -115,24 +116,19 @@ export function initChessPuzzle(root) {
   /* ---------- lobby ---------- */
   function renderLobby(flash) {
     panel.innerHTML = "";
-    const d = cfg();
+    const d = cfg(), gen2 = dayNumber() >= GEN2_DAY;
+    const sg = d.game && d.game.gen === 2 && d.game.day === dayNumber() ? d.game : null, done = !!(sg && sg.over);
     const card = el("div", "conn-lobby");
     card.appendChild(lobbyHero("chess"));
-    card.appendChild(el("p", "dojo-eyebrow", "Chess · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Daily Chess Puzzle"));
-    const gen2 = dayNumber() >= GEN2_DAY;
-    card.appendChild(el("p", "dojo-lede", gen2 ? "Your opponent has just moved. Find the best move, then finish the job." : "White to move: find the forced checkmate."));
+    if (!done) card.appendChild(el("p", "dojo-lede", gen2 ? `Find the best move. You're <b>${puzzle2ForDay(dayNumber()).fen.split(" ")[1] === "w" ? "Black" : "White"}</b> today.` : "White to move: find the forced checkmate."));
+    card.appendChild(lobbyStatus({ done: done ? "Done today" : "", streak: d.streak }));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
-    const sg = d.game && d.game.gen === 2 && d.game.day === dayNumber() ? d.game : null;
-    const go = el("button", "btn primary dojo-begin", sg && sg.over ? "✓ See today's result" : sg ? "▶ Resume today's puzzle" : "▶ Play today's puzzle");
+    const go = el("button", "btn primary dojo-begin", done ? "See today's result" : sg ? "Carry on" : "Play today's puzzle");
     go.addEventListener("click", () => { fx(sound.beep); startGame(); });
-    card.appendChild(go);
-    if (gen2) {
-      const tp = puzzle2ForDay(dayNumber());
-      card.appendChild(el("p", "cpz-today", `Today: rated <b>${tp.rating}</b> · you play <b>${tp.fen.split(" ")[1] === "w" ? "Black" : "White"}</b>`));
-    }
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "chess-puzzle");
-    card.appendChild(howToPlay(gen2 ? [
+    card.appendChild(lobbyNext(go, "chess-puzzle"));
+    card.appendChild(lobbyLinks([
+      howLink(gen2 ? [
       "Your opponent's last move is highlighted. Your pieces are at the bottom.",
       "Tap one of your pieces and its legal moves light up. Tap a square to move.",
       "Find the best move. If there's more to the line, your opponent replies and you find the next one.",
@@ -144,19 +140,13 @@ export function initChessPuzzle(root) {
       "Tap one of your pieces and its legal moves light up. Tap a square to move.",
       "On a mate in two, play the key move, let Black reply, then finish the mate.",
       "A wrong move costs a point but you can try again. Solve it in as few as possible.",
+    ]),
+      gen2 ? { icon: "dice", label: "Practice", cls: "cpz-practice", go: () => { fx(sound.beep); startGame2(practicePuzzle()); } } : null,
     ]));
-    if (gen2) {
-      const pr = el("button", "btn ghost cpz-practice", "Practice puzzle (not scored)");
-      pr.addEventListener("click", () => { fx(sound.beep); startGame2(practicePuzzle()); });
-      card.appendChild(pr);
-    }
-    const sr = el("div", "conn-stats");
-    const tile = (v, l) => `<div class="conn-stat"><span class="conn-stat-v">${v}</span><span class="conn-stat-l">${l}</span></div>`;
-    sr.innerHTML = tile(d.played, "Played") + tile(d.solved, "Solved") + tile((d.streak || 0) + (d.streak ? "" : ""), "Streak");
-    card.appendChild(sr);
     const lbMount = el("div", "cpz-board-lb");
     card.appendChild(lbMount);
     renderPuzzleBoard(lbMount, { game: "chess-puzzle", day: dayNumber(), preview: true });
+    card.appendChild(lobbyStats(d.played ? `${d.played} played` : "", d.played ? `${d.solved} solved` : ""));
     panel.appendChild(card);
   }
 

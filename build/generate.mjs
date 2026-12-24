@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261224g" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261224h" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -184,6 +184,8 @@ function topbar(active) {
         <button id="menuBtn" class="icon-btn" title="More" aria-haspopup="true" aria-label="More options">⋯</button>
         <div id="menuPanel" class="menu-panel" hidden>
           <button id="installBtn" data-action="install" hidden>Install app</button>
+          <button class="menu-phone" data-action="theme">Light / dark theme</button>
+          <button class="menu-phone" data-action="focus">Fullscreen</button>
           <button id="greenBtn" data-action="greenscreen" title="Solid green background for OBS chroma key — best with fullscreen (G)">Green screen (chroma key)</button>
           <button data-action="support">SpinDecks Pro &amp; support</button>
           <button data-action="export">Export all (JSON)</button>
@@ -735,7 +737,7 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <!-- LOBSTER POTS (print-and-play business game; lobster.js builds the screens) -->
   <main class="view view-lobster" data-view-panel="lobster" hidden>
     <a class="lp-play" href="/lobster-pots/play/">
-      <img src="/assets/shots/lobster-pots.webp?v=20261224g" alt="" width="720" height="394" />
+      <img src="/assets/shots/lobster-pots.webp?v=20261224h" alt="" width="720" height="394" />
       <span class="lp-play-text">
         <span class="lp-play-title">Play Lobster Pots online</span>
         <span class="lp-play-desc">Read the forecast, set your pots and beat four rival skippers.</span>
@@ -1234,7 +1236,7 @@ function dailyPage() {
   const card = ([id, slug, href, name, blurb], n) => {
     const shot = shotImg(slug);
     return `      <a class="hub-card dl-card${shot ? " has-shot" : ""}" href="${href}" data-daily-id="${id}">
-        ${n ? `<span class="dl-card-n" aria-label="Number ${n}">${n}</span>` : ""}${shot}<span class="hub-card-body"><span class="hub-card-title">${esc(name)}</span>
+        ${n ? `<span class="dl-card-n" aria-label="Number ${n}">${n}</span>` : ""}${shot}<span class="hub-card-body"><span class="hub-card-title">${esc(name).replace(/ (\([^)]*\))/, ' <span class="dl-paren">$1</span>')}</span>
         <span class="hub-card-desc">${esc(blurb)}</span></span>
       </a>`;
   };
@@ -1253,19 +1255,19 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main daily-main">
   <h1>Daily puzzles</h1>
-  <p class="lede">New every day, the same for everyone.</p>
   <div id="dailyResult"></div>
   <div id="dailySetCard" class="dl-setcard"></div>
-  <div id="dailyReminder" class="rm-mount"></div>
   <div id="dailyFestive" class="dl-festive-mount"></div>
   <h2 class="dl-grid-ttl dl-section-ttl">The daily five</h2>
-  <div class="hub-grid dl-grid">
+  <div class="hub-grid dl-grid dl-rows">
 ${five}
   </div>
   <div id="dailyComboBoard" class="dl-board-mount"></div>
-  <p class="dl-class-mount"><a id="dailyLeague" class="dl-class-link" href="/league/?new=1">Make a league for your group chat →</a><span class="dl-class-sep" aria-hidden="true"> · </span><a id="dailyClass" class="dl-class-link" href="/class-leaderboard/">Teachers: make a class leaderboard →</a></p>
+  <div id="dailyReminder" class="rm-mount"></div>
+  <p class="dl-class-mount"><a id="dailyLeague" class="dl-class-link" href="/league/?new=1">Make a league for your group chat →</a></p>
+  <p class="dl-class-mount"><a id="dailyClass" class="dl-class-link" href="/class-leaderboard/">Teachers: make a class leaderboard →</a></p>
   <h2 class="dl-grid-ttl dl-section-ttl">More dailies</h2>
-  <div class="hub-grid dl-grid">
+  <div class="hub-grid dl-grid dl-rows">
 ${more}
   </div>
   <section id="dailyTrophies" class="dl-trophies-mount" aria-label="Trophies and pals"></section>
@@ -1516,7 +1518,7 @@ const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you 
   <h2>Lobster Pots (free game)</h2>
   <p>Lobster Pots saves your progress, streaks and achievements in your own browser. If you play the <strong>Daily Catch</strong>, your result is posted to a worldwide leaderboard so you can compare it with other players: the nickname you choose, your score, your finishing place, whether you were locked up, the date, and two random IDs kept in your browser: one made by the game, and the one your other SpinDecks daily puzzles use. The first stops the same browser posting twice in a day and lets you change your name on your own recent scores; a scrambled version of it adds up your monthly league points. The second adds your Lobster Pots bonus to your daily puzzle total. Neither is linked to your real name, email or device. The game and the rest of SpinDecks share one nickname, so changing it in one place changes it in the other. The leaderboard is stored with Supabase (in London, UK) and anyone can see the nicknames and scores on it. Don't use your real name as a nickname if you'd rather not. To have an entry removed, email us with the nickname and date.</p>
   <h2>Daily puzzles and Deep Dive</h2>
-  <p>The daily puzzles post your result to a public leaderboard: the nickname shown (one is made up for you, and you can change it), your score, the date and a random ID created in your browser so the same browser can't post twice in a day. In <strong>Deep Dive</strong> and <strong>Shoal</strong>, each answer the game accepts is also saved without your nickname: the prompt, your answer, its score, the date and that random ID. We use these only to show everyone what other players said and to work out how rare or common each answer is, and only totals are ever shown. When you type an answer the game's own lists don't recognise, just the prompt and your answer are sent through our server to Anthropic, whose Claude model checks whether it's correct; the verdict is kept so the same answer isn't checked twice. All of this is stored with Supabase (in London, UK). Deep Dive also notes, against the same random ID, how each prompt went (answered, wrong, passed or out of time) and where a dive stopped, so we can spot prompts that are too hard or too slow and fix them.</p>
+  <p>The daily puzzles post your result to a public leaderboard: the nickname shown (one is made up for you, and you can change it), your score, the date and a random ID created in your browser so the same browser can't post twice in a day. In <strong>Deep Dive</strong> and <strong>Shoal</strong>, each answer the game accepts is also saved without your nickname: the prompt, your answer, its score, the date and that random ID. We use these only to show everyone what other players said and to work out how rare or common each answer is, and only totals are ever shown. When you type an answer the game's own lists don't recognise, just the prompt and your answer are sent through our server to Anthropic, whose Claude model checks whether it's correct (and may search the web for a title it doesn't know); the verdict is kept so the same answer isn't checked twice. All of this is stored with Supabase (in London, UK). Deep Dive also notes, against the same random ID, how each prompt went (answered, wrong, passed or out of time) and where a dive stopped, so we can spot prompts that are too hard or too slow and fix them.</p>
   <p>In a Deep Dive <strong>live room</strong>, the name you type, your answers and a random key kept in your browser are stored so the people in the room can play together. Only people in that room can see them, and they're deleted within a day, so a first name or nickname is all you need.</p>
   <h2>Friend leagues</h2>
   <p>If you make or join a <strong>friend league</strong>, we store the league name and, for each member, the name they joined with, the same random browser ID the daily boards use, and a scrambled (hashed) copy of a random key kept in their browser, so only that browser can rename itself or leave. Anyone with the league link or code can see its names and scores, so please use first names or nicknames. The browser that made the league keeps a key that lets it remove names or delete the league, which deletes its members too.</p>

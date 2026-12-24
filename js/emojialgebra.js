@@ -2,13 +2,14 @@
 // Three puzzles a day (warm-up, main, brain-buster). Work out what each fruit
 // is worth from the picture sums, then answer the last line. Three tries each.
 
-import { el, escapeHtml } from "./quizkit.js?v=20261224g";
-import { getState, save } from "./storage.js?v=20261224g";
-import * as sound from "./sound.js?v=20261224g";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224g";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero, howToPlay } from "./dailies.js?v=20261224g";
-import { track, shareLink } from "./track.js?v=20261224g";
-import { FRUITS, LEVELS, TRIES, puzzlesForDay, puzzlesFor, puzzlePoints } from "./emojialgebra-data.js?v=20261224g";
+import { el, escapeHtml } from "./quizkit.js?v=20261224h";
+import { getState, save } from "./storage.js?v=20261224h";
+import * as sound from "./sound.js?v=20261224h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224h";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261224h";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261224h";
+import { track, shareLink } from "./track.js?v=20261224h";
+import { FRUITS, LEVELS, TRIES, puzzlesForDay, puzzlesFor, puzzlePoints } from "./emojialgebra-data.js?v=20261224h";
 
 const GAME = "emoji-algebra";
 const fruitSvg = (f, cls = "ea-fruit") => `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true">${FRUITS[f].svg}</svg>`;
@@ -53,46 +54,31 @@ export function initEmojiAlgebra(root) {
   function renderLobby(flash) {
     panel.innerHTML = "";
     g = null;
+    const today = dayNumber(), sd = savedDaily(), done = !!(sd && sd.over);
     const card = el("div", "ea-lobby");
     card.appendChild(lobbyHero("emojialgebra"));
-    card.appendChild(el("p", "dojo-eyebrow", "Maths · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Emoji Algebra"));
-    card.appendChild(el("p", "dojo-lede", "Work out what each fruit is worth, then crack the last line."));
+    if (!done) card.appendChild(el("p", "dojo-lede", "Work out what each fruit is worth."));
+    card.appendChild(lobbyStatus({ done: done ? `Done today: ${sd.score} points` : "", streak: cfg().streak }));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
-
-    const today = dayNumber();
-    const sd = savedDaily();
-    const btns = el("div", "ea-lobby-btns");
-    if (sd && sd.over) {
-      card.appendChild(el("p", "dojo-hint", `You've done today's puzzles: <b>${sd.score}</b> points. New ones at midnight (UK time).`));
-      const view = el("button", "btn primary dojo-begin", "See today's results");
-      view.addEventListener("click", () => { newGame("daily", today, sd); renderGame(); });
-      btns.appendChild(view);
-    } else {
-      const go = el("button", "btn primary dojo-begin", sd ? "Carry on with today's puzzles" : "▶ Play today's puzzles");
-      go.addEventListener("click", () => {
-        fx(() => sound.unlock());
-        if (!sd) track("daily_start", { game: GAME });
-        newGame("daily", today, sd);
-        persist();
-        renderGame();
-      });
-      btns.appendChild(go);
-    }
-    card.appendChild(btns);
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME);
-    card.appendChild(howToPlay([
+    const go = el("button", "btn primary dojo-begin", done ? "See today's result" : sd ? "Carry on" : "Play today's puzzles");
+    go.addEventListener("click", () => {
+      if (!done) { fx(() => sound.unlock()); if (!sd) track("daily_start", { game: GAME }); }
+      newGame("daily", today, sd);
+      if (!done) persist();
+      renderGame();
+    });
+    card.appendChild(lobbyNext(go, GAME));
+    card.appendChild(lobbyLinks([
+      howLink([
       "Each fruit stands for a number. If two apples make 10, an apple is 5.",
       "Three puzzles a day: a <b>warm-up</b>, a <b>main</b> and a <b>brain-buster</b>.",
       "Three tries at each. The fewer you need, the more you score.",
       "× comes before +, just like BIDMAS.",
       "<b>Teachers:</b> it's simultaneous equations without the letters, so put one on the board as a starter.",
+    ]),
+      { icon: "dice", label: "Practice", cls: "conn-practice", go: () => startPractice() },
     ]));
-    const practice = el("button", "btn ghost conn-practice", "Random practice set");
-    practice.addEventListener("click", () => startPractice());
-    card.appendChild(practice);
-    const cs = cfg();
-    if (cs.streak > 0) card.appendChild(el("p", "dojo-hint", `Daily streak: ${cs.streak} ${cs.streak === 1 ? "day" : "days"}.`));
     panel.appendChild(card);
   }
 
