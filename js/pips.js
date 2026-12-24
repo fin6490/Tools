@@ -6,13 +6,13 @@
 // every region's rule is read off that solution — so the dominoes you're given
 // always have at least one valid placement. Seeded by the date (same for all),
 // resumes on refresh, spoiler-free shareable result. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261224i";
-import { getState, save } from "./storage.js?v=20261224i";
-import * as sound from "./sound.js?v=20261224i";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224i";
-import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261224i";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261224i";
-import { track, shareLink } from "./track.js?v=20261224i";
+import { el, escapeHtml } from "./quizkit.js?v=20261224j";
+import { getState, save } from "./storage.js?v=20261224j";
+import * as sound from "./sound.js?v=20261224j";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224j";
+import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261224j";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261224j";
+import { track, shareLink } from "./track.js?v=20261224j";
 
 // Points for a solved board: 1000 base, −40 per move spent beyond the minimum
 // (one placement per domino), and a small time penalty (−1 per 2s, capped).
