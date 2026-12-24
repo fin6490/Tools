@@ -8,9 +8,9 @@
 // browser's random device id and a hash of a random per-browser secret (so only
 // that browser can rename itself or leave). The maker's browser keeps the key
 // that manages the league; the server only has its hash.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261224b";
-import { myDeviceId } from "./supa.js?v=20261224b";
-import { CODE_RE, normCode, classDives, weekStartIso } from "./classes.js?v=20261224b";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261224c";
+import { myDeviceId } from "./supa.js?v=20261224c";
+import { CODE_RE, normCode, classDives, weekStartIso } from "./classes.js?v=20261224c";
 
 export { CODE_RE, normCode };
 export const enabled = SUPABASE_ENABLED;

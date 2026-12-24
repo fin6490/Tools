@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261224b";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261224c";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -482,12 +482,13 @@ export async function divePack(theme) {
 // Check a free-typed Deep Dive answer that the local matcher didn't recognise:
 // is it a genuinely correct answer, and how rare? It can only accept an answer
 // the lists missed, never change one they already score.
-// Returns the tier 0..5, -1 if the answer isn't valid, or -3 if the Dive-Master
-// couldn't be reached. `pk`/`ans` (prompt key + normalised answer) let the server
+// Returns { tier, as }: the tier 0..5, -1 if the answer isn't valid, or -3 if the
+// Dive-Master couldn't be reached; and `as`, what the player meant ("issocles" is
+// "isosceles"), when that's not just what they typed. `pk`/`ans` (prompt key + normalised answer) let the server
 // reuse an earlier verdict on the same answer instead of asking again.
 export async function gradeDiveAnswer({ theme, prompt, tiers, answer, pk, ans }) {
   const a = String(answer || "").trim();
-  if (!a || !prompt) return -1;
+  if (!a || !prompt) return { tier: -1, as: "" };
   try {
     const res = await fetch(`${SUPABASE_URL}/functions/v1/dive-grade`, {
       method: "POST",
@@ -496,12 +497,12 @@ export async function gradeDiveAnswer({ theme, prompt, tiers, answer, pk, ans })
       // The player's clock is paused while this runs, so don't wait forever.
       signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined,
     });
-    if (!res.ok) return -3;
+    if (!res.ok) return { tier: -3, as: "" };
     const d = await res.json();
     const t = Number(d && d.tier);
-    if (d && d.error) return -3;
-    return Number.isFinite(t) && t >= 0 && t <= 5 ? Math.round(t) : -1;
-  } catch { return -3; }
+    if (d && d.error) return { tier: -3, as: "" };
+    return Number.isFinite(t) && t >= 0 && t <= 5 ? { tier: Math.round(t), as: String(d.as || "").trim().slice(0, 60) } : { tier: -1, as: "" };
+  } catch { return { tier: -3, as: "" }; }
 }
 
 /* One row per prompt outcome (and start / resume / finish), anonymous (device

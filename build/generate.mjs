@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261224b" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261224c" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -733,7 +733,7 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <!-- LOBSTER POTS (print-and-play business game; lobster.js builds the screens) -->
   <main class="view view-lobster" data-view-panel="lobster" hidden>
     <a class="lp-play" href="/lobster-pots/play/">
-      <img src="/assets/shots/lobster-pots.webp?v=20261224b" alt="" width="720" height="394" />
+      <img src="/assets/shots/lobster-pots.webp?v=20261224c" alt="" width="720" height="394" />
       <span class="lp-play-text">
         <span class="lp-play-title">Play Lobster Pots online</span>
         <span class="lp-play-desc">Inshore, midwater or offshore? Read the forecast, set sail and beat four rival skippers. Then take on the world in the Daily Catch.</span>
@@ -1245,7 +1245,7 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main daily-main">
   <h1>Daily puzzles</h1>
-  <p class="lede">New puzzles every day, the same for everyone. Start with the daily five: Deep Dive, Shoal, Connections, Angle and Percentile, about fifteen minutes in all, each one pointing to the next. Five more dailies and a Lobster Pots bonus are here when you want more. Everything counts towards the Daily Champion board, and every daily changes at midnight UK time.</p>
+  <p class="lede">New puzzles every day, the same for everyone. Start with the daily five, about fifteen minutes in all. They change at midnight UK time.</p>
   <div id="dailyResult"></div>
   <div id="dailySetCard" class="dl-setcard"></div>
   <div id="dailyReminder" class="rm-mount"></div>
