@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261224f" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261224g" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -735,7 +735,7 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <!-- LOBSTER POTS (print-and-play business game; lobster.js builds the screens) -->
   <main class="view view-lobster" data-view-panel="lobster" hidden>
     <a class="lp-play" href="/lobster-pots/play/">
-      <img src="/assets/shots/lobster-pots.webp?v=20261224f" alt="" width="720" height="394" />
+      <img src="/assets/shots/lobster-pots.webp?v=20261224g" alt="" width="720" height="394" />
       <span class="lp-play-text">
         <span class="lp-play-title">Play Lobster Pots online</span>
         <span class="lp-play-desc">Read the forecast, set your pots and beat four rival skippers.</span>
@@ -1072,9 +1072,9 @@ const HUB_HREF = { "lobster-pots": "/lobster-pots/play/" };
 // The first five are the daily five (the main games, in play order).
 const DAILY_PAGE = [
   ["deep-dive", "deep-dive", "/deep-dive/", "Deep Dive (maths Krillion)", "Seven prompts where the rarest answer wins."],
+  ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal (maths Noillirk)", "Seven prompts where the most common answer wins."],
   ["angle", "daily-angle", "/daily-angle/", "Daily Angle", "Four rounds: guess, draw, compare, spot it."],
   ["percentile", "maths-1-percent-quiz", "/maths-1-percent-quiz/", "Percentile (maths 1% Club)", "11 questions. One wrong answer and you're out."],
-  ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal (maths Noillirk)", "Seven prompts where the most common answer wins."],
   ["connections", "maths-connections", "/maths-connections/", "Maths Connections", "Sort 16 tiles into 4 hidden maths groups."],
   ["axiom-daily", "maths-daily-quiz", "/maths-daily-quiz/", "Axiom Daily (maths daily quiz)", "A crossword made of sums."],
   ["maths-grid", "maths-grid", "/maths-grid/", "Maths Grid", "Every number fits its row and its column."],
