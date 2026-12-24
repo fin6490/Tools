@@ -6,14 +6,14 @@
 // diagram so you can see your estimates, with a short note on the angle type.
 // Practice mode deals endless random angles and has a protractor overlay for
 // learning. Seeded by date, resumes on refresh, one go a day, shared daily board.
-import { el, escapeHtml } from "./quizkit.js?v=20261224c";
-import { getState, save } from "./storage.js?v=20261224c";
-import * as sound from "./sound.js?v=20261224c";
-import { renderPuzzleBoard, displayName } from "./puzzleboard.js?v=20261224c";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero, howToPlay } from "./dailies.js?v=20261224c";
-import { enabled as supaEnabled, puzzleDayRows, submitPuzzleScore, myDeviceId } from "./supa.js?v=20261224c";
-import { renderAngle2, ANGLE2_DAY } from "./angle2.js?v=20261224c";
-import { track, shareLink } from "./track.js?v=20261224c";
+import { el, escapeHtml } from "./quizkit.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
+import { renderPuzzleBoard, displayName } from "./puzzleboard.js?v=20261224e";
+import { renderDailyStrip, renderNextUp, markDailyDone, dayNumber, lobbyHero, howToPlay } from "./dailies.js?v=20261224e";
+import { enabled as supaEnabled, puzzleDayRows, submitPuzzleScore, myDeviceId } from "./supa.js?v=20261224e";
+import { renderAngle2, ANGLE2_DAY } from "./angle2.js?v=20261224e";
+import { track, shareLink } from "./track.js?v=20261224e";
 
 const MAX_GUESSES = 6;
 
@@ -173,7 +173,7 @@ export function initAngle(root) {
     card.appendChild(lobbyHero("angle"));
     card.appendChild(el("p", "dojo-eyebrow", "Maths · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Daily Angle"));
-    card.appendChild(el("p", "dojo-lede", "How big is today's angle? You get six guesses. Then play on for up to 1000 points."));
+    card.appendChild(el("p", "dojo-lede", "How big is today's angle? You get six guesses."));
     const d = cfg();
     const doneToday = d.game && d.game.seed === dateSeed() && d.game.over;
     const go = el("button", "btn primary dojo-begin", doneToday ? "See today's result" : d.game && d.game.seed === dateSeed() ? (d.game.r1Over ? "Play the other rounds" : "Carry on with today's angle") : "▶ Play today's angle");
@@ -233,10 +233,9 @@ export function initAngle(root) {
       // Under round 1's result: it's on the board, how everyone did, and the next daily.
       onRound1: (after, more) => {
         bankRound1();
-        after.appendChild(el("p", "a2-banked", supaEnabled ? "✓ Today's Angle is done and on the board. The other rounds add up to 600 more points." : "✓ Today's Angle is done. The other rounds add up to 600 more points."));
-        const strip = el("div", "dl-strip-mount"); after.appendChild(strip);
+        const nx = el("div", "dl-teaser-mount"); after.appendChild(nx); renderNextUp(nx, "angle", { reminder: true });
         const ev = el("div", "ang-everyone"); more.appendChild(ev);
-        renderEveryone(ev, { gen: 2, myBucket: state.won ? state.guesses.length - 1 : MAX_GUESSES, personal: cfg().dist }); renderDailyStrip(strip, "angle");
+        renderEveryone(ev, { gen: 2, myBucket: state.won ? state.guesses.length - 1 : MAX_GUESSES, personal: cfg().dist });
       },
       onFinish: (body, share) => {
         const d = cfg();
@@ -248,11 +247,15 @@ export function initAngle(root) {
         const tbl = el("div", "a2-sum");
         tbl.innerHTML = share.rounds.map((p, i) => `<span class="a2-sum-k">${names[i]}</span><span class="a2-sum-bar"><span style="width:${Math.round(p / maxes[i] * 100)}%"></span></span><span class="a2-sum-v">${p}<small>/${maxes[i]}</small></span>`).join("");
         res.appendChild(tbl);
+        if (!state.practice) {
+          markDailyDone("angle", state.score || 0, `${state.score}/1000`);
+          const nx = el("div", "dl-teaser-mount"); res.appendChild(nx); renderNextUp(nx, "angle", { reminder: true });
+        }
         const title = state.practice ? "Daily Angle (practice)" : "Daily Angle #" + dayNumber();
         const shareText = `${title} · ${state.score}/1000\n${share.line1}\n${share.line2}\n${shareLink("daily-angle")}`;
         const btns = el("div", "conn-res-btns");
         if (!state.practice) {
-          const sh = el("button", "btn primary", "Share result");
+          const sh = el("button", "btn", "Share result");
           sh.addEventListener("click", async () => {
             track("share", { game: "angle" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
             try { await navigator.clipboard.writeText(shareText); sh.textContent = "Copied ✓"; setTimeout(() => (sh.textContent = "Share result"), 1600); } catch { sh.textContent = "Copy failed"; }
@@ -267,8 +270,6 @@ export function initAngle(root) {
         if (!state.practice) {
           const ev = el("div", "ang-everyone"); res.appendChild(ev);
           renderEveryone(ev, { gen: 2, myBucket: state.won ? state.guesses.length - 1 : MAX_GUESSES, personal: d.dist });
-          markDailyDone("angle", state.score || 0, `${state.score}/1000`);
-          const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "angle");
         }
         const lb = el("div", "ang-board-lb"); res.appendChild(lb);
         renderPuzzleBoard(lb, { game: "angle", day: dayNumber(), score: state.score || 0, secs: state.secs || 0, moves: state.won ? state.guesses.length : MAX_GUESSES + 1, practice: state.practice });
@@ -407,7 +408,7 @@ export function initAngle(root) {
         const ev = el("div", "ang-everyone"); res.appendChild(ev);
         renderEveryone(ev, { gen: 1, myBucket: state.won ? state.guesses.length - 1 : MAX_GUESSES, personal: cfg().dist });
         markDailyDone("angle", state.score || 0, `${state.won ? state.guesses.length : "X"}/${MAX_GUESSES}`);
-        const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "angle");
+        const nx = el("div", "dl-teaser-mount"); res.appendChild(nx); renderNextUp(nx, "angle", { reminder: true });
       }
       const lb = el("div", "ang-board-lb"); res.appendChild(lb);
       renderPuzzleBoard(lb, { game: "angle", day: dayNumber(), score: state.score || 0, secs: state.secs || 0, moves: state.guesses.length, practice: state.practice });

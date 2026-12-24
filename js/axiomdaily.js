@@ -7,13 +7,13 @@
 // answer and graded so it needs the right amount of thinking. Score: 1000,
 // less 50 a slip, 100 a hint and 1 per 2 seconds after the first 30 (never
 // below 50). Random practice puzzles at any level.
-import { el, escapeHtml } from "./quizkit.js?v=20261224c";
-import { getState, save } from "./storage.js?v=20261224c";
-import * as sound from "./sound.js?v=20261224c";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224c";
-import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini, lobbyHero, howToPlay } from "./dailies.js?v=20261224c";
-import { enabled as supaEnabled } from "./supa.js?v=20261224c";
-import { track, shareLink } from "./track.js?v=20261224c";
+import { el, escapeHtml } from "./quizkit.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224e";
+import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini, lobbyHero, howToPlay } from "./dailies.js?v=20261224e";
+import { enabled as supaEnabled } from "./supa.js?v=20261224e";
+import { track, shareLink } from "./track.js?v=20261224e";
 
 const GAME = "axiom-daily";
 const COLS = 7, ROWS = 9;
@@ -305,7 +305,7 @@ export function initAxiomDaily(root) {
     card.appendChild(lobbyHero("axiom"));
     card.appendChild(el("p", "dojo-eyebrow", "Maths daily quiz"));
     card.appendChild(el("h2", "dojo-title", "Axiom Daily"));
-    card.appendChild(el("p", "dojo-lede", "A crossword made of sums. Fill the gaps from your tray so every line comes true."));
+    card.appendChild(el("p", "dojo-lede", "A crossword made of sums. Make every line true."));
     const sd = savedDaily();
     const btns = el("div", "mg-lobby-btns");
     const go = el("button", "btn primary dojo-begin", sd && sd.over ? "See today's result" : sd ? "Carry on with today's grid" : "▶ Play today's quiz");

@@ -11,10 +11,11 @@
 //  • Teacher plays along on a live accounts spreadsheet; each pupil fills a
 //    printed sheet. Biggest running total wins.
 // Reuses the lobster-* styling for a consistent print-and-play look. Zero deps.
-import { el, escapeHtml } from "./quizkit.js?v=20261224c";
-import { getState, save } from "./storage.js?v=20261224c";
-import * as sound from "./sound.js?v=20261224c";
-import { burst } from "./confetti.js?v=20261224c";
+import { el, escapeHtml } from "./quizkit.js?v=20261224e";
+import { howToPlay } from "./howto.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
+import { burst } from "./confetti.js?v=20261224e";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
@@ -155,7 +156,7 @@ export function initElf(root) {
     const card = el("div", "lobster-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Print & play · Christmas"));
     card.appendChild(el("h2", "dojo-title", "The Great Elf Game"));
-    card.appendChild(el("p", "dojo-lede", "Run a Christmas-tree business through the 24 days of advent. Each day, send your elves to the Nearby Woods (safe £10 a tree), the risky Faraway Forest (£20 — but nothing in a blizzard) or, once the Mountain Pass opens, the Forest Far Beyond (£50 — but a blizzard loses those elves). The teacher rolls the weather, fires the event cards and can draw surprise cards; each pupil keeps a printed accounts sheet. Biggest running total wins."));
+    card.appendChild(el("p", "dojo-lede", "Run a Christmas-tree business through advent. Biggest total wins."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const rowF = (label, node) => { const f = el("div", "dojo-field dojo-field-inline"); f.appendChild(el("label", "dojo-lbl", label)); f.appendChild(node); card.appendChild(f); };
@@ -190,13 +191,12 @@ export function initElf(root) {
     finBtn.addEventListener("click", () => renderFinale());
     btns.append(play, printBtn, schedBtn, finBtn);
     card.appendChild(btns);
-    card.appendChild(rulesBox());
+    card.appendChild(howToPlay([], [rulesBox()]));
     panel.appendChild(card);
   }
 
   function rulesBox() {
     const box = el("div", "lobster-legend");
-    box.appendChild(el("p", "lobster-legend-title", "How it works"));
     const grid = el("div", "lobster-legend-grid");
     const items = [
       [IC.sun, "sun", "Sunny day (die 1–4): Nearby £10, Faraway £20, Far Beyond £50 a tree."],

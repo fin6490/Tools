@@ -2,9 +2,9 @@
 // Teams take turns picking a tile and answering; a correct answer claims it in
 // their colour. Team 1 tries to connect left↔right, Team 2 top↔bottom. First to
 // bridge their sides wins; if the grid fills, most tiles wins. Reuses Dojo sets.
-import { mathHtml, escapeHtml, shuffle, allSets, el, makeGenerateRow } from "./quizkit.js?v=20261224c";
-import { getState, save } from "./storage.js?v=20261224c";
-import * as sound from "./sound.js?v=20261224c";
+import { mathHtml, escapeHtml, shuffle, allSets, el, makeGenerateRow } from "./quizkit.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
 
 export function initGridClaim(root) {
   const panel = root.querySelector(".gridclaim-panel");
@@ -31,7 +31,7 @@ export function initGridClaim(root) {
     const card = el("div", "gridclaim-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Two-team connect game"));
     card.appendChild(el("h2", "dojo-title", "Grid claim"));
-    card.appendChild(el("p", "dojo-lede", "Two teams take turns answering to claim tiles. Team 1 tries to build a path from left to right, Team 2 from top to bottom. Answer correctly to claim a tile and block your rivals."));
+    card.appendChild(el("p", "dojo-lede", "Answer questions to claim tiles. First team across the board wins."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const sets = allSets();

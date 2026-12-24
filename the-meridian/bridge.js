@@ -4,7 +4,7 @@
 // chats they have left today. AI chat goes through the highroller-chat Edge Function,
 // which holds the Anthropic key. The Meridian is a Premium feature: anyone who isn't
 // a premium subscriber (or the site owner) is sent to The Meridian's own page, which says so.
-import * as supa from "/js/supa.js?v=20261224c";
+import * as supa from "/js/supa.js?v=20261224e";
 
 const H = window.HR_HOST;
 const OK_KEY = "spindeck.hr.ok"; // last confirmed premium check, for playing offline

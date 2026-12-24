@@ -1,8 +1,8 @@
 // countdown.js — Countdown: the classic letters, numbers and conundrum starter,
 // built for the whiteboard. Deal the puzzle, run the 30-second clock, reveal.
 // Standalone (no question set needed). Zero deps.
-import { rint, shuffle, el } from "./quizkit.js?v=20261224c";
-import * as sound from "./sound.js?v=20261224c";
+import { rint, shuffle, el } from "./quizkit.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
 
 // Weighted letter bags (roughly the show's mix) and the numbers stacks.
 const VOWELS = "AAAAAAAAAAAAAAAEEEEEEEEEEEEEEEEEEEEEIIIIIIIIIIIIIOOOOOOOOOOOOOUUUUU".split("");
@@ -34,7 +34,7 @@ export function initCountdown(root) {
     const card = el("div", "countdown-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Numbers, letters & conundrum"));
     card.appendChild(el("h2", "dojo-title", "Countdown"));
-    card.appendChild(el("p", "dojo-lede", "The classic starter for the board — pick your letters and make the longest word, reach the target number, or crack the nine-letter conundrum. Each round has its own 30-second clock."));
+    card.appendChild(el("p", "dojo-lede", "Letters, numbers or the conundrum, 30 seconds a round."));
     const grid = el("div", "countdown-modes");
     [["Letters", "Make the longest word from nine letters", renderLetters],
      ["Numbers", "Reach the target with six numbers", renderNumbers],
@@ -104,7 +104,7 @@ export function initCountdown(root) {
   let WORDLIST = null, RANK = null, wordLoad = null;
   function loadWords() {
     if (WORDLIST) return Promise.resolve(WORDLIST);
-    if (!wordLoad) wordLoad = import("./countdown-words.js?v=20261224c").then((m) => {
+    if (!wordLoad) wordLoad = import("./countdown-words.js?v=20261224e").then((m) => {
       WORDLIST = m.WORDS.split("\n");
       RANK = new Map();
       m.COMMON.split("\n").forEach((w, i) => RANK.set(w, i)); // lower index = more common

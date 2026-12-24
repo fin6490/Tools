@@ -15,6 +15,9 @@ const faqLd = (faq) => ({
   "@type": "FAQPage",
   mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: stripTags(a) } })),
 });
+// Every page keeps its reading behind one link: the text stays in the HTML, folded.
+export const fold = (label, html) => `  <details class="tool-more">\n    <summary>${label}</summary>\n    <div class="tool-more-body">\n${html}\n    </div>\n  </details>`;
+const chips = (links) => `  <p class="lp-chips">${links.map(([href, name]) => `<a href="${href}">${name}</a>`).join(" ")}</p>`;
 const faqHtml = (faq) => `  <h2>Questions</h2>\n${faq.map(([q, a]) => `  <details class="lp-faq"><summary>${q}</summary><p>${a}</p></details>`).join("\n")}`;
 
 // Print button + small script, shared by the two puzzle pages.
@@ -108,16 +111,18 @@ export function quizBody() {
   }).join("\n");
   let k = 0;
   const key = RUNGS.flatMap(([, qs]) => qs.map(([, a]) => `<li><span>${++k}.</span> ${esc(a)}</li>`)).join("");
-  return `  <p class="lede">Thirty-three maths questions in the style of <b>The 1% Club</b>, climbing from the 90% question (most people get it) to the 1% question (almost nobody does). Every one comes with the answer and a one-line explanation. They're about spotting the trick, not hard sums.</p>
+  const about = `  <p>Thirty-three maths questions in the style of <b>The 1% Club</b>, climbing from the 90% question (most people get it) to the 1% question (almost nobody does). Every one comes with the answer and a one-line explanation. They're about spotting the trick, not hard sums.</p>
+  <p>Want a fresh set every day? <a href="/maths-1-percent-quiz/">Percentile</a> is a free daily ladder: one wrong answer and you're out, and you see what percentage of today's players got each question right.</p>
+${faqHtml(QUIZ_FAQ)}`;
+  return `  <p class="lede">33 questions. Most people get the first; almost nobody gets the last.</p>
   <div class="lp-cta">
-    <a class="btn primary" href="/maths-1-percent-quiz/">Play today's ladder: 11 new questions</a>
+    <a class="btn primary" href="/maths-1-percent-quiz/">Play today's ladder</a>
     ${PRINT_BTN("Print with answer sheet")}
   </div>
-  <p class="muted lp-note">Want a fresh set every day? <a href="/maths-1-percent-quiz/">Percentile</a> is a free daily ladder: one wrong answer and you're out, and you see what percentage of today's players got each question right.</p>
+${fold("How to play", about)}
 ${sections}
   <section class="lp-key" aria-label="Answer sheet"><h2>Answers</h2><ol>${key}</ol></section>
   <div class="lp-cta lp-cta-end"><a class="btn primary" href="/maths-1-percent-quiz/">Try today's 1% question</a> <a class="btn ghost" href="/daily/">All daily puzzles</a></div>
-${faqHtml(QUIZ_FAQ)}
   <p class="muted lp-more">More: <a href="/emoji-maths-puzzles/">emoji maths puzzles with answers</a> · <a href="/teachers/">maths starters for teachers</a></p>`;
 }
 
@@ -169,28 +174,30 @@ export function emojiBody() {
   }).join("\n");
   let k = 0;
   const key = SHEET_SEEDS.flatMap((seed) => puzzlesFor(seed).map((p) => `<li><span>${++k}.</span> ${p.answer} <span class="lp-keyvals">(${p.fruits.map((f) => `${FRUITS[f].one} ${p.v[f]}`).join(", ")})</span></li>`)).join("");
+  const about = `  <p>Twelve fruit-picture maths puzzles, each with a hint and the answer. Work out what each fruit is worth from the first three lines, then crack the last one. Each set goes from a warm-up to a brain-buster, and they're <b>simultaneous equations</b> in disguise.</p>
+  <p>Two tips: <b>× comes before + and −</b>, and <b>count the fruit</b>, because a picture of three cherries is worth three times one cherry.</p>
+${faqHtml(EMOJI_FAQ)}`;
   return `${sprite()}
-  <p class="lede">Twelve fruit-picture maths puzzles, each with a hint and the answer. Work out what each fruit is worth from the first three lines, then crack the last one. Each set goes from a warm-up to a brain-buster, and they're <b>simultaneous equations</b> in disguise.</p>
+  <p class="lede">Twelve fruit-picture puzzles, each with a hint and the answer.</p>
   <div class="lp-cta">
     <a class="btn primary" href="/emoji-algebra/">Play today's three puzzles</a>
     ${PRINT_BTN("Print worksheet + answers")}
   </div>
-  <p class="muted lp-note">Two tips: <b>× comes before + and −</b>, and <b>count the fruit</b>, because a picture of three cherries is worth three times one cherry.</p>
+${fold("How to play", about)}
 ${sets}
   <section class="lp-key" aria-label="Answer sheet"><h2>Answers</h2><ol>${key}</ol></section>
   <div class="lp-cta lp-cta-end"><a class="btn primary" href="/emoji-algebra/">Three new puzzles every day</a> <a class="btn ghost" href="/daily/">All daily puzzles</a></div>
-${faqHtml(EMOJI_FAQ)}
   <p class="muted lp-more">More: <a href="/maths-quiz-questions/">1% Club-style maths questions</a> · <a href="/teachers/">maths starters for teachers</a></p>`;
 }
 
 /* ======================= Teachers ======================= */
 
 const WEEK = [
-  ["Monday", "Emoji Algebra", "/emoji-algebra/", "Fruit-picture equations. Pupils work out each fruit on mini whiteboards, then the class cracks the last line together. Algebra without the letters."],
-  ["Tuesday", "Daily Angle", "/daily-angle/", "Everyone estimates the angle on a whiteboard before you reveal it, then draw one and pick the bigger of two. Quick, visual, and it starts an argument every time."],
-  ["Wednesday", "Maths Connections", "/maths-connections/", "Sixteen tiles, four hidden groups (primes, equal values, shapes…). Groups debate which tiles belong together; four mistakes and you're out."],
-  ["Thursday", "Percentile", "/maths-1-percent-quiz/", "A 1% Club-style ladder. The class votes on each answer, then you reveal what percentage of today's players got it right. One wrong answer ends the run."],
-  ["Friday", "Deep Dive (class mode)", "/deep-dive/", "Seven “name one of these” prompts, mixing maths with films and general knowledge. The rarer the answer, the deeper you dive. Class mode has no timer and bigger text, so the room can agree the rarest answer."],
+  ["Monday", "Emoji Algebra", "/emoji-algebra/", "Fruit-picture equations.", "Fruit-picture equations. Pupils work out each fruit on mini whiteboards, then the class cracks the last line together. Algebra without the letters."],
+  ["Tuesday", "Daily Angle", "/daily-angle/", "Estimate it, draw it, compare it.", "Everyone estimates the angle on a whiteboard before you reveal it, then draw one and pick the bigger of two. Quick, visual, and it starts an argument every time."],
+  ["Wednesday", "Maths Connections", "/maths-connections/", "Sort sixteen tiles into four groups.", "Sixteen tiles, four hidden groups (primes, equal values, shapes…). Groups debate which tiles belong together; four mistakes and you're out."],
+  ["Thursday", "Percentile", "/maths-1-percent-quiz/", "Vote, then see how many got it right.", "A 1% Club-style ladder. The class votes on each answer, then you reveal what percentage of today's players got it right. One wrong answer ends the run."],
+  ["Friday", "Deep Dive (class mode)", "/deep-dive/", "Agree the rarest answer. No timer.", "Seven “name one of these” prompts, mixing maths with films and general knowledge. The rarer the answer, the deeper you dive. Class mode has no timer and bigger text, so the room can agree the rarest answer."],
 ];
 
 const TOOLS_FOR_CLASS = [
@@ -222,12 +229,12 @@ export const TEACH_PAGE = {
 
 export function teachBody() {
   const week = WEEK.map(([day, name, href, txt]) => `    <li class="lp-day"><p class="lp-day-h"><span class="lp-dayname">${day}</span> <a href="${href}">${name}</a></p><p>${txt}</p></li>`).join("\n");
+  const days = WEEK.map(([day, name, href, , txt]) => `    <li><b>${day}, <a href="${href}">${name}</a>:</b> ${txt}</li>`).join("\n");
   const tools = TOOLS_FOR_CLASS.map(([slug, name, txt]) => `    <li><a href="/${slug}/">${name}</a>: ${txt}</li>`).join("\n");
-  return `  <p class="lede">A new maths puzzle every day, ready to put on the board: about five minutes, free, and nothing for pupils to sign up for. Each one is the same for everyone in the world that day, so after the class answers you can show how everyone else did.</p>
-  <div class="lp-cta"><a class="btn primary" href="/daily/">Today's puzzles</a> <a class="btn ghost" href="/emoji-maths-puzzles/">Printable puzzles</a></div>
+  const about = `  <p>A new maths puzzle every day, ready to put on the board: about five minutes, free, and nothing for pupils to sign up for. Each one is the same for everyone in the world that day, so after the class answers you can show how everyone else did.</p>
   <h2>A starter for every day of the week</h2>
-  <ul class="lp-week">
-${week}
+  <ul>
+${days}
   </ul>
   <p>Fancy something different? <a href="/maths-hivemind/">Shoal</a> flips Deep Dive round (the most common answer wins), and <a href="/maths-grid/">Maths Grid</a> and <a href="/maths-pips/">Maths Pips</a> are good for a quiet ten minutes.</p>
   <h2>How to run one</h2>
@@ -243,7 +250,6 @@ ${week}
   <p>For the first lesson of the year, <a href="/new-year-maths-quiz/">New Year Dive 2027</a> is seven prompts about the new year's number: 2027 is prime, it's MMXXVII, and 2028 is a leap year with eighteen factors.</p>
   <h2>A class leaderboard for the dailies</h2>
   <p>Make a <a href="/class-leaderboard/">class leaderboard</a> in a minute: type a class name, give pupils the 6-character code, and they join with a first name or a nickname. Every daily they play then counts on your class's own board for today and this week, alongside each pupil's deepest KS3, GCSE and A-level practice dive. There's nothing for you or the pupils to sign up for, and you can remove names or delete the class whenever you like.</p>
-  <div class="lp-cta"><a class="btn primary" href="/class-leaderboard/">Make a class leaderboard</a></div>
   <h2>Thermostat: a number guessing starter</h2>
   <p>Open the <a href="/random-number-generator/?game=thermostat">Thermostat game</a> on the board. One pupil turns their back, the board shows a secret number, and the class guides them to it using only the clues the rule allows: factors and multiples, calculations that equal it, or properties like odd, prime and square. It runs against a 30, 60 or 90 second clock, and keeps a tally of rounds.</p>
   <h2>Printable puzzles</h2>
@@ -256,6 +262,19 @@ ${week}
 ${tools}
   </ul>
 ${faqHtml(TEACH_FAQ)}`;
+  return `  <p class="lede">A new puzzle for the board every day. Five minutes, free, no sign-up.</p>
+  <div class="lp-cta"><a class="btn primary" href="/daily/">Today's puzzles</a> <a class="btn ghost" href="/class-leaderboard/">Make a class leaderboard</a></div>
+${fold("How to use them in class", about)}
+  <h2>One for every day</h2>
+  <ul class="lp-week">
+${week}
+  </ul>
+  <h2>By level</h2>
+${chips([["/ks3-maths-krillion/", "KS3 Deep Dive"], ["/gcse-maths-krillion/", "GCSE Deep Dive"], ["/a-level-maths-krillion/", "A-level Deep Dive"], ["/new-year-maths-quiz/", "New Year Dive 2027"]])}
+  <h2>Print</h2>
+${chips([["/emoji-maths-puzzles/", "Emoji maths puzzles"], ["/maths-quiz-questions/", "1% Club-style questions"]])}
+  <h2>Classroom tools</h2>
+${chips([["/random-number-generator/?game=thermostat", "Thermostat"], ...TOOLS_FOR_CLASS.map(([slug, name]) => ["/" + slug + "/", name])])}`;
 }
 
 /* ======================= Games like Pointless → Deep Dive ======================= */
@@ -287,8 +306,7 @@ export const POINTLESS_PAGE = {
 };
 export function pointlessBody() {
   const samples = RARE_SAMPLES.map(([q, common, rare], i) => `    <li class="lp-qi"><p class="lp-q"><span class="lp-qn">${i + 1}.</span> ${esc(q)}</p><details class="lp-ans"><summary>Show obvious and rare answers</summary><p><b>Most people say:</b> ${esc(common)}.<br><b>Dives deeper:</b> ${esc(rare)}.</p></details></li>`).join("\n");
-  return `  <p class="lede">The best bit of a Pointless-style quiz is when the answer nobody else thought of wins. <b>Deep Dive</b> is a free daily game built on that idea: name something that fits the prompt, and the rarer your answer, the deeper your submarine sinks. Seven prompts a day, the same for everyone, with a leaderboard.</p>
-  <div class="lp-cta"><a class="btn primary" href="/deep-dive/">Play today's Deep Dive</a> <a class="btn ghost" href="/deep-dive/?party=1">Play together on one phone</a></div>
+  const about = `  <p>The best bit of a Pointless-style quiz is when the answer nobody else thought of wins. <b>Deep Dive</b> is a free daily game built on that idea: name something that fits the prompt, and the rarer your answer, the deeper your submarine sinks. Seven prompts a day, the same for everyone, with a leaderboard.</p>
   <h2>How Deep Dive works</h2>
   <ul>
     <li>Each prompt asks you to name something: a film with a number in its title, something there are seven of, a shape you'd see on a road sign.</li>
@@ -297,12 +315,6 @@ export function pointlessBody() {
     <li>Rare answers in a row build a chain that multiplies your depth.</li>
     <li>After the dive, see what everyone else answered, then challenge a friend to go deeper.</li>
   </ul>
-  <h2>Try a few</h2>
-  <p>Six of our own prompts to warm up with (they aren't from the daily game, so nothing's spoiled). Think of the answer nobody else will give.</p>
-  <ol class="lp-qs">
-${samples}
-  </ol>
-  <div class="lp-cta"><a class="btn primary" href="/deep-dive/">Play today's seven prompts</a></div>
   <h2>More games in the same spirit</h2>
   <ul>
     <li><a href="/maths-hivemind/">Shoal</a> turns it round: the <i>most common</i> answer wins, so you have to think like the crowd.</li>
@@ -312,9 +324,18 @@ ${samples}
   </ul>
   <h2>Playing at home or in class</h2>
   <p>Deep Dive works well on a big screen. At home, take turns or shout answers and agree on the rarest one. In class, start it in class mode (no timer, bigger text) from the <b>For teachers</b> button, or put the daily on the board as a starter. More ideas on the <a href="/teachers/">teachers' page</a>.</p>
-${faqHtml(POINTLESS_FAQ)}
-  <p class="muted lp-note">Pointless is a trademark of its owners. SpinDecks and Deep Dive aren't affiliated with or endorsed by the show.</p>
-  <p class="muted lp-more">More: <a href="/family-fortunes-game-online/">a Family Fortunes-style game online</a> · <a href="/maths-quiz-questions/">1% Club-style maths questions</a> · <a href="/daily/">all daily puzzles</a></p>`;
+${faqHtml(POINTLESS_FAQ)}`;
+  return `  <p class="lede">The rarer your right answer, the deeper you dive. A new game every day.</p>
+  <div class="lp-cta"><a class="btn primary" href="/deep-dive/">Play today's Deep Dive</a> <a class="btn ghost" href="/deep-dive/?party=1">Play together on one phone</a></div>
+${fold("How to play", about)}
+  <h2>Try a few: what would nobody else say?</h2>
+  <ol class="lp-qs">
+${samples}
+  </ol>
+  <div class="lp-cta"><a class="btn primary" href="/deep-dive/">Play today's seven prompts</a></div>
+  <h2>More like this</h2>
+${chips([["/maths-hivemind/", "Shoal"], ["/maths-1-percent-quiz/", "Percentile"], ["/maths-connections/", "Maths Connections"], ["/christmas-quiz/", "Christmas Quiz"], ["/family-fortunes-game-online/", "Family Fortunes-style game"], ["/maths-quiz-questions/", "1% Club-style questions"], ["/daily/", "All daily puzzles"]])}
+  <p class="muted lp-note">Pointless is a trademark of its owners. SpinDecks isn't affiliated with or endorsed by the show.</p>`;
 }
 
 /* ======================= Family Fortunes-style → Shoal ======================= */
@@ -344,8 +365,7 @@ export const FORTUNES_PAGE = {
 };
 export function fortunesBody() {
   const samples = CROWD_SAMPLES.map(([q, top], i) => `    <li class="lp-qi"><p class="lp-q"><span class="lp-qn">${i + 1}.</span> ${esc(q)}</p><details class="lp-ans"><summary>Show likely top answers</summary><p><b>${esc(top)}</b></p></details></li>`).join("\n");
-  return `  <p class="lede">In a Family Fortunes-style game you don't win by being clever: you win by guessing what everyone else would say. <b>Shoal</b> is a free daily game built on that idea. Seven prompts, and the more players who gave your answer, the bigger your shoal of fish grows.</p>
-  <div class="lp-cta"><a class="btn primary" href="/maths-hivemind/">Play today's Shoal</a> <a class="btn ghost" href="/deep-dive/">Try the opposite game</a></div>
+  const about = `  <p>In a Family Fortunes-style game you don't win by being clever: you win by guessing what everyone else would say. <b>Shoal</b> is a free daily game built on that idea. Seven prompts, and the more players who gave your answer, the bigger your shoal of fish grows.</p>
   <h2>How Shoal works</h2>
   <ul>
     <li>Each prompt asks you to name something, like a shape, a sport or something there are twelve of.</li>
@@ -353,20 +373,23 @@ export function fortunesBody() {
     <li>The scores come from how real players answered, and after each game you can see the split for every prompt.</li>
     <li>Common answers in a row build a chain that multiplies your catch.</li>
   </ul>
-  <h2>Try a few</h2>
-  <p>Six of our own prompts (they aren't from the daily game). Go with your gut: what would most people say?</p>
-  <ol class="lp-qs">
-${samples}
-  </ol>
-  <div class="lp-cta"><a class="btn primary" href="/maths-hivemind/">Play today's seven prompts</a></div>
   <h2>Playing as a family</h2>
   <p>Got one phone between you? <a href="/deep-dive/?party=1">Pass the phone</a> is a free party game for 2 to 6 players: everyone answers the same question in secret, and the rarest answer wins.</p>
   <p>Shoal is made for the sofa too. Put it on the TV or a laptop, read each prompt out and agree an answer together, or play on your own phones and compare who caught the most fish. Over Christmas and New Year the dailies get festive prompts, and there's a <a href="/christmas-quiz/">Christmas Quiz</a> for a ready-made round.</p>
   <h2>If you like the opposite</h2>
   <p><a href="/deep-dive/">Deep Dive</a> flips it: the rarest right answer wins, like the end of a Pointless-style round. Play both and see whether you think like the crowd or against it. More on that on our <a href="/games-like-pointless/">games like Pointless</a> page.</p>
-${faqHtml(FORTUNES_FAQ)}
-  <p class="muted lp-note">Family Fortunes and Family Feud are trademarks of their owners. SpinDecks and Shoal aren't affiliated with or endorsed by either show.</p>
-  <p class="muted lp-more">More: <a href="/daily/">all daily puzzles</a> · <a href="/teachers/">maths starters for teachers</a></p>`;
+${faqHtml(FORTUNES_FAQ)}`;
+  return `  <p class="lede">Guess what most people would say. A new game every day.</p>
+  <div class="lp-cta"><a class="btn primary" href="/maths-hivemind/">Play today's Shoal</a> <a class="btn ghost" href="/deep-dive/?party=1">Play together on one phone</a></div>
+${fold("How to play", about)}
+  <h2>Try a few: what would most people say?</h2>
+  <ol class="lp-qs">
+${samples}
+  </ol>
+  <div class="lp-cta"><a class="btn primary" href="/maths-hivemind/">Play today's seven prompts</a></div>
+  <h2>More like this</h2>
+${chips([["/deep-dive/", "Deep Dive"], ["/christmas-quiz/", "Christmas Quiz"], ["/games-like-pointless/", "Games like Pointless"], ["/teachers/", "For the classroom"], ["/daily/", "All daily puzzles"]])}
+  <p class="muted lp-note">Family Fortunes and Family Feud are trademarks of their owners. SpinDecks isn't affiliated with or endorsed by either show.</p>`;
 }
 
 export const LANDING = [

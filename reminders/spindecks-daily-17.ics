@@ -9,12 +9,12 @@ DTSTAMP:20261222T000000Z
 DTSTART:20261223T170000
 DURATION:PT15M
 RRULE:FREQ=DAILY
-SUMMARY:SpinDecks daily five
-DESCRIPTION:See where yesterday's dive finished\, then play today's five.
+SUMMARY:SpinDecks: where did I finish?
+DESCRIPTION:See where yesterday's dive finished\, then play today's three.
 URL:https://spindecks.app/daily/?r=2
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:SpinDecks daily five
+DESCRIPTION:SpinDecks: where did I finish?
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

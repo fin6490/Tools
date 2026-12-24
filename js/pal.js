@@ -3,7 +3,7 @@
 // today's progress and your next trophy. Before your first daily, the daily
 // pages show an egg to hatch instead. Optional: your pal as the mouse cursor.
 // Records each finished daily for the trophies (pals.js holds the rules).
-import { readT, writeT, award, currentPal, nextTrophy, statsOf, palSvg, cursorUrl, PAL_BY_ID, METAL_COLOR, dayNum, T_VERSION } from "./pals.js?v=20261224c";
+import { readT, writeT, award, currentPal, nextTrophy, statsOf, palSvg, cursorUrl, PAL_BY_ID, METAL_COLOR, dayNum, T_VERSION } from "./pals.js?v=20261224e";
 
 const DAILY_PATHS = ["/daily/", "/daily-angle/", "/maths-1-percent-quiz/", "/maths-daily-quiz/", "/maths-grid/", "/maths-hivemind/", "/maths-connections/", "/maths-pips/", "/chess-puzzle/", "/lexicon/", "/deep-dive/", "/math-krillion/", "/emoji-algebra/"];
 const onDailyPage = DAILY_PATHS.includes(location.pathname);
@@ -146,7 +146,10 @@ function announce(fresh) {
   writeT(t);
   if (!ids.length) return;
   render(); cheer();
-  notice(`🎉 New pal: <b>${esc(PAL_BY_ID[ids[0]].name)}</b>${ids.length > 1 ? ` +${ids.length - 1}` : ""}`, 9000, "", ids);
+  // The "your three" card (js/dailies.js) introduces Puff itself; a bubble would sit on top of it.
+  const say = () => notice(`🎉 New pal: <b>${esc(PAL_BY_ID[ids[0]].name)}</b>${ids.length > 1 ? ` +${ids.length - 1}` : ""}`, 9000, "", ids);
+  if (ids.length === 1 && ids[0] === "puffer") setTimeout(() => { if (!document.querySelector(".nx-done")) say(); }, 80);
+  else say();
 }
 
 // A daily just finished: log it, award anything new, and cheer.
@@ -161,7 +164,8 @@ document.addEventListener("spindeck:daily-done", (e) => {
   writeT(t);
   render();
   if (fresh.length) { announce(fresh); return; }
-  if (t.counts[d] > before) { const m = t.counts[d] >= (t.total || 10) ? "Every daily done today! 🎉" : `Nice one! ${t.counts[d]} of ${t.total || 10} today.`; cheer(); notice(m, 3500, m); }
+  // The results already say "2 of 3 today", so just a cheer, except for the full set.
+  if (t.counts[d] > before) { cheer(); if (t.counts[d] >= (t.total || 10)) notice("Every daily done today! 🎉", 3500, "Every daily done today! 🎉"); }
 });
 window.addEventListener("spindeck:trophies", (e) => { render(); if (e.detail && e.detail.fresh) announce(e.detail.fresh); });
 window.addEventListener("storage", (e) => { if (e.key === "spindeck.trophies") render(); });
@@ -179,5 +183,5 @@ render();
 }
 // On the daily pages, check the closed Champion boards once a day (placings).
 if (onDailyPage && location.pathname !== "/daily/" && (readT().checked !== dayNum() || readT().v !== T_VERSION)) {
-  setTimeout(() => { import("./trophies.js?v=20261224c").then((m) => m.checkBoards()).catch(() => {}); }, 4000);
+  setTimeout(() => { import("./trophies.js?v=20261224e").then((m) => m.checkBoards()).catch(() => {}); }, 4000);
 }

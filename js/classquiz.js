@@ -3,10 +3,10 @@
 // straight through or in rounds — and each round can be a different type
 // (mark as you go, a written round, or a double-points finale). Reuses the
 // Dojo's question sets. Zero deps.
-import { mathHtml, escapeHtml, shuffle, allSets, el, makeGenerateRow, fitBlock } from "./quizkit.js?v=20261224c";
-import { parseEntries } from "./wheel.js?v=20261224c";
-import { getState, save } from "./storage.js?v=20261224c";
-import * as sound from "./sound.js?v=20261224c";
+import { mathHtml, escapeHtml, shuffle, allSets, el, makeGenerateRow, fitBlock } from "./quizkit.js?v=20261224e";
+import { parseEntries } from "./wheel.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
 
 // The round types the teacher can pick before each round.
 const ROUND_TYPES = {
@@ -59,7 +59,7 @@ export function initClassQuiz(root) {
     const card = el("div", "classquiz-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Team quiz"));
     card.appendChild(el("h2", "dojo-title", "Class quiz"));
-    card.appendChild(el("p", "dojo-lede", "Split the class into teams and run a quiz on the board — straight through or in rounds. Reveal each answer, tap the team that got it, and the scores keep themselves."));
+    card.appendChild(el("p", "dojo-lede", "Run a team quiz on the board. The scores keep themselves."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const sets = allSets();
@@ -142,7 +142,7 @@ export function initClassQuiz(root) {
     const go = el("button", "btn primary dojo-begin", "Start quiz");
     go.addEventListener("click", () => { cfg().activeSetId = sel.value; cfg().teamCount = +nSel.value; cfg().roundSize = +rSel.value; save(); start(); });
     card.appendChild(go);
-    if (cfg().roundSize > 0) card.appendChild(el("p", "dojo-hint", "With rounds on you'll pick a type before each round — mark as you go, written, double/triple points, risk, wager, quickfire or bonus bid."));
+    if (cfg().roundSize > 0) card.appendChild(el("p", "dojo-hint", "You'll pick a type before each round: written, double points, wager and more."));
     panel.appendChild(card);
   }
 

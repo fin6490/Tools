@@ -3,11 +3,11 @@
 // built-in computer (three strengths), in Classic or the maths variant Points
 // Chess, with an optional game clock for speed chess. Full legal rules, undo,
 // flip, a move list and resume-on-refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261224c";
-import { getState, save } from "./storage.js?v=20261224c";
-import * as sound from "./sound.js?v=20261224c";
-import { initialState, legalMoves, makeMove, status, moveSAN, toFEN, parseFEN } from "./chesslib.js?v=20261224c";
-import { bestMove } from "./chessai.js?v=20261224c";
+import { el, escapeHtml } from "./quizkit.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
+import { initialState, legalMoves, makeMove, status, moveSAN, toFEN, parseFEN } from "./chesslib.js?v=20261224e";
+import { bestMove } from "./chessai.js?v=20261224e";
 
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 
@@ -102,7 +102,7 @@ export function initChess(root) {
     const card = el("div", "chess-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Board game"));
     card.appendChild(el("h2", "dojo-title", "Chess"));
-    card.appendChild(el("p", "dojo-lede", "Play a full game of chess — against a friend or the computer, with every legal move highlighted. All the real rules: castling, en passant, promotion, check and checkmate. Add a clock for speed chess, or try the maths twist, Points Chess. Free, no sign-up, works offline."));
+    card.appendChild(el("p", "dojo-lede", "Play a friend or the computer."));
 
     const seg = (opts, cur, onPick, cls) => {
       const s = el("div", "seg-toggle " + (cls || ""));
@@ -136,7 +136,7 @@ export function initChess(root) {
     card.appendChild(go);
 
     const pts = el("div", "chess-mode");
-    pts.appendChild(el("p", "chess-mode-sub muted", "Points Chess is the maths twist: every capture banks its piece value — pawn 1, knight & bishop 3, rook 5, queen 9. First to the target total wins, so every trade is a sum worth weighing. (Checkmate still wins instantly.)"));
+    pts.appendChild(el("p", "chess-mode-sub muted", "Points Chess: every capture scores. First to the target wins."));
     card.appendChild(pts);
 
     panel.appendChild(card);

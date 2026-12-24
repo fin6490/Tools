@@ -7,12 +7,12 @@
 // you go the faster, busier AND harder it gets: speed keeps climbing, hazards pack
 // in and cluster, and the maths questions scale up level by level. Global board.
 // Zero deps, canvas 2D.
-import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261224c";
-import { SUPPORT } from "./support.js?v=20261224c";
-import { getState, save } from "./storage.js?v=20261224c";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224c";
-import { topDashScores, submitDashScore } from "./supa.js?v=20261224c";
-import * as sound from "./sound.js?v=20261224c";
+import { el, shuffle, escapeHtml, mathHtml, generateSet, allSets } from "./quizkit.js?v=20261224e";
+import { SUPPORT } from "./support.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224e";
+import { topDashScores, submitDashScore } from "./supa.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 
@@ -135,7 +135,7 @@ export function initDash(root) {
     const card = el("div", "dash-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Solo quiz runner"));
     card.appendChild(el("h2", "dojo-title", "Quiz Dash"));
-    card.appendChild(el("p", "dojo-lede", "Pick a topic and we'll generate the questions. Run and jump the hazards — double-jump in the air, land on floating platforms, hop crates and dodge overhead bars. At each gate, answer to keep going. It ramps up fast: speed keeps climbing and the course stretches out so every obstacle needs its own well-timed jump, clusters and overhead bars get nastier, and on maths topics the questions get harder level by level. How far can you get?"));
+    card.appendChild(el("p", "dojo-lede", "Run, jump and answer. How far can you get?"));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const aiOn = !!SUPPORT.dojoGenerateEndpoint;
@@ -187,7 +187,7 @@ export function initDash(root) {
       card.appendChild(or);
     }
 
-    card.appendChild(el("p", "dojo-hint", `Controls: Space, tap or click to jump — again in mid-air to double-jump. Best run: ${cfg().best || 0} m.`));
+    card.appendChild(el("p", "dojo-hint", `Tap or press Space to jump, twice to double-jump. Best run: ${cfg().best || 0} m.`));
 
     // Personal best at each level you've reached, for the chosen difficulty.
     const bests = el("div", "dash-levelbests");
@@ -466,7 +466,7 @@ export function initDash(root) {
       ];
       moreGames.forEach(([shot, name, desc, href]) => {
         const a = el("a", "dash-more-card"); a.href = href;
-        a.innerHTML = `<img class="dash-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261224c" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dash-more-body"><span class="dash-more-name">${escapeHtml(name)}</span><span class="dash-more-desc">${escapeHtml(desc)}</span></span>`;
+        a.innerHTML = `<img class="dash-more-shot" src="/assets/shots/sm/${shot}.webp?v=20261224e" alt="" loading="lazy" decoding="async" width="64" height="44" /><span class="dash-more-body"><span class="dash-more-name">${escapeHtml(name)}</span><span class="dash-more-desc">${escapeHtml(desc)}</span></span>`;
         mgrid.appendChild(a);
       });
       more.appendChild(mgrid);

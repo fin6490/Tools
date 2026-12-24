@@ -8,9 +8,10 @@
 //    fire the timetabled event cards, and run the class Bank so anyone who
 //    goes bust can borrow — all tracked centrally on the board.
 // Zero deps. All original code.
-import { el } from "./quizkit.js?v=20261224c";
-import { getState, save } from "./storage.js?v=20261224c";
-import * as sound from "./sound.js?v=20261224c";
+import { el } from "./quizkit.js?v=20261224e";
+import { howToPlay } from "./howto.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 const YT_LOVELY = "https://www.youtube.com/results?search_query=bill+withers+lovely+day";
@@ -94,7 +95,7 @@ export function initLobster(root) {
     const card = el("div", "lobster-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Print & play"));
     card.appendChild(el("h2", "dojo-title", "Lobster Pots"));
-    card.appendChild(el("p", "dojo-lede", "Run a lobster-fishing business over 14 days. Each fisher fills a printed log sheet; the teacher plays along on the board — rolling the daily weather, working the catch and balance live, firing the timetabled events and running the class Bank so anyone who goes bust can borrow."));
+    card.appendChild(el("p", "dojo-lede", "Run a lobster-fishing business for 14 days. Biggest balance wins."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const rowF = (label, node) => { const f = el("div", "dojo-field dojo-field-inline"); f.appendChild(el("label", "dojo-lbl", label)); f.appendChild(node); card.appendChild(f); };
@@ -122,7 +123,7 @@ export function initLobster(root) {
     const prizeIn = el("input", "dojo-input dojo-select-sm lobster-scnum"); prizeIn.type = "number"; prizeIn.min = "0"; prizeIn.value = cfg().lottoPrize;
     prizeIn.addEventListener("input", () => { cfg().lottoPrize = Math.max(0, +prizeIn.value || 0); save(); });
     rowF("Default lottery prize (£)", prizeIn);
-    card.appendChild(el("p", "dojo-hint lobster-prizehint", "Tip: set bigger prizes for later-day lotteries in Edit timetable, or change the prize live on the board when the lottery comes round."));
+    card.appendChild(el("p", "dojo-hint lobster-prizehint", "Set a different prize for each lottery in Edit timetable."));
 
     const btns = el("div", "dojo-editbtns");
     const play = el("button", "btn primary dojo-begin", "Play on the board");
@@ -133,13 +134,12 @@ export function initLobster(root) {
     schedBtn.addEventListener("click", () => renderSchedule());
     btns.append(play, printBtn, schedBtn);
     card.appendChild(btns);
-    card.appendChild(rulesBox());
+    card.appendChild(howToPlay([], [rulesBox()]));
     panel.appendChild(card);
   }
 
   function rulesBox() {
     const box = el("div", "lobster-legend");
-    box.appendChild(el("p", "lobster-legend-title", "How it works"));
     const grid = el("div", "lobster-legend-grid");
     const items = [
       [IC.sun, "sun", "Lovely day (die 1–4): each inshore pot catches £1, each offshore pot £6."],

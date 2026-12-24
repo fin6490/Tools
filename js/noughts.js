@@ -1,9 +1,9 @@
 // noughts.js — Noughts & crosses (tic-tac-toe) for the whiteboard.
 // Two players take turns, or play one player against a simple unbeatable
 // computer. Running tally across rounds. Zero deps.
-import { el } from "./quizkit.js?v=20261224c";
-import { getState, save } from "./storage.js?v=20261224c";
-import * as sound from "./sound.js?v=20261224c";
+import { el } from "./quizkit.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
 
 const LINES = [
   [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
@@ -63,7 +63,7 @@ export function initNoughts(root) {
     const card = el("div", "noughts-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Two-player classic"));
     card.appendChild(el("h2", "dojo-title", "Noughts & crosses"));
-    card.appendChild(el("p", "dojo-lede", "Take it in turns to get three in a row — as two players on the board, or one player against the computer. First to a line wins; the scores keep themselves."));
+    card.appendChild(el("p", "dojo-lede", "Three in a row wins. Play a friend or the computer."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const modeRow = el("div", "dojo-field dojo-field-inline");
@@ -83,7 +83,6 @@ export function initNoughts(root) {
       startGame();
     });
     card.appendChild(go);
-    card.appendChild(el("p", "dojo-hint", "You play as crosses (✕). In “vs Computer” the first turn is tossed for, and the computer plays a perfect game — so the best you can force is a draw."));
     panel.appendChild(card);
   }
 

@@ -2,14 +2,14 @@
 // the dailies you've finished today, shows today's progress, and (on /daily/)
 // draws the combined Daily Champion leaderboard, syncing ticks from the server
 // so games played in their own app (Lobster Pots) count too.
-import { DAILIES, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261224c";
-import { renderCabinet } from "./trophies.js?v=20261224c";
-import { renderReminder } from "./remind.js?v=20261224c";
-import { myClass, classUrl } from "./classes.js?v=20261224c";
-import { myLeagues, leagueUrl } from "./leagues.js?v=20261224c";
-import { renderResultLine } from "./diveresult.js?v=20261224c";
-import { getState } from "./storage.js?v=20261224c";
-import { currentPal, readT, palSvg } from "./pals.js?v=20261224c";
+import { DAILIES, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261224e";
+import { renderCabinet } from "./trophies.js?v=20261224e";
+import { renderReminder } from "./remind.js?v=20261224e";
+import { myClass, classUrl } from "./classes.js?v=20261224e";
+import { myLeagues, leagueUrl } from "./leagues.js?v=20261224e";
+import { renderResultLine } from "./diveresult.js?v=20261224e";
+import { getState } from "./storage.js?v=20261224e";
+import { currentPal, readT, palSvg } from "./pals.js?v=20261224e";
 
 function paintTicks() {
   const done = dailyDone();
@@ -43,13 +43,13 @@ paintTicks(); paintHubDive();
 document.addEventListener("spindeck:daily-done", () => { paintTicks(); paintHubDive(); });
 renderResultLine(document.getElementById("dailyResult"), getState().deepdive);
 renderSetCard(document.getElementById("dailySetCard"));
-renderReminder(document.getElementById("dailyReminder"), { source: "daily-page" });
+renderReminder(document.getElementById("dailyReminder"), { source: "daily-page", result: Object.keys(dailyDone()).length > 0 });
 // Through December and the first week of January: the festive days and the Christmas Quiz.
 {
   const fm = document.getElementById("dailyFestive"), fn = festiveNote();
   if (fm && fn) {
     fm.innerHTML = `<section class="dl-festive"><p class="dl-festive-ttl">${fn.today || "🎄 Festive dailies"}</p>`
-      + `<p class="dl-festive-txt">On Christmas Eve, Christmas Day, Boxing Day, New Year's Eve and New Year's Day, Deep Dive, Shoal, Connections and Percentile get festive prompts.</p>`
+      + (fn.today ? "" : `<p class="dl-festive-txt">Festive prompts at Christmas and New Year.</p>`)
       + `<a class="btn ghost dl-festive-go" href="/christmas-quiz/">Warm up with the Christmas Quiz →</a>`
       + `<a class="btn ghost dl-festive-go" href="/deep-dive/?party=1">Got company? Pass the phone →</a></section>`;
   }
