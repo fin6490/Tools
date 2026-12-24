@@ -5053,3 +5053,11 @@ a.dl-festive span { font-weight: 700; text-decoration: underline; text-underline
 .lg-dive > summary .ico { width: 18px; height: 18px; vertical-align: -3px; }
 /* The pal sits above the countdown bar on a phone, not behind it. */
 @media (max-width: 900px) { body.an-on .pal-dock { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 72px); } }
+/* Live rooms: today's dive or party questions, and what became of your own dive. */
+.pr-opts > .pr-pick, .pr-opts > .pr-pickline { flex: 1 1 100%; }
+.pr-pick { justify-content: center; margin: 14px auto 0; }
+.pr-pickline { margin: 8px 0 0; font-size: 14px; color: var(--ink-dim); text-align: center; }
+.pr-pickline[hidden], .pr-opts.is-day .pp-opt, .pr-said:empty { display: none; }
+.pr-fun { margin: 0 0 10px; font-size: 14px; color: var(--ink-dim); text-align: center; }
+.pr-mine { justify-content: center; margin: 0 0 12px; text-align: center; }
+.pr-mine .btn { margin-top: 10px; }

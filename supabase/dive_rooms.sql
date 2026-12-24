@@ -1,5 +1,5 @@
 -- Live rooms: Deep Dive for 2 to 8 players, each on their own phone (js/diveroom.js).
--- Applied to the project as migrations dive_rooms and dive_rooms_tidy.
+-- Applied to the project as migrations dive_rooms, dive_rooms_tidy and dive_rooms_day.
 --
 -- The three tables have RLS on and no policies, so the public key can't touch
 -- them. Everything goes through dive_room(), which acts for whoever holds a
@@ -15,8 +15,10 @@ create table if not exists public.dive_rooms (
   game int not null default 0,             -- counts up with each "play again"
   ends_at timestamptz,
   v int not null default 1,                -- changes with every change, so an idle poll is tiny
+  day int,                                 -- the puzzle day, when this game is that day's dive
   created_at timestamptz not null default now()
 );
+alter table public.dive_rooms add column if not exists day int;
 create index if not exists dive_rooms_created_idx on public.dive_rooms (created_at);
 create table if not exists public.dive_room_players (
   code text not null references public.dive_rooms (code) on delete cascade,
@@ -114,6 +116,7 @@ begin
     update public.dive_room_players set gone = 1 where code = v_code and gone = 0 and n <> me.n and seen < t - interval '3 minutes';
     if (select count(*) from public.dive_room_players where code = v_code and gone = 0) < 2 then return jsonb_build_object('err', 'few'); end if;
     delete from public.dive_room_answers where code = v_code;
+    r.day := case when (p ->> 'day') ~ '^\d{1,5}$' then (p ->> 'day')::int end;
     r.qs := p -> 'qs'; r.qi := 0; r.game := r.game + 1; r.phase := 'ask'; r.ends_at := t + c_ask; r.v := r.v + 1;
 
   elsif p_do = 'answer' and r.phase in ('ask', 'show') and (p ->> 'game') = r.game::text and (p ->> 'qi') ~ '^\d{1,2}$' and (p ->> 'qi')::int <= r.qi then
@@ -170,13 +173,13 @@ begin
       exit;
     end loop;
   end if;
-  update public.dive_rooms set phase = r.phase, qs = r.qs, qi = r.qi, game = r.game, ends_at = r.ends_at, v = r.v where code = v_code and v < r.v;
+  update public.dive_rooms set phase = r.phase, day = r.day, qs = r.qs, qi = r.qi, game = r.game, ends_at = r.ends_at, v = r.v where code = v_code and v < r.v;
   if p_do = 'leave' then return jsonb_build_object('left', true); end if;
 
   v_i := greatest(0, (extract(epoch from (r.ends_at - t)) * 1000)::int);
   if p_do = 'poll' and (p ->> 'v') = r.v::text then return jsonb_build_object('v', r.v, 'same', true, 'host', v_host, 'left', v_i); end if;
   return jsonb_build_object(
-    'code', v_code, 'v', r.v, 'me', me.n, 'host', v_host, 'game', r.game, 'phase', r.phase, 'qi', r.qi, 'nq', jsonb_array_length(r.qs), 'left', v_i,
+    'code', v_code, 'v', r.v, 'me', me.n, 'host', v_host, 'game', r.game, 'phase', r.phase, 'day', r.day, 'qi', r.qi, 'nq', jsonb_array_length(r.qs), 'left', v_i,
     'qs', case when r.phase = 'lobby' then '[]'::jsonb else (select coalesce(jsonb_agg(q.x order by q.o), '[]'::jsonb) from jsonb_array_elements(r.qs) with ordinality q (x, o) where q.o <= r.qi + 1) end,
     'players', (select jsonb_agg(jsonb_build_object('n', pl.n, 'name', pl.name, 'pal', pl.pal, 'gone', pl.gone) order by pl.n) from public.dive_room_players pl
       where pl.code = v_code and (pl.gone = 0 or (pl.gone = 1 and exists (select 1 from public.dive_room_answers a where a.code = v_code and a.n = pl.n and a.raw <> '')))),

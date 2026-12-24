@@ -8,16 +8,16 @@
 // Loaded by js/deepdive.js when someone opens it (or by /deep-dive/?party=1).
 // The live rooms (js/diveroom.js), where everyone has their own phone, share its
 // questions, scoring and screens.
-import { US } from "./locale.js?v=20261224l";
-import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261224l";
-import { DIVE_CORE } from "./deepdive.js?v=20261224l";
-import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261224l";
-import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261224l";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224l";
-import { dayNumber } from "./dailies.js?v=20261224l";
-import { PALS, palUrl } from "./pals.js?v=20261224l";
-import { ico, medal } from "./art.js?v=20261224l";
-import { track } from "./track.js?v=20261224l";
+import { US } from "./locale.js?v=20261224m";
+import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261224m";
+import { DIVE_CORE } from "./deepdive.js?v=20261224m";
+import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261224m";
+import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261224m";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224m";
+import { dayNumber } from "./dailies.js?v=20261224m";
+import { PALS, palUrl } from "./pals.js?v=20261224m";
+import { ico, medal } from "./art.js?v=20261224m";
+import { track } from "./track.js?v=20261224m";
 
 const { whenLists, TIERS, GK, gkFactory, crowdTier, canonAnswer, judgedScore, pkOf, diveDayPlan } = DIVE_CORE;
 const MIN = 2, MAX = 6, KEY = "spindeck.party", KEEP_MS = 6 * 3600e3;
@@ -56,7 +56,7 @@ const ALL_Q = new Map([...POOLS.F, ...POOLS.X, ...POOLS.N].map((q) => [q.text, q
 async function comingUp() {
   const out = new Set(), day = dayNumber();
   let shoal = null;
-  try { shoal = (await import("./shoal.js?v=20261224l")).shoalPlanFor; } catch {}
+  try { shoal = (await import("./shoal.js?v=20261224m")).shoalPlanFor; } catch {}
   for (let d = day - 1; d <= day + 6; d++) for (const f of [...diveDayPlan(d), ...(shoal ? shoal(d) : [])]) out.add(f);
   return out;
 }
@@ -120,7 +120,7 @@ function makeSea(players, nq, cls = "") {
     return d;
   });
   const set = (i, m, gain) => {
-    lanes[i].style.setProperty("--y", (5 + 60 * Math.sqrt(Math.min(1, m / (nq * 1000)))).toFixed(1));
+    lanes[i].style.setProperty("--y", (5 + 56 * Math.sqrt(Math.min(1, m / (nq * 1000)))).toFixed(1));
     lanes[i].querySelector("i").textContent = !nq ? "" : players.length > 6 || (players.length > 4 && m >= 1000) ? m.toLocaleString("en-GB") : fmtM(m);
     if (gain) { const pop = el("span", "pp-pop", "+" + fmtM(gain)); lanes[i].appendChild(pop); setTimeout(() => pop.remove(), 1500); }
   };
@@ -133,13 +133,14 @@ function judgeAnswer(p, raw, stats) {
   const a = { raw: raw.slice(0, 60), tier: -1, key: keyOf(p, raw), st: "no" };
   let t = -1; try { t = p.score(raw); } catch {}
   if (t >= 0) { const cn = canonAnswer(p, raw), ct = p.kind === "N" && cn ? crowdTier(stats[p.pk], cn.ans) : null; a.tier = ct != null ? ct : t; a.st = "ok"; return a; }
+  if (!p.tiers || !p.tiers.length) return a; // a sum with its own rule: nothing to look up
   a.st = "wait";
   a.wait = (SUPABASE_ENABLED ? gradeDiveAnswer({ theme: "", prompt: p.text, tiers: p.tiers, answer: a.raw, pk: p.pk, ans: a.key }) : Promise.resolve({ tier: -3 }))
     .then((v) => {
       if (v.tier < 0) { a.st = v.tier === -3 ? "unsure" : "no"; return; }
       const j = judgedScore(p, raw, v, p.kind === "N" ? stats[p.pk] : null);
       // Two spellings of one answer count as the same answer.
-      a.tier = j.tier; a.st = "ok"; if (v.as) a.key = keyOf(p, v.as);
+      a.tier = j.tier; a.st = "ok"; if (v.as) { a.as = v.as; a.key = keyOf(p, v.as); }
     }).catch(() => { a.st = "unsure"; })
     .then(() => { delete a.wait; });
   return a;
@@ -150,7 +151,7 @@ function answerRow(player, a, g, best, own = false) {
   const t = g.t >= 0 ? TIERS[g.t] : null;
   const note = t ? (a.ov ? (own ? "Allowed by the host" : "Allowed by the table") : t.name) : a.st === "pass" ? "No answer" : a.st === "wait" ? "Checking…"
     : a.st === "unsure" ? (own ? "Couldn't check this one" : "Couldn't check this one. Does the table allow it?") : "Doesn't count";
-  return `${palImg(player)}<span class="pp-li-body"><span class="pp-li-n">${nameOf(player)}${best ? ` <em>Deepest</em>` : ""}</span><b class="pp-li-a">${a.raw ? `“${escapeHtml(a.raw)}”` : "…"}</b><span class="pp-li-ts"><span class="pp-li-t ${t ? "dd-" + t.cls : ""}">${note}</span>${g.k > 1 ? `<span class="pp-snap">Snap! Shared ${g.k === 2 ? "by two" : `${g.k} ways`}</span>` : ""}</span></span><span class="pp-li-m">${g.m ? "+" + fmtM(g.m) : "0 m"}</span>`;
+  return `${palImg(player)}<span class="pp-li-body"><span class="pp-li-n">${nameOf(player)}${best ? ` <em>Deepest</em>` : ""}</span><b class="pp-li-a">${a.raw ? `“${escapeHtml(a.raw)}”` : "…"}</b><span class="pp-li-ts"><span class="pp-li-t ${t ? "dd-" + t.cls : ""}">${note}</span>${g.k > 1 ? `<span class="pp-snap">Snap! Shared ${g.k === 2 ? "by two" : `${g.k} ways`}</span>` : g.mult > 1 ? `<span class="pp-snap">Chain ×${g.mult.toFixed(1)}</span>` : ""}</span></span><span class="pp-li-m">${g.m ? "+" + fmtM(g.m) : "0 m"}</span>`;
 }
 function rarerOnes(p, round) {
   const said = round.map((a) => a.key);
@@ -158,12 +159,13 @@ function rarerOnes(p, round) {
   return more.length ? `<p class="qf-hint pp-hint">${ico("bulb", "ico-bulb")} Rarer ones: ${more.map((x) => `<b>${escapeHtml(x)}</b>`).join(" · ")}</p>` : "";
 }
 // Who won, and the answer of the game: the biggest single drop nobody else shared.
-function winnersOf(players, hist, qs) {
-  const tot = totalsOf(hist, players.length), rank = tot.map((_, i) => i).sort((a, b) => tot[b] - tot[a]), topM = tot[rank[0]], wins = rank.filter((i) => tot[i] === topM);
+// `won` is each question's metres (js/diveroom.js scores today's dive its own way).
+function winnersOf(players, hist, qs, won = hist.map(gainsOf)) {
+  const tot = players.map((_, i) => won.reduce((t, r) => t + r[i].m, 0)), rank = tot.map((_, i) => i).sort((a, b) => tot[b] - tot[a]), topM = tot[rank[0]], wins = rank.filter((i) => tot[i] === topM);
   const names = wins.map((i) => players[i].n), placeOf = (i) => tot.filter((m) => m > tot[i]).length + 1;
   const ttl = wins.length === players.length ? "It's a tie!" : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} tie!` : `${names[0]} wins!`;
   let best = null;
-  hist.forEach((r, qi) => gainsOf(r).forEach((g, i) => { if (g.k === 1 && !r[i].ov && (!best || g.m > best.m)) best = { m: g.m, i, raw: r[i].raw, q: qs[qi] }; }));
+  hist.forEach((r, qi) => won[qi].forEach((g, i) => { if (g.k === 1 && !g.same && !r[i].ov && (!best || g.m > best.m)) best = { m: g.m, i, raw: r[i].raw, q: qs[qi] }; }));
   if (best && best.m < 300) best = null;
   const lines = `${rank.slice(0, 8).map((i) => `${["🥇", "🥈", "🥉"][placeOf(i) - 1] || "▫️"} ${players[i].n}: ${fmtM(tot[i])}`).join("\n")}\n${best ? `Best answer: “${best.raw}” (${best.q.replace(/^Name /, "")})\n` : ""}`;
   return { tot, rank, topM, wins, ttl, best, placeOf, lines };
@@ -177,6 +179,7 @@ function podium(w, players, W, nq, kicker, later) {
   W.rank.forEach((i) => { const place = W.placeOf(i); ol.appendChild(el("li", place === 1 ? "is-first" : "", `<span class="pp-place">${place <= 3 ? medal(place) : place}</span>${palImg(players[i])}<b>${nameOf(players[i])}</b><span class="pp-li-m">${fmtM(W.tot[i])}</span>`)); });
   w.appendChild(ol);
   if (W.best) w.appendChild(el("p", "pp-best", `${ico("gem")} Answer of the game: <b>“${escapeHtml(W.best.raw)}”</b> from ${nameOf(players[W.best.i])}, ${fmtM(W.best.m)} for “${escapeHtml(W.best.q)}”.`));
+  return s.box;
 }
 // The two ways to play, at the top of either setup screen.
 function modeTabs(on, go) {
@@ -184,7 +187,7 @@ function modeTabs(on, go) {
   [["room", "A phone each"], ["one", "One phone"]].forEach(([id, label]) => { const b = el("button", "seg" + (id === on ? " is-active" : ""), label); b.type = "button"; b.setAttribute("aria-pressed", String(id === on)); if (id !== on) b.addEventListener("click", go); seg.appendChild(b); });
   return seg;
 }
-export const PARTY = { load: () => load(), store: (s) => store(s), LENGTHS, FIRST_PALS, PAL_IDS, ALL_Q, fmtM, reduced, xmasSeason, comingUp, pickQuestions, gainsOf, totalsOf, makeBtn, palImg, makeScreen, makeSea, judgeAnswer, answerRow, rarerOnes, winnersOf, podium, modeTabs };
+export const PARTY = { load: () => load(), store: (s) => store(s), LENGTHS, FIRST_PALS, PAL_IDS, ALL_Q, fmtM, reduced, xmasSeason, comingUp, pickQuestions, gainsOf, totalsOf, makeBtn, palImg, makeScreen, makeSea, keyOf, judgeAnswer, answerRow, rarerOnes, winnersOf, podium, modeTabs };
 
 /* ---------- kept on this phone ---------- */
 function load() {
@@ -201,7 +204,7 @@ function load() {
 }
 const store = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
 
-export function startParty(panel, { fx, sound, from = "", onExit, daily = null }) {
+export function startParty(panel, { fx, sound, from = "", onExit, daily = null, together = null }) {
   const S = load();
   let G = null, prompts = [], stats = {}, skip = new Set(), timers = [];
   const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
@@ -213,7 +216,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null }
 
   async function toRoom() {
     clear(); fx(sound.tick); S.tab = "room"; store(S);
-    try { (await import("./diveroom.js?v=20261224l")).startRoom(panel, { fx, sound, from, onExit, daily }); } catch { setup(); }
+    try { (await import("./diveroom.js?v=20261224m")).startRoom(panel, { fx, sound, from, onExit, daily, together }); } catch { setup(); }
   }
 
   /* ---------- who's playing ---------- */
@@ -440,7 +443,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null }
     w.appendChild(own);
     w.appendChild(btn("ghost pp-out", "Back to Deep Dive", () => { clear(); onExit(); }));
     fx(sound.fanfare);
-    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261224l").then((m) => m.burst(150)).catch(() => {});
+    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261224m").then((m) => m.burst(150)).catch(() => {});
   }
 
   setup();
