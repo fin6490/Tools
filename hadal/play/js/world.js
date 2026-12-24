@@ -3,9 +3,9 @@
 // plain shapes built here are what the game moves and taps, and each baked piece
 // hangs off the one it belongs to. The card table lives in table.js.
 /* global THREE */
-import { TEX, toTex, portholeView } from "./tex.js?v=n0r";
-import { buildPack, makeRooms, shootRoom } from "./pack.js?v=n0r";
-import { makePost } from "./post.js?v=n0r";
+import { TEX, toTex, portholeView } from "./tex.js?v=n0s";
+import { buildPack, makeRooms, shootRoom } from "./pack.js?v=n0s";
+import { makePost } from "./post.js?v=n0s";
 
 export const W = {};
 const tweens = new Set();
@@ -119,10 +119,10 @@ const POD_BOX = { pod: [-3.2, -2.6, 3.2, 4.0, 2.8], cor: [-2.3, 4.06, 0.1, 15.56
 export async function loadPod(onStep = () => {}) {
   W.rooms = makeRooms(POD_BOX); const room = (W.room = W.rooms.pod);
   room.env = shootRoom(W.renderer, new THREE.Scene(), room); room.shot = false;
-  const pk = (W.pack = await buildPack(W.renderer, W.scene, ASSETS, "pod", "n0r", W.rooms, onStep));
+  const pk = (W.pack = await buildPack(W.renderer, W.scene, ASSETS, "pod", "n0s", W.rooms, onStep));
   dressIn(pk, "pod");
   // the small things you open and take come a moment later; plain shapes hold their places till then
-  buildPack(W.renderer, W.scene, ASSETS, "bits", "n0r", W.rooms).then((b) => { dressIn(b, "bits"); W.stale = true; }).catch((e) => console.warn("bits:", e.message));
+  buildPack(W.renderer, W.scene, ASSETS, "bits", "n0s", W.rooms).then((b) => { dressIn(b, "bits"); W.stale = true; }).catch((e) => console.warn("bits:", e.message));
   for (const o of W.plain || []) o.visible = false;
   mixLights(0); reflect(); return pk;
 }
@@ -134,12 +134,12 @@ export function dressRoom(key, group) {
   dressed = key; const shells = (pk, on) => pk?.root.traverse((m) => { if (m.userData.k === "shell") m.visible = on; });
   shells(W.pack, true); if (!key) { W.stale = true; return; }
   const o = (packs[key] ||= {});
-  o.p ||= buildPack(W.renderer, group, ASSETS, key, "n0r", W.rooms).then((pk) => { o.pk = pk; dressIn(pk, key); }).catch((e) => { console.warn(key, e.message); });
+  o.p ||= buildPack(W.renderer, group, ASSETS, key, "n0s", W.rooms).then((pk) => { o.pk = pk; dressIn(pk, key); }).catch((e) => { console.warn(key, e.message); });
   return o.p.then(() => { if (dressed === key && o.pk) { shells(W.pack, false); W.stale = true; } });
 }
 // The corridor behind the hatch, fetched once you've found your way out (or are about to).
 export function dressCorridor(group, plain, flick) {
-  return (packs.corridor ||= buildPack(W.renderer, group, ASSETS, "corridor", "n0r", W.rooms).then((pk) => {
+  return (packs.corridor ||= buildPack(W.renderer, group, ASSETS, "corridor", "n0s", W.rooms).then((pk) => {
     dressIn(pk, "corridor"); for (const o of plain) o.visible = false;
     const room = W.rooms.cor; W.cor = { room, flick: pk.find("strip1") }; mixLights(0); shootRoom(W.renderer, W.scene, room, []); return pk;
   }).catch((e) => { console.warn("corridor:", e.message); packs.corridor = null; }));
@@ -410,7 +410,7 @@ export function fitLens() {
 // the board from high up, so the cards are big and square-on.
 const PORTRAIT = {
   chart: { pos: [0, 2.12, 0.86], at: [0, 0.74, -0.02] },
-  table: { pos: [0, 2.3, 0.98], at: [0, 0.74, -0.1] },
+  table: { pos: [0, 2.02, 0.79], at: [0, 0.74, -0.09] },   // close enough to read the board; the jar and lever are off the sides, so they have buttons
   deck: { pos: [0, 1.98, 0.9], at: [0, 0.74, 0.12] },
 };
 function seatedFit(kind = "table") {

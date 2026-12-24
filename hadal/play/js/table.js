@@ -3,9 +3,9 @@
 // lever that ends your turn, the sonar set, the ballast tubes and the air
 // dial. MOTHER's lens watches from the wall; her arm deals her cards.
 /* global THREE */
-import { W, tween, lerp, ease, skinned, replaced } from "./world.js?v=n0r";
-import { fine, worn, drawTextC, textWidth } from "./font.js?v=n0r";
-import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=n0r";
+import { W, tween, lerp, ease, skinned, replaced } from "./world.js?v=n0s";
+import { fine, worn, drawTextC, textWidth } from "./font.js?v=n0s";
+import { paintCard, paintRegistry, newCardCanvas, newRegCanvas, cardBack, staticTex, toTex, TEX } from "./tex.js?v=n0s";
 
 export const T = {};
 const TOP = 0.74;               // table top height
@@ -418,7 +418,7 @@ export async function syncBoard(board, deepView, { ms = 260 } = {}) {
         rec.blip = v === "blip";
       } else rec.blip = false;
       const moved = rec.where !== side || rec.lane !== l || rec.faceUp !== visible || fresh;
-      rec.where = side; rec.faceMat.emissive.setScalar(0); rec.lane = l; rec.faceUp = visible;
+      rec.where = side; rec.faceMat.emissive.setScalar(W.aspect < 1 ? 0.3 : 0.14); rec.lane = l;   // a little light of its own, so a red room can't hide what it says rec.faceUp = visible;
       if (moved) {
         const { pos, q } = slotPose(side, l, visible);
         const fromHand = rec.group.parent === T.hand;
