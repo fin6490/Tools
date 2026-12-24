@@ -9,16 +9,16 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml, mathHtml, shortList } from "./quizkit.js?v=20261224n";
-import { ico, medal, gameIcon } from "./art.js?v=20261224n";
+import { el, escapeHtml, mathHtml, shortList } from "./quizkit.js?v=20261224o";
+import { ico, medal, gameIcon } from "./art.js?v=20261224o";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 export const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, logDiveStep, myDeviceId } from "./supa.js?v=20261224n";
-import { myClass, classRoster, rosterMap } from "./classes.js?v=20261224n";
-import { myLeagues, leagueUrl, leagueRoster, forgetLeague } from "./leagues.js?v=20261224n";
-import { track, shareLink } from "./track.js?v=20261224n";
-import { readT, palSvg, dayNum } from "./pals.js?v=20261224n";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, logDiveStep, myDeviceId } from "./supa.js?v=20261224o";
+import { myClass, classRoster, rosterMap } from "./classes.js?v=20261224o";
+import { myLeagues, leagueUrl, leagueRoster, forgetLeague } from "./leagues.js?v=20261224o";
+import { track, shareLink } from "./track.js?v=20261224o";
+import { readT, palSvg, dayNum } from "./pals.js?v=20261224o";
 
 // The daily line-up. The first five ("the daily five") are the main games,
 // in play order: each one's results point to the first of them still to play, so
@@ -106,11 +106,11 @@ function writeDone(rec) { try { localStorage.setItem(DONE_KEY, JSON.stringify(re
 
 // The daily finished on this visit to the page (not one from earlier today).
 let justDone = "";
-// Fresh from finishing one, the next of the day's three (then of the five) opens by
-// itself after a count of ten. Not after the third: that's the day done.
-function moveOn(mount, next, currentId, n) {
-  if (!next || !next.core || n === DAILY_SET || justDone !== currentId || document.querySelector(".dd-classmode")) return;
-  import("./autonext.js?v=20261224n").then((m) => m.autoNext(mount, next, currentId)).catch(() => {});
+// Fresh from finishing any of them, the next one opens by itself after a count of
+// ten: the daily five first, then the more dailies, until all ten are done.
+function moveOn(mount, next, currentId) {
+  if (!next || justDone !== currentId || document.querySelector(".dd-classmode")) return;
+  import("./autonext.js?v=20261224o").then((m) => m.autoNext(mount, next, currentId)).catch(() => {});
 }
 
 // Record that today's daily `id` is finished. `score` is optional; `label` is a
@@ -272,7 +272,7 @@ export async function renderNextUp(mount, currentId, { reminder = false } = {}) 
   const box = el("section", "nx");
   box.setAttribute("aria-label", "Today's puzzles");
   mount.appendChild(box);
-  if (g.n === DAILY_SET && done[currentId]) { threeDone(box, done, next, currentId, reminder); return; }
+  if (g.n === DAILY_SET && done[currentId]) { threeDone(box, done, next, currentId, reminder); moveOn(box, next, currentId); return; }
   if (g.n) {
     const { streak, doneToday } = dailySet();
     const pips = `<span class="dl-set-pips" aria-hidden="true">${pipsHtml(g.at, g.of)}</span>`;
@@ -288,7 +288,7 @@ export async function renderNextUp(mount, currentId, { reminder = false } = {}) 
     logDiveStep({ day: dayNumber(), mode: "daily", step: NEXT_STEP[next.id] || 8, outcome: "next" });
   });
   await nextCard(box, next, currentId);
-  moveOn(box, next, currentId, g.n);
+  moveOn(box, next, currentId);
 }
 
 // The third daily of the day.
@@ -316,7 +316,7 @@ function threeDone(box, done, next, currentId, reminder) {
   box.appendChild(card);
   if (reminder) {
     const rm = el("div", "rm-mount"); box.appendChild(rm);
-    import("./remind.js?v=20261224n").then((m) => m.renderReminder(rm, { source: "three" })).catch(() => {});
+    import("./remind.js?v=20261224o").then((m) => m.renderReminder(rm, { source: "three" })).catch(() => {});
   }
 }
 
@@ -324,7 +324,7 @@ async function nextCard(box, next, currentId) {
   const kicker = (name) => `<span class="dl-teaser-kicker">${gameIcon(next.id)} Next up · ${escapeHtml(name || next.short)}</span>`;
   if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261224n");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261224o");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
@@ -338,7 +338,7 @@ async function nextCard(box, next, currentId) {
   // Percentile's first question; the link opens the ladder on it.
   if (next.id === "percentile") {
     try {
-      const { ladderForDay } = await import("./percentile-data.js?v=20261224n");
+      const { ladderForDay } = await import("./percentile-data.js?v=20261224o");
       const q = ladderForDay(dayNumber())[0];
       const a = el("a", "dl-teaser");
       a.href = "/maths-1-percent-quiz/?go=1";
@@ -351,7 +351,7 @@ async function nextCard(box, next, currentId) {
   // Shoal's first question, right here: type an answer and the game opens on it.
   if (next.id === "shoal") {
     try {
-      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261224n");
+      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261224o");
       const day = dayNumber(), p = firstPrompt(day);
       if (p) {
         const f = el("form", "dl-teaser dl-first");
@@ -544,7 +544,7 @@ export function renderDailyStrip(mount, currentId, { nextButton = true } = {}) {
       nx.href = next.href;
       tagNext(nx, next.id, currentId, "next");
       strip.appendChild(nx);
-      requestAnimationFrame(() => moveOn(mount, next, currentId, n));
+      requestAnimationFrame(() => moveOn(mount, next, currentId));
     } else if (done[currentId] && !next) {
       strip.appendChild(el("p", "dl-alldone", ico("sparkle", "ico-sparkle") + " All of today's dailies done — see where you rank on the champion board."));
     }

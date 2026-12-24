@@ -4,15 +4,15 @@
 // (all nine, no wrong guesses). After a daily, the grid shows how rare each answer
 // was among today's players (from the answers posted with each score) and the
 // crowd's favourite for every square. Rules and the daily grid: mathsgrid-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261224n";
-import { getState, save } from "./storage.js?v=20261224n";
-import * as sound from "./sound.js?v=20261224n";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224n";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261224n";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261224n";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261224n";
-import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261224n";
-import { track, shareLink } from "./track.js?v=20261224n";
+import { el, escapeHtml } from "./quizkit.js?v=20261224o";
+import { getState, save } from "./storage.js?v=20261224o";
+import * as sound from "./sound.js?v=20261224o";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224o";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261224o";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261224o";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261224o";
+import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261224o";
+import { track, shareLink } from "./track.js?v=20261224o";
 
 const GAME = "maths-grid";
 const GUESSES = 12;
@@ -60,7 +60,7 @@ export function initMathsGrid(root) {
 
   function persist() {
     if (!g || g.mode !== "daily") return;
-    cfg().daily = { day: g.day, picks: g.picks.slice(), wrong: g.wrong, left: g.left, over: g.over, startedAt: g.startedAt, secs: g.secs, score: g.score };
+    cfg().daily = { day: g.day, picks: g.picks.slice(), wrong: g.wrong, left: g.left, over: g.over, fullAt: g.fullAt || 0, startedAt: g.startedAt, secs: g.secs, score: g.score };
     save();
   }
 
@@ -81,7 +81,7 @@ export function initMathsGrid(root) {
     card.appendChild(lobbyLinks([
       howLink([
       `Every square needs a whole number from <b>1 to ${MAX_N}</b> that fits <b>both</b> its row rule and its column rule.`,
-      "You can only use each number once.",
+      "You can only use each number once. Tap a square you've filled to change its number.",
       `You have <b>${GUESSES} guesses</b> for the nine squares.`,
       "At the end you see how rare your answers were, and everyone's favourite for each square.",
       "Easier on Monday, trickier by Saturday.",
@@ -101,7 +101,7 @@ export function initMathsGrid(root) {
     const day = dayNumber();
     g = newGame("daily", gridForDay(day), day);
     const sd = savedDaily();
-    if (sd) Object.assign(g, { picks: sd.picks.slice(0, 9), wrong: sd.wrong || 0, left: sd.left ?? GUESSES, over: !!sd.over, startedAt: sd.startedAt || g.startedAt, secs: sd.secs || 0, score: sd.score || 0 });
+    if (sd) Object.assign(g, { picks: sd.picks.slice(0, 9), wrong: sd.wrong || 0, left: sd.left ?? GUESSES, over: !!sd.over, fullAt: sd.fullAt || 0, startedAt: sd.startedAt || g.startedAt, secs: sd.secs || 0, score: sd.score || 0 });
     else persist();
     g.sel = g.over ? null : firstEmpty();
     crowd = null;
@@ -183,18 +183,19 @@ export function initMathsGrid(root) {
 
   function onCell(i) {
     if (g.over) { showAnswers(i); return; }
-    if (g.picks[i]) { const info = q(".mg-info"); if (info) info.textContent = `${g.picks[i]} is locked in there. Pick an empty square.`; return; }
-    g.sel = i; g.entry = ""; setStatus("");
+    // A filled square opens again to change its number; tapped twice, it's left as it was.
+    g.sel = g.sel === i && g.picks[i] ? firstEmpty() : i; g.entry = ""; setStatus("");
     paint();
   }
 
   function paintEntry() {
     const box = q(".mg-entry"); if (!box) return;
     box.innerHTML = "";
-    if (g.over || g.sel == null) return;
-    const r = Math.floor(g.sel / 3), c = g.sel % 3;
     const info = q(".mg-info");
-    if (info && infoSel !== g.sel) infoSel = g.sel, info.innerHTML = `This square: <b>${escapeHtml(PROP[g.grid.rows[r]].label)}</b> and <b>${escapeHtml(PROP[g.grid.cols[c]].label)}</b>. Tap a rule for a reminder.`;
+    if (!g.over && g.sel == null && info) { infoSel = -1; info.textContent = "All nine are in. Tap a square to change it."; }
+    if (g.over || g.sel == null) return;
+    const r = Math.floor(g.sel / 3), c = g.sel % 3, was = g.picks[g.sel];
+    if (info && infoSel !== g.sel) infoSel = g.sel, info.innerHTML = `${was ? `Change <b>${was}</b>` : "This square"}: <b>${escapeHtml(PROP[g.grid.rows[r]].label)}</b> and <b>${escapeHtml(PROP[g.grid.cols[c]].label)}</b>. ${was ? "Free if the new number fits." : "Tap a rule for a reminder."}`;
     const show = el("div", "mg-typed", g.entry ? escapeHtml(g.entry) : `<span class="muted">1–${MAX_N}</span>`);
     box.appendChild(show);
     const pad = el("div", "mg-pad");
@@ -209,6 +210,12 @@ export function initMathsGrid(root) {
     const box = q(".mg-actions"); if (!box) return;
     box.innerHTML = "";
     if (g.over) return;
+    if (g.picks.every(Boolean)) {
+      const see = el("button", "btn primary mg-finish", "See my result");
+      see.addEventListener("click", () => finish());
+      box.appendChild(see);
+      return;
+    }
     const give = el("button", "btn ghost mg-giveup", "Finish now");
     give.title = "End the game with the squares you have";
     give.addEventListener("click", () => { if (confirm("Finish now? Empty squares score nothing.")) finish(); });
@@ -229,19 +236,25 @@ export function initMathsGrid(root) {
     const n = parseInt(g.entry, 10);
     if (!(n >= 1 && n <= MAX_N)) { setStatus(`Pick a whole number from 1 to ${MAX_N}.`, "warn"); g.entry = ""; paintEntry(); return; }
     const at = g.picks.indexOf(n);
-    if (at >= 0) { setStatus(`You've already used ${n}. Each number only once.`, "warn"); g.entry = ""; paintEntry(); return; }
+    if (at >= 0) { setStatus(at === i ? `${n} is already in this square.` : `You've already used ${n}. Tap that square if you'd like to change it.`, "warn"); g.entry = ""; paintEntry(); return; }
     const r = Math.floor(i / 3), c = i % 3;
-    g.left -= 1; g.entry = "";
+    const was = g.picks[i], fits = g.grid.answers[i].includes(n);
+    // One number that fits swapped for another costs nothing; a miss costs a guess as ever.
+    if (!was || !fits) g.left -= 1;
+    g.entry = "";
     let missed = false;
-    if (g.grid.answers[i].includes(n)) {
+    if (fits) {
+      const first = !g.picks.some(Boolean);
       g.picks[i] = n; fx(sound.beep);
-      setStatus(`✓ ${n} fits.`, "ok");
+      setStatus(was ? `✓ ${was} is now ${n}.` : `✓ ${n} fits.${first ? " Tap it to change it." : ""}`, "ok");
       g.sel = firstEmpty(i + 1);
+      if (g.sel == null) g.fullAt = Date.now(); // the clock stops here, not at the button
     } else {
       g.wrong += 1; missed = true; fx(sound.buzz);
       setStatus(`✗ ${whyNot(n, g.grid.rows[r], g.grid.cols[c])}`, "bad");
     }
-    if (g.picks.every(Boolean) || g.left <= 0) { finish(); return; }
+    // All nine in: they can still change one, unless the guesses have gone too.
+    if (g.left <= 0) { finish(); return; }
     persist();
     paint();
     if (missed) { const cell = q(`.mg-cell[data-i="${i}"]`); if (cell) cell.classList.add("shake"); }
@@ -249,7 +262,7 @@ export function initMathsGrid(root) {
 
   function finish() {
     g.over = true; g.sel = null;
-    g.secs = Math.round((Date.now() - g.startedAt) / 1000);
+    g.secs = Math.round(((g.picks.every(Boolean) && g.fullAt || Date.now()) - g.startedAt) / 1000);
     g.score = scoreOf(g.picks, g.wrong);
     if (g.mode === "daily") {
       const cs = cfg(), today = g.day;
@@ -257,6 +270,8 @@ export function initMathsGrid(root) {
       persist();
     }
     fx(g.picks.every(Boolean) ? sound.fanfare : sound.beep);
+    if (g.picks.every(Boolean)) setStatus("");
+    const info = q(".mg-info"); if (info) info.textContent = "Tap a square to see its answers.";
     paint();
     renderResults();
   }
@@ -339,10 +354,10 @@ export function initMathsGrid(root) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if (/^\d$/.test(e.key)) key(e.key);
     else if (e.key === "Backspace") { e.preventDefault(); key("⌫"); }
-    else if (e.key === "Enter") { e.preventDefault(); key("Enter"); }
+    else if (e.key === "Enter") { if (e.target.closest && e.target.closest(".mg-finish")) return; e.preventDefault(); key("Enter"); }
     else if (e.key.startsWith("Arrow") && g.sel != null) {
       const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[e.key];
-      let i = g.sel + d; if (i >= 0 && i < 9 && !g.picks[i]) { g.sel = i; g.entry = ""; paint(); }
+      let i = g.sel + d; if (i >= 0 && i < 9) { g.sel = i; g.entry = ""; paint(); }
     }
   });
 
