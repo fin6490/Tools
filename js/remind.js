@@ -10,11 +10,11 @@
 // (Android, desktop, iPhone Home Screen app), the Calendar app on iPhone Safari,
 // Google Calendar on Android and Chromebooks. Other options sit one tap behind.
 // Nothing is sent or stored until the player chooses one.
-import { el, escapeHtml } from "./quizkit.js?v=20261217p";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261217p";
-import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261217p";
-import { ico } from "./art.js?v=20261217p";
-import { track } from "./track.js?v=20261217p";
+import { el, escapeHtml } from "./quizkit.js?v=20261224a";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224a";
+import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261224a";
+import { ico } from "./art.js?v=20261224a";
+import { track } from "./track.js?v=20261224a";
 
 export const VAPID_PUBLIC = "BFPov7zfGERfUY9JyaRXsFZuaRigfgguSEiQ3SnW02Je2YHOmagr-9Ot6xaQ3HctMNQWmQzeio5v6SMbKLbJ4RA";
 const KEY = "spindeck.reminder";

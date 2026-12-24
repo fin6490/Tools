@@ -45,7 +45,7 @@ def figure(step):
     line_short = lambda f, s: .105 if f > .55 else (-.0 if f > .1 else -.12) if s > .7 else (.105 - (.55 - f) * .4 if f > .0 else -.13)
     for st in HS:
         lay("hair_" + st)
-        if st == "short": add(cap_(st, line_short, 1.1)); add(ball("tuft", .1, (.05, -.12, 1.565), clay, root, scale=(1.3, .8, .45), seg=18))
+        if st == "short": add(cap_(st, line_short, 1.1)); add(ball("tuft", .1, (.03, -.15, 1.512), clay, root, scale=(1.45, .55, .42), seg=22)); add(ball("tuft", .07, (-.075, -.15, 1.5), clay, root, scale=(1.1, .55, .42), seg=18))   # a fringe swept across, low enough not to stand up behind the head
         elif st == "slick": add(cap_(st, line_short, 1.06))
         elif st == "receding": add(cap_(st, lambda f, s: .17 if f > .3 else (.16 if s < .6 else -.02) if f > .0 else -.12, 1.05))
         elif st == "thin": add(cap_(st, lambda f, s: .02 if f > .35 and s < .72 and False else (.4 if s < .62 and f > -.55 else (.03 if f < .1 else .4)) if f > -.55 else -.12, 1.05))
