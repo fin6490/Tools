@@ -8,16 +8,16 @@
 // drops out can come straight back in. The host is whoever joined first and is
 // still there. Just for fun: nothing goes on a leaderboard or near a streak, and
 // the names and answers are deleted within a day.
-import { US } from "./locale.js?v=20261224d";
-import { el, escapeHtml } from "./quizkit.js?v=20261224d";
-import { DIVE_CORE } from "./deepdive.js?v=20261224d";
-import { PARTY, startParty } from "./partydive.js?v=20261224d";
-import { diveRoom, diveStats, logDiveStep } from "./supa.js?v=20261224d";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224d";
-import { dayNumber } from "./dailies.js?v=20261224d";
-import { qrSvg } from "./qr.js?v=20261224d";
-import { ico } from "./art.js?v=20261224d";
-import { track } from "./track.js?v=20261224d";
+import { US } from "./locale.js?v=20261224e";
+import { el, escapeHtml } from "./quizkit.js?v=20261224e";
+import { DIVE_CORE } from "./deepdive.js?v=20261224e";
+import { PARTY, startParty } from "./partydive.js?v=20261224e";
+import { diveRoom, diveStats, logDiveStep } from "./supa.js?v=20261224e";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224e";
+import { dayNumber } from "./dailies.js?v=20261224e";
+import { qrSvg } from "./qr.js?v=20261224e";
+import { ico } from "./art.js?v=20261224e";
+import { track } from "./track.js?v=20261224e";
 
 const { whenLists, listsFor, pkOf } = DIVE_CORE;
 const { load, store, LENGTHS, FIRST_PALS, PAL_IDS, ALL_Q, reduced, xmasSeason, comingUp, pickQuestions, gainsOf, totalsOf,
@@ -161,7 +161,7 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
     const drawSea = () => { seaAt.innerHTML = ""; const s = makeSea([{ n: me.name.trim(), pal: me.pal }], 0, "is-top"); s.set(0, 0); seaAt.appendChild(s.box); };
     w.appendChild(el("h2", "dojo-title pp-ttl", want || joining ? "Join your friends" : "Play with friends"));
     if (!want && !joining) w.appendChild(modeTabs("room", () => { fx(sound.tick); onePhone(); }));
-    w.appendChild(el("p", "dojo-lede pp-lede", "Everyone answers the same question at once. The rarer your answer, the deeper you sink. Say the same as someone else and you share it."));
+    w.appendChild(el("p", "dojo-lede pp-lede", "Everyone answers at once. The rarer your answer, the deeper you sink."));
     const note = el("p", "dojo-warn pr-msg", escapeHtml(msg)); note.setAttribute("role", "status"); note.hidden = !msg; w.appendChild(note);
     const say = (t) => { note.textContent = t; note.hidden = !t; };
     const row = el("div", "pp-row pr-me");
@@ -417,7 +417,7 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
       w.appendChild(own);
     }
     fx(sound.fanfare);
-    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261224d").then((m) => m.burst(150)).catch(() => {});
+    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261224e").then((m) => m.burst(150)).catch(() => {});
     const update = () => {
       const here = roster(), few = here.length < 2;
       again.hidden = !isHost() || few;

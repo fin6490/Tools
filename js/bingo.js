@@ -1,9 +1,9 @@
 // bingo.js — Bingo: the teacher calls questions, students mark the answers on
 // their cards. Auto-builds printable cards from a question set's answers and
 // runs a caller that reveals one answer at a time. Reuses the Dojo sets.
-import { mathHtml, escapeHtml, shuffle, allSets, el, makeGenerateRow, fitBlock } from "./quizkit.js?v=20261224d";
-import { getState, save } from "./storage.js?v=20261224d";
-import * as sound from "./sound.js?v=20261224d";
+import { mathHtml, escapeHtml, shuffle, allSets, el, makeGenerateRow, fitBlock } from "./quizkit.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
 
 export function initBingo(root) {
   const panel = root.querySelector(".bingo-panel");
@@ -33,7 +33,7 @@ export function initBingo(root) {
     const card = el("div", "bingo-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Whole-class caller"));
     card.appendChild(el("h2", "dojo-title", "Bingo"));
-    card.appendChild(el("p", "dojo-lede", "You call the questions, the class marks the answers on their cards. Print cards for everyone, or have students fill a blank grid from the answer pool."));
+    card.appendChild(el("p", "dojo-lede", "You call the questions, the class marks the answers."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const sets = allSets();

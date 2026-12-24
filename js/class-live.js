@@ -2,10 +2,10 @@
 // hosts on the whiteboard and students join from their own devices with a PIN.
 // Everything runs through the live-game Edge Function (polling, no sign-in).
 // Reuses the shared question packs (GCSE maths and any topic). Zero deps.
-import { el, shuffle, mathHtml, escapeHtml, norm, answersOf, allSets } from "./quizkit.js?v=20261224d";
-import { getState, save } from "./storage.js?v=20261224d";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supa-config.js?v=20261224d";
-import * as sound from "./sound.js?v=20261224d";
+import { el, shuffle, mathHtml, escapeHtml, norm, answersOf, allSets } from "./quizkit.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supa-config.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
 
 const FN = `${SUPABASE_URL}/functions/v1/live-game`;
 const SHAPES = ["▲", "◆", "●", "■", "★", "✚"];
@@ -56,7 +56,7 @@ function renderHome() {
   const card = el("div", "cl-card");
   card.appendChild(el("p", "dojo-eyebrow", "Whole-class live quiz"));
   card.appendChild(el("h1", "dojo-title", "SpinDecks Live"));
-  card.appendChild(el("p", "dojo-lede", "Host a quiz on the board; your class joins from their own phones or laptops with a PIN and races to answer. Works with every SpinDecks question pack — GCSE maths and any topic."));
+  card.appendChild(el("p", "dojo-lede", "Host a quiz on the board. Your class joins with a PIN."));
   const row = el("div", "cl-homebtns");
   const host = el("button", "btn primary cl-bigbtn", "Host a game");
   host.addEventListener("click", renderHostSetup);
@@ -64,7 +64,6 @@ function renderHome() {
   join.addEventListener("click", () => renderJoin());
   row.append(host, join);
   card.appendChild(row);
-  card.appendChild(el("p", "dojo-hint", "Teacher: tap “Host a game”, pick a question set, and show the PIN on the board. Students: tap “Join a game” and type the PIN."));
   p.appendChild(card);
 }
 

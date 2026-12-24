@@ -7,10 +7,11 @@
 // cards live in the operations deck (5 drawn each turn); using an action or a
 // ×2 / Gift never uses up one of your two placements. Rules engine lives in
 // axiom-engine.js (pure, unit-tested). Zero deps.
-import { el } from "./quizkit.js?v=20261224d";
-import { getState, save } from "./storage.js?v=20261224d";
-import * as sound from "./sound.js?v=20261224d";
-import { parseLine, scoreLine, relTrue, classifyLine } from "./axiom-engine.js?v=20261224d";
+import { el } from "./quizkit.js?v=20261224e";
+import { howToPlay } from "./howto.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
+import { parseLine, scoreLine, relTrue, classifyLine } from "./axiom-engine.js?v=20261224e";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -105,7 +106,7 @@ export function initAxiom(root) {
     const card = el("div", "axiom-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "2–4 players · pass & play"));
     card.appendChild(el("h2", "dojo-title", "Axiom"));
-    card.appendChild(el("p", "dojo-lede", "Maths Scrabble. Each turn, lay up to two cards from your hand (plus as many free = tiles as you like) into one row or column of the shared board. When a line of tiles — across or down — reads as a true equation or inequality it scores, and lines can cross: an = line scores the value it equals, a true inequality scores “X” plus a little more the wider the gap, a true ≠ scores 5. Operation and power-up cards come from the operations deck; using a power-up or action is free. First to the target score, or the top score when nobody can move, wins."));
+    card.appendChild(el("p", "dojo-lede", "Maths Scrabble: lay cards that make a true equation."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const d = cfg();
@@ -140,7 +141,7 @@ export function initAxiom(root) {
     btns.appendChild(start);
     if (G() && !G().over) { const resume = el("button", "btn ghost", "Resume game"); resume.addEventListener("click", () => renderGame()); btns.appendChild(resume); }
     card.appendChild(btns);
-    card.appendChild(rulesBox());
+    card.appendChild(howToPlay([], [rulesBox()]));
     panel.appendChild(card);
   }
 

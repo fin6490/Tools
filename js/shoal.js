@@ -8,22 +8,23 @@
 // (deepdive.js, divebank.js) and flips the points. The daily is the same for
 // everyone, ramps from easy to hard, never shares a prompt with today's Deep
 // Dive, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261224d";
-import { getState, save } from "./storage.js?v=20261224d";
-import * as sound from "./sound.js?v=20261224d";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224d";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261224d";
-import { renderDailyStrip, markDailyDone, renderNextUp, dayNumber } from "./dailies.js?v=20261224d";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261224d";
-import { DIVE_CORE } from "./deepdive.js?v=20261224d";
-import { ico, badge, lockedBadge } from "./art.js?v=20261224d";
-import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261224d";
-import { pictureButton } from "./resultpic.js?v=20261224d";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224e";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261224e";
+import { renderDailyStrip, markDailyDone, renderNextUp, dayNumber } from "./dailies.js?v=20261224e";
+import { howToPlay } from "./howto.js?v=20261224e";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261224e";
+import { DIVE_CORE } from "./deepdive.js?v=20261224e";
+import { ico, badge, lockedBadge } from "./art.js?v=20261224e";
+import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261224e";
+import { pictureButton } from "./resultpic.js?v=20261224e";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261224d";
-import { track, shareLink } from "./track.js?v=20261224d";
-import { renderYesterday } from "./yesterday.js?v=20261224d";
-import { renderReminder } from "./remind.js?v=20261224d";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261224e";
+import { track, shareLink } from "./track.js?v=20261224e";
+import { renderYesterday } from "./yesterday.js?v=20261224e";
+import { renderReminder } from "./remind.js?v=20261224e";
 
 const { hasList, listsFor, listsIn, whenLists, ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -370,7 +371,7 @@ export function initShoal(root) {
       <p class="dojo-eyebrow">Numbers &amp; pop culture · the most common answer wins</p>
       <h2 class="dojo-title dd-hero-ttl">Shoal <span class="dojo-title-sub">(maths Noillirk)</span></h2>`;
     card.appendChild(hero);
-    card.appendChild(el("p", "dojo-lede", "Seven quick prompts: films, music, places, history and a little maths. Think like the crowd: the answer <b>most people</b> would give scores most."));
+    card.appendChild(el("p", "dojo-lede", "Seven quick prompts. The answer <b>most people</b> give scores most."));
 
     const modeRow = el("div", "dojo-field dojo-field-inline");
     modeRow.appendChild(el("label", "dojo-lbl", "Mode"));
@@ -416,6 +417,15 @@ export function initShoal(root) {
         : s.games ? `${FLAMEI} Play today's Shoal to start a new streak.` : "";
       if (txt) card.appendChild(el("p", "dd-lobbystreak" + (live && !doneToday ? " at-stake" : ""), txt));
     }
+    {
+      const leg = el("div", "dd-legend");
+      TIERS.forEach((t) => { const r = el("div", "dd-leg " + t.cls); r.innerHTML = `<span class="dd-leg-name">${t.name}</span><span class="dd-leg-pts">${fmt(t.pts * S)} fish</span>`; leg.appendChild(r); });
+      card.appendChild(howToPlay([
+        "Type the answer you think most people would give. The more common it is, the more fish you catch.",
+        "Not on our list? Then hardly anyone says it, so try a more common one while the clock runs.",
+        "Scoring answers in a row multiply your catch, up to ×2.2.",
+      ], [leg]));
+    }
     // Yesterday's daily, with what the shoal said (and what you said).
     if (today - 1 >= SHOAL_GK_DAY) {
       let yp = null;
@@ -433,8 +443,8 @@ export function initShoal(root) {
     statRow.innerHTML = tile(fmt(s.best) + " " + FISHI, "Best shoal") + tile((s.streak || 0) + (s.streak ? " " + FLAMEI : ""), "Day streak") + tile(s.games, "Games");
     card.appendChild(statRow);
 
-    const ach = el("div", "dd-ach");
-    ach.appendChild(el("p", "dd-ach-ttl", `Badges · ${s.achievements.filter((id) => ACH.some((a) => a.id === id)).length}/${ACH.length}`));
+    const ach = el("details", "dd-fold dd-ach");
+    ach.innerHTML = `<summary>${ico("medal")} Badges · ${s.achievements.filter((id) => ACH.some((a) => a.id === id)).length}/${ACH.length}</summary>`;
     const achRow = el("div", "dd-ach-row");
     ACH.forEach((a) => {
       const on = s.achievements.includes(a.id);
@@ -445,11 +455,6 @@ export function initShoal(root) {
     ach.appendChild(achRow);
     card.appendChild(ach);
 
-    const leg = el("div", "dd-legend");
-    leg.appendChild(el("p", "dd-legend-ttl", "The more common, the more fish"));
-    TIERS.forEach((t) => { const r = el("div", "dd-leg " + t.cls); r.innerHTML = `<span class="dd-leg-name">${t.name}</span><span class="dd-leg-pts">${fmt(t.pts * S)} fish</span>`; leg.appendChild(r); });
-    leg.appendChild(el("p", "sh-legnote muted", "Chain scoring answers in a row for up to ×2.2. Not on our list? Then hardly anyone says it, so try a more common answer while the clock runs."));
-    card.appendChild(leg);
 
     const pb = el("div", "sh-board"); card.appendChild(pb);
     renderPuzzleBoard(pb, { game: GAME, day: today, preview: true });

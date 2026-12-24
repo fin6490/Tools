@@ -9,11 +9,12 @@
 //  • Print & play: a unique map per player, plus a coordinate caller, a Wheel of
 //    Names for the random hit, and a category wheel + question generator.
 // Zero deps beyond the shared Wheel. All original code.
-import { el, shuffle } from "./quizkit.js?v=20261224d";
-import { getState, save } from "./storage.js?v=20261224d";
-import { Wheel, parseEntries } from "./wheel.js?v=20261224d";
-import { SUPPORT } from "./support.js?v=20261224d";
-import * as sound from "./sound.js?v=20261224d";
+import { el, shuffle } from "./quizkit.js?v=20261224e";
+import { howToPlay } from "./howto.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import { Wheel, parseEntries } from "./wheel.js?v=20261224e";
+import { SUPPORT } from "./support.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 const colLetter = (i) => String.fromCharCode(65 + i);
@@ -179,22 +180,18 @@ function buildGame(root, T) {
     callBtn.addEventListener("click", () => { cfg().size = +sizeSel.value; save(); startCaller(); });
     btns.append(play, printBtn, callBtn);
     card.appendChild(btns);
-    card.appendChild(howToPlay());
-    card.appendChild(powLegend());
+    card.appendChild(howToPlay(rules(), [powLegend()]));
     panel.appendChild(card);
   }
 
-  function howToPlay() {
-    const box = el("div", "pirates-howto");
-    box.innerHTML = `<p class="pirates-howttl">How to play</p>
-      <ol class="pirates-howlist">
-        <li>Everyone has a different ${T.mapWord}. On a team's turn, a square is called by its coordinate (e.g. <b>C4</b>) — the teacher's caller picks them at random, or you play on the board.</li>
-        <li>Land on <b>${T.collect.toLowerCase()}</b> (200–5000) and it goes into your <b>${T.unbanked}</b> pile — but that pile can be attacked!</li>
-        <li>Land on <b>${PLAB.bank}</b> to move your ${T.unbanked} pile to <b>${T.bankedLbl}</b> safety. It's safe from most attacks — but a <b>${PLAB.raid}</b> can still raid it for half.</li>
-        <li>Other squares are power-ups: attack a rival (<b>${PLAB.steal}</b>, <b>${PLAB.sink}</b>, <b>${PLAB.raid}</b>), cause chaos (${["bomb", "storm", "shuffle"].filter((k) => T.specials[k]).map((k) => `<b>${PLAB[k]}</b>`).join(", ")}), or defend yourself (<b>${PLAB.shield}</b>, <b>${PLAB.mirror}</b>). Some need you to raise a hand and pick a target.</li>
-        <li>When every square has been called, the biggest <b>total</b> (${T.bankedLbl} + ${T.unbanked}) wins. Bank early, strike late!</li>
-      </ol>`;
-    return box;
+  function rules() {
+    return [
+      `Everyone has a different ${T.mapWord}. On a team's turn, a square is called by its coordinate (e.g. <b>C4</b>) — the teacher's caller picks them at random, or you play on the board.`,
+      `Land on <b>${T.collect.toLowerCase()}</b> (200–5000) and it goes into your <b>${T.unbanked}</b> pile — but that pile can be attacked!`,
+      `Land on <b>${PLAB.bank}</b> to move your ${T.unbanked} pile to <b>${T.bankedLbl}</b> safety. It's safe from most attacks — but a <b>${PLAB.raid}</b> can still raid it for half.`,
+      `Other squares are power-ups: attack a rival (<b>${PLAB.steal}</b>, <b>${PLAB.sink}</b>, <b>${PLAB.raid}</b>), cause chaos (${["bomb", "storm", "shuffle"].filter((k) => T.specials[k]).map((k) => `<b>${PLAB[k]}</b>`).join(", ")}), or defend yourself (<b>${PLAB.shield}</b>, <b>${PLAB.mirror}</b>). Some need you to raise a hand and pick a target.`,
+      `When every square has been called, the biggest <b>total</b> (${T.bankedLbl} + ${T.unbanked}) wins. Bank early, strike late!`,
+    ];
   }
 
   function powLegend() {
@@ -581,7 +578,7 @@ const PIRATE_THEME = {
   key: "pirates", panel: ".pirates-panel",
   POW: PIRATE_POW, PLAB: PIRATE_PLAB, specials: SPECIALS, mapPer: MAP_PER,
   eyebrow: "Pirate coordinates", title: "Maths Pirates",
-  lede: "Play the pirate game on the board, or print a treasure map for every pirate and run it as the class caller — with a wheel for the random bomb and a general-knowledge wheel for the steal question.",
+  lede: "Grab the gold and bank it before a rival steals it.",
   playBtn: "Play on the board", printBtn: "Print maps", callerTitle: "Pirate caller",
   goldLegend: "Gold — 200 / 1000 / 3000 / 5000, added to your unbanked pot",
   unit: "gold", unitCap: "Gold", unbanked: "unbanked", bankedLbl: "banked",
@@ -605,7 +602,7 @@ const XMAS_THEME = {
   key: "xmas", panel: ".xmas-panel",
   POW: XMAS_POW, PLAB: XMAS_PLAB, specials: XMAS_SPECIALS, mapPer: XMAS_MAP_PER,
   eyebrow: "Christmas coordinates", title: "Christmas Treasure",
-  lede: "A festive twist on Maths Pirates. Play on the board for presents, or print a Santa's map for every player and run it as the class caller — with a wheel for the random snowball and a Christmas quiz wheel for the grab question.",
+  lede: "Grab the presents and load the sleigh before a rival steals them.",
   playBtn: "Play on the board", printBtn: "Print maps", callerTitle: "Santa's caller",
   goldLegend: "Presents — 200 / 1000 / 3000 / 5000, added to your undelivered pile",
   unit: "presents", unitCap: "Presents", unbanked: "undelivered", bankedLbl: "on sleigh",

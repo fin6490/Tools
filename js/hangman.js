@@ -1,9 +1,9 @@
 // hangman.js — Hangman for the whiteboard. Pick a category (or type your own
 // secret word) and the class guesses letters. Classic six-miss figure, drawn
 // piece by piece. Zero deps.
-import { el } from "./quizkit.js?v=20261224d";
-import { getState, save } from "./storage.js?v=20261224d";
-import * as sound from "./sound.js?v=20261224d";
+import { el } from "./quizkit.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
 
 const CATEGORIES = {
   animals:   { name: "Animals", words: ["ELEPHANT", "GIRAFFE", "DOLPHIN", "PENGUIN", "KANGAROO", "OCTOPUS", "CHEETAH", "HEDGEHOG", "TORTOISE", "SQUIRREL", "BUTTERFLY", "CROCODILE", "FLAMINGO", "RHINOCEROS", "CHIMPANZEE"] },
@@ -49,7 +49,7 @@ export function initHangman(root) {
     const card = el("div", "hangman-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Word guessing"));
     card.appendChild(el("h2", "dojo-title", "Hangman"));
-    card.appendChild(el("p", "dojo-lede", "Guess the hidden word one letter at a time before the drawing is complete. Pick a category for a random word, or type your own secret word for the class."));
+    card.appendChild(el("p", "dojo-lede", "Guess the word one letter at a time."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const catRow = el("div", "dojo-field");
