@@ -1,9 +1,9 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0q";
-import { rng } from "./engine.js?v=n0q";
-import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0q";
+import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0r";
+import { rng } from "./engine.js?v=n0r";
+import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0r";
 
 export const LANES = 5;          // the chart is five lanes wide
 // The Trench crushes spare tanks: only two hold at that depth, so MOTHER is a fight you can lose.
@@ -390,9 +390,9 @@ export const SMOKER = {
   script: [[["ventshrimp", 0]], [], [["eelpout", 3]], [], [["scaleworm", 2]], [["ventshrimp", 0]], [], [["eelpout", 2]]],
   improv: ["ventshrimp", "eelpout", "scaleworm", "hatchetfish", "boxjelly"], rate: 0.35, eruptEvery: 4,
   stage2: {
-    setup: { front: [["smoker", 2], ["ballastweight", 0]], deep: [["eelpout", 1]] },
+    setup: { front: [["smoker", 2], ["scaleworm", 0], ["eelpout", 3]], deep: [["eelpout", 1]] },
     script: [[["ventshrimp", 3]], [], [["eelpout", 0]], [["scaleworm", 1]], [], [["eelpout", 3]], [["lampeel", 0]], [["ventshrimp", 1]]],
-    improv: ["eelpout", "scaleworm", "ventshrimp", "hatchetfish", "lampeel"], rate: 0.45, eruptEvery: 3,
+    improv: ["eelpout", "scaleworm", "ventshrimp", "hatchetfish", "lampeel"], rate: 0.45, eruptEvery: 2,
   },
 };
 // Act 4's boss: welds your empty lanes shut, so you have nowhere to play. With

@@ -4,8 +4,8 @@
 // (by the bunk, the locker, the valve wall, the galley, the hatch), so the same
 // walking about works in every pod. Uses the page's global THREE.
 /* global THREE */
-import { fine, worn } from "./font.js?v=n0q";
-import { W, ROOM, toTex, skinned, dressRoom } from "./world.js?v=n0q";
+import { fine, worn } from "./font.js?v=n0r";
+import { W, ROOM, toTex, skinned, dressRoom } from "./world.js?v=n0r";
 
 const mat = (o) => new THREE.MeshLambertMaterial(o);
 const basic = (o) => new THREE.MeshBasicMaterial(o);
