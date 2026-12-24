@@ -1,6 +1,7 @@
 """Lobster Pots' art: the harbour's cast (pals in hats), the harbour in three weathers, the boat and the buoys.
     python harbour.py cast <out folder> [size] [samples] [names…]
     python harbour.py scene <out folder> [width] [samples] [calm|sunny|storm|quay…]
+    python harbour.py tall <out folder> [width] [samples]
     python harbour.py bits <out folder> [size] [samples] [names…]
 The game itself lives in fin6490/lobster-pots; tools/art.py there turns these PNGs into assets/art/*.webp."""
 import sys, os
@@ -87,7 +88,7 @@ def frame(cam, pad=1.03):
     """Point an orthographic camera at everything and fit it."""
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); inv = cam.matrix_world.inverted(); P = []
     for o in bpy.data.objects:
-        if o.type in ('MESH', 'CURVE') and not o.hide_render: ev = o.evaluated_get(dg); me = ev.to_mesh(); P += [inv @ ev.matrix_world @ v.co for v in me.vertices]; ev.to_mesh_clear()
+        if o.type in ('MESH', 'CURVE', 'FONT') and not o.hide_render: ev = o.evaluated_get(dg); me = ev.to_mesh(); P += [inv @ ev.matrix_world @ v.co for v in me.vertices]; ev.to_mesh_clear()
     x0, x1, y0, y1 = min(p.x for p in P), max(p.x for p in P), min(p.y for p in P), max(p.y for p in P); cam.location = cam.matrix_world @ Vector(((x0 + x1) / 2, (y0 + y1) / 2, 0)); cam.data.type = 'ORTHO'; return (x1 - x0) * pad, (y1 - y0) * pad
 def studio(): light('SUN', (3, -6, 9), 2.7, (1, .97, .92), .2); light('AREA', (-5, -7, 4), 260, (.9, .95, 1), 5); light('AREA', (4, 6, 5), 520, (.75, .85, 1), 4); light('AREA', (0, -5, -5), 90, (1, .85, .9), 5); world(fill=(.62, .66, .85), strength=.75)
 def shoot(name, build, yaw, up, folder, size, spp, square=True):
@@ -197,9 +198,10 @@ def clouds(w):
         if w == 'storm':
             m = mat('dk', '#59656f', .95, grad=[(-.6, '#3b454f'), (.7, '#6d7a85')])
             for o in c.children: o.data.materials[0] = m
-def harbour(w, layer, out, width, spp):
+TALL = dict(w=.5625, cam=(-1.5, -16.6, 7.4), to=(-1.5, 4, 2.7), lens=30)      # the title screen on a phone
+def harbour(w, layer, out, width, spp, view=None):
     """layer 'sea': everything but the quay (its shadow and reflection stay) · 'quay': the quay on a clear background."""
-    reset(None, 11); V = VIEW; q = quay(w); trees = lambda o: [o] + [x for c in o.children for x in trees(c)]
+    reset(None, 11); V = view or VIEW; q = quay(w); trees = lambda o: [o] + [x for c in o.children for x in trees(c)]
     if layer == 'sea':
         for o in trees(q): o.visible_camera = False
         water(w); far(w); clouds(w)
@@ -217,6 +219,8 @@ if __name__ == '__main__':
         for w in ('calm', 'sunny', 'storm'):
             for layer in ('sea', 'quay'):
                 if not names or f'{layer}_{w}' in names: harbour(w, layer, os.path.join(folder, f'{layer}_{w}.png'), size, spp)
+    elif what == 'tall':
+        for layer in ('sea', 'quay'): harbour('sunny', layer, os.path.join(folder, f'{layer}_tall.png'), size, spp, TALL)
     else:
         T = CAST if what == 'cast' else BITS
         for n in names or T: shoot(n, globals()[n], *T[n], folder, size, spp, what == 'cast')

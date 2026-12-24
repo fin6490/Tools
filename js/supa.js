@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261224e";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261224f";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -730,8 +730,8 @@ export async function dailyComboRows(day) {
   const [puzzles, dives, lobster] = await Promise.all([
     get(`puzzle_scores?select=game,name,score,secs,device_id,created_at&mode=eq.daily&day=eq.${+day}&game=in.(${PUZZLE_GAMES.join(",")})&order=created_at.asc&limit=5000`),
     get(`dive_scores?select=name,depth,device_id,created_at&mode=eq.daily&created_at=gte.${midnight}&order=created_at.asc&limit=5000`),
-    // Lobster Pots (the bonus): anon can read the public `player` tag (md5 of the private device id), not device_id.
-    get(`daily_scores?select=name,score,player,created_at&date_key=eq.${dk}&order=created_at.asc&limit=5000`),
+    // Lobster Pots (the bonus): site_id is this site's device id; older scores only have `player` (an md5 of the game's own private id).
+    get(`daily_scores?select=name,score,player,site_id,created_at&date_key=eq.${dk}&order=created_at.asc&limit=5000`),
   ]);
   return { puzzles, dives, lobster };
 }
@@ -761,7 +761,7 @@ export async function dailyComboRowsRange(fromDay, toDay) {
   const [puzzles, dives, lobster] = await Promise.all([
     getAll(`puzzle_scores?select=game,name,score,secs,device_id,created_at,day&mode=eq.daily&day=gte.${+fromDay}&day=lte.${+toDay}&game=in.(${PUZZLE_GAMES.join(",")})&order=created_at.asc,id.asc`),
     getAll(`dive_scores?select=name,depth,device_id,created_at&mode=eq.daily&created_at=gte.${from}&created_at=lt.${to}&order=created_at.asc,id.asc`),
-    getAll(`daily_scores?select=name,score,player,created_at,date_key&date_key=gte.${ymd(dayStart(fromDay))}&date_key=lte.${ymd(dayStart(toDay))}&order=created_at.asc`),
+    getAll(`daily_scores?select=name,score,player,site_id,created_at,date_key&date_key=gte.${ymd(dayStart(fromDay))}&date_key=lte.${ymd(dayStart(toDay))}&order=created_at.asc`),
   ]);
   const byDay = {};
   for (let n = fromDay; n <= toDay; n++) byDay[n] = { puzzles: [], dives: [], lobster: [] };
