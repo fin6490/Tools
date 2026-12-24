@@ -2,16 +2,16 @@
 // and shares the link; friends join with a name; the page shows the league's
 // tables: today's Deep Dive, this week's total (the weekly winner), last week's
 // winner, and the Daily Champion points for all five dailies.
-import { el, escapeHtml } from "./quizkit.js?v=20261224d";
-import { ico, medal } from "./art.js?v=20261224d";
-import { renderComboBoard, dailyDone, dayNumber } from "./dailies.js?v=20261224d";
-import { myDeviceId } from "./supa.js?v=20261224d";
-import { track } from "./track.js?v=20261224d";
-import { rosterMap } from "./classes.js?v=20261224d";
+import { el, escapeHtml } from "./quizkit.js?v=20261224e";
+import { ico, medal } from "./art.js?v=20261224e";
+import { renderComboBoard, dailyDone, dayNumber } from "./dailies.js?v=20261224e";
+import { myDeviceId } from "./supa.js?v=20261224e";
+import { track } from "./track.js?v=20261224e";
+import { rosterMap } from "./classes.js?v=20261224e";
 import {
   enabled, CODE_RE, normCode, PAGE, leagueUrl, myLeagues, inLeague, ownedLeagues, ownsLeague, forgetLeague, forgetOwnedLeague,
   leagueInfo, createLeague, joinLeague, leaveLeague, leagueRoster, removeLeagueMember, deleteLeague, standings, leagueDives,
-} from "./leagues.js?v=20261224d";
+} from "./leagues.js?v=20261224e";
 
 const app = document.getElementById("leagueApp");
 const esc = (s) => escapeHtml(String(s ?? "")).replace(/"/g, "&quot;");
@@ -59,7 +59,7 @@ function showHome(msg = "") {
 
   const make = el("section", "cl-card cl-make lg-make");
   make.appendChild(el("h2", "cl-card-ttl", `${ico("crowd")} Make a league`));
-  make.appendChild(el("p", "cl-card-sub", "For your group chat, family or office. You get a link to share; friends join with a name. No sign-up and no emails."));
+  make.appendChild(el("p", "cl-card-sub", "Share the link and friends join with a name. No sign-up."));
   const ln = input({ ph: "e.g. The Smiths", max: 40 });
   const yn = input({ ph: "e.g. Sam" });
   const mb = button("Make the league", "btn primary", "submit");
@@ -86,7 +86,7 @@ function showHome(msg = "") {
 
   const join = el("section", "cl-card cl-join lg-join");
   join.appendChild(el("h2", "cl-card-ttl", `${ico("key")} Got a code?`));
-  join.appendChild(el("p", "cl-card-sub", "Friends usually send a link, but you can type the 6-character code too."));
+  join.appendChild(el("p", "cl-card-sub", "Type the 6-character code."));
   const codeIn = input({ ph: "e.g. K7M2QX", max: 9, cls: "cl-code-input" });
   codeIn.setAttribute("autocapitalize", "characters"); codeIn.spellcheck = false;
   const jb = button("Open the league", "btn", "submit");
@@ -321,7 +321,7 @@ async function renderDiveTables(mount, roster, meId) {
   const wk = el("section", "lb dl-combo lg-table");
   const daysLeft = 7 - ((dayNumber() + 2) % 7) - 1;
   wk.appendChild(el("p", "lb-ttl", `${ico("calendar")} This week`));
-  wk.appendChild(el("p", "muted dl-combo-sub", `Each player's daily dives added up since Monday. The deepest total on Sunday night wins the week${daysLeft > 0 ? ` (${daysLeft} ${daysLeft === 1 ? "day" : "days"} after today)` : ": today's the last day"}.`));
+  wk.appendChild(el("p", "muted dl-combo-sub", `Daily dives added up since Monday. Deepest total on Sunday wins${daysLeft > 0 ? ` (${daysLeft} ${daysLeft === 1 ? "day" : "days"} after today)` : ": today's the last day"}.`));
   const wl = el("div", "lb-list dl-combo-list");
   if (!st.week.length) wl.appendChild(el("p", "muted lb-empty", "No daily dives this week yet."));
   st.week.forEach((r, i) => { wl.insertAdjacentHTML("beforeend", rowHtml(i, names.get(r.device_id), fmtM(r.total), `${r.days} ${r.days === 1 ? "dive" : "dives"}`, r.device_id === meId)); });

@@ -9,13 +9,13 @@ import { fileURLToPath } from "node:url";
 import { SITE, TOOLS, HUB, PAGES, US_DIVE } from "./content.mjs";
 import { VIEW_FILES } from "../js/views.js";
 import { ico } from "../js/art.js";
-import { LANDING } from "./landing.mjs";
+import { LANDING, fold } from "./landing.mjs";
 import { GK_BANK } from "./divebank.mjs";
 
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261224d" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261224e" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -215,7 +215,7 @@ function simpleHeader() {
 // Our other site: an AI maths tutor for GCSE and A level. Linked from the footer
 // on every page, and with a line on the pages for those students (tripMaths: "GCSE").
 const TRIP_MATHS = "https://www.tripmaths.com/";
-const tripMathsLine = (level) => `<p class="trip-line">Want help with the maths itself? <a href="${TRIP_MATHS}" target="_blank" rel="noopener">Trip Maths</a> is our AI maths tutor for ${level}: practice that adapts to you, and a tutor that talks the method through. Free to start.</p>`;
+const tripMathsLine = (level) => `<p class="trip-line">Want help with the maths? <a href="${TRIP_MATHS}" target="_blank" rel="noopener">Trip Maths</a> is our AI tutor for ${level}.</p>`;
 
 function footer() {
   const footerLabels = {
@@ -270,13 +270,9 @@ function footer() {
     <div class="footer-cols">
       <div class="footer-col">
         <p class="footer-brand">SpinDecks</p>
-        <p class="muted">Free tools that run in your browser. No accounts, works offline.</p>
+        <p class="muted">Free, no accounts, works offline.</p>
       </div>
-      <nav class="footer-col" aria-label="Tools">
-        <p class="footer-head">Tools</p>
-        ${toolLinks}
-      </nav>
-      <nav class="footer-col" aria-label="More">
+      <nav class="footer-col footer-more" aria-label="More">
         <p class="footer-head">More</p>
         <a href="/teachers/">For teachers</a>
         <a href="/maths-quiz-questions/">Maths quiz questions</a>
@@ -303,6 +299,12 @@ function footer() {
         <p id="suggestNote" class="muted suggest-note" hidden></p>
       </div>
     </div>
+    <details class="footer-all">
+      <summary>All games and tools</summary>
+      <nav aria-label="All games and tools">
+        ${toolLinks}
+      </nav>
+    </details>
     <p class="footer-legal muted">© ${new Date().getFullYear()} SpinDecks · free · no accounts · your data stays in your browser</p>
   </footer>
   <script type="module" src="/js/suggest.js?v=${T}"></script>
@@ -372,7 +374,7 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <main class="view view-slots" data-view-panel="slots" hidden>
     <section class="panel tool-panel slots-panel">
       <div class="slots-head"><h2>Slot reels</h2></div>
-      <p class="muted">Several reels side by side — spin them all at once. Point each reel at any of your saved wheels.</p>
+      <p class="muted">Spin several reels at once. Each can use any saved wheel.</p>
       <div class="slots-controls">
         <label>Reels <input type="number" id="slotCount" min="2" max="6" value="3" /></label>
         <button id="slotSameSource" class="mini-btn" title="Point every reel at the same wheel">Match all to first</button>
@@ -400,7 +402,7 @@ const PANELS = String.raw`  <!-- WHEEL -->
       </div>
       <div id="numGen">
       <div class="counter-head"><h2>Random numbers</h2></div>
-      <p class="muted">Pick a range and how many to draw. Turn on “no repeats” for lottery-style draws.</p>
+      <p class="muted">Pick a range and how many to draw.</p>
       <div class="numbers-controls">
         <label class="score-setup-item">Min <input type="number" id="numMin" class="setup-num" value="1" /></label>
         <label class="score-setup-item">Max <input type="number" id="numMax" class="setup-num" value="100" /></label>
@@ -561,7 +563,7 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <main class="view view-dice" data-view-panel="dice" hidden>
     <section class="panel tool-panel dice-panel">
       <div class="counter-head"><h2>Dice roller</h2></div>
-      <p class="muted">Type dice notation like <code>3d6+2</code>, <code>4d6kh3</code> or <code>2d20kh1</code> — or tap a die below.</p>
+      <p class="muted">Type dice like <code>3d6+2</code>, or tap one below.</p>
       <div class="dice-input-row">
         <input id="diceNotation" class="dice-input" type="text" spellcheck="false" autocomplete="off" placeholder="e.g. 3d6+2" aria-label="Dice notation" />
         <button id="diceRoll" class="btn primary">Roll</button>
@@ -633,7 +635,7 @@ const PANELS = String.raw`  <!-- WHEEL -->
         <label class="score-setup-item">Minutes each <input type="number" id="ccMin" class="setup-num" min="1" max="180" value="5" /></label>
         <label class="score-setup-item">Increment (sec) <input type="number" id="ccInc" class="setup-num" min="0" max="60" value="0" /></label>
         <button id="ccStart" class="btn primary">Start clock</button>
-        <p class="muted">Tap your area to end your turn. Each player's clock counts down; an optional increment is added after every move.</p>
+        <p class="muted">Tap your area to end your turn.</p>
       </div>
       <div id="ccBoard" class="cc-board" hidden></div>
       <div id="ccControls" class="cc-controls" hidden>
@@ -733,10 +735,10 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <!-- LOBSTER POTS (print-and-play business game; lobster.js builds the screens) -->
   <main class="view view-lobster" data-view-panel="lobster" hidden>
     <a class="lp-play" href="/lobster-pots/play/">
-      <img src="/assets/shots/lobster-pots.webp?v=20261224d" alt="" width="720" height="394" />
+      <img src="/assets/shots/lobster-pots.webp?v=20261224e" alt="" width="720" height="394" />
       <span class="lp-play-text">
         <span class="lp-play-title">Play Lobster Pots online</span>
-        <span class="lp-play-desc">Inshore, midwater or offshore? Read the forecast, set sail and beat four rival skippers. Then take on the world in the Daily Catch.</span>
+        <span class="lp-play-desc">Read the forecast, set your pots and beat four rival skippers.</span>
       </span>
       <span class="btn primary lp-play-btn">Play now</span>
     </a>
@@ -878,15 +880,19 @@ function activate(view) {
 
 /* ---------- tool-page prose ---------- */
 
+// Tools rather than games: their fold says "How to use it".
+const USE_IT = new Set(["wheel-of-names", "random-team-generator", "first-player-picker", "slot-machine", "dice-roller", "random-number-generator", "tournament-bracket", "scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter", "reveal-cards", "codebreaker"]);
+
 function toolCopy(t) {
   const steps = t.steps.map((s) => `<li>${s}</li>`).join("\n        ");
   const who = t.whoFor.map(([w, txt]) => `<li><strong>${w}:</strong> ${txt}</li>`).join("\n        ");
   const faq = t.faq
     .map(([q, a]) => `<details>\n          <summary>${q}</summary>\n          <p>${a}</p>\n        </details>`)
     .join("\n        ");
-  // Keep the heading and a one-line intro visible; tuck the detail (steps,
-  // who-it's-for, FAQ) behind one quiet toggle so the tool itself stays the
-  // focus. All the copy stays in the DOM for search engines.
+  // Only the heading shows: all the reading (intro, steps, who it's for, FAQ) sits
+  // behind one link, in the HTML for search engines. On a game whose start screen
+  // has its own rules fold, js/howto.js moves this text into that one.
+  const how = USE_IT.has(t.slug) ? "How to use it" : "How to play";
   const related = relatedFor(t.base || t.slug)
     .map((s) => {
       const rt = TOOL_BY_SLUG[s];
@@ -895,21 +901,23 @@ function toolCopy(t) {
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .join("\n          ");
-  return `<section class="tool-copy">
-      <h1>${t.h1}</h1>
-      <p class="tool-intro">${t.intro}</p>${t.tripMaths ? "\n      " + tripMathsLine(t.tripMaths) : ""}
+  return `<section class="tool-copy" data-for="${t.view}">
+      <h1>${t.h1}</h1>${t.tripMaths ? "\n      " + tripMathsLine(t.tripMaths) : ""}
       <details class="tool-more">
-        <summary>How to use it, who it's for &amp; FAQ</summary>
+        <summary>${how}</summary>
         <div class="tool-more-body">
-          <h2>How to use it</h2>
-          <ol class="tool-steps">
-            ${steps}
-          </ol>
+          <p class="tool-intro">${t.intro}</p>
+          <div class="tool-steps-box">
+            <h2>${how}</h2>
+            <ol class="tool-steps">
+              ${steps}
+            </ol>
+          </div>
           <h2>Who it's for</h2>
           <ul class="tool-who">
             ${who}
           </ul>
-          <h2>FAQ</h2>
+          <h2>Questions</h2>
           <div class="tool-faq">
             ${faq}
           </div>
@@ -1065,62 +1073,62 @@ const HUB_HREF = { "lobster-pots": "/lobster-pots/play/" };
 const DAILY_PAGE = [
   ["deep-dive", "deep-dive", "/deep-dive/", "Deep Dive (maths Krillion)", "Seven prompts where the rarest answer wins."],
   ["angle", "daily-angle", "/daily-angle/", "Daily Angle", "Four rounds: guess, draw, compare, spot it."],
-  ["percentile", "maths-1-percent-quiz", "/maths-1-percent-quiz/", "Percentile (maths 1% Club)", "The daily maths ladder: 11 questions, one wrong and you're out."],
+  ["percentile", "maths-1-percent-quiz", "/maths-1-percent-quiz/", "Percentile (maths 1% Club)", "11 questions. One wrong answer and you're out."],
   ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal (maths Noillirk)", "Seven prompts where the most common answer wins."],
   ["connections", "maths-connections", "/maths-connections/", "Maths Connections", "Sort 16 tiles into 4 hidden maths groups."],
-  ["axiom-daily", "maths-daily-quiz", "/maths-daily-quiz/", "Axiom Daily (maths daily quiz)", "Finish the equation crossword with the tiles in your tray."],
-  ["maths-grid", "maths-grid", "/maths-grid/", "Maths Grid", "Fill the 3×3 grid: every number fits its row and its column."],
+  ["axiom-daily", "maths-daily-quiz", "/maths-daily-quiz/", "Axiom Daily (maths daily quiz)", "A crossword made of sums."],
+  ["maths-grid", "maths-grid", "/maths-grid/", "Maths Grid", "Every number fits its row and its column."],
   ["pips", "maths-pips", "/maths-pips/", "Maths Pips", "Place the dominoes so every region's rule holds."],
   ["chess-puzzle", "chess-puzzle", "/chess-puzzle/", "Daily Chess Puzzle", "A real tactic every day: easy Monday, tough Saturday."],
-  ["emoji-algebra", "emoji-algebra", "/emoji-algebra/", "Emoji Algebra", "Work out what each fruit is worth, then crack the last line."],
+  ["emoji-algebra", "emoji-algebra", "/emoji-algebra/", "Emoji Algebra", "Work out what each fruit is worth."],
 ];
 const HUB_BLURB = {
-  "maths-1-percent-quiz": "A daily maths ladder: 11 questions from the 90% question to the 1% question. One wrong answer and you're out.",
-  "daily-angle": "Four quick angle rounds every day: guess it, draw it, pick the bigger one, then spot the right angle from four lookalikes.",
-  "maths-hivemind": "Seven timed prompts where the most common answer wins. Deep Dive in reverse.",
-  "maths-daily-quiz": "The maths daily quiz: a crossword of crossing equations. Finish it with the tiles in your tray so every sum is true.",
-  "maths-grid": "A daily 3×3 number grid: every square needs a number that fits its row rule and its column rule. Rare answers stand out.",
-  "deep-dive": "Seven timed prompts where rarer maths answers dive deeper. Daily puzzle & leaderboard.",
-  "ks3-maths-krillion": "KS3 maths Krillion for Years 7–9: seven prompts, rarer answers dive deeper. A new set every dive.",
-  "gcse-maths-krillion": "GCSE maths Krillion: seven GCSE prompts, rarer answers dive deeper. A new set every dive.",
-  "a-level-maths-krillion": "A-level maths Krillion: pure, calculus, stats and mechanics prompts, rarer answers dive deeper.",
-  "new-year-maths-quiz": "A New Year maths quiz about 2027: primes, powers, Roman numerals and leap years. Rarer answers dive deeper.",
-  "lobster-pots": "Run a lobster business for 14 days against four rivals. Daily Catch with its own worldwide board.",
-  "maths-connections": "Daily grouping puzzle — sort 16 tiles into 4 hidden maths groups in 4 mistakes.",
-  "maths-pips": "Daily domino puzzle — fill the board so each region hits its sum, product or inequality.",
-  "chess": "Play chess against the computer or a friend — all the real rules, every move highlighted. Add a clock for speed chess.",
-  "chess-puzzle": "A real chess tactic every day, easy Monday to tough Saturday — find the best move and top the leaderboard.",
-  "numberwang": "A daft, fast maths game show. That's Numberwang!",
-  "maths-pirates": "The classroom pirate game: a random square chooser and printable grids.",
-  "quiz-dash": "Run, jump and answer — an endless maths runner. Beat your distance.",
-  "axiom": "A 2–4 player equation board game — build sums to claim the board.",
-  "bt-dojo": "Beat-the-teacher quiz — question packs on the board, race the clock.",
-  "reveal-cards": "Put questions on the board and reveal answers together — instant starter.",
-  "codebreaker": "Crack a hidden message by solving maths — printable worksheet or online quiz.",
-  "class-quiz": "A quick multiple-choice quiz on the board for the whole class.",
-  "pairs": "A memory pairs game — match questions to their answers. Any topic.",
-  "bingo": "Generate and play maths (or any-topic) bingo cards for the class.",
-  "grid-claim": "Teams claim grid squares by answering — a strategic quiz game.",
-  "lexicon": "A new daily word puzzle — find the hidden words.",
-  "emoji-algebra": "Daily fruit-picture puzzles: work out what each fruit is worth, then crack the last line. Simultaneous equations without the letters.",
-  "hangman": "Classic hangman with your own words or built-in topic lists.",
-  "countdown": "The Countdown numbers and letters game for the classroom.",
-  "noughts-and-crosses": "Noughts and crosses — answer a question to win each square.",
-  "wheel-of-names": "Spin a wheel of names to pick a winner — fair and random.",
-  "random-team-generator": "Split a class or group into fair, random teams in seconds.",
-  "first-player-picker": "A random player chooser: settle who goes first with a tap.",
-  "slot-machine": "A playful slot machine to pick a name or number at random.",
-  "dice-roller": "Roll one or many dice on screen — fast and fair.",
-  "random-number-generator": "Pick random numbers in any range, with a no-repeats option.",
-  "tournament-bracket": "Build a knockout bracket and track winners to the final.",
-  "scorepad": "A shared scorepad for any game — add players, track rounds.",
-  "darts-scoreboard": "Automatic 501/301 darts scoring with checkout hints.",
-  "chess-clock": "A two-player clock for any turn-based game.",
-  "countdown-timer": "A big, clear full-screen countdown timer for lessons.",
-  "tally-counter": "Tap to count — scores, people, anything. Big and simple.",
-  "christmas-quiz": "A ready-to-host Christmas quiz — rounds, scoreboard, printable.",
-  "christmas-treasure": "A festive treasure-hunt board game with maths challenges.",
-  "great-elf-game": "A free print-and-play Christmas maths game for the end of term: run an elf Christmas-tree business through advent — biggest total wins.",
+  "maths-1-percent-quiz": "11 questions. One wrong answer and you're out.",
+  "daily-angle": "Guess it, draw it, compare it, spot it.",
+  "maths-hivemind": "The most common answer wins.",
+  "maths-daily-quiz": "A crossword made of sums.",
+  "maths-grid": "Every number fits its row and column.",
+  "deep-dive": "The rarest answer wins.",
+  "ks3-maths-krillion": "Years 7–9. Rarer answers dive deeper.",
+  "gcse-maths-krillion": "GCSE prompts. Rarer answers dive deeper.",
+  "a-level-maths-krillion": "A-level prompts. Rarer answers dive deeper.",
+  "new-year-maths-quiz": "Seven prompts about the number 2027.",
+  "lobster-pots": "Outfish four rivals in 14 days.",
+  "maths-connections": "Sort 16 tiles into 4 hidden groups.",
+  "maths-pips": "Place the dominoes so every rule holds.",
+  "chess": "Play a friend or the computer.",
+  "chess-puzzle": "A real tactic every day.",
+  "numberwang": "A daft, fast maths game show.",
+  "maths-pirates": "Grab the gold before a rival steals it.",
+  "quiz-dash": "Run, jump and answer.",
+  "axiom": "Build sums to claim the board. 2–4 players.",
+  "bt-dojo": "A head-to-head quiz duel on the board.",
+  "reveal-cards": "Questions on the board, answers when ready.",
+  "codebreaker": "Solve the maths, crack the message.",
+  "class-quiz": "A team quiz on the board.",
+  "pairs": "Match questions to their answers.",
+  "bingo": "Bingo cards on any topic.",
+  "grid-claim": "Answer to claim the grid.",
+  "lexicon": "A five-letter word every day.",
+  "emoji-algebra": "Work out what each fruit is worth.",
+  "hangman": "Your own words or ready-made topics.",
+  "countdown": "Letters, numbers and the conundrum.",
+  "noughts-and-crosses": "Two players or the computer.",
+  "wheel-of-names": "Spin to pick a name.",
+  "random-team-generator": "Fair, random teams in seconds.",
+  "first-player-picker": "Settle who goes first.",
+  "slot-machine": "Pick a name on the reels.",
+  "dice-roller": "Roll one die or many.",
+  "random-number-generator": "Any range, with or without repeats.",
+  "tournament-bracket": "Build a knockout and find the winner.",
+  "scorepad": "Keep score for any game.",
+  "darts-scoreboard": "501 and 301, with checkout hints.",
+  "chess-clock": "A two-player clock for any game.",
+  "countdown-timer": "A big, clear classroom timer.",
+  "tally-counter": "Tap to count anything.",
+  "christmas-quiz": "A ready-to-host Christmas quiz.",
+  "christmas-treasure": "A festive treasure hunt.",
+  "great-elf-game": "Run an elf Christmas-tree business.",
 };
 function hubPage() {
   const bySlug = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
@@ -1139,7 +1147,7 @@ function hubPage() {
   };
   // Deep Dive's group game, right under the dailies.
   const PARTY_INVITE = `
-      <a class="pp-invite" href="/deep-dive/?room=1">${ico("phone")}<div><b>Play live with friends</b><span>A phone each, or pass one round. Everyone answers at once and the rarest answer wins.</span></div></a>`;
+      <a class="pp-invite" href="/deep-dive/?room=1">${ico("phone")}<div><b>Play live with friends</b><span>A phone each, or pass one round.</span></div></a>`;
   // The school tools sit below the puzzles and games, just above the pickers and timers.
   const TEACH = `
       <section class="hub-cat">
@@ -1148,12 +1156,12 @@ function hubPage() {
           <a class="hub-card hr-feature starter-feature" href="/reveal-cards/?starter=1">
             <span class="hr-badge starter-badge">Starter</span>
             <span class="hub-card-title">Lesson starter — questions on the board</span>
-            <span class="hub-card-desc">Pick a pack or generate a topic, put 4–10 questions on one board, and reveal the answers together. An instant Do Now, starter or plenary.</span>
+            <span class="hub-card-desc">Questions on one board, answers revealed together.</span>
           </a>
           <a class="hub-card hr-feature cl-feature" href="/class-live/">
             <span class="hr-badge cl-badge">Live · classroom</span>
             <span class="hub-card-title">SpinDecks Live — whole-class quiz</span>
-            <span class="hub-card-desc">Host a quiz on the board; your class joins from their own phones or laptops with a PIN and races to answer. Works with every question pack.</span>
+            <span class="hub-card-desc">Your class joins on their own phones with a PIN.</span>
           </a>
         </div>
       </section>`;
@@ -1197,12 +1205,12 @@ ${cards}
           <a id="hrHubCard" class="hub-card hr-feature" href="/the-meridian/" data-premium-card hidden>
             <span class="hr-badge">Premium</span>
             <span class="hub-card-title">The Meridian — a casino story game</span>
-            <span class="hub-card-desc">Walk a neon town, play nine table games, slots, darts and poker, and solve the mystery of Sal's last hand. Every character talks back with AI.</span>
+            <span class="hub-card-desc">Nine table games, a neon town and a mystery to solve.</span>
           </a>
           <a id="hadalHubCard" class="hub-card hr-feature hd-feature" href="/hadal/" data-premium-card hidden>
             <span class="hr-badge">Premium · early access</span>
             <span class="hub-card-title">HADAL — a horror card game under the sea</span>
-            <span class="hub-card-desc">Nine hundred metres down, in a sealed pod, the caretaker AI wants to play cards. Every card costs oxygen.</span>
+            <span class="hub-card-desc">Every card you play costs oxygen.</span>
           </a>
         </div>
       </section>
@@ -1234,7 +1242,7 @@ function dailyPage() {
   const more = DAILY_PAGE.slice(5).map((d) => card(d, 0)).join("\n") + `
       <a class="hub-card dl-card dl-bonus-card${shotImg("lobster-pots") ? " has-shot" : ""}" href="/lobster-pots/play/" data-daily-id="lobster-pots">
         ${shotImg("lobster-pots")}<span class="dl-bonus-tag">Bonus</span><span class="hub-card-body"><span class="hub-card-title">🦞 Lobster Pots — Daily Catch</span>
-        <span class="hub-card-desc">A longer bonus round: one fishing trip a day, the same weather for everyone. Adds up to 50 to your Champion score.</span></span>
+        <span class="hub-card-desc">One fishing trip a day, for up to 50 bonus points.</span></span>
       </a>`;
   return `<!doctype html>
 <html lang="en">
@@ -1245,7 +1253,7 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main daily-main">
   <h1>Daily puzzles</h1>
-  <p class="lede">New puzzles at midnight UK time, the same for everyone. Play any three for the day.</p>
+  <p class="lede">New every day, the same for everyone.</p>
   <div id="dailyResult"></div>
   <div id="dailySetCard" class="dl-setcard"></div>
   <div id="dailyReminder" class="rm-mount"></div>
@@ -1261,6 +1269,11 @@ ${five}
 ${more}
   </div>
   <section id="dailyTrophies" class="dl-trophies-mount" aria-label="Trophies and pals"></section>
+${fold("How it works", `  <p>New puzzles arrive at midnight UK time and they're the same for everyone. Play any three for the day: ${DAILY_PAGE.slice(0, 5).map(([, , href, name]) => `<a href="${href}">${name}</a>`).join(", ")}, or any of the others.</p>
+  <h2>Daily Champion points</h2>
+  <p>Every daily is worth up to 100 points: 10 for playing, plus up to 90 for how close you got to the day's best. The Lobster Pots Daily Catch adds a bonus of up to 50. The week's table adds up every day's points and starts again on Monday at midnight UK time.</p>
+  <h2>Festive days</h2>
+  <p>On Christmas Eve, Christmas Day, Boxing Day, New Year's Eve and New Year's Day, Deep Dive, Shoal, Connections and Percentile get festive prompts.</p>`)}
 </main>
 ${footer()}
 ${SITE_JS}
@@ -1299,11 +1312,10 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main class-main">
   <h1>Class leaderboard</h1>
-  <p class="lede">Your class's own board for the daily maths puzzles. Make a class, give pupils the code, and see who tops the class today and this week. Free, with nothing to sign up for.</p>
+  <p class="lede">Your class's own board for the daily puzzles. Free, no sign-up.</p>
   <div id="classApp" class="cl-app"><noscript><p>The class leaderboard needs JavaScript.</p></noscript></div>
   <section class="prose cl-about">
-    <h2>How it works</h2>
-    <ol>
+${fold("How it works", `    <ol>
       <li><b>Make the class.</b> Type a class name, like “8X3 maths”, and you get a 6-character code.</li>
       <li><b>Pupils join.</b> They go to spindecks.app/class-leaderboard on a phone, tablet or laptop and enter the code and a first name or nickname. Or show the code on the board.</li>
       <li><b>Play the dailies.</b> <a href="/deep-dive/">Deep Dive</a>, <a href="/maths-hivemind/">Shoal</a>, <a href="/maths-connections/">Maths Connections</a>, <a href="/daily-angle/">Daily Angle</a> and <a href="/maths-1-percent-quiz/">Percentile</a> are new every day, about fifteen minutes in all. Every daily earns Champion points.</li>
@@ -1313,7 +1325,7 @@ ${simpleHeader()}
     <h2>Questions</h2>
     <div class="tool-faq">
 ${faq}
-    </div>
+    </div>`)}
   </section>
 </main>
 ${footer()}
@@ -1352,11 +1364,10 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main class-main league-main">
   <h1>Friend leagues</h1>
-  <p class="lede">Your group chat's own table for the daily <a href="/deep-dive/">Deep Dive</a>. Make a league, share the link, and see who dives deepest today and this week.</p>
+  <p class="lede">Your group chat's own weekly <a href="/deep-dive/">Deep Dive</a> table.</p>
   <div id="leagueApp" class="cl-app lg-app"><noscript><p>Leagues need JavaScript.</p></noscript></div>
   <section class="prose cl-about">
-    <h2>How it works</h2>
-    <ol>
+${fold("How it works", `    <ol>
       <li><b>Make a league.</b> Give it a name, like “The Smiths” or “Office quiz team”, and add your own name.</li>
       <li><b>Share the link.</b> Drop it in the group chat. Friends tap it, type a name and they're in.</li>
       <li><b>Dive every day.</b> Everyone plays the same seven <a href="/deep-dive/">Deep Dive</a> prompts each day: name a right answer, and the rarer it is, the deeper you go.</li>
@@ -1366,7 +1377,7 @@ ${simpleHeader()}
     <h2>Questions</h2>
     <div class="tool-faq">
 ${faq}
-    </div>
+    </div>`)}
   </section>
 </main>
 ${footer()}
@@ -1399,12 +1410,14 @@ ${simpleHeader()}
 <main class="static-main hr-main">
   <span class="hr-badge">SpinDecks Premium</span> <span class="age-badge">18+ · casino themes</span>
   <h1>The Meridian</h1>
-  <p class="lede">Your uncle Sal left you a silver dollar, a dented flask and a debt to a loan shark. Work your way from a dive bar to the high-limit salon, and find out what really happened at Sal's last hand.</p>
+  <p class="lede">Your uncle Sal left you a silver dollar and a debt to a loan shark. Find out what really happened at his last hand.</p>
   <div class="hr-cta"><div id="hrCta"></div><p id="hrNote" class="muted"></p></div>
   <div class="hr-shots">
 ${gameShots("the-meridian", shots)}
   </div>
-  <h2>What's inside</h2>
+  <p class="hr-chips"><span>Nine table games</span> <span>A town to walk around</span> <span>A four-act mystery</span> <span>Characters who talk back</span> <span>Slots, darts and poker</span></p>
+  <p class="muted small">Play money only. Nothing can be cashed out.</p>
+${fold("More about the game", `  <p>Your uncle Sal left you a silver dollar, a dented flask and a debt to a loan shark. Work your way from a dive bar to the high-limit salon, and find out what really happened at Sal's last hand.</p>
   <ul class="hr-list">
     <li><strong>Nine table games</strong> with real rules: blackjack (up to three hands), Ultimate Texas Hold'em, Mississippi Stud, Three Card Poker, Let It Ride, baccarat, craps, roulette and Casino War, with generous side bets and progressives.</li>
     <li><strong>A walkable town</strong>: casinos, a diner, a pawn shop, a motel and a steakhouse, all with something to find inside. Hunger, thirst and sleep keep the days honest.</li>
@@ -1412,7 +1425,7 @@ ${gameShots("the-meridian", shots)}
     <li><strong>Characters who talk back</strong>: chat with dealers, rivals, bartenders and suspects in your own words (and out loud, if you like). AI chat is included: up to 100 messages a day.</li>
     <li><strong>Slots, darts and a poker room</strong>, plus a career that runs from $500 to a billion.</li>
   </ul>
-  <p class="muted small">Play money only: there is no real-money gambling, and nothing you win can be cashed out. Your progress is saved on your device.</p>
+  <p>Play money only: there is no real-money gambling, and nothing you win can be cashed out. Your progress is saved on your device.</p>`)}
 </main>
 ${footer()}
 ${SITE_JS}
@@ -1442,19 +1455,21 @@ ${simpleHeader()}
 <main class="static-main hr-main">
   <span class="hr-badge">SpinDecks Premium · early access</span> <span class="age-badge">13+ · horror</span>
   <h1>HADAL</h1>
-  <p class="lede">Forty years ago the sky turned, and everyone went down. You wake in Pod 7-Hadal, nine hundred metres below the surface. The caretaker, MOTHER, says the city is in lockdown and that a card game will keep you calm. Every card you play costs the cabin's air.</p>
+  <p class="lede">Nine hundred metres down, the caretaker wants to play cards. Every card costs the cabin's air.</p>
   <div class="hr-cta"><div id="hdCta"></div><p id="hdNote" class="muted"></p></div>
   <div class="hr-shots" style="--cols:4">
 ${gameShots("hadal", shots)}
   </div>
-  <h2>What's inside</h2>
+  <p class="hr-chips"><span>A card game with no spare air</span> <span>A caretaker who remembers</span> <span>Sonar in the dark</span> <span>Five acts</span></p>
+  <p class="muted small">Early access. Headphones recommended.</p>
+${fold("More about the game", `  <p>Forty years ago the sky turned, and everyone went down. You wake in Pod 7-Hadal, nine hundred metres below the surface. The caretaker, MOTHER, says the city is in lockdown and that a card game will keep you calm. Every card you play costs the cabin's air.</p>
   <ul class="hr-list">
     <li><strong>A card game with no spare air</strong>: spend Breath to play creatures from the deep, or hold your breath for more and watch the cabin go dark around you.</li>
     <li><strong>MOTHER</strong>, a caretaker AI who is unfailingly polite, remembers how you lost, and talks to you out loud.</li>
     <li><strong>Sonar and the Deep</strong>: MOTHER's next creatures rise from below, and you only see them if you ping.</li>
     <li><strong>Creeping dread</strong>: procedural sound, a porthole you shouldn't look through, and a cabin that is hiding things.</li>
   </ul>
-  <p class="muted small">Early access: all five acts, their bosses, the cabin's puzzles and what lies behind the hatch are playable now. Headphones recommended.</p>
+  <p>Early access: all five acts, their bosses, the cabin's puzzles and what lies behind the hatch are playable now. Headphones recommended.</p>`)}
 </main>
 ${footer()}
 ${SITE_JS}
@@ -1527,17 +1542,18 @@ const TERMS_BODY = `  <p>SpinDecks is a free set of browser-based tools provided
   <h2>Contact</h2>
   <p>Questions? Email <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>.</p>`;
 
-const ABOUT_BODY = `  <p class="lede">SpinDecks is a growing set of simple, fast, free tools for teachers, streamers and board gamers — a wheel of names, a random team maker, a darts scoreboard, a number generator, a timer, tally counters and a slot-reel picker, all in one place.</p>
+const ABOUT_BODY = `  <p class="lede">Free daily puzzles, games and classroom tools that run in your browser. No accounts.</p>
+  <p>Ideas, bugs or requests: <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>. If you like it, you can <a href="https://ko-fi.com/spindecks" target="_blank" rel="noopener">leave a tip</a>.</p>
+  <p>Our other site is <a href="${TRIP_MATHS}" target="_blank" rel="noopener">Trip Maths</a>, an AI maths tutor for GCSE and A level.</p>
+${fold("More about SpinDecks", `  <p>SpinDecks is a growing set of simple, fast, free tools for teachers, streamers and board gamers — a wheel of names, a random team maker, a darts scoreboard, a number generator, a timer, tally counters and a slot-reel picker, all in one place.</p>
   <h2>The idea</h2>
   <p>The tools people reach for every day — a name picker, a timer, a score counter — are usually cluttered or locked behind sign-ups. SpinDecks is the opposite: free, fast and no accounts. Everything runs in your browser and keeps working offline, so it’s fast, private and dependable in a classroom or on stream.</p>
   <h2>How it stays free</h2>
   <p>SpinDecks is a static site, so it costs very little to run, and every tool is free to use. An optional Pro tier adds extras like cloud sync and custom branding, and tips are always welcome.</p>
   <h2>Your data is yours</h2>
   <p>Your wheels, lists and settings live only in your browser. There’s one-tap export/import if you want to move them between devices, and shareable links that encode a wheel into the URL — no server involved.</p>
-  <h2>Our other site</h2>
-  <p><a href="${TRIP_MATHS}" target="_blank" rel="noopener">Trip Maths</a> is our AI maths tutor for GCSE and A level: practice that adapts to you, exam-style papers marked straight away, and a tutor that talks the method through. It's free to start, with a paid Premium plan.</p>
-  <h2>Get in touch</h2>
-  <p>Ideas, bugs or requests are welcome at <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>. If SpinDecks saves you time, you can <a href="https://ko-fi.com/spindecks" target="_blank" rel="noopener">leave a tip</a> — entirely optional.</p>`;
+  <h2>Trip Maths</h2>
+  <p>Practice that adapts to you, exam-style papers marked straight away, and a tutor that talks the method through. It's free to start, with a paid Premium plan.</p>`)}`;
 
 // spindecks.app/join: short enough to say out loud. It asks for a live room's code.
 function joinPage() {

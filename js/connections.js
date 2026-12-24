@@ -6,12 +6,12 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261224d";
-import { getState, save } from "./storage.js?v=20261224d";
-import * as sound from "./sound.js?v=20261224d";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224d";
-import { renderDailyStrip, renderNextUp, markDailyDone, lobbyHero, howToPlay } from "./dailies.js?v=20261224d";
-import { track, shareLink } from "./track.js?v=20261224d";
+import { el, escapeHtml } from "./quizkit.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224e";
+import { renderDailyStrip, renderNextUp, markDailyDone, lobbyHero, howToPlay } from "./dailies.js?v=20261224e";
+import { track, shareLink } from "./track.js?v=20261224e";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, and a small time penalty (−1 per 2s, capped). A failed
@@ -425,7 +425,7 @@ export function initConnections(root) {
     card.appendChild(lobbyHero("connections"));
     card.appendChild(el("p", "dojo-eyebrow", "Maths · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Maths Connections"));
-    card.appendChild(el("p", "dojo-lede", "Sort 16 tiles into four hidden groups of four. Four mistakes and it's over."));
+    card.appendChild(el("p", "dojo-lede", "Sort 16 tiles into four hidden groups. Four mistakes and it's over."));
     const theme = FAMILY_INFO[puzzleForSeed(dateSeed()).family];
     if (theme) card.appendChild(el("p", "conn-theme", `${theme.icon} Today: <b>${theme.name}</b> — ${theme.blurb}`));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));

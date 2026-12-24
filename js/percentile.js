@@ -4,14 +4,14 @@
 // answer you see what share of today's players got it right (from the results
 // posted with each score), and the results show the whole ladder. Questions:
 // percentile-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261224d";
-import { getState, save } from "./storage.js?v=20261224d";
-import * as sound from "./sound.js?v=20261224d";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224d";
-import { renderDailyStrip, renderNextUp, markDailyDone, dayNumber, lobbyHero, howToPlay } from "./dailies.js?v=20261224d";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261224d";
-import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261224d";
-import { track, shareLink } from "./track.js?v=20261224d";
+import { el, escapeHtml } from "./quizkit.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224e";
+import { renderDailyStrip, renderNextUp, markDailyDone, dayNumber, lobbyHero, howToPlay } from "./dailies.js?v=20261224e";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261224e";
+import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261224e";
+import { track, shareLink } from "./track.js?v=20261224e";
 
 const GAME = "percentile";
 const N = RUNGS.length;
@@ -71,7 +71,7 @@ export function initPercentile(root) {
     card.appendChild(lobbyHero("ladder"));
     card.appendChild(el("p", "dojo-eyebrow", "Daily maths ladder"));
     card.appendChild(el("h2", "dojo-title", 'Percentile <span class="dojo-title-sub">(maths 1% Club)</span>'));
-    card.appendChild(el("p", "dojo-lede", "Eleven questions, from one that <b>90%</b> of people get right up to the <b>1%</b> question. One wrong answer and you're out."));
+    card.appendChild(el("p", "dojo-lede", "Eleven questions, from <b>90%</b> easy to <b>1%</b> hard. One wrong answer and you're out."));
     if (sd && sd.over) {
       const c = sd.results.filter((x) => x === 1).length, club = clubOf(c);
       card.appendChild(el("p", "dojo-flash", `✓ Today's ladder is done: ${c}/${N}${club ? `, in the ${club} club` : ""} · ${sd.score} pts. A new ladder comes at midnight UK time.`));

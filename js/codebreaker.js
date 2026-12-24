@@ -15,10 +15,10 @@
 // Questions are either generated locally (guaranteed-correct maths) or written by
 // AI for ANY topic (via the codebreaker-gen Edge Function, answers validated as
 // whole numbers). Zero deps.
-import { el, escapeHtml, shuffle, mathHtml } from "./quizkit.js?v=20261224d";
-import { getState, save } from "./storage.js?v=20261224d";
-import * as sound from "./sound.js?v=20261224d";
-import { codebreakerQuestions } from "./supa.js?v=20261224d";
+import { el, escapeHtml, shuffle, mathHtml } from "./quizkit.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
+import { codebreakerQuestions } from "./supa.js?v=20261224e";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % Math.max(1, n); };
 const rnd = (lo, hi) => lo + rint(hi - lo + 1);
@@ -211,7 +211,7 @@ export function initCodebreaker(root) {
     const card = el("div", "cb-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Teacher tool · Quiz game"));
     card.appendChild(el("h2", "dojo-title", "Maths Codebreaker"));
-    card.appendChild(el("p", "dojo-lede", "Students crack a hidden message by solving questions and decoding each answer into a letter. The message is never shown up front — no peeking, no guessing the joke — so they have to do the maths. Print it as an A4 worksheet, or play it online."));
+    card.appendChild(el("p", "dojo-lede", "Solve the questions to crack a hidden message."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     // --- 1. What should the code spell? ---
@@ -300,7 +300,6 @@ export function initCodebreaker(root) {
     surprise.addEventListener("click", () => { const i = rint(JOKES.length); c.message = fullJoke(i); save(); launch(fullJoke(i), "play", { surprise: true }); });
     card.appendChild(surprise);
 
-    card.appendChild(el("p", "dojo-hint", "Anti-guess by design: the message stays hidden, jokes are encoded whole, and the clues are shuffled — the only way through is the maths."));
     panel.appendChild(card);
   }
 

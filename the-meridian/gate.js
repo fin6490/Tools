@@ -3,7 +3,7 @@
 // else sees a "Go Premium" invitation rather than being turned away, so the page
 // doubles as the upsell. Owner status is decided server-side (highroller-chat
 // Edge Function), so no owner email ships in the browser.
-import { isSiteOwner } from "/js/supa.js?v=20261224d";
+import { isSiteOwner } from "/js/supa.js?v=20261224e";
 
 const cta = document.querySelector("#hrCta");
 const note = document.querySelector("#hrNote");
@@ -17,7 +17,7 @@ function renderAgeGate() {
   cta.innerHTML = "";
   const wrap = document.createElement("div"); wrap.className = "age-gate";
   const msg = document.createElement("p"); msg.className = "age-gate-msg";
-  msg.textContent = "The Meridian is a casino-themed story game — gambling-style play (play-money only, nothing can be cashed out) and open AI chat. It's meant for ages 18 and over.";
+  msg.textContent = "Casino themes, play money and open AI chat. For ages 18 and over.";
   const yes = document.createElement("button"); yes.type = "button"; yes.className = "btn primary hr-cta-btn"; yes.textContent = "I'm 18 or over — enter";
   yes.addEventListener("click", () => { try { localStorage.setItem(AGE_KEY, "1"); } catch {} render(); });
   const no = document.createElement("a"); no.className = "btn ghost age-gate-back"; no.href = "/"; no.textContent = "Take me back";

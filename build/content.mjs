@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261224d",
+  token: "20261224e",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -1455,7 +1455,7 @@ export const HUB = {
     "Five free daily puzzles, new every day and the same for everyone: Deep Dive, Shoal, Connections, Angle and Percentile. Plus games, quizzes, wheels and timers.",
   h1: "Five free puzzles, new every day",
   intro:
-    "The same five for everyone, about fifteen minutes in all, with a board to climb. Games, quizzes and classroom tools are further down. No sign-up.",
+    "The same for everyone. No sign-up.",
 };
 
 // Legal / info pages. Sole trader; contact via hello@spindecks.app.

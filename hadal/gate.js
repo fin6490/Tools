@@ -2,9 +2,9 @@
 // subscribers (and the site owner) get the Play button; everyone else is invited
 // to sign in or go Premium, so the page doubles as the upsell. Owner status is
 // decided server-side, so no owner email ships in the browser.
-import { isSiteOwner } from "/js/supa.js?v=20261224d";
-import { promoActive, PROMO_LABEL } from "/js/supa-config.js?v=20261224d";
-import { mountPromo } from "/js/promo.js?v=20261224d";
+import { isSiteOwner } from "/js/supa.js?v=20261224e";
+import { promoActive, PROMO_LABEL } from "/js/supa-config.js?v=20261224e";
+import { mountPromo } from "/js/promo.js?v=20261224e";
 
 const cta = document.querySelector("#hdCta");
 const note = document.querySelector("#hdNote");
@@ -19,7 +19,7 @@ function renderAgeGate() {
   cta.innerHTML = "";
   const wrap = document.createElement("div"); wrap.className = "age-gate";
   const msg = document.createElement("p"); msg.className = "age-gate-msg";
-  msg.textContent = "HADAL is a horror card game — unsettling themes, dread, and open AI chat. It's meant for ages 13 and over.";
+  msg.textContent = "Horror themes and open AI chat. For ages 13 and over.";
   const yes = document.createElement("button"); yes.type = "button"; yes.className = "btn primary hr-cta-btn"; yes.textContent = "I'm 13 or over — enter";
   yes.addEventListener("click", () => { try { localStorage.setItem(AGE_KEY, "1"); } catch {} render(); });
   const no = document.createElement("a"); no.className = "btn ghost age-gate-back"; no.href = "/"; no.textContent = "Take me back";

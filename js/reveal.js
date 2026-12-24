@@ -1,9 +1,9 @@
 // reveal.js — Reveal cards: a teacher-paced flashcard runner for the whiteboard.
 // Pick a question set, show a question big, click to reveal the answer, next.
 // Reuses the Dojo's question sets (starter packs + your saved sets). Zero deps.
-import { mathHtml, escapeHtml, shuffle, allSets, el, makeGenerateRow, fitBlock } from "./quizkit.js?v=20261224d";
-import { getState, save } from "./storage.js?v=20261224d";
-import * as sound from "./sound.js?v=20261224d";
+import { mathHtml, escapeHtml, shuffle, allSets, el, makeGenerateRow, fitBlock } from "./quizkit.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
 
 export function initReveal(root) {
   const panel = root.querySelector(".reveal-panel");
@@ -33,7 +33,7 @@ export function initReveal(root) {
     const card = el("div", "reveal-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Flashcards"));
     card.appendChild(el("h2", "dojo-title", "Reveal cards"));
-    card.appendChild(el("p", "dojo-lede", "Show a question on the board, reveal the answer when the class is ready, then move on. A quick, low-stakes starter or plenary — works with any question set."));
+    card.appendChild(el("p", "dojo-lede", "Show a question, then reveal the answer."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     const sets = allSets();

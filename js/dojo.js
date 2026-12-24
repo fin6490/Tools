@@ -4,13 +4,13 @@
 // a bigger power-up set, an on-screen "spin the wheel" picker for the class,
 // and per-class + overall leaderboards. Works for any subject. Zero deps —
 // no KaTeX, a tiny maths renderer instead.
-import { getState, save } from "./storage.js?v=20261224d";
-import { STARTER_PACKS } from "./dojo-packs.js?v=20261224d";
-import { parseEntries } from "./wheel.js?v=20261224d";
-import { SUPPORT } from "./support.js?v=20261224d";
-import { generateSet, fitText, mathHtml } from "./quizkit.js?v=20261224d";
-import * as sound from "./sound.js?v=20261224d";
-import { isPremium, upsell } from "./account.js?v=20261224d";
+import { getState, save } from "./storage.js?v=20261224e";
+import { STARTER_PACKS } from "./dojo-packs.js?v=20261224e";
+import { parseEntries } from "./wheel.js?v=20261224e";
+import { SUPPORT } from "./support.js?v=20261224e";
+import { generateSet, fitText, mathHtml } from "./quizkit.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
+import { isPremium, upsell } from "./account.js?v=20261224e";
 
 /* ---------- crypto randomness ---------- */
 function rint(n) { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; }
@@ -155,7 +155,7 @@ export function initDojo(root) {
     const card = el("div", "dojo-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Classroom quiz duel"));
     card.appendChild(el("h2", "dojo-title", "The BT Dojo"));
-    card.appendChild(el("p", "dojo-lede", "Two students race to answer on their own board. Winner stays on as champion — a new challenger steps up. Best on an interactive whiteboard."));
+    card.appendChild(el("p", "dojo-lede", "Two students race to answer. The winner stays on."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     // Type a topic → generate a set with AI (works once the hosted generator is set up).
@@ -269,7 +269,7 @@ export function initDojo(root) {
     const foot = el("div", "dojo-lobbyfoot");
     if (hasAnyBoard()) { const lb = el("button", "btn ghost", "Leaderboards"); lb.addEventListener("click", () => renderLeaderboard()); foot.appendChild(lb); }
     card.appendChild(foot);
-    card.appendChild(el("p", "dojo-hint", "Tip: pick a class (a saved wheel) to spin for players and keep a per-class leaderboard. Ask for a ready-made set on any topic, or type one in the editor."));
+    card.appendChild(el("p", "dojo-hint", "Pick a class to spin for players and keep its own leaderboard."));
     panel.appendChild(card);
   }
 

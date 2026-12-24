@@ -4,11 +4,11 @@
 // year in news) that can be refreshed with AI so the quiz updates every year — this
 // is the 2026 edition. Big question slides with a "reveal answer", an optional team
 // scoreboard, and a printable answer key. Zero deps.
-import { el, escapeHtml, shuffle, mathHtml } from "./quizkit.js?v=20261224d";
-import { getState, save } from "./storage.js?v=20261224d";
-import * as sound from "./sound.js?v=20261224d";
-import { quizRound } from "./supa.js?v=20261224d";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224d";
+import { el, escapeHtml, shuffle, mathHtml } from "./quizkit.js?v=20261224e";
+import { getState, save } from "./storage.js?v=20261224e";
+import * as sound from "./sound.js?v=20261224e";
+import { quizRound } from "./supa.js?v=20261224e";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224e";
 
 /* ============================ editions ============================ */
 // Add a new edition each year (e.g. EDITIONS[2027]) — or just refresh the topical
@@ -226,7 +226,7 @@ export function initXQuiz(root) {
     const card = el("div", "xq-lobby");
     card.appendChild(el("p", "dojo-eyebrow", "Host it on the whiteboard"));
     card.appendChild(el("h2", "dojo-title", `Christmas Quiz ${c.year}`));
-    card.appendChild(el("p", "dojo-lede", "A ready-to-run Christmas quiz in several rounds — read the questions on the big screen, then all the answers come up together at the end of each round for swap-and-mark. Keep score for teams if you like. Two rounds (Pop Culture and The Year in News) can be freshened with AI so the quiz is always up to date."));
+    card.appendChild(el("p", "dojo-lede", "A ready-made Christmas quiz for the big screen."));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     // Edition / year (only shows a picker if more than one exists).
@@ -267,7 +267,7 @@ export function initXQuiz(root) {
     const printBtn = el("button", "btn ghost", "🖨 Print answer key");
     printBtn.addEventListener("click", () => renderPrint());
     btns.append(start, celebBtn, printBtn); card.appendChild(btns);
-    card.appendChild(el("p", "dojo-hint", `Tip: use ← → arrow keys or Space to move between slides. Answers are revealed together at the end of each round. ${c.celebPics.length ? "The Guess the Celebrity round will use your " + c.celebPics.length + " photo(s)." : "Add your own photos for Guess the Celebrity, or it uses written clues."} ✨ rounds need internet to freshen.`));
+    card.appendChild(el("p", "dojo-hint", "Arrow keys or Space move between slides."));
     panel.appendChild(card);
   }
 
