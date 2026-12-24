@@ -1,9 +1,9 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0t";
-import { rng } from "./engine.js?v=n0t";
-import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0t";
+import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0u";
+import { rng } from "./engine.js?v=n0u";
+import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0u";
 
 export const LANES = 5;          // the chart is five lanes wide
 // The Trench crushes spare tanks: only two hold at that depth, so MOTHER is a fight you can lose.
@@ -267,6 +267,32 @@ export function encounterFor(run, node) {
   const deep = [[pick(), lanes[2]]];
   const script = WAVES[t].map((n) => Array.from({ length: n }, () => [pick(), Math.floor(r() * 4)]));
   return { name: elite ? "The hunt" : `Exercise ${run.won + 1}`, elite, setup: { front, deep }, script, improv: pool, rate: RATE[t], terrain: terrainFor(r, run.act === 0 && node.row <= 2 ? 0 : t) };
+}
+
+// ---------- MOTHER's wagers ----------
+// Before some ordinary exercises she offers two bets: a handicap you pick, for a
+// prize you can see. The choice is yours, and "no" costs nothing. A lost fight
+// loses the prize too, and the rematch is an ordinary one.
+export const WAGERS = {
+  heavy: { name: "Heavy hull", ballast: 5, bet: "You start with 5 of your 8 ballast." },
+  crowd: { name: "Crowded Deep", bet: "Two more creatures wait in her Deep." },
+  clock: { name: "Against the clock", turns: 3, bet: "Win by the end of turn 3. If you're slower, you only lose the prize." },
+};
+export function wagerOffer(run, node) {
+  if (run.pod || node.type !== "battle" || run.won < 2) return null;
+  const r = rng(node.seed ^ 0xbe7);
+  if (r() > 0.35) return null;
+  const keys = shuffleR(Object.keys(WAGERS), r).slice(0, 2);
+  const item = Object.keys(ITEMS)[Math.floor(r() * Object.keys(ITEMS).length)], top = strongest(run);
+  const prize = { heavy: { kind: "feed", uid: top.uid, text: `Your ${CARDS[top.id].name} gets +1 attack and +1 health.` }, crowd: { kind: "net", text: "A heavy net: keep one of three rare creatures." },
+    clock: run.items.length < MAX_ITEMS ? { kind: "item", id: item, text: `${ITEMS[item].name}: ${ITEMS[item].text[0].toLowerCase()}${ITEMS[item].text.slice(1)}` } : { kind: "air", n: 20, text: "20% air." } };
+  return keys.map((key) => ({ key, ...WAGERS[key], prize: prize[key] }));
+}
+const strongest = (run) => run.deck.reduce((a, b) => ((b.power || 0) * 1.5 + (b.hp || 0) > (a.power || 0) * 1.5 + (a.hp || 0) ? b : a));
+export function wagerEnc(enc, key) {
+  if (key !== "crowd") return enc;
+  const free = [0, 1, 2, 3].filter((l) => !enc.setup.deep.some(([, d]) => d === l));
+  return { ...enc, setup: { ...enc.setup, deep: [...enc.setup.deep, [enc.improv[0], free[0]], [enc.improv.at(-1), free[1]]] } };
 }
 
 // How strong your deck has grown: your six best creatures, by strength,
