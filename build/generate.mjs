@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261224c" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261224d" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -733,7 +733,7 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <!-- LOBSTER POTS (print-and-play business game; lobster.js builds the screens) -->
   <main class="view view-lobster" data-view-panel="lobster" hidden>
     <a class="lp-play" href="/lobster-pots/play/">
-      <img src="/assets/shots/lobster-pots.webp?v=20261224c" alt="" width="720" height="394" />
+      <img src="/assets/shots/lobster-pots.webp?v=20261224d" alt="" width="720" height="394" />
       <span class="lp-play-text">
         <span class="lp-play-title">Play Lobster Pots online</span>
         <span class="lp-play-desc">Inshore, midwater or offshore? Read the forecast, set sail and beat four rival skippers. Then take on the world in the Daily Catch.</span>
@@ -1049,7 +1049,7 @@ ${SW_REG}
 // Hub layout: tools grouped into clear categories with a short one-line blurb
 // each (kept here so the cards stay tight without touching every tool's content).
 const HUB_CATS = [
-  { label: "Daily puzzles", short: "Dailies", slugs: ["deep-dive", "maths-hivemind", "maths-connections", "daily-angle", "maths-1-percent-quiz"] },
+  { label: "Daily puzzles", short: "Dailies", slugs: ["deep-dive", "daily-angle", "maths-1-percent-quiz", "maths-hivemind", "maths-connections"] },
   { label: "More daily puzzles", slugs: ["maths-daily-quiz", "maths-grid", "emoji-algebra", "maths-pips", "chess-puzzle"] },
   { label: "Maths games", slugs: ["new-year-maths-quiz", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion", "numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "axiom"] },
   { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
@@ -1064,10 +1064,10 @@ const HUB_HREF = { "lobster-pots": "/lobster-pots/play/" };
 // The first five are the daily five (the main games, in play order).
 const DAILY_PAGE = [
   ["deep-dive", "deep-dive", "/deep-dive/", "Deep Dive (maths Krillion)", "Seven prompts where the rarest answer wins."],
-  ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal (maths Noillirk)", "Seven prompts where the most common answer wins."],
-  ["connections", "maths-connections", "/maths-connections/", "Maths Connections", "Sort 16 tiles into 4 hidden maths groups."],
   ["angle", "daily-angle", "/daily-angle/", "Daily Angle", "Four rounds: guess, draw, compare, spot it."],
   ["percentile", "maths-1-percent-quiz", "/maths-1-percent-quiz/", "Percentile (maths 1% Club)", "The daily maths ladder: 11 questions, one wrong and you're out."],
+  ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal (maths Noillirk)", "Seven prompts where the most common answer wins."],
+  ["connections", "maths-connections", "/maths-connections/", "Maths Connections", "Sort 16 tiles into 4 hidden maths groups."],
   ["axiom-daily", "maths-daily-quiz", "/maths-daily-quiz/", "Axiom Daily (maths daily quiz)", "Finish the equation crossword with the tiles in your tray."],
   ["maths-grid", "maths-grid", "/maths-grid/", "Maths Grid", "Fill the 3×3 grid: every number fits its row and its column."],
   ["pips", "maths-pips", "/maths-pips/", "Maths Pips", "Place the dominoes so every region's rule holds."],
@@ -1245,13 +1245,12 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main daily-main">
   <h1>Daily puzzles</h1>
-  <p class="lede">New puzzles every day, the same for everyone. Start with the daily five, about fifteen minutes in all. They change at midnight UK time.</p>
+  <p class="lede">New puzzles at midnight UK time, the same for everyone. Play any three for the day.</p>
   <div id="dailyResult"></div>
   <div id="dailySetCard" class="dl-setcard"></div>
   <div id="dailyReminder" class="rm-mount"></div>
   <div id="dailyFestive" class="dl-festive-mount"></div>
   <h2 class="dl-grid-ttl dl-section-ttl">The daily five</h2>
-  <p class="dl-section-sub">Play them in order: each one's results point you to the next.</p>
   <div class="hub-grid dl-grid">
 ${five}
   </div>
@@ -1632,10 +1631,10 @@ for (let h = 6; h <= 22; h++) {
   const ics = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SpinDecks//Daily reminder//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     "BEGIN:VEVENT", `UID:spindecks-daily-${hh}@spindecks.app`, "DTSTAMP:20261222T000000Z", `DTSTART:20261223T${hh}0000`, "DURATION:PT15M", "RRULE:FREQ=DAILY",
-    "SUMMARY:SpinDecks daily five",
-    "DESCRIPTION:See where yesterday's dive finished\\, then play today's five.",
+    "SUMMARY:SpinDecks: where did I finish?",
+    "DESCRIPTION:See where yesterday's dive finished\\, then play today's three.",
     "URL:https://spindecks.app/daily/?r=2",
-    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:SpinDecks daily five", "TRIGGER:PT0M", "END:VALARM",
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:SpinDecks: where did I finish?", "TRIGGER:PT0M", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR",
   ].join("\r\n") + "\r\n";
   const full = resolve(ROOT, `reminders/spindecks-daily-${hh}.ics`);

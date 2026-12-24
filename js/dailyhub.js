@@ -2,14 +2,14 @@
 // the dailies you've finished today, shows today's progress, and (on /daily/)
 // draws the combined Daily Champion leaderboard, syncing ticks from the server
 // so games played in their own app (Lobster Pots) count too.
-import { DAILIES, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261224c";
-import { renderCabinet } from "./trophies.js?v=20261224c";
-import { renderReminder } from "./remind.js?v=20261224c";
-import { myClass, classUrl } from "./classes.js?v=20261224c";
-import { myLeagues, leagueUrl } from "./leagues.js?v=20261224c";
-import { renderResultLine } from "./diveresult.js?v=20261224c";
-import { getState } from "./storage.js?v=20261224c";
-import { currentPal, readT, palSvg } from "./pals.js?v=20261224c";
+import { DAILIES, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote } from "./dailies.js?v=20261224d";
+import { renderCabinet } from "./trophies.js?v=20261224d";
+import { renderReminder } from "./remind.js?v=20261224d";
+import { myClass, classUrl } from "./classes.js?v=20261224d";
+import { myLeagues, leagueUrl } from "./leagues.js?v=20261224d";
+import { renderResultLine } from "./diveresult.js?v=20261224d";
+import { getState } from "./storage.js?v=20261224d";
+import { currentPal, readT, palSvg } from "./pals.js?v=20261224d";
 
 function paintTicks() {
   const done = dailyDone();
@@ -43,7 +43,7 @@ paintTicks(); paintHubDive();
 document.addEventListener("spindeck:daily-done", () => { paintTicks(); paintHubDive(); });
 renderResultLine(document.getElementById("dailyResult"), getState().deepdive);
 renderSetCard(document.getElementById("dailySetCard"));
-renderReminder(document.getElementById("dailyReminder"), { source: "daily-page" });
+renderReminder(document.getElementById("dailyReminder"), { source: "daily-page", result: Object.keys(dailyDone()).length > 0 });
 // Through December and the first week of January: the festive days and the Christmas Quiz.
 {
   const fm = document.getElementById("dailyFestive"), fn = festiveNote();

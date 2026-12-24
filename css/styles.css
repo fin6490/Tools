@@ -3222,7 +3222,6 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .dl-mini { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--ink-dim); opacity: .55; }
 .dl-mini.on { background: var(--good); border-color: var(--good); opacity: 1; }
 .dl-mini.cur { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); opacity: 1; }
-.dl-mini-bonus { font-size: 11px; line-height: 1; margin-left: 2px; }
 .dl-strip-caret { font-size: 11px; color: var(--ink-dim); transition: transform .18s; }
 .dl-strip.open .dl-strip-caret { transform: rotate(180deg); }
 .dl-strip-go { font-size: 13px; font-weight: 700; color: var(--accent-2); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 2px; }
@@ -3251,6 +3250,25 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .dl-set-pip.on { background: var(--accent-2); }
 .dl-set-txt { flex: 1 1 200px; }
 .dl-set-share { padding: 5px 12px; font-size: 13px; }
+/* Today's three: the progress line and "next up" card on a daily's results, and
+   the card for the third one. */
+.nx { max-width: 520px; margin: 14px auto; }
+.nx-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 9px; min-height: 34px; margin: 0 0 8px; font-size: 14px; color: var(--ink-dim); }
+.nx-bar b { color: var(--ink); }
+.nx-bar .dl-set-pip { width: 13px; height: 13px; }
+.nx-pal .pal-svg { display: block; width: 32px; height: 32px; }
+.nx .dl-teaser { margin: 0; }
+.dl-teaser-pic { flex: 0 0 104px; align-self: stretch; min-height: 104px; border-radius: 10px; overflow: hidden; }
+.dl-teaser-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; }
+.nx-done { padding: 16px 14px; border: 1px solid color-mix(in srgb, var(--good) 55%, var(--line)); border-radius: 14px; background: color-mix(in srgb, var(--good) 9%, var(--panel)); text-align: center; }
+.nx-done-pal .pal-svg { display: block; width: 92px; height: 92px; margin: 0 auto; }
+.nx-done-ttl { margin: 0; font-size: 20px; font-weight: 800; }
+.nx-done-sub { margin: 4px 0 0; font-size: 14.5px; color: var(--ink-dim); }
+.nx-done-sub b { color: var(--ink); }
+.nx-done-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.nx-done-list li { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); font-size: 13.5px; }
+.nx-done-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.nx-done-btns .btn { text-decoration: none; }
 .dl-setcard { max-width: 560px; margin: 0 auto 16px; }
 .dl-setcard .dl-set { justify-content: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); margin: 0; }
 .dl-setcard .dl-set-txt { flex: 0 1 auto; }
@@ -3346,6 +3364,7 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .ang-game { max-width: 560px; margin: 0 auto; }
 .ang-fig { width: min(320px, 82vw); margin: 4px auto 0; }
 .ang-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.ang-fig.done { width: 140px; }
 .ang-ray { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
 .ang-arc { fill: none; stroke: var(--accent); stroke-width: 3.5; }
 .ang-sector { fill: color-mix(in srgb, var(--accent) 22%, transparent); }
@@ -3398,6 +3417,7 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .ang-dist-note { font-size: 12px; margin: 6px 0 0; }
 .ang-distbar { white-space: nowrap; }
 /* Daily Angle: four rounds */
+.a2-steps[hidden] { display: none; }
 .a2-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px 0 12px; }
 .a2-step { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px 5px 5px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-size: 13px; font-weight: 700; color: var(--ink-dim); }
 .a2-step b { color: var(--gold); }
@@ -3413,7 +3433,6 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .a2-target b { font-family: var(--mono); color: var(--accent); font-size: 30px; }
 .a2-pts { font: 800 18px var(--mono); color: var(--gold); margin: 6px 0 10px; }
 .a2-next { min-width: 200px; margin: 8px auto 0; display: block; }
-.a2-banked { max-width: 420px; margin: 12px auto 4px; font-size: 14px; color: var(--ink-dim); }
 .a2-after { margin-top: 6px; }
 .a2-res { font-weight: 800; margin: 8px 0 2px; }
 .a2-res.good { color: var(--good); } .a2-res.ok { color: #e0a92b; } .a2-res.bad { color: var(--warn); }
@@ -4001,13 +4020,9 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .dl-grid-board { display: block; margin-top: 10px; font-weight: 700; color: var(--accent-2); text-decoration: none; }
 .dl-grid-board:hover { text-decoration: underline; }
 /* The daily five (the main games, played in order) vs the more dailies */
-.dl-mini.more { width: 5px; height: 5px; }
-.dl-mini-gap { display: inline-block; width: 4px; }
-.dl-strip-plus { color: var(--ink-dim); font-weight: 700; }
 .dl-chips-lbl { margin: 8px 0 5px; font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-dim); }
 .dl-strip-more .dl-chips-lbl:first-child { margin-top: 0; }
 .dl-chips-more .dl-chip { font-size: 12.5px; padding: 4px 8px; }
-.dl-next-pos { margin-left: 4px; font-size: .78em; font-weight: 600; opacity: .8; }
 .dl-five { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); margin-top: 10px; }
 .dl-gcard.cur { border-color: var(--accent); }
 .dl-gcard-n { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 6px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); font-family: var(--mono); font-size: 11px; font-weight: 800; vertical-align: 2px; }
@@ -4018,8 +4033,6 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .dl-today-sub { margin: 12px 0 0; font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-dim); }
 .dl-today-sub + .dl-today-grid { margin-top: 6px; }
 .dl-section-ttl { margin: 28px 0 4px; }
-.dl-strip-fire { display: inline-flex; align-items: center; gap: 2px; font-family: var(--mono); font-size: 12px; font-weight: 800; color: var(--gold); }
-.dl-strip-fire .ico { width: 13px; height: 13px; }
 /* Lobby streak line + "Yesterday's answers" (yesterday.js) */
 .dd-lobbystreak { margin: 10px auto 0; max-width: 520px; text-align: center; font-size: 14.5px; color: var(--ink-dim); }
 .dd-lobbystreak b { color: var(--ink); }
@@ -4639,9 +4652,13 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .dd-unlocked-compact .dd-badge-name { font-size: .78rem; }
 .dd-unlocked-more { font-size: 13px; align-self: center; }
 .rm.rm-quick { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-2); text-align: left; }
-.rm-quickline { margin: 0; font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.rm-quickline b { color: var(--ink); }
-.rm-quick .rm-btns { margin-top: 8px; }
+.rm-quickline { margin: 8px 0 0; font-size: 13px; line-height: 1.9; text-align: center; color: var(--ink-dim); }
+.rm-quick .rm-push { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; box-sizing: border-box; font-size: 14px; letter-spacing: 0; text-decoration: none; }
+.rm-quickline .rm-sel { min-width: 78px; padding: 3px 6px; font-size: 13px; }
+.rm-alt { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.rm-msg:empty { display: none; }
+/* Inside the tomorrow and "your three" cards the offer needs no box of its own. */
+:is(.dd-tomorrow, .sh-tomorrow, .nx) .rm.rm-quick { padding: 0; border: 0; background: none; }
 
 /* ---------- "Your result is in" (js/diveresult.js) ---------- */
 .dr { max-width: 520px; margin: 10px auto 0; padding: 11px 14px 10px; border: 1px solid color-mix(in srgb, var(--gold, #f0b429) 55%, var(--line)); border-radius: 14px; background: color-mix(in srgb, var(--gold, #f0b429) 9%, var(--panel-2)); text-align: center; }
@@ -4715,10 +4732,12 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 :root[data-theme="light"] .dl-gcard.done .dl-gcard-go { color: #1c7a3c; }
 :root[data-theme="light"] .tr-prog.got { color: #1c7a3c; }
 :root[data-theme="light"] .tr-pick.is-mine { color: #8a5a00; }
-:root[data-theme="light"] .dd-tomorrow .rm-mount, :root[data-theme="light"] .sh-tomorrow .rm-mount,
-:root[data-theme="light"] .dd-tomorrow .rm, :root[data-theme="light"] .sh-tomorrow .rm,
-:root[data-theme="light"] .dd-tomorrow .rm :is(.rm-line, .rm-when, .rm-quickline), :root[data-theme="light"] .sh-tomorrow .rm :is(.rm-line, .rm-when, .rm-quickline) { color: var(--ink); }
-:root[data-theme="light"] .sh-tomorrow .rm-msg.muted, :root[data-theme="light"] .dd-tomorrow .rm-msg.muted { color: var(--ink-dim); }
+:root[data-theme="light"] :is(.dd-tomorrow, .sh-tomorrow) .rm:is(.open, .on) { color: var(--ink); }
+:root[data-theme="light"] :is(.dd-tomorrow, .sh-tomorrow) .rm:is(.open, .on) :is(.rm-line, .rm-when) { color: var(--ink); }
+:root[data-theme="light"] :is(.dd-tomorrow, .sh-tomorrow) .rm.open .rm-msg.muted { color: var(--ink-dim); }
+:is(.dd-tomorrow, .sh-tomorrow) .rm-quick :is(.rm-quickline, .rm-msg.muted) { color: #c9e4f7; }
+:root[data-theme="light"] .dd-tomorrow .dd-install .btn { color: var(--ink); }
+:root[data-theme="light"] .a2-pts { color: #8a5b00; }
 :root[data-theme="light"] .dl-festive .btn.ghost { color: var(--ink); }
 /* picture cards under a tool keep their card shape (not the old link pills) */
 .tool-related a.related-card { border-radius: 12px; padding: 0; }

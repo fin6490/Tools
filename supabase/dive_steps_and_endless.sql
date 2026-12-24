@@ -22,8 +22,10 @@ alter policy "post a dive score" on public.dive_scores with check (
 -- 24 Dec 2026 (migration dive_steps_next_outcome): 'next' rows count taps after a
 -- dive and on challenge links. step: 1 = went on to Shoal, 2 = went on to the
 -- Angle, 3 = opened a challenge link, 4 = took the challenge, 5 = sent one.
--- The Angle/Shoal card is a half-and-half test: ascii(right(device_id, 1)) % 2 = 1
--- sees the Angle (js/dailies.js, nextArm).
+-- 6 = went on to Percentile, 7 = Connections, 8 = one of the more dailies.
+-- For part of 24 Dec 2026 the Angle/Shoal card was a half-and-half test
+-- (ascii(right(device_id, 1)) % 2 = 1 saw the Angle). Since then everyone gets the
+-- first unplayed of Deep Dive, Angle, Percentile, Shoal, Connections.
 alter table public.dive_steps drop constraint if exists dive_steps_outcome_check;
 alter table public.dive_steps add constraint dive_steps_outcome_check
   check (outcome = any (array['start'::text, 'hit'::text, 'miss'::text, 'pass'::text, 'time'::text, 'resume'::text, 'finish'::text, 'next'::text]));

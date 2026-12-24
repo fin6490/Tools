@@ -18,7 +18,7 @@ export const PALS = [
   // Bronze: your first week
   { id: "krill", name: "Pip the Krill", metal: "Bronze", req: "Play any daily", test: (s) => s.days >= 1, prog: (s) => [Math.min(s.days, 1), 1, ""] },
   { id: "crab", name: "Snips the Crab", metal: "Bronze", req: "Play dailies on 3 different days", test: (s) => s.days >= 3, prog: count("days", 3, "days") },
-  { id: "puffer", name: "Puff the Pufferfish", metal: "Bronze", req: "Finish every daily in one day", test: (s) => s.fullSets >= 1, prog: (s) => [Math.min(s.bestCount, s.total), s.total, `Best day so far: ${s.bestCount} of ${s.total}`] },
+  { id: "puffer", name: "Puff the Pufferfish", metal: "Bronze", req: "Finish three dailies in one day", test: (s) => s.bestCount >= 3, prog: (s) => [Math.min(s.bestCount, 3), 3, `Best day so far: ${s.bestCount} of 3`] },
   { id: "starfish", name: "Twinkle the Starfish", metal: "Bronze", req: "Get the top score of the day in any daily", test: (s) => s.gameWins >= 1, prog: count("gameWins", 1, "top scores") },
   // Silver
   { id: "turtle", name: "Shelly the Turtle", metal: "Silver", req: "Play dailies 7 days in a row", test: (s) => s.streak >= 7, prog: (s) => [Math.min(s.streak, 7), 7, `Longest run: ${s.streak} ${s.streak === 1 ? "day" : "days"}`] },

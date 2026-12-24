@@ -6,12 +6,12 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261224c";
-import { getState, save } from "./storage.js?v=20261224c";
-import * as sound from "./sound.js?v=20261224c";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224c";
-import { renderDailyStrip, markDailyDone, lobbyHero, howToPlay } from "./dailies.js?v=20261224c";
-import { track, shareLink } from "./track.js?v=20261224c";
+import { el, escapeHtml } from "./quizkit.js?v=20261224d";
+import { getState, save } from "./storage.js?v=20261224d";
+import * as sound from "./sound.js?v=20261224d";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224d";
+import { renderDailyStrip, renderNextUp, markDailyDone, lobbyHero, howToPlay } from "./dailies.js?v=20261224d";
+import { track, shareLink } from "./track.js?v=20261224d";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, and a small time penalty (−1 per 2s, capped). A failed
@@ -618,6 +618,12 @@ export function initConnections(root) {
       : "Here's the full solution above. Come back tomorrow for a new puzzle!"));
     if (typeof state.score === "number") res.appendChild(el("p", "conn-res-score", `${state.score} points`));
 
+    // Today's dailies: tick this one off and point at the next.
+    if (!state.practice) {
+      markDailyDone("connections", state.score || 0, state.score > 0 ? `${state.score.toLocaleString("en-GB")} pts` : "❌");
+      const nx = el("div", "dl-teaser-mount"); res.appendChild(nx); renderNextUp(nx, "connections", { reminder: true });
+    }
+
     // Spoiler-free share grid: a square per tile in each guess, coloured by its
     // true group — no numbers or category names revealed.
     const EMO = { yellow: "🟨", green: "🟩", blue: "🟦", purple: "🟪" };
@@ -626,7 +632,7 @@ export function initConnections(root) {
     const shareText = `${title}\n${won ? (state.mistakes === 0 ? "Flawless! " : "") + "✅" : "❌"}\n${grid}\n${shareLink("maths-connections")}`;
 
     const btns = el("div", "conn-res-btns");
-    const share = el("button", "btn primary", "Share result");
+    const share = el("button", state.practice ? "btn primary" : "btn", "Share result");
     share.addEventListener("click", async () => {
       track("share", { game: "connections" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
       try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
@@ -638,9 +644,6 @@ export function initConnections(root) {
     btns.append(share, practice, back);
     res.appendChild(btns);
 
-    // Today's dailies: tick this one off and point at the next.
-    if (!state.practice) markDailyDone("connections", state.score || 0, state.score > 0 ? `${state.score.toLocaleString("en-GB")} pts` : "❌");
-    const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "connections");
 
     // Preview of the share grid.
     const prev = el("pre", "conn-sharegrid", grid || "—");

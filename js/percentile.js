@@ -4,14 +4,14 @@
 // answer you see what share of today's players got it right (from the results
 // posted with each score), and the results show the whole ladder. Questions:
 // percentile-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261224c";
-import { getState, save } from "./storage.js?v=20261224c";
-import * as sound from "./sound.js?v=20261224c";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224c";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero, howToPlay } from "./dailies.js?v=20261224c";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261224c";
-import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261224c";
-import { track, shareLink } from "./track.js?v=20261224c";
+import { el, escapeHtml } from "./quizkit.js?v=20261224d";
+import { getState, save } from "./storage.js?v=20261224d";
+import * as sound from "./sound.js?v=20261224d";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224d";
+import { renderDailyStrip, renderNextUp, markDailyDone, dayNumber, lobbyHero, howToPlay } from "./dailies.js?v=20261224d";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261224d";
+import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261224d";
+import { track, shareLink } from "./track.js?v=20261224d";
 
 const GAME = "percentile";
 const N = RUNGS.length;
@@ -242,6 +242,11 @@ export function initPercentile(root) {
     if (note) wrap.appendChild(el("p", "muted pc-note", escapeHtml(note)));
     if (g.mode === "daily" && cfg().streak > 1) wrap.appendChild(el("p", "dd-streakline", `🔥 ${cfg().streak}-day streak`));
 
+    if (g.mode === "daily") {
+      markDailyDone(GAME, g.score, `${c}/${N}`);
+      const nx = el("div", "dl-teaser-mount"); wrap.appendChild(nx); renderNextUp(nx, GAME, { reminder: true });
+    }
+
     const recap = el("div", "pc-recap");
     const paintRecap = () => {
       recap.innerHTML = "";
@@ -258,7 +263,7 @@ export function initPercentile(root) {
     wrap.appendChild(recap);
 
     const btns = el("div", "conn-res-btns");
-    const share = el("button", "btn primary", "Share result");
+    const share = el("button", g.mode === "daily" ? "btn" : "btn primary", "Share result");
     share.addEventListener("click", async () => {
       const text = shareText();
       track("share", { game: "percentile" }); try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
@@ -272,8 +277,6 @@ export function initPercentile(root) {
     wrap.appendChild(btns);
 
     if (g.mode === "daily") {
-      markDailyDone(GAME, g.score, `${c}/${N}`);
-      const strip = el("div", "dl-strip-mount"); wrap.appendChild(strip); renderDailyStrip(strip, GAME);
       const lb = el("div", "pc-board"); wrap.appendChild(lb);
       renderPuzzleBoard(lb, { game: GAME, day: g.day, score: g.score, secs: g.secs, moves: c, picks: g.results.join(","), onPosted: () => loadStats(g.day).then(paintRecap) });
     } else {
@@ -283,5 +286,8 @@ export function initPercentile(root) {
     fx(c >= 6 ? sound.fanfare : sound.beep);
   }
 
-  renderLobby();
+  // "Climb it" on another daily's results (/maths-1-percent-quiz/?go=1) opens on the first question.
+  let go = false;
+  try { const q = new URLSearchParams(location.search); if (q.has("go")) { go = true; q.delete("go"); history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); } } catch { /* no history */ }
+  if (go) startDaily(); else renderLobby();
 }
