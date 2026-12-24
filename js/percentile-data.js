@@ -1,5 +1,6 @@
 // percentile-data.js — the question ladder for Percentile, the daily maths
-// ladder. Eleven rungs, each pitched so that roughly 90%, 80% … 10%, 5% and 1%
+// ladder. The number questions are here; the pictures, words, logic and trick
+// questions are in percentile-puzzles.js. Eleven rungs, each pitched so that roughly 90%, 80% … 10%, 5% and 1%
 // of people would get it right. Every rung has several question types, each
 // built from the day's seed, so the ladder is the same for everyone today and
 // different tomorrow. Every answer is worked out in code, never typed by hand.
@@ -7,6 +8,8 @@
 // A question: { text, answer, options?, explain }
 //   answer  — a number (typed answers) or the correct option's text
 //   options — when present, the player taps one instead of typing
+//   svg, pics — a picture to go with it, or pictures to choose from
+import puzzles from "./percentile-puzzles.js?v=20261225a";
 
 export const RUNGS = [90, 80, 70, 60, 50, 40, 30, 20, 10, 5, 1];
 // Seconds per rung: harder questions get longer, as they deserve.
@@ -26,6 +29,7 @@ const shuffle = (rng, arr) => { const a = arr.slice(); for (let i = a.length - 1
 const fmt = (n) => n.toLocaleString("en-GB");
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 const lcm = (a, b) => (a / gcd(a, b)) * b;
+const pence = (orig) => (orig < 100 ? `${orig}p` : `£${(orig / 100).toFixed(2)}`); // 1% of a price in pounds
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MONTH_LEN = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -76,35 +80,27 @@ function cubeQ(n, k) {
 const BASE = [
   // ---------- 90% ----------
   [
-    T("add", (r) => { const a = rint(r, 6, 19), b = rint(r, 5, 19); return Q(`What is ${a} + ${b}?`, a + b, `${a} + ${b} = ${a + b}.`); }),
-    T("half", (r) => { const n = 10 * rint(r, 2, 20); return Q(`What is half of ${n}?`, n / 2, `${n} ÷ 2 = ${n / 2}.`); }),
     T("shape", (r) => { const [s, n] = pick(r, [["triangle", 3], ["square", 4], ["pentagon", 5], ["hexagon", 6], ["octagon", 8]]); return Q(`How many sides does ${aAn(s)} ${s} have?`, n, `A ${s} has ${n} sides.`); }),
-    T("double", (r) => { const n = rint(r, 13, 49); return Q(`What is double ${n}?`, 2 * n, `${n} × 2 = ${2 * n}.`); }),
-    T("times", (r) => { const a = rint(r, 2, 5), b = rint(r, 3, 10); return Q(`What is ${a} × ${b}?`, a * b, `${a} × ${b} = ${a * b}.`); }),
   ],
   // ---------- 80% ----------
   [
     T("time", (r) => { const k = rint(r, 2, 6); return Q(`How many minutes are there in ${k} hours?`, 60 * k, `${k} × 60 = ${60 * k} minutes.`); }),
     T("seq", (r) => { const s = rint(r, 1, 10), d = rint(r, 3, 9); const t = [0, 1, 2, 3].map((i) => s + i * d); return Q(`What comes next? ${t.join(", ")}, …`, s + 4 * d, `It goes up by ${d} each time, so ${t[3]} + ${d} = ${s + 4 * d}.`); }),
     T("pct", (r) => { const n = 10 * rint(r, 5, 50); return Q(`What is 10% of ${n}?`, n / 10, `10% is a tenth: ${n} ÷ 10 = ${n / 10}.`); }),
-    T("times", (r) => { const a = rint(r, 6, 9), b = rint(r, 6, 12); return Q(`What is ${a} × ${b}?`, a * b, `${a} × ${b} = ${a * b}.`); }),
-    T("sub", (r) => { const a = rint(r, 40, 99), b = rint(r, 11, 39); return Q(`What is ${a} − ${b}?`, a - b, `${a} − ${b} = ${a - b}.`); }),
     T("units", (r) => { const [u, big, f] = pick(r, [["centimetres", "metres", 100], ["grams", "kilograms", 1000], ["millilitres", "litres", 1000], ["metres", "kilometres", 1000]]); const k = rint(r, 2, 9); return Q(`How many ${u} are there in ${k} ${big}?`, f * k, `1 ${big.replace(/s$/, "")} = ${fmt(f)} ${u}, so ${k} × ${fmt(f)} = ${fmt(f * k)}.`); }),
   ],
   // ---------- 70% ----------
   [
     T("calendar", (r) => { const i = rint(r, 0, 6); let n = rint(r, 9, 20); if (n % 7 === 0) n += 1; const ans = DAYS[(i + n) % 7]; return Q(`If today is ${DAYS[i]}, what day will it be in ${n} days?`, ans, `${n} days is ${Math.floor(n / 7)} week${n >= 14 ? "s" : ""} and ${n % 7} day${n % 7 === 1 ? "" : "s"}, so count on ${n % 7} from ${DAYS[i]}: ${ans}.`, DAYS.slice()); }),
     T("pct", (r) => { const n = 4 * rint(r, 10, 100); return Q(`What is 25% of ${n}?`, n / 4, `25% is a quarter: ${n} ÷ 4 = ${n / 4}.`); }),
-    T("times", (r) => { const a = rint(r, 11, 15), b = rint(r, 3, 9); return Q(`What is ${a} × ${b}?`, a * b, `${a} × ${b} = ${10 * b} + ${(a - 10) * b} = ${a * b}.`); }),
     T("frac", (r) => { const [k, right, decoys] = pick(r, [[2, "3/4", ["1/4", "2/3", "1/3"]], [4, "1/2", ["1/4", "1/3", "1/8"]], [6, "1/4", ["3/4", "1/6", "1/3"]]]); return Q(`A pizza is cut into 8 equal slices and you eat ${k}. What fraction of the pizza is left?`, right, `${8 - k} of 8 slices are left: ${8 - k}/8 = ${right}.`, withDecoys(r, right, decoys)); }),
-    T("frac", (r) => { const [name, per] = pick(r, [["halves", 2], ["thirds", 3], ["quarters", 4], ["fifths", 5], ["tenths", 10]]); const whole = rint(r, 2, 9); const half = per % 2 === 0 && r() < 0.5; const amt = half ? `${whole}½` : `${whole}`; const ans = (whole + (half ? 0.5 : 0)) * per; return Q(`How many ${name} are there in ${amt}?`, ans, `There are ${per} ${name} in every whole${half ? `, and ${per / 2} in a half` : ""}: ${amt} × ${per} = ${ans}.`); }),
     T("square", (r) => { const n = rint(r, 6, 12); return Q(`What is ${n} squared?`, n * n, `${n} × ${n} = ${n * n}.`); }),
   ],
   // ---------- 60% ----------
   [
     T("algebra", (r) => { const x = rint(r, 4, 20), b = rint(r, 3, 15); return Q(`I think of a number, double it and add ${b}. The answer is ${2 * x + b}. What was my number?`, x, `Work backwards: ${2 * x + b} − ${b} = ${2 * x}, then ÷ 2 = ${x}.`); }),
     T("seq", (r) => { const k = rint(r, 1, 5); const t = [0, 1, 2, 3].map((i) => (k + i) ** 2); return Q(`What comes next? ${t.join(", ")}, …`, (k + 4) ** 2, `They're square numbers: ${k + 4} × ${k + 4} = ${(k + 4) ** 2}.`); }),
-    T("shape", (r) => { const [q, n] = pick(r, [["How many edges does a cube have?", 12], ["How many vertices (corners) does a cube have?", 8], ["How many faces does a triangular prism have?", 5], ["How many edges does a triangular prism have?", 9]]); return Q(q, n, `The answer is ${n}.`); }),
+    T("shape", (r) => { const [q, n] = pick(r, [["How many edges does a cube have?", 12], ["How many vertices (corners) does a cube have?", 8], ["How many faces does a triangular prism have?", 5], ["How many edges does a triangular prism have?", 9]]); return Q(q, n, { 12: "4 round the top, 4 round the bottom and 4 joining them: 12.", 8: "4 at the top and 4 at the bottom: 8.", 5: "A triangle at each end and 3 rectangles round the sides: 5.", 9: "3 round each end and 3 joining them: 9." }[n]); }),
     T("pct", (r) => { const [p, n] = pick(r, [[15, 60], [15, 80], [30, 70], [30, 90], [35, 60], [45, 80], [15, 120], [35, 200]]); const ans = (p * n) / 100; return Q(`What is ${p}% of ${n}?`, ans, `10% of ${n} is ${n / 10}, so ${p}% is ${ans}.`); }),
     T("time", (r) => { const [w, s] = pick(r, [["half", 1800], ["a quarter", 900], ["three quarters", 2700], ["a tenth", 360]]); return Q(`How many seconds are there in ${w} of an hour?`, s, `An hour is 3,600 seconds, and ${w} of that is ${fmt(s)}.`); }),
     T("order", (r) => { const a = rint(r, 2, 9), b = rint(r, 2, 6), c = rint(r, 2, 6); return Q(`What is ${a} + ${b} × ${c}?`, a + b * c, `Multiply first: ${b} × ${c} = ${b * c}, then ${a} + ${b * c} = ${a + b * c}.`); }),
@@ -123,7 +119,6 @@ const BASE = [
     T("clock", (r) => { const h = pick(r, [2, 4, 5, 7, 8, 10]); const a = clockAngle(h, 0); return Q(`What is the smaller angle between the hands of a clock at ${h} o'clock, in degrees?`, a, `Each hour mark is 30° apart, and ${Math.min(h, 12 - h)} × 30 = ${a}°.`); }),
     T("logic", (r) => { const n = rint(r, 3, 6), m = pick(r, [50, 100, 120]); return Q(`${n} machines make ${n} widgets in ${n} minutes. How many minutes would ${m} machines take to make ${m} widgets?`, n, `Each machine makes one widget in ${n} minutes, so ${m} machines make ${m} widgets in ${n} minutes too.`); }),
     T("sum", (r) => { const n = pick(r, [10, 12, 15, 20]); return Q(`What is 1 + 2 + 3 + … + ${n}?`, (n * (n + 1)) / 2, `Use n × (n + 1) ÷ 2: ${n} × ${n + 1} ÷ 2 = ${(n * (n + 1)) / 2}.`); }),
-    T("grid", () => Q("How many squares of any size can you find on a 2 × 2 grid?", 5, "Four small squares plus the big one around them: 5.")),
     T("time", (r) => { const st = 60 * rint(r, 7, 16) + pick(r, [10, 25, 40, 50]); const d = pick(r, [45, 75, 95, 125]); const right = hhmm(st + d); const wrong100 = (() => { const h = Math.floor(st / 60), m = (st % 60) + d; return hhmm(60 * (h + Math.floor(m / 100)) + (m % 100)); })(); return Q(`A train leaves at ${hhmm(st)} and the journey takes ${d} minutes. What time does it arrive?`, right, `${d} minutes is ${d >= 60 ? `${Math.floor(d / 60)} hour${d >= 120 ? "s" : ""} and ${d % 60} minutes` : `${d} minutes`}, and an hour has 60 minutes (not 100): ${hhmm(st)} → ${right}.`, withDecoys(r, right, [wrong100, hhmm(st + d + 10), hhmm(st + d - 10), hhmm(st + d + 60)])); }),
     T("factors", (r) => { const set = pick(r, [[2, 3, 4], [3, 4, 5], [4, 6, 9], [6, 8], [4, 6, 10], [2, 5, 6]]); const ans = set.reduce(lcm); return Q(`What is the smallest number that ${set.slice(0, -1).join(", ")} and ${set[set.length - 1]} ${set.length === 2 ? "both" : "all"} divide into exactly?`, ans, `That's their lowest common multiple: ${ans}.`); }),
   ],
@@ -139,10 +134,9 @@ const BASE = [
   [
     T("comb", (r) => { const n = rint(r, 6, 12); return Q(`${n} people each shake hands with everyone else once. How many handshakes are there?`, (n * (n - 1)) / 2, `Each of ${n} people shakes ${n - 1} hands, but that counts every handshake twice: ${n} × ${n - 1} ÷ 2 = ${(n * (n - 1)) / 2}.`); }),
     T("seq", (r) => { const s = rint(r, 2, 4); const t = [s]; while (t.length < 6) t.push(2 * t[t.length - 1] - 1); return Q(`What comes next? ${t.slice(0, 5).join(", ")}, …`, t[5], `Double and take away 1 (the gaps double too): 2 × ${t[4]} − 1 = ${t[5]}.`); }),
-    T("climb", (r) => { const u = rint(r, 3, 5), d = u - rint(r, 1, 2), h = rint(r, u + 5, 20); const days = Math.ceil((h - u) / (u - d)) + 1; return Q(`A snail climbs ${u} m up a ${h} m wall each day and slips back ${d} m each night. On which day does it reach the top?`, days, `It gains ${u - d} m a day, but on the last day it climbs ${u} m and doesn't slip back. It reaches the top on day ${days}.`); }),
+    T("climb", (r) => { const u = rint(r, 3, 5), d = u - rint(r, 1, 2), h = rint(r, u + 5, 20); const days = Math.ceil((h - u) / (u - d)) + 1; return Q(`A snail climbs ${u} m up ${h === 8 || h === 11 || h === 18 ? "an" : "a"} ${h} m wall each day and slips back ${d} m each night. On which day does it reach the top?`, days, `It gains ${u - d} m a day, but on the last day it climbs ${u} m and doesn't slip back. It reaches the top on day ${days}.`); }),
     T("clock", (r) => { const h = rint(r, 1, 11); const a = clockAngle(h, 30); return Q(`What is the smaller angle between the hands of a clock at ${h}:30, in degrees?`, a, `At half past, the hour hand has moved halfway from ${h} to ${h % 12 + 1}, so the angle is ${a}°.`); }),
     T("grid", (r) => { const n = rint(r, 4, 7); return Q(`How many rectangles of any size are there in a row of ${n} squares?`, (n * (n + 1)) / 2, `A rectangle is any run of squares: ${n} + ${n - 1} + … + 1 = ${(n * (n + 1)) / 2}.`); }),
-    T("grid", () => Q("How many squares of any size can you find on a 3 × 3 grid?", 14, "9 small, 4 of size 2 × 2 and 1 big one: 14.")),
   ],
   // ---------- 10% ----------
   [
@@ -151,7 +145,6 @@ const BASE = [
     T("seq", (r) => { const s = String(rint(r, 1, 3)); const t = [s]; while (t.length < 6) t.push(lookSay(t[t.length - 1])); return Q(`What comes next? ${t.slice(0, 5).join(", ")}, …`, t[5], `Each term describes the one before: ${t[4]} is “${(t[4].match(/(\d)\1*/g) || []).map((m) => `${m.length} × ${m[0]}`).join(", ")}”, which you write as ${t[5]}.`); }),
     T("digits", (r) => { const a = rint(r, 1, 5), b = rint(r, a + 1, 9); return Q(`I'm a two-digit number. My digits add up to ${a + b}, and if you swap them round I go up by ${9 * (b - a)}. What number am I?`, 10 * a + b, `Swapping the digits changes a number by 9 × the difference of the digits, so they differ by ${b - a} and add to ${a + b}: ${10 * a + b}.`); }),
     T("fence", (r) => { const [n, t, m] = pick(r, [[6, 5, 12], [4, 6, 10], [3, 4, 9], [5, 8, 11], [6, 10, 9]]); const ans = ((m - 1) * t) / (n - 1); return Q(`A clock takes ${t} seconds to strike ${n} times at ${n} o'clock. How many seconds does it take to strike ${m} times at ${m} o'clock?`, ans, `${n} strikes have ${n - 1} gaps, so each gap is ${t / (n - 1)} s. ${m} strikes have ${m - 1} gaps: ${ans} seconds.`); }),
-    T("seq", () => Q("What comes next? 1, 2, 6, 24, 120, …", 720, "Multiply by 2, then 3, 4, 5, then 6 (they're factorials): 120 × 6 = 720.")),
   ],
   // ---------- 5% ----------
   [
@@ -168,8 +161,6 @@ const BASE = [
   [
     T("digits", (r) => { const n = pick(r, [20, 50, 99, 100]); return Q(`Add up all the digits of all the whole numbers from 1 to ${n}. What's the total?`, digitSum(n), `Count how often each digit appears in the units and the tens${n === 100 ? ", then add 1 for 100" : ""}: ${fmt(digitSum(n))}.`); }),
     T("factorial", (r) => { const n = pick(r, [10, 20, 25, 30, 50, 100]); let z = 0; for (let p = 5; p <= n; p *= 5) z += Math.floor(n / p); return Q(`How many zeros are on the end of ${n}! (${n} factorial: 1 × 2 × 3 × … × ${n})?`, z, `Each zero needs a 5 (there are plenty of 2s). Count the 5s: ${n >= 25 ? `${Math.floor(n / 5)} multiples of 5, plus ${Math.floor(n / 25)} extra for multiples of 25` : `${Math.floor(n / 5)} multiples of 5`}: ${z}.`); }),
-    T("grid", () => Q("How many squares of any size are there on a chessboard (8 × 8)?", 204, "64 + 49 + 36 + 25 + 16 + 9 + 4 + 1 = 204.")),
-    T("clock", () => Q("How many times in a whole day (24 hours) do the hour and minute hands of a clock point exactly the same way?", 22, "The minute hand laps the hour hand 11 times every 12 hours, not 12, so they line up 22 times a day.")),
     T("digits", (r) => { const d = rint(r, 2, 9); let c = 0; for (let i = 1; i <= 100; i++) if (String(i).includes(String(d))) c++; return Q(`How many of the whole numbers from 1 to 100 have at least one digit ${d}?`, c, `10 have ${d} in the units and 10 in the tens, but ${d}${d} is in both: 10 + 10 − 1 = ${c}.`); }),
     T("digits", (r) => { const t = pick(r, [4, 5, 6]); let c = 0; for (let i = 100; i <= 999; i++) if ([...String(i)].reduce((a, b) => a + +b, 0) === t) c++; return Q(`How many three-digit numbers have digits that add up to ${t}?`, c, `List them by the first digit (it can't be 0): there are ${c}.`); }),
     T("digits", (r) => { const n = pick(r, [50, 100, 120, 150, 200]); const c = 9 + 2 * (Math.min(n, 99) - 9) + 3 * Math.max(0, n - 99); return Q(`How many digits do you write in total to number the pages of a ${n}-page book, from page 1?`, c, `9 one-digit pages, ${Math.min(n, 99) - 9} two-digit pages${n > 99 ? ` and ${n - 99} three-digit pages` : ""}: ${c} digits.`); }),
@@ -182,7 +173,6 @@ const NEW = [
   [
     T("time", (r) => { const k = rint(r, 2, 5); return Q(`How many days are there in ${k} weeks?`, 7 * k, `${k} × 7 = ${7 * k} days.`); }),
     T("money", (r) => { const [c, v] = pick(r, [["10p", 10], ["20p", 20], ["50p", 50], ["5p", 5]]); const pounds = pick(r, [1, 2]); const ans = (100 * pounds) / v; return Q(`How many ${c} coins make £${pounds}?`, ans, `£${pounds} is ${100 * pounds}p, and ${100 * pounds} ÷ ${v} = ${ans}.`); }),
-    T("sub", (r) => { const n = rint(r, 11, 89); return Q(`What is 100 − ${n}?`, 100 - n, `${n} + ${100 - n} = 100, so 100 − ${n} = ${100 - n}.`); }),
     T("count", (r) => { const [one, many, per, items] = pick(r, [["box", "boxes", 6, "eggs"], ["pack", "packs", 4, "yoghurts"], ["bag", "bags", 5, "apples"], ["tin", "tins", 8, "biscuits"]]); const k = rint(r, 3, 9); return Q(`Each ${one} holds ${per} ${items}. How many ${items} are there in ${k} ${many}?`, per * k, `${k} × ${per} = ${per * k}.`); }),
   ],
   // ---------- 80% ----------
@@ -190,7 +180,6 @@ const NEW = [
     T("money", (r) => { const p = 5 * rint(r, 21, 179); const ans = (1000 - p) / 100; return Q(`You buy something for £${(p / 100).toFixed(2)} and pay with a £10 note. How much change should you get, in pounds?`, ans, `£10.00 − £${(p / 100).toFixed(2)} = £${ans.toFixed(2)}.`, null, `£${ans.toFixed(2)}`); }),
     T("frac", (r) => { const n = 3 * rint(r, 5, 40); return Q(`What is a third of ${n}?`, n / 3, `${n} ÷ 3 = ${n / 3}.`); }),
     T("roman", (r) => { const n = pick(r, [7, 9, 12, 14, 15, 16, 19, 20, 24, 30]); return Q(`What number does the Roman numeral ${roman(n)} stand for?`, n, `${romanWhy(n)}.`); }),
-    T("div", (r) => { const a = rint(r, 3, 9), b = rint(r, 4, 12); return Q(`What is ${a * b} ÷ ${a}?`, b, `${a} × ${b} = ${a * b}, so ${a * b} ÷ ${a} = ${b}.`); }),
   ],
   // ---------- 70% ----------
   [
@@ -201,7 +190,7 @@ const NEW = [
   ],
   // ---------- 60% ----------
   [
-    T("bus", (r) => { const cap = pick(r, [12, 15, 16, 18]); let n = rint(r, 5 * cap, 9 * cap); if (n % cap === 0) n += rint(r, 1, cap - 1); const ans = Math.ceil(n / cap); return Q(`A minibus holds ${cap} people. How many minibuses are needed to take ${n} people on a trip?`, ans, `${n} ÷ ${cap} = ${Math.floor(n / cap)} remainder ${n % cap}, and those ${n % cap} people need a minibus too: ${ans}.`); }),
+    T("bus", (r) => { const cap = pick(r, [12, 15, 16, 18]); let n = rint(r, 5 * cap, 9 * cap); if (n % cap === 0) n += rint(r, 1, cap - 1); const ans = Math.ceil(n / cap); return Q(`A minibus holds ${cap} people. How many minibuses are needed to take ${n} people on a trip?`, ans, `${n} ÷ ${cap} = ${Math.floor(n / cap)} remainder ${n % cap}, and ${n % cap === 1 ? "that 1 person needs" : `those ${n % cap} people need`} a minibus too: ${ans}.`); }),
     T("calendar", (r) => { const m = rint(r, 0, 9); const ms = [m, m + 1, m + 2]; const feb = ms.includes(1); const ans = ms.reduce((s, i) => s + MONTH_LEN[i], 0); return Q(`How many days are there in ${MONTHS[ms[0]]}, ${MONTHS[ms[1]]} and ${MONTHS[ms[2]]} altogether${feb ? ", in a year that isn't a leap year" : ""}?`, ans, `${ms.map((i) => MONTH_LEN[i]).join(" + ")} = ${ans} days.`); }),
     T("age", (r) => { const [kid, sib, pro] = pick(r, [["Amy", "brother", "he"], ["Sam", "sister", "she"], ["Leo", "cousin", "she"], ["Mia", "uncle", "he"]]); const a = rint(r, 4, 9), k = pick(r, [2, 3]), later = rint(r, 3, 8); const ans = k * a + later; return Q(`${kid} is ${a}, and ${kid}'s ${sib} is ${k === 2 ? "twice" : "three times"} ${kid}'s age. How old will the ${sib} be when ${kid} is ${a + later}?`, ans, `The ${sib} is ${k * a} now. ${kid} gets to ${a + later} in ${later} years, when ${pro}'ll be ${k * a} + ${later} = ${ans}.`); }),
     T("speed", (r) => { const [mph, mins] = pick(r, [[60, 25], [60, 45], [30, 40], [30, 50], [60, 90], [40, 30], [20, 45], [50, 12]]); const ans = (mph * mins) / 60; return Q(`A car travels at a steady ${mph} mph. How many miles does it go in ${mins} minutes?`, ans, `${mph} miles in 60 minutes, so in ${mins} minutes it goes ${mph} × ${mins} ÷ 60 = ${ans} miles.`); }),
@@ -223,7 +212,7 @@ const NEW = [
   ],
   // ---------- 30% ----------
   [
-    T("pct", (r) => { const [orig, off] = pick(r, [[60, 20], [80, 25], [50, 10], [120, 25], [40, 15], [200, 30], [75, 20], [90, 10]]); const sale = (orig * (100 - off)) / 100; return Q(`After a ${off}% discount, a jacket costs £${sale}. What did it cost before the discount, in pounds?`, orig, `£${sale} is ${100 - off}% of the old price, so 1% is £${sale / (100 - off)} and 100% is £${orig}. (Adding ${off}% to £${sale} gives the wrong answer.)`); }),
+    T("pct", (r) => { const [orig, off] = pick(r, [[60, 20], [80, 25], [50, 10], [120, 25], [40, 15], [200, 30], [75, 20], [90, 10]]); const sale = (orig * (100 - off)) / 100; return Q(`After a ${off}% discount, a jacket costs £${sale}. What did it cost before the discount, in pounds?`, orig, `£${sale} is ${100 - off}% of the old price, so 1% is ${pence(orig)} and 100% is £${orig}. (Adding ${off}% to £${sale} gives the wrong answer.)`); }),
     T("pct", (r) => { const p = pick(r, [10, 20, 50]), start = pick(r, [100, 200, 400]); const up = (start * (100 + p)) / 100, ans = (up * (100 - p)) / 100; return Q(`A price of £${start} goes up by ${p}%. Then the new price comes down by ${p}%. What is the price now, in pounds?`, ans, `Up ${p}%: £${up}. Down ${p}% of £${up} (£${(up * p) / 100}): £${ans}. It doesn't get back to £${start}.`); }),
     T("pigeon", (r) => { if (r() < 0.5) { const c = rint(r, 2, 4); const cols = ["red", "blue", "green", "black"].slice(0, c); const counts = cols.map(() => rint(r, 4, 9)); return Q(`A drawer holds ${counts.map((n, i) => `${n} ${cols[i]}`).join(c > 2 ? ", " : " and ").replace(/, ([^,]*)$/, " and $1")} socks, all mixed up. In the dark, how many socks must you take out to be sure of getting a matching pair?`, c + 1, `You could take one of each colour (${c} socks) with no pair, so the next one (sock ${c + 1}) must match one of them.`); } const red = rint(r, 3, 9), blue = rint(r, 3, 9); return Q(`A drawer holds ${red} red socks and ${blue} blue socks, all mixed up. In the dark, how many socks must you take out to be sure of getting two red ones?`, blue + 2, `You might pull out all ${blue} blue socks first. After those, the next two must be red: ${blue} + 2 = ${blue + 2}.`); }),
     T("fence", (r) => { const k = pick(r, [2, 3, 4, 5]), n = k * rint(r, 5, 15); return Q(`A straight fence is ${n} m long, with a post every ${k} m, including one at each end. How many posts are there?`, n / k + 1, `${n} ÷ ${k} = ${n / k} gaps, and there's always one more post than gaps: ${n / k + 1}.`); }),
@@ -241,9 +230,9 @@ const NEW = [
   [
     T("speed", (r) => { const [a, b] = pick(r, [[30, 60], [20, 60], [40, 60], [60, 90], [10, 40], [15, 30], [30, 70]]); const d = lcm(a, b), ans = (2 * a * b) / (a + b); return Q(`You drive ${d} miles at ${a} mph, then drive the same ${d} miles back at ${b} mph. What is your average speed for the whole trip, in mph?`, ans, `Going takes ${d / a} h and coming back takes ${d / b} h, so ${2 * d} miles in ${d / a + d / b} hours: ${ans} mph (not ${(a + b) / 2}, because you spend longer at the slower speed).`); }),
     T("rate", (r) => { const [a, b] = pick(r, [[3, 6], [4, 12], [6, 12], [10, 15], [12, 24], [20, 30], [5, 20]]); const ans = (a * b) / (a + b); return Q(`One tap fills a bath in ${a} minutes. Another tap fills it in ${b} minutes. How many minutes do they take to fill it together?`, ans, `Each minute they fill 1/${a} + 1/${b} = 1/${ans} of the bath, so together they take ${ans} minutes.`); }),
-    T("pigeon", (r) => { const [unit, n] = pick(r, [["month", 12], ["day of the week", 7]]), k = pick(r, [2, 3]); const ans = (k - 1) * n + 1; return Q(`How many people must be in a room to be certain that at least ${k === 2 ? "two" : "three"} of them were born in the same ${unit}?`, ans, `With ${(k - 1) * n} people you could have exactly ${k - 1} for every ${unit} (there are ${n}), so you need one more: ${ans}.`); }),
+    T("pigeon", (r) => { const [unit, n] = pick(r, [["month", 12], ["day of the week", 7]]), k = pick(r, [2, 3]); const ans = (k - 1) * n + 1; return Q(`How many people must be in a room to be certain that at least ${k === 2 ? "two" : "three"} of them were born ${n === 12 ? "in" : "on"} the same ${unit}?`, ans, `With ${(k - 1) * n} people you could have exactly ${k - 1} for every ${unit} (there are ${n}), so you need one more: ${ans}.`); }),
     T("factors", (r) => { const set = pick(r, [[2, 3, 4], [2, 3, 5], [3, 4, 5], [2, 3, 4, 5, 6], [4, 5, 6], [2, 5, 7]]); const l = set.reduce(lcm); const txt = set.slice(0, -1).join(", ") + " and " + set[set.length - 1]; return Q(`What is the smallest whole number bigger than 1 that leaves a remainder of 1 when you divide it by each of ${txt}?`, l + 1, `It must be 1 more than a number that ${txt} all divide into. The smallest is ${l}, so ${l + 1}.`); }),
-    T("age", (r) => { const m = pick(r, [3, 4, 5]), s = rint(r, 5, 12), y = s * (m - 2); return Q(`A mum is ${["", "", "", "three", "four", "five"][m]} times as old as her son. In ${y} years she will be twice as old as him. How old is she now?`, m * s, `If the son is s: ${m}s + ${y} = 2 × (s + ${y}), so ${m - 2 === 1 ? "s" : `${m - 2}s`} = ${y} and s = ${s}. She is ${m} × ${s} = ${m * s}.`); }),
+    T("age", (r) => { const m = pick(r, [3, 4, 5]), s = rint(r, 5, 12), y = s * (m - 2); return Q(`A mum is ${["", "", "", "three", "four", "five"][m]} times as old as her son. In ${y} years she will be twice as old as him. How old is she now?`, m * s, `If the son is s: ${m}s + ${y} = 2 × (s + ${y}), so ${m === 3 ? "" : `${m - 2}s = ${y} and `}s = ${s}. She is ${m} × ${s} = ${m * s}.`); }),
   ],
   // ---------- 5% ----------
   [
@@ -262,12 +251,14 @@ const NEW = [
   ],
 ];
 
-// Every rung: the original question types plus the new ones.
-export const LADDER = BASE.map((makers, i) => [...makers, ...NEW[i]]);
+const MORE = puzzles({ Q, T, rint, pick, shuffle, withDecoys, gcd, fmt, hhmm, DAYS, ordinal });
 
-// Today (22 Dec 2026, day 356) was played on the old picker before this one
-// shipped, so it stays exactly as it was for anyone looking at their result.
-const FROZEN = { 356: [{"text":"What is 16 + 13?","answer":29,"explain":"16 + 13 = 29."},{"text":"How many grams are there in 2 kilograms?","answer":2000,"explain":"1 kilogram = 1,000 grams, so 2 × 1,000 = 2,000."},{"text":"How many quarters are there in 4?","answer":16,"explain":"There are 4 quarters in each whole, so 4 × 4 = 16."},{"text":"How many seconds are there in a tenth of an hour?","answer":360,"explain":"An hour is 3,600 seconds, and a tenth of that is 360."},{"text":"What comes next? 2, 3, 5, 8, 13, 21, …","answer":34,"explain":"Each number is the sum of the two before it: 13 + 21 = 34."},{"text":"What is the smallest number that 4, 6 and 9 all divide into exactly?","answer":36,"explain":"That's their lowest common multiple: 36."},{"text":"A cake and a candle cost £1.50 together. The cake costs £1.00 more than the candle. How much does the candle cost, in pence?","answer":25,"explain":"If the candle is 25p, the cake is 125p, and together they make 150p. (50p is the tempting wrong answer.)"},{"text":"What comes next? 3, 5, 9, 17, 33, …","answer":65,"explain":"Double and take away 1 (the gaps double too): 2 × 33 − 1 = 65."},{"text":"How many times do you write the digit 7 when you write all the whole numbers from 1 to 100?","answer":20,"explain":"10 times in the units, 10 in the tens: 20."},{"text":"In a year that isn't a leap year, what is the date of the 50th day?","answer":"19 February","explain":"Add up the months: the 50th day is 19 February.","options":["19 February","21 February","20 February","18 February"]},{"text":"How many rectangles of any size (squares count) are there on a 6 × 6 grid?","answer":441,"explain":"Choose 2 of the 7 vertical lines and 2 of the 7 horizontal lines: 21 × 21 = 441."}] };
+// Every rung: all of its question types.
+MORE.flat().forEach((m) => { m.puzzle = true; });
+export const LADDER = BASE.map((makers, i) => [...makers, ...NEW[i], ...MORE[i]]);
+
+// The last days on the shorter list of questions, kept as they were played.
+const FROZEN = {"357":[{"text":"How many sides does an octagon have?","answer":8,"explain":"A octagon has 8 sides."},{"text":"What comes next? 5, 8, 11, 14, …","answer":17,"explain":"It goes up by 3 each time, so 14 + 3 = 17."},{"text":"What is 25% of 400?","answer":100,"explain":"25% is a quarter: 400 ÷ 4 = 100."},{"text":"How many seconds are there in a quarter of an hour?","answer":900,"explain":"An hour is 3,600 seconds, and a quarter of that is 900."},{"text":"5 pens cost £2. How much do 8 pens cost, in pence?","answer":320,"explain":"One pen costs 40p, so 8 pens cost 320p."},{"text":"What is the smaller angle between the hands of a clock at 7 o'clock, in degrees?","answer":150,"explain":"Each hour mark is 30° apart, and 5 × 30 = 150°."},{"text":"The mean of five numbers is 11. When a sixth number is added, the mean becomes 13. What is the sixth number?","answer":23,"explain":"The five add up to 55 and the six add up to 78, so the sixth is 23."},{"text":"A snail climbs 4 m up a 14 m wall each day and slips back 3 m each night. On which day does it reach the top?","answer":11,"explain":"It gains 1 m a day, but on the last day it climbs 4 m and doesn't slip back. It reaches the top on day 11."},{"text":"How many times do you write the digit 5 when you write all the whole numbers from 1 to 100?","answer":20,"explain":"10 times in the units, 10 in the tens: 20."},{"text":"How many rectangles of any size (squares count) are there on a 2 × 2 grid?","answer":9,"explain":"Choose 2 of the 3 vertical lines and 2 of the 3 horizontal lines: 3 × 3 = 9."},{"text":"How many zeros are on the end of 20! (20 factorial: 1 × 2 × 3 × … × 20)?","answer":4,"explain":"Each zero needs a 5 (there are plenty of 2s). Count the 5s: 4 multiples of 5: 4."}],"358":[{"text":"What is 10 + 5?","answer":15,"explain":"10 + 5 = 15."},{"text":"What is 6 × 9?","answer":54,"explain":"6 × 9 = 54."},{"text":"If today is Thursday, what day will it be in 20 days?","answer":"Wednesday","explain":"20 days is 2 weeks and 6 days, so count on 6 from Thursday: Wednesday.","options":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]},{"text":"I think of a number, double it and add 13. The answer is 25. What was my number?","answer":6,"explain":"Work backwards: 25 − 13 = 12, then ÷ 2 = 6."},{"text":"🎄 On the 12th day of Christmas, how many gifts arrive that day (1 + 2 + 3 + … + 12)?","answer":78,"explain":"1 + 2 + … + 12 = 12 × 13 ÷ 2 = 78."},{"text":"6 machines make 6 widgets in 6 minutes. How many minutes would 120 machines take to make 120 widgets?","answer":6,"explain":"Each machine makes one widget in 6 minutes, so 120 machines make 120 widgets in 6 minutes too."},{"text":"How many times do you write the digit 3 when you write all the whole numbers from 1 to 30?","answer":4,"explain":"Count the 3s in both the units and the tens: 4."},{"text":"11 people each shake hands with everyone else once. How many handshakes are there?","answer":55,"explain":"Each of 11 people shakes 10 hands, but that counts every handshake twice: 11 × 10 ÷ 2 = 55."},{"text":"You drive 180 miles at 60 mph, then drive the same 180 miles back at 90 mph. What is your average speed for the whole trip, in mph?","answer":72,"explain":"Going takes 3 h and coming back takes 2 h, so 360 miles in 5 hours: 72 mph (not 75, because you spend longer at the slower speed)."},{"text":"How many whole numbers from 1 to 30 divide exactly by 3 or by 5 (or both)?","answer":14,"explain":"10 multiples of 3 plus 6 of 5, minus the 2 multiples of 15 counted twice: 14."},{"text":"How many times in a whole day (24 hours) do the hour and minute hands of a clock point exactly the same way?","answer":22,"explain":"The minute hand laps the hour hand 11 times every 12 hours, not 12, so they line up 22 times a day."}],"359":[{"text":"What is double 16?","answer":32,"explain":"16 × 2 = 32."},{"text":"What is 10% of 270?","answer":27,"explain":"10% is a tenth: 270 ÷ 10 = 27."},{"text":"What is 15 × 3?","answer":45,"explain":"15 × 3 = 30 + 15 = 45."},{"text":"What is 9 + 2 × 2?","answer":13,"explain":"Multiply first: 2 × 2 = 4, then 9 + 4 = 13."},{"text":"Which of these is the biggest?","answer":"0.5","explain":"Give them all three decimal places: 0.500, 0.450, 0.499, 0.050. The biggest is 0.5.","options":["0.5","0.45","0.05","0.499"]},{"text":"A train leaves at 10:10 and the journey takes 45 minutes. What time does it arrive?","answer":"10:55","explain":"45 minutes is 45 minutes, and an hour has 60 minutes (not 100): 10:10 → 10:55.","options":["11:05","11:55","10:45","10:55"]},{"text":"A book and a bookmark cost £2.20 together. The book costs £2.00 more than the bookmark. How much does the bookmark cost, in pence?","answer":10,"explain":"If the bookmark is 10p, the book is 210p, and together they make 220p. (20p is the tempting wrong answer.)"},{"text":"What comes next? 3, 5, 9, 17, 33, …","answer":65,"explain":"Double and take away 1 (the gaps double too): 2 × 33 − 1 = 65."},{"text":"🎄 In The Twelve Days of Christmas each day repeats every gift before it (day 2 is 2 doves and 1 partridge). How many gifts are given altogether over the 12 days?","answer":364,"explain":"Day n brings 1 + 2 + … + n gifts. Adding those twelve totals: 1 + 3 + 6 + 10 + … + 78 = 364."},{"text":"How many different triangles can you make by joining three corners of a regular hexagon?","answer":20,"explain":"Choose any 3 of the 6 corners: 6 × 5 × 4 ÷ 6 = 20."},{"text":"How many squares of any size are there on a chessboard (8 × 8)?","answer":204,"explain":"64 + 49 + 36 + 25 + 16 + 9 + 4 + 1 = 204."}]};
 
 // Mix numbers into a well-spread 32-bit seed (neighbouring days and rungs
 // give unrelated seeds; plain day * k seeds made the same pick repeat).
@@ -275,39 +266,41 @@ const mix = (...xs) => { let h = 0x2545f491; for (const x of xs) { h = Math.imul
 
 // Which question type each rung uses each day. Replayed day by day from START,
 // so it can remember: a type comes back only after most of its rung's other
-// types have had a turn (and never within len − 3 days), a topic rests for a
-// few days on each rung, and one day's ladder doesn't ask two questions on the
-// same topic (no two sequences, say).
-const START = 357;
+// types have had a turn, a topic rests for a few days on each rung, and one
+// day's ladder doesn't ask two questions on the same topic (no two sequences, say).
+export const START = 360;
 const REST = 3;
 const plans = new Map();
 export function planFor(day) {
   if (plans.has(day)) return plans.get(day);
   const from = day >= START ? START : day;
-  const last = LADDER.map((ms) => ms.map(() => -1e9));
+  const last = LADDER.map((ms) => ms.map(() => -1e9)), used = LADDER.map((ms) => ms.map(() => []));
   const lastTopic = LADDER.map(() => new Map());
   let plan = null;
   for (let d = from; d <= day; d++) {
     const rng = mulberry32(mix(d, 0x9a7));
     const topics = new Set();
     plan = LADDER.map((ms, r) => {
-      const cool = Math.max(1, ms.length - 3);
-      const order = ms.map((_, i) => i).sort((a, b) => last[r][a] - last[r][b] || a - b); // longest-unused first
+      // Two rungs in three get a puzzle (a picture, words, logic, a trick), the rest a number question.
+      const puzzle = (d + r) % 3 !== 0, kind = (i) => !!ms[i].puzzle === puzzle, cool = ms.filter((_, i) => kind(i)).length - 3;
+      const order = ms.map((_, i) => i).filter(kind).sort((a, b) => last[r][a] - last[r][b] || mix(r, a) - mix(r, b)); // longest-unused first
       const fresh = (i) => d - last[r][i] > cool;
       const rested = (i) => d - (lastTopic[r].get(ms[i].topic) ?? -1e9) > REST; // a topic skips a few days on each rung
       const free = (i) => !topics.has(ms[i].topic);
       let pool = order.filter((i) => fresh(i) && rested(i) && free(i));
+      const some = pool.length ? Math.min(3, pool.length) : 1; // if nothing's really due, take the one that's waited longest
       if (!pool.length) pool = order.filter((i) => rested(i) && free(i));
       if (!pool.length) pool = order.filter((i) => fresh(i) && free(i));
       if (!pool.length) pool = order.filter(free);
       if (!pool.length) pool = order;
-      const pickI = pool[Math.floor(rng() * Math.min(3, pool.length))];
+      const pickI = pool[Math.floor(rng() * some)];
       last[r][pickI] = d;
       lastTopic[r].set(ms[pickI].topic, d);
       topics.add(ms[pickI].topic);
-      return pickI;
+      used[r][pickI] = [...used[r][pickI], d];
+      return [pickI, used[r][pickI].slice(0, -1)]; // which type, and the days it was asked before
     });
-    if (d >= day - 1) plans.set(d, plan);
+    plans.set(d, plan);
   }
   return plan;
 }
@@ -316,18 +309,29 @@ export function planFor(day) {
 // Festive days (24–26 Dec, 31 Dec, 1 Jan): one rung gets a Christmas or New
 // Year question, pitched for that rung. Answers are still worked out in code.
 const isPrimeN = (n) => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
-const tri = (n) => (n * (n + 1)) / 2;
 const FESTIVE = {
-  358: [4, () => Q("🎄 On the 12th day of Christmas, how many gifts arrive that day (1 + 2 + 3 + … + 12)?", tri(12), `1 + 2 + … + 12 = 12 × 13 ÷ 2 = ${tri(12)}.`)],
-  359: [8, () => { let t = 0; for (let n = 1; n <= 12; n++) t += tri(n); return Q("🎄 In The Twelve Days of Christmas each day repeats every gift before it (day 2 is 2 doves and 1 partridge). How many gifts are given altogether over the 12 days?", t, `Day n brings 1 + 2 + … + n gifts. Adding those twelve totals: 1 + 3 + 6 + 10 + … + 78 = ${t}.`); }],
   360: [3, (r) => { const price = pick(r, [48, 64, 72, 84]); const sale = price * 0.75; return Q(`🎄 A £${price} jumper is 25% off in the Boxing Day sale. What is the sale price in pounds?`, sale, `25% of £${price} is £${price / 4}, so it costs £${price} − £${price / 4} = £${sale}.`); }],
   365: [1, (r) => { const m = rint(r, 11, 49); return Q(`🎆 It's 23:${String(m).padStart(2, "0")} on New Year's Eve. How many minutes until midnight?`, 60 - m, `From 23:${String(m).padStart(2, "0")} to 00:00 is 60 − ${m} = ${60 - m} minutes.`); }],
   366: [7, (r) => { const years = [2025, 2026, 2027, 2028]; const right = String(years.find(isPrimeN)); return Q("🎆 Which of these years is a prime number?", right, "2025 = 45², 2026 = 2 × 1013 and 2028 = 4 × 507. 2027 has no factors except 1 and itself.", shuffle(r, years.map(String))); }],
 };
+// A type with only a few versions doesn't repeat one from its last few turns.
+const asked = new Map();
+const sameAs = (q) => q.text + "|" + (q.pics ? q.pics[q.answer] : q.answer);
+function question(day, r) {
+  const key = day * 16 + r;
+  if (asked.has(key)) return asked.get(key);
+  const [i, days] = planFor(day)[r], recent = days.slice(-5).map((d) => sameAs(question(d, r)));
+  let best = null, age = -1;
+  for (let a = 0; a < 14 && age < 9; a++) {
+    const q = LADDER[r][i](mulberry32(mix(day, r, 0x51, ...(a ? [a] : []))), days.length), at = recent.lastIndexOf(sameAs(q)), old = at < 0 ? 9 : recent.length - at;
+    if (old > age) { best = q; age = old; }
+  }
+  asked.set(key, best);
+  return best;
+}
 export function ladderForDay(day) {
   if (FROZEN[day]) return FROZEN[day].map((q) => ({ ...q }));
-  const plan = planFor(day);
-  const qs = LADDER.map((ms, r) => ms[plan[r]](mulberry32(mix(day, r, 0x51))));
+  const qs = LADDER.map((_, r) => question(day, r));
   const f = FESTIVE[day];
   if (f) qs[f[0]] = f[1](mulberry32((0xfe57 + day) >>> 0));
   return qs;
@@ -340,7 +344,7 @@ export function randomLadder() {
     const free = ms.filter((m) => !topics.has(m.topic));
     const m = pick(rng, free.length ? free : ms);
     topics.add(m.topic);
-    return m(rng);
+    return m(rng, Math.floor(rng() * 997));
   });
 }
 

@@ -9,32 +9,32 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261224o";
-import { US, us } from "./locale.js?v=20261224o";
-import { getState, save } from "./storage.js?v=20261224o";
-import * as sound from "./sound.js?v=20261224o";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224o";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261224o";
-import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261224o";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261224o";
-import { markDailyDone, renderNextUp, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261224o";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261224o";
-import { myLeagues, leagueUrl } from "./leagues.js?v=20261224o";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261224o";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261224o";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261224o";
-import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261224o";
-import { pictureButton } from "./resultpic.js?v=20261224o";
-import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261224o";
-import { GK_BANK, GK_FILES } from "./divebank.js?v=20261224o";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261224o";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261224o";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261225a";
+import { US, us } from "./locale.js?v=20261225a";
+import { getState, save } from "./storage.js?v=20261225a";
+import * as sound from "./sound.js?v=20261225a";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261225a";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261225a";
+import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261225a";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261225a";
+import { markDailyDone, renderNextUp, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261225a";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261225a";
+import { myLeagues, leagueUrl } from "./leagues.js?v=20261225a";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261225a";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261225a";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261225a";
+import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261225a";
+import { pictureButton } from "./resultpic.js?v=20261225a";
+import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261225a";
+import { GK_BANK, GK_FILES } from "./divebank.js?v=20261225a";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261225a";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261225a";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261224o";
-import { track, shareLink } from "./track.js?v=20261224o";
-import { renderYesterday } from "./yesterday.js?v=20261224o";
-import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261224o";
-import { renderReminder } from "./remind.js?v=20261224o";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261225a";
+import { track, shareLink } from "./track.js?v=20261225a";
+import { renderYesterday } from "./yesterday.js?v=20261225a";
+import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261225a";
+import { renderReminder } from "./remind.js?v=20261225a";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1102,7 +1102,7 @@ const hasList = (p) => !p || !p.k || p.k in GK_LISTS;
 function fetchList(k) {
   const n = parseInt(k, 36) % GK_FILES;
   if (!gkFiles.has(n)) {
-    const get = (again) => import(`./gk/${n}.js?v=20261224o${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
+    const get = (again) => import(`./gk/${n}.js?v=20261225a${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
     gkFiles.set(n, get("").catch(() => new Promise((r) => setTimeout(r, 1000)).then(() => get("&again"))).catch(() => { gkFiles.delete(n); }));
   }
   return gkFiles.get(n);
@@ -1734,7 +1734,7 @@ function createDive(root, CFG) {
     const set = new Set();
     for (let d = day; d <= day + 5; d++) diveDayPlan(d).forEach((f) => set.add(f));
     try {
-      const m = await Promise.race([import("./shoal.js?v=20261224o"), new Promise((r) => setTimeout(r, 2500, null))]);
+      const m = await Promise.race([import("./shoal.js?v=20261225a"), new Promise((r) => setTimeout(r, 2500, null))]);
       if (m) for (let d = day; d <= day + 1; d++) m.shoalPlanFor(d).forEach((f) => set.add(f));
       endSkip = { day, set };
     } catch {}
@@ -2075,7 +2075,7 @@ function createDive(root, CFG) {
     panel.innerHTML = `<p class="muted dd-boardload">Loading…</p>`;
     try {
       const o = { fx, sound, from, code: room || "", onExit: () => renderLobby(), daily: divedToday() ? null : () => startDaily(), together };
-      if (room != null) (await import("./diveroom.js?v=20261224o")).startRoom(panel, o); else (await import("./partydive.js?v=20261224o")).startParty(panel, o);
+      if (room != null) (await import("./diveroom.js?v=20261225a")).startRoom(panel, o); else (await import("./partydive.js?v=20261225a")).startParty(panel, o);
     } catch { renderLobby("Couldn't load that. Check your connection and try again."); }
   }
   const partyLink = () => (PARTY_ON ? { icon: "phone", label: "Friends", cls: "dd-partyentry", go: () => { fx(sound.beep); openParty("lobby", ""); } } : null);
