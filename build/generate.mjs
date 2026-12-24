@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261217p" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261224a" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -1384,9 +1384,12 @@ const HIGH_ROLLER = {
   title: "The Meridian — Casino Story Game with AI Characters | SpinDecks Premium",
   description: "A walkable casino town with nine table games, slots, darts and poker, a four-act mystery, and characters you can talk to in your own words. Included with SpinDecks Premium. Play money only.",
 };
+// Pictures of the premium games on their own pages: a phone screen each, 780x1400 WebP in /<game>/shots/. Bump SHOT_V when they're retaken.
+const SHOT_V = 2;
+const gameShots = (dir, shots) => shots.map(([k, cap], i) => `    <figure><img src="/${dir}/shots/${k}.webp?v=${SHOT_V}" alt="${cap}"${i > 1 ? ' loading="lazy"' : ""} decoding="async" width="390" height="700" /><figcaption>${cap}</figcaption></figure>`).join("\n");
 function highRollerPage() {
   const h = head({ title: HIGH_ROLLER.title, description: HIGH_ROLLER.description, canonicalPath: "/the-meridian/" });
-  const shots = [["town", "Walk the town and step inside every building"], ["table", "Real casino rules, side bets and progressives"], ["chat", "Ask anyone anything: every character answers in their own voice"], ["case", "Crack the case file of Sal's last hand"]];
+  const shots = [["title", "One debt, one casino, one very long night"], ["town", "A town to walk around, day and night"], ["table", "Real casino rules, side bets and jackpots"], ["slots", "Four slot machines with their own bonus games"], ["chat", "Ask anyone anything: every character answers in their own words"], ["floor", "Three casinos and a private salon, with a seat at every table"]];
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -1400,7 +1403,7 @@ ${simpleHeader()}
   <p class="lede">Your uncle Sal left you a silver dollar, a dented flask and a debt to a loan shark. Work your way from a dive bar to the high-limit salon, and find out what really happened at Sal's last hand.</p>
   <div class="hr-cta"><div id="hrCta"></div><p id="hrNote" class="muted"></p></div>
   <div class="hr-shots">
-${shots.map(([k, cap]) => `    <figure><img src="/the-meridian/shots/${k}.png" alt="${cap}" loading="lazy" width="390" height="700" /><figcaption>${cap}</figcaption></figure>`).join("\n")}
+${gameShots("the-meridian", shots)}
   </div>
   <h2>What's inside</h2>
   <ul class="hr-list">
@@ -1429,6 +1432,7 @@ const HADAL = {
 };
 function hadalPage() {
   const h = head({ title: HADAL.title, description: HADAL.description, canonicalPath: "/hadal/" });
+  const shots = [["table", "MOTHER, across the table"], ["battle", "Every card you play costs the cabin's air"], ["chart", "Choose your way down, one fight at a time"], ["cabin", "Get up and look around. Something in here is hidden"]];
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -1441,6 +1445,9 @@ ${simpleHeader()}
   <h1>HADAL</h1>
   <p class="lede">Forty years ago the sky turned, and everyone went down. You wake in Pod 7-Hadal, nine hundred metres below the surface. The caretaker, MOTHER, says the city is in lockdown and that a card game will keep you calm. Every card you play costs the cabin's air.</p>
   <div class="hr-cta"><div id="hdCta"></div><p id="hdNote" class="muted"></p></div>
+  <div class="hr-shots" style="--cols:4">
+${gameShots("hadal", shots)}
+  </div>
   <h2>What's inside</h2>
   <ul class="hr-list">
     <li><strong>A card game with no spare air</strong>: spend Breath to play creatures from the deep, or hold your breath for more and watch the cabin go dark around you.</li>
