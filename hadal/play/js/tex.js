@@ -1,9 +1,9 @@
 // tex.js — the pod's drawn surfaces: the cards, MOTHER's registry, labels, and
 // what's beyond the porthole. The cards' creatures are modelled in Blender (art/).
 /* global THREE */
-import { SIGILS, ZONES, CARDS, COMBOS, combosOf } from "./cards.js?v=n0t";
-import { drawText, drawTextC, drawTextR, drawIcon, iconSize, textWidth } from "./font.js?v=n0t";
-import { sprite } from "./sprites.js?v=n0t";
+import { SIGILS, ZONES, CARDS, COMBOS, combosOf } from "./cards.js?v=n0u";
+import { drawText, drawTextC, drawTextR, drawIcon, iconSize, textWidth } from "./font.js?v=n0u";
+import { sprite } from "./sprites.js?v=n0u";
 
 export const CARD_W = 88, CARD_H = 124; // texture pixels
 

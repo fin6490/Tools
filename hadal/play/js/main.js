@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=n0t";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0t";
-import { fontReady, drawIcon } from "./font.js?v=n0t";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0t";
-import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0t";
+import * as E from "./engine.js?v=n0u";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0u";
+import { fontReady, drawIcon } from "./font.js?v=n0u";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0u";
+import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0u";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -20,19 +20,19 @@ function setKeeper(podKey) {
   TB.setLensColour(k && k.name !== "MOTHER" ? k.col : null);
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=n0t";
-import * as R from "./run.js?v=n0t";
-import * as CH from "./chart.js?v=n0t";
-import * as A from "./audio.js?v=n0t";
-import { checkAccess } from "./access.js?v=n0t";
-import { initWorld, loadPod, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0t";
-import * as TB from "./table.js?v=n0t";
-import { setMood } from "./mood.js?v=n0t";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0t";
-import { buildRoom17 } from "./room17.js?v=n0t";
-import * as CO from "./corridor.js?v=n0t";
-import * as PR from "./podrooms.js?v=n0t";
-import * as PP from "./podpuzzles.js?v=n0t";
+import * as PZ from "./puzzles.js?v=n0u";
+import * as R from "./run.js?v=n0u";
+import * as CH from "./chart.js?v=n0u";
+import * as A from "./audio.js?v=n0u";
+import { checkAccess } from "./access.js?v=n0u";
+import { initWorld, loadPod, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0u";
+import * as TB from "./table.js?v=n0u";
+import { setMood } from "./mood.js?v=n0u";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0u";
+import { buildRoom17 } from "./room17.js?v=n0u";
+import * as CO from "./corridor.js?v=n0u";
+import * as PR from "./podrooms.js?v=n0u";
+import * as PP from "./podpuzzles.js?v=n0u";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -489,10 +489,11 @@ function reelIn(fromDeck = false) {
 }
 function renderOmens() {
   const list = S && scene === "battle" ? E.omens(S) : [];
-  ui.omen.hidden = !list.length;
-  if (!list.length) return;
+  const w = S && scene === "battle" && run?.wager?.state === "on" && run.wager.turns ? run.wager.turns : 0;
+  ui.omen.hidden = !list.length && !w;
+  if (ui.omen.hidden) return;
   const when = (n) => (n === 0 ? "<b>when you end this turn</b>" : n === 1 ? "after next turn" : `in ${n + 1} turns`);
-  ui.omen.innerHTML = list.map((o) => `⚠ <b>${o.who}</b> ${o.what}${o.id === "vent" ? "" : ": " + when(o.in)}.`).join("<br>");
+  ui.omen.innerHTML = list.map((o) => `⚠ <b>${o.who}</b> ${o.what}${o.id === "vent" ? "" : ": " + when(o.in)}.`).concat(w ? [S.turn > w ? "MOTHER's wager: <b>too slow</b>. The prize is gone, but the fight isn't." : `MOTHER's wager: win by turn ${w}. <b>${S.turn === w ? "This is the last turn" : `This is turn ${S.turn}`}.</b>`] : []).join("<br>");
   ui.omen.classList.toggle("now", list.some((o) => o.in === 0 && o.id !== "vent"));
 }
 ui.reel.addEventListener("click", () => reelIn());
@@ -1032,6 +1033,7 @@ function finish() {
   const r = S.result, blackout = S.cause === "blackout";
   if (fightKey) R.saveFight(fightKey, r); fightKey = null;   // the result counts from this moment, even if the page closes
   if (run && S.spent.length) R.spendItems(run, S.spent);
+  if (run?.wager?.state === "on") run.wager.state = r !== "win" ? "lost" : run.wager.turns && S.turn > run.wager.turns ? "missed" : "won";
   if (run) { const before = S.air; R.afterBattle(run, r, S.air); R.saveRun(run); airNote = r === "win" ? (before < 100 ? `The scrubbers catch up a little: cabin air <b>${run.air}%</b>. Air you spend stays spent between exercises.` : "") : (run.lives > 0 ? `A spare tank hisses open: cabin air back to <b>${run.air}%</b>.` : ""); }
   mem.battles++;
   if (r === "win") mem.wins++; else mem.losses++;
@@ -1162,18 +1164,57 @@ async function runNode(node) {
 }
 
 const BOSS_LINES = { first: "bossFirst", core: "bossCore", matron: "bossMatron", deacon: "bossDeacon", cook: "bossCook", dredger: "boss", lamplighter: "bossLamplighter", smoker: "bossSmoker", foreman: "bossForeman", mother: "bossMother" };
+// MOTHER's wager: two bets, their prizes, and no. What you chose is kept with the
+// run, so closing the page can't change it (or pay it twice).
+async function offerWager(node, here) {
+  if (run.wager?.at === here) return null;
+  const bets = R.wagerOffer(run, node);
+  if (!bets) return null;
+  enterStation([pick(RUN_LINES.wager)]);
+  ui.detail.innerHTML = `<b>A wager, if you want one.</b>` + bets.map((b) => `<br><b class="bet">${b.name}</b> ${b.bet}<br><span class="prize">Prize: ${b.prize.text}</span>`).join("");
+  ui.detail.classList.add("keep");   // the bets stay up until you've chosen
+  const res = await waitFor({ buttons: [...bets.map((b) => ({ id: b.key, label: b.name })), { id: "no", label: "No bet", primary: true }], hint: "Take one of her bets, or play the exercise as it is." });
+  ui.detail.classList.remove("keep");
+  const b = bets.find((x) => x.key === res.id);
+  run.wager = b ? { at: here, key: b.key, turns: b.turns || 0, prize: b.prize, state: "on" } : { at: here, state: "no" };
+  if (b?.ballast) run.nextBallast = Math.max(run.nextBallast || 0, b.ballast);
+  R.saveRun(run);
+  ui.detail.innerHTML = ""; scene = "map";
+  return b;
+}
+async function settleWager(node, here) {
+  const w = run.wager;
+  if (w?.at !== here || (w.state !== "won" && w.state !== "missed")) return;
+  if (w.state === "missed") { w.state = "done"; R.saveRun(run); speak(pick(RUN_LINES.wagerMissed)); return wait(1500); }
+  const p = w.prize;
+  if (p.kind === "net") { await stationTrawl(node, { rich: true, lines: [pick(RUN_LINES.wagerWon)] }); w.state = "done"; return R.saveRun(run); }
+  enterStation([pick(RUN_LINES.wagerWon)]);
+  w.state = "done";
+  if (p.kind === "feed") { const id = R.feed(run, p.uid) ? p.uid : null; if (id != null) { const c = R.asCard(run.deck.find((x) => x.uid === id)); await CH.spreadCards([c], [{ x: 0, z: 0.04, scale: 1.1 }], { from: V3(0, TOPY + 0.4, -0.7) }); A.sfx.slam(); } }
+  if (p.kind === "item") { R.addItem(run, p.id); }
+  if (p.kind === "air") { R.addAir(run, p.n); }
+  R.saveRun(run);
+  ui.detail.innerHTML = `<b>You won the wager.</b> ${p.text}`;
+  await waitFor({ buttons: [{ id: "ok", label: "Take it", primary: true }], hint: "" });
+  await leaveStation();
+}
+
 async function runBattle(node) {
   const enc = R.encounterFor(run, node);
   const here = [run.act, R.levelOf(run), run.row, run.lane].join(":");
   const afterWin = async (again) => {
+    await settleWager(node, here);
     if (node.type === "elite") { speak(RUN_LINES.eliteWon); return stationTrawl(node, { rich: true }); }
     if (node.type === "boss") return bossBeaten(enc.key, again);
     if (node.type === "gate") { await stationTrawl(node, { rich: true }); return levelDown(enc.name); }
   };
   if (run.wonAt === here) return afterWin(true);   // you'd won it, and left before taking the prize
   let lines = run.pod && enc.edge >= 2 && node.type !== "boss" ? [pick(RUN_LINES.matched)] : node.type === "boss" ? RUN_LINES[BOSS_LINES[enc.key]] : node.type === "elite" || node.type === "gate" ? [pick(RUN_LINES.elite)] : run.won === 0 && !mem.battles ? ["Breathe in. Breathe out. Now: draw."] : [pick(RUN_LINES.battle)];
+  const bet = await offerWager(node, here);
+  if (bet) lines = [pick(RUN_LINES.wagerOn)];
   for (;;) {
-    const r = await startBattle(enc, lines, `${run.seed}:${here}:${run.won}:${run.lives}`);
+    const on = run.wager?.at === here && run.wager.state === "on" ? run.wager.key : null;
+    const r = await startBattle(on ? R.wagerEnc(enc, on) : enc, lines, `${run.seed}:${here}:${run.won}:${run.lives}`);
     if (r === "win") {
       run.won++;
       // in a pod, an easy win is noticed: the next exercises come to meet you
@@ -1706,8 +1747,8 @@ async function leaveStation(line) {
   setNav();
 }
 
-async function stationTrawl(node, { rich = false } = {}) {
-  enterStation(rich ? (run.pod ? [pick(RUN_LINES.eliteWon)] : ["The net's come up heavy. These are rare, Occupant. Keep one."]) : pick(RUN_LINES.trawl));
+async function stationTrawl(node, { rich = false, lines = null } = {}) {
+  enterStation(lines || (rich ? (run.pod ? [pick(RUN_LINES.eliteWon)] : ["The net's come up heavy. These are rare, Occupant. Keep one."]) : pick(RUN_LINES.trawl)));
   const ids = R.trawlOffer(run, node, { rich }), mut = R.trawlMutant(run, node, ids, { rich });
   const offer = ids.map((id, i) => R.asCard({ uid: -(i + 1), id, power: CARDS[id].power, hp: CARDS[id].hp, sigils: [...CARDS[id].sigils, ...(mut && mut.i === i ? [mut.sig] : [])], mutant: mut && mut.i === i ? 1 : 0 }));
   if (mut) ui.detail.innerHTML = `<b>A mutant.</b> The ${CARDS[ids[mut.i]].name} came up wrong: it has grown ${sigLine(mut.sig)}`;
@@ -2234,7 +2275,7 @@ new MutationObserver(() => {
   if (n) detailTimer = setTimeout(() => ui.detail.classList.remove("show"), ui.detail.dataset.hover ? 4000 : Math.min(15000, Math.max(5000, n * 60)));
   delete ui.detail.dataset.hover;
 }).observe(ui.detail, { childList: true, characterData: true, subtree: true });
-ui.detail.addEventListener("click", () => { ui.detail.classList.remove("show"); A.sfx.slide(); });
+ui.detail.addEventListener("click", () => { if (ui.detail.classList.contains("keep")) return; ui.detail.classList.remove("show"); A.sfx.slide(); });
 document.addEventListener("pointerdown", (e) => { if (e.target === W.cv) ui.detail.classList.remove("show"); });
 
 // A small hook for automated playtests.

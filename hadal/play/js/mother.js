@@ -91,6 +91,10 @@ export const LINES = {
 
 // The run: the chart, the stations, the boss.
 export const RUN_LINES = {
+  wager: ["You win these too easily, Occupant. Shall we make it interesting?", "I'm bored. Are you bored? Let's bet on this one.", "A wager. I've already decided what you're worth."],
+  wagerOn: ["Good. I do like it when you choose it yourself.", "Done. No taking it back."],
+  wagerWon: ["Hm. A bet is a bet. Take it.", "You're better than your chart says. Here. I pay my debts."],
+  wagerMissed: ["You won. But not in time. I keep the prize.", "Too slow. I'll put this back in the drawer."],
   mapFirst: ["This is the transit chart. We are going down, Occupant, to the bottom of the Shelf.", "Choose the way. I will set the exercises."],
   mapResume: ["You came back. Your bathysphere is where you left it."],
   map: ["Choose the next stop.", "Where to, Occupant?", "Deeper, then."],
