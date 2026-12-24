@@ -4,9 +4,9 @@
 // It never takes anyone away from something they're doing. The count waits while
 // they scroll, while a window is open and while the tab is in the background, and
 // it stops for good once they tap or type anything on the page.
-import { el, escapeHtml } from "./quizkit.js?v=20261224j";
-import { gameIcon } from "./art.js?v=20261224j";
-import { track } from "./track.js?v=20261224j";
+import { el, escapeHtml } from "./quizkit.js?v=20261224k";
+import { gameIcon } from "./art.js?v=20261224k";
+import { track } from "./track.js?v=20261224k";
 
 const SECONDS = 10, PAUSE = 1200;
 const USES = "a, button, input, textarea, select, summary, label, [role=button]";
