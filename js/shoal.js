@@ -8,22 +8,22 @@
 // (deepdive.js, divebank.js) and flips the points. The daily is the same for
 // everyone, ramps from easy to hard, never shares a prompt with today's Deep
 // Dive, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261224b";
-import { getState, save } from "./storage.js?v=20261224b";
-import * as sound from "./sound.js?v=20261224b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224b";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261224b";
-import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261224b";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261224b";
-import { DIVE_CORE } from "./deepdive.js?v=20261224b";
-import { ico, badge, lockedBadge } from "./art.js?v=20261224b";
-import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261224b";
-import { pictureButton } from "./resultpic.js?v=20261224b";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261224c";
+import { getState, save } from "./storage.js?v=20261224c";
+import * as sound from "./sound.js?v=20261224c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224c";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261224c";
+import { renderDailyStrip, markDailyDone, renderDailyTeaser, dayNumber } from "./dailies.js?v=20261224c";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261224c";
+import { DIVE_CORE } from "./deepdive.js?v=20261224c";
+import { ico, badge, lockedBadge } from "./art.js?v=20261224c";
+import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261224c";
+import { pictureButton } from "./resultpic.js?v=20261224c";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261224b";
-import { track, shareLink } from "./track.js?v=20261224b";
-import { renderYesterday } from "./yesterday.js?v=20261224b";
-import { renderReminder } from "./remind.js?v=20261224b";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261224c";
+import { track, shareLink } from "./track.js?v=20261224c";
+import { renderYesterday } from "./yesterday.js?v=20261224c";
+import { renderReminder } from "./remind.js?v=20261224c";
 
 const { hasList, listsFor, listsIn, whenLists, ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -203,7 +203,7 @@ function answerKey(p, raw) {
   const tri = tripleText(t);
   return tri ? wordKey(tri) : KEY_OTHER;
 }
-const encodePick = (p, r) => (r.tier >= 0 ? (r.tier + 1) * 100000 + answerKey(p, r.answer) : 9);
+const encodePick = (p, r) => (r.tier >= 0 ? (r.tier + 1) * 100000 + answerKey(p, r.as || r.answer) : 9);
 function decodePicks(str) {
   return String(str || "").split(",").map((x) => {
     const v = +x;
@@ -370,8 +370,7 @@ export function initShoal(root) {
       <p class="dojo-eyebrow">Numbers &amp; pop culture · the most common answer wins</p>
       <h2 class="dojo-title dd-hero-ttl">Shoal <span class="dojo-title-sub">(maths Noillirk)</span></h2>`;
     card.appendChild(hero);
-    card.appendChild(el("p", "dojo-lede", "Seven prompts about numbers — in films, songs, places, history and maths. Name one of each, but think like the crowd: the answer <b>most people</b> would give scores most. How big can your shoal grow?"));
-    { const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME); }
+    card.appendChild(el("p", "dojo-lede", "Seven quick prompts: films, music, places, history and a little maths. Think like the crowd: the answer <b>most people</b> would give scores most."));
 
     const modeRow = el("div", "dojo-field dojo-field-inline");
     modeRow.appendChild(el("label", "dojo-lbl", "Mode"));
@@ -383,7 +382,6 @@ export function initShoal(root) {
     };
     seg.append(mk(true, "Daily shoal", "Seven prompts, the same for everyone today"), mk(false, "Random shoal", "Seven fresh prompts every time"));
     modeRow.appendChild(seg);
-    card.appendChild(modeRow);
 
     const doneNote = el("p", "dd-donenote muted"); doneNote.hidden = true;
     card.appendChild(doneNote);
@@ -394,7 +392,10 @@ export function initShoal(root) {
       game = newGame(st().daily);
       renderIntro(renderPrompt);
     });
+    // Play first, on the first screen of a phone; the mode and the other dailies after.
     card.appendChild(go);
+    if (s.games || !s.daily) card.appendChild(modeRow);
+    { const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME); }
     const syncDone = () => {
       const c = st(), done = c.daily && c.dailyDone === today;
       doneNote.hidden = !done;
@@ -540,7 +541,7 @@ export function initShoal(root) {
     // daily (once three players have answered), then Next.
     const revealCard = (res) => {
       const t = res.tier >= 0 ? TIERS[res.tier] : null;
-      const myLabel = t ? (labelOf(p, answerKey(p, res.answer)) || "Something else") : null;
+      const myLabel = t ? (labelOf(p, answerKey(p, res.as || res.answer)) || "Something else") : null;
       let boardHtml = "", rankTxt = "";
       const sp = g.crowd && g.crowd[g.i];
       if (sp) {
@@ -563,9 +564,9 @@ export function initShoal(root) {
       const why = t ? `<b class="dd-${t.cls}">${escapeHtml(t.name)}</b>${rankTxt ? ` <span class="qf-rankt">${rankTxt}</span>` : ""}` : `<b class="qf-miss">${res.why === "pass" ? "Passed" : res.why === "time" ? "Out of time" : "Not this time"}</b>`;
       const gain = t ? `+${fmt(res.gain)} ${FISHI}${res.mult > 1 ? ` <span class="dd-multtag">${FLAMEI}×${res.mult.toFixed(1)}</span>` : ""}` : `0 ${FISHI}`;
       card.innerHTML = `<div class="qf-head"><span class="qf-kicker">${why}</span><span class="qf-gain">${gain}</span></div>`
-        + (res.answer ? `<p class="qf-ans">“${escapeHtml(res.answer)}”</p>` : "")
+        + (res.answer ? `<p class="qf-ans">“${escapeHtml(res.answer)}”${res.note ? ` <span class="muted qf-note">${escapeHtml(res.note)}</span>` : ""}</p>` : "")
         + ladderHtml(TIERS, res.tier, [5, 4, 3, 2, 1, 0]) + boardHtml
-        + (res.crowd ? `<p class="qf-note muted">Scored by ${fmt(res.crowd)} real answers to this prompt</p>` : res.judged ? `<p class="qf-note muted">Not on our list, so we checked it: it counts.</p>` : "");
+        + (res.crowd ? `<p class="qf-note muted">Scored by ${fmt(res.crowd)} real answers to this prompt</p>` : res.judged && !res.note ? `<p class="qf-note muted">Not on our list, so we checked it: it counts.</p>` : "");
       if (!boardHtml) {
         const common = mostSaidOf(g, p, 2);
         const hint = res.tier === 0 ? `${FISHI} Spot on: that's what most people say.` : common.length ? `${FISHI} Most people say ${common.map((x) => `<b>${escapeHtml(x)}</b>`).join(" or ")}` : "";
@@ -582,15 +583,17 @@ export function initShoal(root) {
     // Score an accepted answer: the crowd's verdict once a prompt has enough
     // answers, else the list's tier (or the checker's, capped). Saved for the crowd.
     const scoreWith = (raw, tier0, judged) => {
-      let tier = judged ? tier0 : listTier(p, tier0), crowd = 0;
-      const cn = canonAnswer(p, raw), stp = g.stats && g.stats[p.spk];
+      // A checked answer counts as what it means ("issocles" is "isosceles").
+      let lt = -1; if (judged && judged.as) { try { lt = p.score(judged.as); } catch {} }
+      let tier = !judged ? listTier(p, tier0) : lt >= 0 ? listTier(p, lt) : Math.max(tier0, JUDGED_BEST), crowd = 0;
+      const cn = canonAnswer(p, (judged && judged.as) || raw), stp = g.stats && g.stats[p.spk];
       const ct = cn ? crowdTier(stp, cn.ans) : null;
       if (ct !== null) { tier = ct; crowd = stp.total; }
       g.chain += 1; if (g.chain > g.bestChain) g.bestChain = g.chain;
       const mult = chainMult(g.chain);
       const gain = Math.round(TIERS[tier].pts * g.scale * mult);
       if (cn) logDiveAnswer({ day: g.day, mode: g.daily ? "daily" : "random", pk: p.spk, ans: cn.ans, disp: cn.disp, tier }).catch(() => {});
-      finish({ answer: raw, tier, gain, mult, crowd, judged });
+      finish({ answer: raw, tier, gain, mult, crowd, judged: !!judged, as: (judged && judged.as) || "", note: judged && cn && normA(cn.disp) !== normA(raw) ? `counted as ${cn.disp}` : "" });
       fx(tier === 0 ? sound.fanfare : sound.beep);
     };
     const nope = (msg) => { fb.className = "dd-feedback bad"; fb.textContent = msg; shake(); };
@@ -610,12 +613,12 @@ export function initShoal(root) {
           tried.add(key); checks++; grading = true; pauseAt = Date.now();
           fb.className = "dd-feedback dd-checking"; fb.textContent = "Not on our list. Checking it, clock paused…";
           input.disabled = swim.disabled = pass.disabled = true;
-          gradeDiveAnswer({ theme: "", prompt: p.text, tiers: p.tiers, answer: raw, pk: p.pk, ans: key }).then((gt) => {
+          gradeDiveAnswer({ theme: "", prompt: p.text, tiers: p.tiers, answer: raw, pk: p.pk, ans: key }).then((v) => {
             grading = false; pausedMs += Date.now() - pauseAt; pauseAt = 0;
             if (done || game !== g) return;
             input.disabled = swim.disabled = pass.disabled = false;
-            if (gt >= 0) scoreWith(raw, Math.max(gt, JUDGED_BEST), true);
-            else if (gt === -3) nope("Couldn't check that one just now. Try another answer.");
+            if (v.tier >= 0) scoreWith(raw, v.tier, v);
+            else if (v.tier === -3) nope("Couldn't check that one just now. Try another answer.");
             else nope("Checked: that one doesn't count. The clock's running again, so try a more common answer.");
             if (!done) input.focus();
           });
@@ -642,7 +645,12 @@ export function initShoal(root) {
       const left = Math.max(0, SECS * 1000 - (Date.now() - start - pausedMs));
       fill.style.width = (left / (SECS * 1000) * 100) + "%";
       fill.classList.toggle("low", left < 6000);
-      if (left <= 0) { fx(sound.buzz); g.chain = 0; finish({ answer: input.value.trim() || null, tier: -1, gain: 0, why: "time" }); }
+      if (left <= 0) {
+        // An answer typed but not sent still counts, if it's one we know.
+        const typed = input.value.trim();
+        if (typed && !grading) { let t = -1; try { t = p.score(typed); } catch {} if (t >= 0) { scoreWith(typed, t); return; } }
+        fx(sound.buzz); g.chain = 0; finish({ answer: input.value.trim() || null, tier: -1, gain: 0, why: "time" });
+      }
     }, 100);
   }
 
@@ -663,7 +671,7 @@ export function initShoal(root) {
       c.lastDaily = g.day;
       c.lastResult = { day: g.day, fish: n, scale: g.scale };
       // Kept for tomorrow's lobby ("Yesterday's Shoal: you said …").
-      c.ydAns = { day: g.day, a: g.prompts.map((p, i) => { const r = g.results[i], cn = r && r.answer ? canonAnswer(p, r.answer) : null; return r && r.answer ? { d: String(r.answer).slice(0, 40), k: cn ? cn.ans : "" } : null; }) };
+      c.ydAns = { day: g.day, a: g.prompts.map((p, i) => { const r = g.results[i], cn = r && r.answer ? canonAnswer(p, r.as || r.answer) : null; return r && r.answer ? { d: String(r.answer).slice(0, 40), k: cn ? cn.ans : "" } : null; }) };
     }
     const tiers = g.results.map((r) => r.tier);
     const actx = { fish: n / g.scale, tiers, chain: g.bestChain, games: c.games, streak: c.streak };
@@ -739,7 +747,7 @@ export function initShoal(root) {
         g.prompts.forEach((p, i) => {
           const sp = split[i]; if (!sp.total) return;
           const r = g.results[i];
-          const myLabel = r.tier >= 0 ? (labelOf(p, answerKey(p, r.answer)) || "Something else") : "No answer";
+          const myLabel = r.tier >= 0 ? (labelOf(p, answerKey(p, r.as || r.answer)) || "Something else") : "No answer";
           const row = el("div", "dd-tarow sh-crowd-row");
           const shown = sp.top.slice(0, 3);
           const mineEntry = sp.top.find((x) => x.label === myLabel);

@@ -9,14 +9,14 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261224b";
-import { ico, medal, gameIcon } from "./art.js?v=20261224b";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261224c";
+import { ico, medal, gameIcon } from "./art.js?v=20261224c";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, logDiveStep, myDeviceId } from "./supa.js?v=20261224b";
-import { myClass, classRoster } from "./classes.js?v=20261224b";
-import { track, shareLink } from "./track.js?v=20261224b";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, logDiveStep, myDeviceId } from "./supa.js?v=20261224c";
+import { myClass, classRoster } from "./classes.js?v=20261224c";
+import { track, shareLink } from "./track.js?v=20261224c";
 
 // The daily line-up. The first five ("the daily five") are the main games,
 // played in this order: each one's results point to the next. The other five
@@ -226,7 +226,7 @@ export function renderSetCard(mount) {
       a.href = d.href;
       a.innerHTML = `<span class="dl-res-ico" aria-hidden="true">${gameIcon(d.id)}</span>`
         + `<span class="dl-res-name">${bonus ? "Bonus · " : ""}${escapeHtml(d.short)}</span>`
-        + `<span class="dl-res-val">${e ? escapeHtml(uiLabel(e, d)) : bonus ? `+${BONUS_MAX} →` : "Play →"}</span>`;
+        + `<span class="dl-res-val">${e ? escapeHtml(uiLabel(e, d)) : bonus ? `+${BONUS_MAX} →` : `<span class="dl-play">Play </span>→`}</span>`;
       return a;
     };
     CORE.forEach((d) => grid.appendChild(cell(d, false)));
@@ -275,7 +275,7 @@ export async function renderDailyTeaser(mount, currentId) {
   const kicker = `Next up${pos ? (inTest ? " · daily five" : ` · daily five ${pos}`) : " · more dailies"}`;
   if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261224b");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261224c");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
@@ -289,7 +289,7 @@ export async function renderDailyTeaser(mount, currentId) {
   // Shoal's first question, right here: type an answer and the game opens on it.
   if (next.id === "shoal") {
     try {
-      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261224b");
+      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261224c");
       const day = dayNumber(), p = firstPrompt(day);
       if (p) {
         const f = el("form", "dl-teaser dl-first");

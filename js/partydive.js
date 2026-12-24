@@ -8,18 +8,18 @@
 // Loaded by js/deepdive.js when someone opens it (or by /deep-dive/?party=1).
 // The live rooms (js/diveroom.js), where everyone has their own phone, share its
 // questions, scoring and screens.
-import { US } from "./locale.js?v=20261224b";
-import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261224b";
-import { DIVE_CORE } from "./deepdive.js?v=20261224b";
-import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261224b";
-import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261224b";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224b";
-import { dayNumber } from "./dailies.js?v=20261224b";
-import { PALS, palUrl } from "./pals.js?v=20261224b";
-import { ico, medal } from "./art.js?v=20261224b";
-import { track } from "./track.js?v=20261224b";
+import { US } from "./locale.js?v=20261224c";
+import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261224c";
+import { DIVE_CORE } from "./deepdive.js?v=20261224c";
+import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261224c";
+import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261224c";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224c";
+import { dayNumber } from "./dailies.js?v=20261224c";
+import { PALS, palUrl } from "./pals.js?v=20261224c";
+import { ico, medal } from "./art.js?v=20261224c";
+import { track } from "./track.js?v=20261224c";
 
-const { whenLists, TIERS, GK, gkFactory, crowdTier, canonAnswer, pkOf, diveDayPlan } = DIVE_CORE;
+const { whenLists, TIERS, GK, gkFactory, crowdTier, canonAnswer, judgedScore, pkOf, diveDayPlan } = DIVE_CORE;
 const MIN = 2, MAX = 6, KEY = "spindeck.party", KEEP_MS = 6 * 3600e3;
 const FIRST_PALS = ["penguin", "octopus", "turtle", "lobster", "seal", "whale"];
 const PAL_IDS = PALS.map((p) => p.id);
@@ -56,7 +56,7 @@ const ALL_Q = new Map([...POOLS.F, ...POOLS.X, ...POOLS.N].map((q) => [q.text, q
 async function comingUp() {
   const out = new Set(), day = dayNumber();
   let shoal = null;
-  try { shoal = (await import("./shoal.js?v=20261224b")).shoalPlanFor; } catch {}
+  try { shoal = (await import("./shoal.js?v=20261224c")).shoalPlanFor; } catch {}
   for (let d = day - 1; d <= day + 6; d++) for (const f of [...diveDayPlan(d), ...(shoal ? shoal(d) : [])]) out.add(f);
   return out;
 }
@@ -134,8 +134,13 @@ function judgeAnswer(p, raw, stats) {
   let t = -1; try { t = p.score(raw); } catch {}
   if (t >= 0) { const cn = canonAnswer(p, raw), ct = p.kind === "N" && cn ? crowdTier(stats[p.pk], cn.ans) : null; a.tier = ct != null ? ct : t; a.st = "ok"; return a; }
   a.st = "wait";
-  a.wait = (SUPABASE_ENABLED ? gradeDiveAnswer({ theme: "", prompt: p.text, tiers: p.tiers, answer: a.raw, pk: p.pk, ans: a.key }) : Promise.resolve(-3))
-    .then((g) => { if (g >= 0) { a.tier = g; a.st = "ok"; } else a.st = g === -3 ? "unsure" : "no"; }).catch(() => { a.st = "unsure"; })
+  a.wait = (SUPABASE_ENABLED ? gradeDiveAnswer({ theme: "", prompt: p.text, tiers: p.tiers, answer: a.raw, pk: p.pk, ans: a.key }) : Promise.resolve({ tier: -3 }))
+    .then((v) => {
+      if (v.tier < 0) { a.st = v.tier === -3 ? "unsure" : "no"; return; }
+      const j = judgedScore(p, raw, v, p.kind === "N" ? stats[p.pk] : null);
+      // Two spellings of one answer count as the same answer.
+      a.tier = j.tier; a.st = "ok"; if (v.as) a.key = keyOf(p, v.as);
+    }).catch(() => { a.st = "unsure"; })
     .then(() => { delete a.wait; });
   return a;
 }
@@ -208,7 +213,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null }
 
   async function toRoom() {
     clear(); fx(sound.tick); S.tab = "room"; store(S);
-    try { (await import("./diveroom.js?v=20261224b")).startRoom(panel, { fx, sound, from, onExit, daily }); } catch { setup(); }
+    try { (await import("./diveroom.js?v=20261224c")).startRoom(panel, { fx, sound, from, onExit, daily }); } catch { setup(); }
   }
 
   /* ---------- who's playing ---------- */
@@ -435,7 +440,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null }
     w.appendChild(own);
     w.appendChild(btn("ghost pp-out", "Back to Deep Dive", () => { clear(); onExit(); }));
     fx(sound.fanfare);
-    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261224b").then((m) => m.burst(150)).catch(() => {});
+    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261224c").then((m) => m.burst(150)).catch(() => {});
   }
 
   setup();

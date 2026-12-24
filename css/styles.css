@@ -2450,6 +2450,10 @@ a.tab { display: block; }
 .deepdive-panel, .ks3dive-panel, .gcsedive-panel, .aleveldive-panel { width: 100%; }
 .dd-lobby { max-width: 560px; margin: 2vh auto 0; text-align: center; }
 .dd-lobby .dojo-field { text-align: left; }
+.dd-playbox .dojo-begin, .sh-lobby .sh-go { margin: 16px auto; }
+.dd-underbox:not(:empty) { margin-top: 6px; }
+@media (max-width: 640px) { .dd-hero .dojo-eyebrow { margin-top: 9px; } .dd-lobby .dojo-lede { margin-top: 4px; } }
+@media (max-width: 430px) { .dl-strip .dl-go-lbl { display: none; } }
 .dd-legend { margin: 18px auto 0; max-width: 420px; display: flex; flex-direction: column; gap: 4px; }
 .dd-legend-ttl { font-weight: 800; margin: 0 0 4px; opacity: .8; }
 .dd-leg { display: flex; justify-content: space-between; align-items: center; padding: 7px 14px; border-radius: 8px; color: #04121b; font-weight: 800; }
@@ -3277,6 +3281,7 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .dl-dot.bonus { margin-left: 3px; }
 .dl-bonus-card { border-style: dashed; border-color: var(--gold); }
 .dl-bonus-tag { position: absolute; top: 10px; left: 10px; z-index: 2; font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: var(--gold); color: #2b0b09; }
+@media (max-width: 480px) { .dl-play { display: none; } }
 @media (max-width: 360px) { .dl-today-grid { grid-template-columns: 1fr; } }
 
 /* "try today's Angle" teaser */
