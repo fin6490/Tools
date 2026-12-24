@@ -52,7 +52,7 @@ export function greeting(mem) {
 // Lines keyed by moment. Each moment speaks only the first time in a battle
 // unless marked `every`.
 export const LINES = {
-  firstDraw: ["Your deck is the stack by your right hand. The Bubbles are in the jar behind it. Bubbles are free. Nothing else is."],
+  firstDraw: ["Draw a card from your deck, or take a Bubble from the jar. Bubbles are free. Nothing else is."],
   firstPlay: ["Good. Every card costs Breath. Breath comes from the air in this cabin. Please remember whose air it is."],
   firstBubble: ["A Bubble. Tap it on the table to pop it, and the air inside is yours."],
   burst: ["You let my creature burst your Bubble. The air spilled out. I'm afraid it's yours now."],
