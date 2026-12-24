@@ -7,7 +7,7 @@
 // Creatures attack the slot straight across; an empty slot lets the damage into
 // the defender's ballast. Eight ballast sinks a side. MOTHER's next creatures
 // wait in the Deep row behind hers and are only visible by sonar.
-import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS, COMBOS } from "./cards.js?v=n0p";
+import { CARDS, STARTER_DECK, PHANTOM_NAMES, ITEMS, COMBOS } from "./cards.js?v=n0q";
 
 export const LANES = 4;
 export const BALLAST_MAX = 8;
@@ -18,13 +18,15 @@ export const PING_COST = 1;
 // ---------- seeded RNG ----------
 export function rng(seed) {
   let a = seed >>> 0;
-  return () => {
+  const next = () => {
     a = (a + 0x6d2b79f5) >>> 0;
     let t = a;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  next.at = () => a; // where it's got to, so a fight can be put away and picked up again
+  return next;
 }
 
 function shuffle(arr, r) {
@@ -122,6 +124,15 @@ export function newBattle({ seed = Date.now() % 2147483647, deck = STARTER_DECK,
   if (enc.rule === "cold") for (const c of [...s.deck, ...s.hand]) { if (c.id === "bubble") continue; c.hp++; c.maxHp++; }
   setupMother(s, enc.setup);
   startTurn(s, []);
+  return s;
+}
+
+// Put a fight away as plain data, and pick it up again exactly where it was:
+// same board, same hand, same draws and dice still to come.
+export const freeze = (s) => JSON.stringify({ ...s, r: s.r.at() });
+export function thaw(text) {
+  const s = JSON.parse(text); s.r = rng(s.r);
+  for (const c of [...s.deck, ...s.hand, ...s.board.player, ...s.board.mother, ...s.board.deep]) if (c?.uid >= uidCounter) uidCounter = c.uid + 1;
   return s;
 }
 

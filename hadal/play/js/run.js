@@ -1,9 +1,9 @@
 // run.js — a run through the Shelf: the transit chart, the nodes on it, what
 // each one does to your deck, and the encounters MOTHER sets. Pure data and
 // functions (no DOM), so a whole run can be simulated in Node.
-import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0p";
-import { rng } from "./engine.js?v=n0p";
-import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0p";
+import { CARDS, SIGILS, COMBOS, partnersOf, STARTER_DECK, POOL, UNLOCKABLE, ITEMS, MAX_ITEMS } from "./cards.js?v=n0q";
+import { rng } from "./engine.js?v=n0q";
+import { podByKey, POD_BOSSES, POD_BOSS_NODE } from "./pods.js?v=n0q";
 
 export const LANES = 5;          // the chart is five lanes wide
 // The Trench crushes spare tanks: only two hold at that depth, so MOTHER is a fight you can lose.
@@ -623,6 +623,10 @@ export function randomCard(r, tier = "rare", run) {
 const KEY = "hadal.run.v2";
 export function saveRun(run) { try { localStorage.setItem(run.pod ? POD_KEY : KEY, JSON.stringify(run)); } catch {} }
 export function loadRun() { try { const r = JSON.parse(localStorage.getItem(KEY) || "null"); return r && r.v === 2 && !r.done ? r : null; } catch { return null; } }
+// the fight you're in the middle of, so closing the page doesn't lose it (or win you another go at it)
+const FIGHT_KEY = "hadal.fight.v1";
+export function saveFight(key, text) { try { localStorage.setItem(FIGHT_KEY, JSON.stringify({ key, at: text })); } catch {} }
+export function loadFight(key) { try { const f = JSON.parse(localStorage.getItem(FIGHT_KEY) || "null"); return f && f.key === key ? f.at : null; } catch { return null; } }
 export function clearRun(pod = false) { try { localStorage.removeItem(pod ? POD_KEY : KEY); } catch {} }
 
 // ---------- the Corridor ----------
