@@ -4,7 +4,7 @@
 // iPhone/iPad Safari has no prompt to trigger, so callers show the Share →
 // Add to Home Screen steps instead. Imported early via support.js (app.js), so the
 // event is caught even when the game module loads later.
-import { track } from "./track.js?v=20261224h";
+import { track } from "./track.js?v=20261224i";
 let deferred = null;
 const subs = new Set();
 const notify = () => subs.forEach((f) => { try { f(); } catch { /* ignore */ } });

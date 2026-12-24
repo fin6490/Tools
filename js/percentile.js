@@ -4,15 +4,15 @@
 // answer you see what share of today's players got it right (from the results
 // posted with each score), and the results show the whole ladder. Questions:
 // percentile-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261224h";
-import { getState, save } from "./storage.js?v=20261224h";
-import * as sound from "./sound.js?v=20261224h";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224h";
-import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261224h";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261224h";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261224h";
-import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261224h";
-import { track, shareLink } from "./track.js?v=20261224h";
+import { el, escapeHtml } from "./quizkit.js?v=20261224i";
+import { getState, save } from "./storage.js?v=20261224i";
+import * as sound from "./sound.js?v=20261224i";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224i";
+import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261224i";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261224i";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261224i";
+import { RUNGS, SECS, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261224i";
+import { track, shareLink } from "./track.js?v=20261224i";
 
 const GAME = "percentile";
 const N = RUNGS.length;
