@@ -157,7 +157,7 @@ def pots():
     SOLID.extend([(*at(3.0, -.8), .95), (*at(-2.7, -.5), .7)]); window(e, 0, 3.75, .55, .5, bars=False, lit=True)
     for i, c in enumerate(('#ff7a3a', '#ffd23f', '#42b7f0')): ball('fb', .2, mat('fb', c, .35, coat=.7), 12, parent=e, loc=(-1.75 + i * .1, -.16, 2.1 - i * .42))
 def sally():
-    e, at = shop('sally', -13.6, 3.6, 38, 3.6, 1.9, (.25, .9), 0, 2.2); WALLS[-1] = (*at(0, .35), 1.75, .62, 38); wd = planks('st', '#d99a5a', '#cb8b4c', .2, 9, turn=False)
+    e, at = shop('sally', -13.6, 3.6, 38, 3.6, 1.9, (1.76, -1.89), 0, 2.2); WALLS[-1] = (*at(0, .35), 1.75, .62, 38); wd = planks('st', '#d99a5a', '#cb8b4c', .2, 9, turn=False)
     for x in (-1.7, 1.7):
         for y, h in ((-.2, 2.5), (1.5, 2.9)): B(e, 'po', (.11, .11, h), wd, (x, y, h / 2))
     B(e, 'ct', (3.5, .95, .1), wd, (0, .2, .95)); B(e, 'cf', (3.4, .06, .85), planks('cfp', '#3fb0c4', '#37a0b4', .22, 9, line='#1f6f80'), (0, -.2, .47)); awning(e, 3.9, 3.05, '#ffc531', out=2.1, drop=.55, y=1.75, n=9)
