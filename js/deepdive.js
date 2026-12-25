@@ -9,32 +9,32 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261225b";
-import { US, us } from "./locale.js?v=20261225b";
-import { getState, save } from "./storage.js?v=20261225b";
-import * as sound from "./sound.js?v=20261225b";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261225b";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261225b";
-import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261225b";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261225b";
-import { markDailyDone, renderNextUp, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261225b";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261225b";
-import { myLeagues, leagueUrl } from "./leagues.js?v=20261225b";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261225b";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261225b";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261225b";
-import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261225b";
-import { pictureButton } from "./resultpic.js?v=20261225b";
-import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261225b";
-import { GK_BANK, GK_FILES } from "./divebank.js?v=20261225b";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261225b";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261225b";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261225c";
+import { US, us } from "./locale.js?v=20261225c";
+import { getState, save } from "./storage.js?v=20261225c";
+import * as sound from "./sound.js?v=20261225c";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261225c";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261225c";
+import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261225c";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261225c";
+import { markDailyDone, renderNextUp, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261225c";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261225c";
+import { myLeagues, leagueUrl, friendTag, nameFriends } from "./leagues.js?v=20261225c";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261225c";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261225c";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261225c";
+import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261225c";
+import { pictureButton } from "./resultpic.js?v=20261225c";
+import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261225c";
+import { GK_BANK, GK_FILES } from "./divebank.js?v=20261225c";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261225c";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261225c";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261225b";
-import { track, shareLink } from "./track.js?v=20261225b";
-import { renderYesterday } from "./yesterday.js?v=20261225b";
-import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261225b";
-import { renderReminder } from "./remind.js?v=20261225b";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261225c";
+import { track, shareLink } from "./track.js?v=20261225c";
+import { renderYesterday } from "./yesterday.js?v=20261225c";
+import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261225c";
+import { renderReminder } from "./remind.js?v=20261225c";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -279,6 +279,17 @@ function topFromGroups(groups) {
 // built-in open prompt can ask the Dive-Master to rate a valid-but-unlisted
 // answer against the same rarity examples the local matcher uses.
 const tiersOf = (groups) => { const a = ["", "", "", "", "", ""]; groups.forEach(([t, w]) => { if (t >= 0 && t < 6) a[t] = String(w); }); return a; };
+// The on-screen maths keys go with prompts you answer in numbers or symbols:
+// "open" there, "tucked" (a button to open them) on maths prompts answered in
+// words, and "none" on general knowledge and themed ones, unless their answers
+// are maths symbols (a famous constant).
+const KEYS_GK = /[π√²³^=×÷]/, KEYED = /[π√²³^=+×÷]|^[\d.,/ ]+$/;
+function keysFor(p) {
+  if (p.numeric || (p.score && p.score.numeric)) return "open";
+  const words = (p.tiers || []).join(",").split(",").map((w) => w.trim()).filter(Boolean), re = p.themed ? KEYS_GK : KEYED;
+  const need = words.length ? words.filter((w) => re.test(w)).length > words.length / 20 : !p.worded && !p.themed;
+  return need ? "open" : p.themed ? "none" : "tucked";
+}
 const L = (text, example, groups, extra = {}) => () => { const match = bankMatcher(groups); return { text, example, score: (raw) => match(raw).tier, match, deep: deepFromGroups(groups), top: topFromGroups(groups), tiers: tiersOf(groups), ...extra }; };
 
 /* ---------- crowd rarity: what everyone said ----------
@@ -397,7 +408,7 @@ function aiPrompt(p) {
   // Keep the raw tier banks on the prompt so a practice dive can ask the AI to
   // grade a plausible answer the local matcher didn't recognise.
   const match = bankMatcher(groups);
-  return { text: String(p.text || "Name one"), example: p.example || "name one — rarer answers score more", score: (raw) => match(raw).tier, match, deep: deepFromGroups(groups), top: topFromGroups(groups), reveal: p.reveal || "", tiers: (p.tiers || []).slice(0, 6), aiGraded: true };
+  return { text: String(p.text || "Name one"), themed: true, example: p.example || "name one — rarer answers score more", score: (raw) => match(raw).tier, match, deep: deepFromGroups(groups), top: topFromGroups(groups), reveal: p.reveal || "", tiers: (p.tiers || []).slice(0, 6), aiGraded: true };
 }
 
 /* ---------- SVG diagram helpers (theme-aware via currentColor) ---------- */
@@ -796,17 +807,17 @@ const FACTORIES = [
       score(raw) { const n = numOf(raw); return isPrime(n) && n > 50 && n < 100 ? (m.has(n) ? m.get(n) : 3) : -1; } }; }),
   // ===== Maths facts — one guess, no second try =====
   F("fact", (rng) => { const [q, ans, reveal] = pick(rng, TF);
-    return { text: q, example: "Type true or false — one shot, so think it through", oneShot: true, reveal,
+    return { text: q, example: "Type true or false — one shot, so think it through", oneShot: true, worded: true, reveal,
       score(raw) { const s = normA(raw); const t = s === "true" || s === "t" || s === "yes"; const f = s === "false" || s === "f" || s === "no"; if (!t && !f) return -2; return ((t && ans) || (f && !ans)) ? 2 : -1; } }; }),
   F("fact", (rng) => { const [q, ans, reveal, tier] = pick(rng, RECALL);
-    return { text: q, example: "One answer — there's no second try", oneShot: true, reveal, numeric: ans.some((a) => /^\d+$/.test(a)),
+    return { text: q, example: "One answer — there's no second try", oneShot: true, reveal, numeric: ans.some((a) => /^\d+$/.test(a)), worded: !ans.some((a) => /\d/.test(a)),
       score(raw) { const s = normA(raw).replace(/[°\s]/g, ""); if (!s) return -1; return ans.some((a) => { const k = normA(a).replace(/[°\s]/g, ""); return k === s || (/^[a-z][a-z'-]*$/.test(k) && closeWord(s, k)); }) ? tier : -1; } }; }),
   // ===== Drawn diagrams (SVG) — read the picture, one guess =====
   F("img", (rng) => {
     const kinds = [["acute", rint(rng, 55) + 20, 2], ["a right angle", 90, 2], ["obtuse", rint(rng, 75) + 100, 2], ["reflex", rint(rng, 110) + 200, 3], ["a straight angle", 180, 3]];
     const [name, deg, tier] = pick(rng, kinds);
     const accept = name === "a right angle" ? ["right", "right angle", "90"] : name === "a straight angle" ? ["straight", "straight angle", "180"] : [name];
-    return { text: "What type of angle is this?", example: "acute · right · obtuse · reflex · straight", svg: svgAngle(deg), oneShot: true, tier,
+    return { text: "What type of angle is this?", example: "acute · right · obtuse · reflex · straight", svg: svgAngle(deg), oneShot: true, worded: true, tier,
       reveal: /angle/.test(name) ? `It's ${name}.` : `It's ${name} — ${deg}°.`,
       score(raw) { const s = normA(raw); return accept.some((a) => { const k = normA(a); return k === s || (/^[a-z]/.test(k) && closeWord(s, k)); }) ? tier : -1; } }; }),
   F("img", (rng) => {
@@ -845,7 +856,7 @@ const FACTORIES = [
     const [name, pts, tier] = pick(rng, kinds);
     const accept = [name, name.replace("-angled", ""), name.replace("-angled", " angled")];
     const article = name === "equilateral" || name === "isosceles" ? `an ${name}` : name === "right-angled" ? "a right-angled" : `a ${name}`;
-    return { text: "What type of triangle is this?", example: "equilateral · isosceles · scalene · right-angled", svg: svgTriangle(pts), oneShot: true, tier,
+    return { text: "What type of triangle is this?", example: "equilateral · isosceles · scalene · right-angled", svg: svgTriangle(pts), oneShot: true, worded: true, tier,
       reveal: `It's ${article} triangle.`,
       score(raw) { const s = normA(raw); return accept.some((a) => { const k = normA(a); return k === s || closeWord(s, k); }) || (name === "right-angled" && /right/.test(s)) ? tier : -1; } }; }),
 ];
@@ -1102,7 +1113,7 @@ const hasList = (p) => !p || !p.k || p.k in GK_LISTS;
 function fetchList(k) {
   const n = parseInt(k, 36) % GK_FILES;
   if (!gkFiles.has(n)) {
-    const get = (again) => import(`./gk/${n}.js?v=20261225b${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
+    const get = (again) => import(`./gk/${n}.js?v=20261225c${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
     gkFiles.set(n, get("").catch(() => new Promise((r) => setTimeout(r, 1000)).then(() => get("&again"))).catch(() => { gkFiles.delete(n); }));
   }
   return gkFiles.get(n);
@@ -1114,7 +1125,7 @@ const gkFactory = (e) => ({ cat: "gk", lvl: e.lvl, fam: e.fam, text: e.text, k: 
   const groups = () => (e.g || GK_LISTS[e.k] || []).map((w, i) => [i, w]);
   let m = null;
   const match = (raw) => { if (!m) { const g = groups(); if (!g.length) return { tier: -1, word: "" }; m = gkMatcher(g, e.exact); } return m(raw); };
-  return { text: e.text, example: e.example, k: e.g ? "" : e.k, score: (raw) => match(raw).tier, match, norm: numify,
+  return { text: e.text, example: e.example, themed: true, k: e.g ? "" : e.k, score: (raw) => match(raw).tier, match, norm: numify,
     get deep() { return deepFromGroups(groups()); }, get top() { return topFromGroups(groups()); }, get tiers() { return tiersOf(groups()); } };
 } });
 const GK = GK_BANK.map(gkFactory);
@@ -1454,7 +1465,7 @@ function pickEndless(i, used, fams, seen, skip) {
 }
 
 // Exposed for unit tests (scoring correctness).
-export const DD_TEST = { listsFor, hasList, pickEndless, endSlot, endSecs, endKey, diveDayPlan, rarestOf, rareStat, dealNewYearDive, NY_POOLS, nyWaysScore, dealGcseDive, getGcsePools, dealKs3Dive, getKs3Pools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
+export const DD_TEST = { keysFor, listsFor, hasList, pickEndless, endSlot, endSecs, endKey, diveDayPlan, rarestOf, rareStat, dealNewYearDive, NY_POOLS, nyWaysScore, dealGcseDive, getGcsePools, dealKs3Dive, getKs3Pools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
 
 // Build a dive of N open "name one — rarer answers score more" prompts. Only the
 // open rarity factories (know/num) are dealt: every prompt takes any valid answer
@@ -1483,7 +1494,7 @@ const dayLabel = (day) => new Date(Date.UTC(2026, 0, 1) + (day - 1) * 86400000).
 const diveDailyFactories = (day) => (day >= GK_DAY ? gkPlanForDay(day).filter((f) => f.cat !== "gk") : dealFactories(mulberry32(ymdOfDay(day)), factoriesForDay(day)));
 // Shoal deals the same general-knowledge line-up (most common answer wins),
 // skipping whatever Deep Dive has that day.
-export const DIVE_CORE = { hasList, listsFor, listsIn, whenLists, FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, judgedScore, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS,
+export const DIVE_CORE = { keysFor, hasList, listsFor, listsIn, whenLists, FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, judgedScore, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS,
   // …and with the group games (js/partydive.js and js/diveroom.js).
   TIERS, GK, gkFactory, crowdTier, diveDayPlan };
 
@@ -1734,7 +1745,7 @@ function createDive(root, CFG) {
     const set = new Set();
     for (let d = day; d <= day + 5; d++) diveDayPlan(d).forEach((f) => set.add(f));
     try {
-      const m = await Promise.race([import("./shoal.js?v=20261225b"), new Promise((r) => setTimeout(r, 2500, null))]);
+      const m = await Promise.race([import("./shoal.js?v=20261225c"), new Promise((r) => setTimeout(r, 2500, null))]);
       if (m) for (let d = day; d <= day + 1; d++) m.shoalPlanFor(d).forEach((f) => set.add(f));
       endSkip = { day, set };
     } catch {}
@@ -1934,10 +1945,11 @@ function createDive(root, CFG) {
     rows.forEach((r, i) => {
       const li = el("li", "dd-boardrow");
       if (highlight && youIdx < 0 && r.name === highlight.name && r.depth === highlight.depth) { li.classList.add("you"); youIdx = i; }
-      li.innerHTML = `<span class="dd-brank" data-n="${i + 1}"></span><span class="dd-bname">${escapeHtml(r.name)}</span><span class="dd-bmode muted">${r.mode === "daily" ? "daily" : ""}</span><span class="dd-bdepth">${r.depth} m</span>`;
+      li.innerHTML = `<span class="dd-brank" data-n="${i + 1}"></span><span class="dd-bname" ${friendTag(r.device_id)}>${escapeHtml(r.name)}</span><span class="dd-bmode muted">${r.mode === "daily" ? "daily" : ""}</span><span class="dd-bdepth">${r.depth} m</span>`;
       list.appendChild(li);
     });
     container.appendChild(list);
+    nameFriends(list).catch(() => {});
     if (youIdx >= 0) {
       const you = list.children[youIdx];
       requestAnimationFrame(() => { if (list.scrollHeight > list.clientHeight + 2) list.scrollTop += you.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - you.offsetHeight) / 2; });
@@ -2075,7 +2087,7 @@ function createDive(root, CFG) {
     panel.innerHTML = `<p class="muted dd-boardload">Loading…</p>`;
     try {
       const o = { fx, sound, from, code: room || "", onExit: () => renderLobby(), daily: divedToday() ? null : () => startDaily(), together };
-      if (room != null) (await import("./diveroom.js?v=20261225b")).startRoom(panel, o); else (await import("./partydive.js?v=20261225b")).startParty(panel, o);
+      if (room != null) (await import("./diveroom.js?v=20261225c")).startRoom(panel, o); else (await import("./partydive.js?v=20261225c")).startParty(panel, o);
     } catch { renderLobby("Couldn't load that. Check your connection and try again."); }
   }
   const partyLink = () => (PARTY_ON ? { icon: "phone", label: "Friends", cls: "dd-partyentry", go: () => { fx(sound.beep); openParty("lobby", ""); } } : null);
@@ -2484,7 +2496,7 @@ function createDive(root, CFG) {
     form.append(input, dive, pass);
     wrap.appendChild(form);
     // On-screen maths keyboard for the awkward-to-type symbols (π, √, ², fractions…).
-    const pad = mathKeyboard(input, { layout: "full", anchor: form });
+    const keys = keysFor(p), pad = keys === "none" ? null : mathKeyboard(input, { layout: "full", anchor: form, tucked: keys === "tucked" });
     const fb = el("p", "dd-feedback"); wrap.appendChild(fb);
     g.slot.appendChild(wrap);
 

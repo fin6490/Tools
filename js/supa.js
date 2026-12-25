@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261225b";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261225c";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -303,7 +303,7 @@ export async function topDiveScores({ limit = 12, scope = "all", board = "ks3" }
   try {
     const n = Math.max(1, Math.min(50, limit | 0));
     const bm = boardOf(board), allModes = bm.all;
-    let q = `select=name,depth,mode,created_at&order=depth.desc,created_at.desc&limit=${n}`;
+    let q = `select=name,depth,mode,created_at,device_id&order=depth.desc,created_at.desc&limit=${n}`;
     if (scope === "today") {
       const d = new Date(); const midnight = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())).toISOString();
       q += `${bm.daily ? `&mode=eq.${bm.daily}` : `&mode=in.(${allModes.join(",")})`}&created_at=gte.${midnight}`;

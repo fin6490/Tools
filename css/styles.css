@@ -5079,3 +5079,6 @@ a.dl-festive span { font-weight: 700; text-decoration: underline; text-underline
 .pr-fun { margin: 0 0 10px; font-size: 14px; color: var(--ink-dim); text-align: center; }
 .pr-mine { justify-content: center; margin: 0 0 12px; text-align: center; }
 .pr-mine .btn { margin-top: 10px; }
+/* Someone from your league on a public board, by the name you know them by. */
+.is-friend { color: var(--accent-2); }
+.is-friend .ico { width: 16px; height: 16px; vertical-align: -3px; }

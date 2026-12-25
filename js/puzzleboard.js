@@ -4,8 +4,9 @@
 // public puzzle_scores table via supa.js. Renders into a mount element: a name
 // row, the player's rank, and today's top list. Daily runs only are ranked;
 // practice runs show the board read-only. Safe no-op when Supabase is off.
-import { el, escapeHtml, shortList } from "./quizkit.js?v=20261225b";
-import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct, puzzlePlayPlace } from "./supa.js?v=20261225b";
+import { el, escapeHtml, shortList } from "./quizkit.js?v=20261225c";
+import { friendTag, nameFriends } from "./leagues.js?v=20261225c";
+import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct, puzzlePlayPlace } from "./supa.js?v=20261225c";
 
 const NAME_KEY = "spindeck.name";
 const ADJ = ["Swift", "Clever", "Prime", "Golden", "Cosmic", "Brave", "Sharp", "Lucky", "Mega", "Quantum", "Nimble", "Bright", "Bold", "Rapid", "Sly", "Zen"];
@@ -55,9 +56,10 @@ export async function renderPuzzleBoard(mount, opts) {
     rows.forEach((r, i) => {
       const mine = r.name === myName;
       const row = el("div", "lb-row" + (mine ? " me" : ""));
-      row.innerHTML = `<span class="lb-rank">${medal(i)}</span><span class="lb-name">${escapeHtml(r.name)}</span><span class="lb-score">${(+r.score || 0)} pts</span><span class="lb-secs">${fmtTime(r.secs)}</span>`;
+      row.innerHTML = `<span class="lb-rank">${medal(i)}</span><span class="lb-name" ${friendTag(r.device_id)}>${escapeHtml(r.name)}</span><span class="lb-score">${(+r.score || 0)} pts</span><span class="lb-secs">${fmtTime(r.secs)}</span>`;
       list.appendChild(row);
     });
+    nameFriends(list).catch(() => {});
     if (preview) shortList(body, list, rows.length, 5);
   }
 

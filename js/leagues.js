@@ -9,9 +9,10 @@
 // browser's random device id and a hash of a random per-browser secret (so only
 // that browser can rename itself or leave). The maker's browser keeps the key
 // that manages the league; the server only has its hash.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261225b";
-import { myDeviceId } from "./supa.js?v=20261225b";
-import { CODE_RE, normCode, classDives, weekStartIso } from "./classes.js?v=20261225b";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261225c";
+import { myDeviceId } from "./supa.js?v=20261225c";
+import { CODE_RE, normCode, classDives, weekStartIso } from "./classes.js?v=20261225c";
+import { ico } from "./art.js?v=20261225c";
 
 export { CODE_RE, normCode };
 export const enabled = SUPABASE_ENABLED;
@@ -100,6 +101,23 @@ export function leagueRoster(code, { fresh = false } = {}) {
       .catch(() => { rosters.delete(code); return null; }));
   }
   return rosters.get(code);
+}
+
+// On the public boards, people in your leagues show by the name you know them by
+// (most play under a made-up one). Only on this screen: the board itself keeps
+// the name they play under. Name spans carry the player's device: friendTag().
+export const friendTag = (id) => `data-dev="${String(id || "").replace(/^d:/, "").replace(/[^\w-]/g, "")}"`;
+export async function nameFriends(root) {
+  const mine = myLeagues();
+  if (!root || !mine.length) return;
+  const me = myDeviceId(), names = new Map();
+  (await Promise.all(mine.map((l) => leagueRoster(l.code)))).forEach((ros) => (ros || []).forEach((m) => { if (m.device_id !== me && !names.has(m.device_id)) names.set(m.device_id, m.name); }));
+  root.querySelectorAll("[data-dev]").forEach((s) => {
+    const n = names.get(s.dataset.dev);
+    if (!n || s.classList.contains("is-friend")) return;
+    s.title = `Plays as ${s.textContent}`;
+    s.classList.add("is-friend"); s.innerHTML = ico("crowd"); s.append(" " + n);
+  });
 }
 
 export async function removeLeagueMember(code, device) {
