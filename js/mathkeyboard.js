@@ -6,10 +6,11 @@
 // submit) keep working untouched.
 //
 //   mathKeyboard(input, { layout, anchor })      — bind a pad to one input
+//     (tucked: true starts it folded away, for answers that are mostly words)
 //   mathKeyboardFor(scope, { selector, layout })  — one pad that follows focus
 //
 // Zero deps beyond the shared `el` helper; themed with the site's CSS variables.
-import { el } from "./quizkit.js?v=20261225b";
+import { el } from "./quizkit.js?v=20261225c";
 
 const read = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
@@ -59,7 +60,7 @@ function pressEnter(input) {
 }
 
 // Build the pad element. getInput() returns the input keys should act on.
-function buildPad(layout, getInput) {
+function buildPad(layout, getInput, tucked = false) {
   const keys = LAYOUTS[layout] || LAYOUTS.full;
   const wrap = el("div", "mk");
   const openKey = "spindeck.mkOpen";
@@ -74,7 +75,7 @@ function buildPad(layout, getInput) {
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
     pad.hidden = !open;
   };
-  toggle.addEventListener("click", () => { const open = !wrap.classList.contains("is-open"); setOpen(open); write(openKey, open ? "1" : "0"); });
+  toggle.addEventListener("click", () => { const open = !wrap.classList.contains("is-open"); setOpen(open); if (!tucked) write(openKey, open ? "1" : "0"); });
 
   for (const k of keys) {
     const b = el("button", "mk-key" + (k.cls ? " " + k.cls : ""), k.label);
@@ -93,14 +94,14 @@ function buildPad(layout, getInput) {
     pad.appendChild(b);
   }
   wrap.append(toggle, pad);
-  setOpen(read(openKey, coarse() ? "1" : "0") === "1");
+  setOpen(!tucked && read(openKey, coarse() ? "1" : "0") === "1");
   return wrap;
 }
 
 // Bind a pad to a single input, inserted right after `anchor` (or the input).
-export function mathKeyboard(input, { layout = "full", anchor = null } = {}) {
+export function mathKeyboard(input, { layout = "full", anchor = null, tucked = false } = {}) {
   if (!input) return null;
-  const pad = buildPad(layout, () => input);
+  const pad = buildPad(layout, () => input, tucked);
   const after = anchor || input;
   if (after.parentNode) after.insertAdjacentElement("afterend", pad);
   return pad;
