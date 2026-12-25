@@ -456,6 +456,7 @@ def more(out, fresh, low, k):
     add('rod', rod, k, None, 2.4, 200); out[-1]['pos'][:, 1] -= low * k
     for n, f in HOMES.items(): add(n, f, 1, None, 4.0, 220, 1)
     for n, (f, s) in BUILT.items(): add(n, f, s, None, 4.0 if n not in ('lanterns',) else 30.0, 260 if n not in ('lanterns',) else 60, 1)
+    import tiers; tiers.more(add)                      # the later tiers of all that (v0.13)
 
 
 if __name__ == '__main__':
