@@ -3,8 +3,8 @@
 // owner get in; everyone else goes back to the /hadal/ page, which explains
 // how to unlock it. A recent successful check is remembered for a week so the
 // game still opens offline.
-import * as supa from "/js/supa.js?v=20261226p";
-import { promoActive } from "/js/supa-config.js?v=20261226p";
+import * as supa from "/js/supa.js?v=20261226q";
+import { promoActive } from "/js/supa-config.js?v=20261226q";
 
 const OK_KEY = "spindeck.hadal.ok";
 const WEEK = 7 * 864e5;
