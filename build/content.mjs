@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261226k",
+  token: "20261226l",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -1285,32 +1285,36 @@ export const TOOLS = [
     slug: "lobster-pots",
     view: "lobster",
     nav: "Lobster Pots",
-    title: "Lobster Pots — Free Print-and-Play Classroom Maths Game | SpinDecks",
+    title: "Lobster Pots: Free Online Fishing Game | SpinDecks",
     description:
-      "A print-and-play business maths game. Each fisher runs a lobster business over a run of days: split pots between the safe inshore and risky offshore, survive the weather, buy pots and bank cash. The teacher rolls the weather and draws event cards. Free, no sign-up, works offline.",
-    h1: "Lobster Pots — print-and-play business game",
-    // The full game also runs online at /lobster-pots/play/ (a Godot web export
-    // of the Lobster Pots app, sharing its Daily Catch leaderboard).
-    hubDesc: "Play the fishing game online, or print and play it with a class.",
+      "Run a lobster boat for 14 days. Fish near the shore or risk the storms far out, beat four rival skippers, then spend your catch in a 3D village: hats, pets, a cottage. A new Daily Catch every day. Free, no sign-up. A printable classroom version too.",
+    h1: "Lobster Pots: the fishing game",
+    ownHow: true, // the class version has its own rules, in its own fold
+    // The game itself is at /lobster-pots/play/ (a Godot web export of the
+    // Lobster Pots app, sharing its Daily Catch leaderboard). This page leads
+    // with it; the print-and-play class version is folded underneath.
+    hubDesc: "Outfish four rivals, then build up your village.",
     extraPaths: ["/lobster-pots/play/"],
     intro:
-      "Run a lobster-fishing business and end with the biggest balance. Every fisher gets a printed log sheet and, each day, splits their pots between the safe inshore (low catch) and the risky offshore (big catch — unless a storm destroys it). The teacher rolls the daily weather and draws event cards — loans from Biscoes Bank, cheap pots from Dodgy Dave, the Inspector's fines and more. A great context for money, multiplication and a bit of nerve.",
+      "Lobster Pots is a free online fishing game. You have 14 days, five pots and four rival skippers to beat. Each morning, look at the forecast and choose where to drop your pots: inshore is safe, midwater pays more, and offshore pays the most until a storm smashes your pots. Buy more pots, borrow from a shark if you dare, and finish the season worth more than anyone else. Then go ashore and spend your catch in the village.",
     steps: [
-      "Set the number of days and starting pots/cash, then “Print log sheets” — one per fisher.",
-      "Each day, fishers split their pots between inshore and offshore on their sheet.",
-      "In “Teacher tools”, roll the weather for the class, then draw any event card, the lottery number or a die.",
-      "Work out each day's catch, buy pots, bank cash — biggest balance at the end wins.",
+      "Check the forecast, then share your pots between inshore, midwater and offshore.",
+      "Set sail. The weather is rolled on a dice, and you haul in whatever survived.",
+      "Spend your money on more pots, and watch out for the evening's visitor.",
+      "After 14 days the richest skipper wins. Spend your catch in the village on hats, pets, boats and a cottage.",
+      "Play the Daily Catch once a day to get on the worldwide leaderboard.",
     ],
     whoFor: [
-      ["Teachers", "a rich context for money, multiplication and risk — runs over a lesson or a series of starters."],
-      ["Tutors", "practise arithmetic and decision-making with a game that rewards planning."],
-      ["Anyone", "a light business/economics game for a group."],
+      ["Anyone", "a season takes a few minutes, on a phone or a computer."],
+      ["Families", "it's friendly, there's nothing to buy and no sign-up."],
+      ["Teachers", "the printable version is a business maths game for a whole class: money, multiplication and risk."],
     ],
     faq: [
-      ["How does the weather work?", "Each day the teacher rolls for the class: around 75% of days are lovely (inshore £1, offshore £6 a pot) and 25% are storms (inshore £3, but every offshore pot is destroyed). It's the core risk of the game."],
-      ["What are the event cards?", "Random events the teacher draws for everyone: Biscoes Bank loans, Dodgy Dave's cheap pots, Black Market Burt's triple prices, the Inspector's fines, Skilled Sally's skill bonus, Stock Clearance and Fish Toss."],
-      ["Do I need to print anything?", "Yes — print a log sheet for each fisher. The teacher screen has the weather roller, event cards, lottery draw and dice; there's nothing to print for that."],
-      ["Is it free and private?", "Completely free, with no sign-up, and it works offline once loaded."],
+      ["Is Lobster Pots free?", "Yes, completely, with no sign-up. It runs in your browser, so there's nothing to install."],
+      ["What is the Daily Catch?", "One season a day that counts. Your score goes on the day's worldwide leaderboard and adds up to 50 bonus points to your SpinDecks daily score."],
+      ["What can you do in the village?", "Walk round a 3D fishing village and spend what you earned: hats, pets, boats, a cottage, and things for the whole village such as a big wheel. There are 17 medals too, and each one wins something to play with."],
+      ["How do I play it with a class?", "Open “Play it with a class” on this page and print a log sheet for each fisher. Each day they split their pots between inshore and offshore, you roll the weather for everyone, and you draw the event cards: Biscoes Bank loans, Dodgy Dave's cheap pots, the Inspector's fines and more. The biggest balance wins."],
+      ["How does the weather work in the class version?", "Each day the teacher rolls for the class: around 75% of days are lovely (inshore £1, offshore £6 a pot) and 25% are storms (inshore £3, but every offshore pot is destroyed)."],
     ],
   },
   {

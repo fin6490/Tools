@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261226k" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261226l" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -734,17 +734,21 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <main class="view view-xquiz" data-view-panel="xquiz" hidden>
     <section class="panel xquiz-panel" aria-label="Christmas Quiz"></section>
   </main>
-  <!-- LOBSTER POTS (print-and-play business game; lobster.js builds the screens) -->
+  <!-- LOBSTER POTS (the game's own page; lobster.js builds the class version folded underneath) -->
   <main class="view view-lobster" data-view-panel="lobster" hidden>
-    <a class="lp-play" href="/lobster-pots/play/">
-      <img src="/assets/shots/lobster-pots.webp?v=20261226k" alt="" width="720" height="394" />
-      <span class="lp-play-text">
-        <span class="lp-play-title">Play Lobster Pots online</span>
-        <span class="lp-play-desc">Beat four rival skippers, then spend your catch in the village: hats, pets, even a house.</span>
-      </span>
-      <span class="btn primary lp-play-btn">Play now</span>
+    <a class="hub-dive lp-hero" href="/lobster-pots/play/" data-dl-to="lobster-pots" data-dl-from="lobster-page" data-dl-where="hero">
+      <img class="hub-dive-bg" src="/assets/art/village.webp?v=1" width="1320" height="600" alt="A cartoon fishing village, with a lobster in a red boat" />
+      <span class="hub-dive-txt"><img class="lp-logo" src="/assets/art/lp-logo.webp?v=1" width="560" height="262" alt="Lobster Pots" /><span class="hub-dive-ttl">Outfish four rivals in 14 days</span><span class="btn primary hub-dive-go">Play free →</span></span>
     </a>
-    <section class="panel lobster-panel" aria-label="Lobster Pots print-and-play business game"></section>
+    <div class="lp-cards">
+      <figure><img src="/assets/art/lp-fish.webp?v=1" width="800" height="600" alt="" loading="lazy" /><figcaption><b>Fish</b> Far out pays more, until a storm.</figcaption></figure>
+      <figure><img src="/assets/art/lp-spend.webp?v=1" width="800" height="600" alt="" loading="lazy" /><figcaption><b>Spend</b> Hats, pets, even a cottage.</figcaption></figure>
+      <figure><img src="/assets/art/lp-win.webp?v=1" width="800" height="600" alt="" loading="lazy" /><figcaption><b>Win</b> 17 medals, each with a prize.</figcaption></figure>
+    </div>
+    <details class="lp-class">
+      <summary>Play it with a class <span>Print the sheets and run it from the board</span></summary>
+      <section class="panel lobster-panel" aria-label="Lobster Pots for a class"></section>
+    </details>
   </main>
   <!-- THE GREAT ELF GAME (print-and-play Christmas business game; elf.js builds the screens) -->
   <main class="view view-elf" data-view-panel="elf" hidden>
@@ -903,7 +907,7 @@ function toolCopy(t) {
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .join("\n          ");
-  return `<section class="tool-copy" data-for="${t.view}">
+  return `<section class="tool-copy" data-for="${t.view}"${t.ownHow ? ' data-own="1"' : ""}>
       <h1>${t.h1}</h1>${t.tripMaths ? "\n      " + tripMathsLine(t.tripMaths) : ""}
       <details class="tool-more">
         <summary>${how}</summary>
@@ -1150,6 +1154,12 @@ function hubPage() {
   // Deep Dive's group game, right under the dailies.
   const PARTY_INVITE = `
       <a class="pp-invite" href="/deep-dive/?room=1">${ico("phone")}<div><b>Play live with friends</b><span>A phone each, or pass one round.</span></div></a>`;
+  // The big game gets its own picture; it isn't in the list of maths games as well.
+  const FISHING = `
+      <a class="hub-dive lp-banner" href="/lobster-pots/play/" data-dl-to="lobster-pots" data-dl-from="home" data-dl-where="banner">
+        <img class="hub-dive-bg" src="/assets/art/village.webp?v=1" width="1320" height="600" alt="" loading="lazy" />
+        <span class="hub-dive-txt"><img class="lp-logo" src="/assets/art/lp-logo.webp?v=1" width="560" height="262" alt="Lobster Pots" loading="lazy" /><span class="hub-dive-ttl">Outfish your rivals, then build up your village</span><span class="btn primary hub-dive-go">Go fishing →</span></span>
+      </a>`;
   // The school tools sit below the puzzles and games, just above the pickers and timers.
   const TEACH = `
       <section class="hub-cat">
@@ -1173,9 +1183,9 @@ function hubPage() {
         <h2 class="hub-cat-ttl">${c.name || c.label}${c.label === "Daily puzzles" ? ` <a class="hub-cat-link" href="/daily/">🏆 Champion board →</a>` : ""}</h2>${c.label === "Daily puzzles" ? `
         <p class="hub-daily-prog" data-daily-progress></p>` : ""}
         <div class="hub-grid">
-${c.slugs.map(hubCard).filter(Boolean).join("\n")}
+${c.slugs.filter((s) => s !== "lobster-pots").map(hubCard).filter(Boolean).join("\n")}
         </div>
-      </section>${c.label === "Daily puzzles" ? PARTY_INVITE : c.label === "Word & puzzle games" ? TEACH : ""}`).join("\n");
+      </section>${c.label === "Daily puzzles" ? PARTY_INVITE + FISHING : c.label === "Word & puzzle games" ? TEACH : ""}`).join("\n");
   const ld = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -1241,11 +1251,7 @@ function dailyPage() {
       </a>`;
   };
   const five = DAILY_PAGE.slice(0, 5).map((d, i) => card(d, i + 1)).join("\n");
-  const more = DAILY_PAGE.slice(5).map((d) => card(d, 0)).join("\n") + `
-      <a class="hub-card dl-card dl-bonus-card${shotImg("lobster-pots") ? " has-shot" : ""}" href="/lobster-pots/play/" data-daily-id="lobster-pots">
-        ${shotImg("lobster-pots")}<span class="dl-bonus-tag">Bonus</span><span class="hub-card-body"><span class="hub-card-title">🦞 Lobster Pots — Daily Catch</span>
-        <span class="hub-card-desc">One fishing trip a day, for up to 50 bonus points.</span></span>
-      </a>`;
+  const more = DAILY_PAGE.slice(5).map((d) => card(d, 0)).join("\n");
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -1262,6 +1268,10 @@ ${simpleHeader()}
   <div class="hub-grid dl-grid dl-rows dl-five">
 ${five}
   </div>
+  <a class="hub-dive lp-banner" href="/lobster-pots/play/" data-daily-id="lobster-pots" data-dl-to="lobster-pots" data-dl-from="daily" data-dl-where="banner">
+    <img class="hub-dive-bg" src="/assets/art/village.webp?v=1" width="1320" height="600" alt="" loading="lazy" />
+    <span class="hub-dive-txt"><img class="lp-logo" src="/assets/art/lp-logo.webp?v=1" width="560" height="262" alt="Lobster Pots" loading="lazy" /><span class="hub-dive-ttl">Today's Daily Catch: up to 50 bonus points</span><span class="btn primary hub-dive-go">Go fishing →</span></span>
+  </a>
   <div id="dailyComboBoard" class="dl-board-mount"></div>
   <div id="dailyReminder" class="rm-mount"></div>
   <p class="dl-class-mount dl-groups"><a id="dailyLeague" class="btn ghost" href="/league/?new=1">Make a league with friends</a><a id="dailyClass" class="btn ghost" href="/class-leaderboard/">Teachers: class leaderboard</a></p>

@@ -2370,13 +2370,44 @@ a.tab { display: block; }
 /* Lobster Pots online game (/lobster-pots/play/): hub feature card and the play banner */
 .lp-feature { border-color: #2b8fc4; background: linear-gradient(135deg, var(--panel), rgba(43, 143, 196, .14)); }
 .lp-badge { background: linear-gradient(90deg, #7fd3f5, #2b8fc4); color: #06253a; }
-.lp-play { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 16px; border: 2px solid #2b8fc4; background: linear-gradient(135deg, var(--panel), rgba(43, 143, 196, .16)); color: inherit; text-decoration: none; }
-.lp-play img { width: min(38%, 300px); height: auto; border-radius: 12px; flex: none; }
-.lp-play-text { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
-.lp-play-title { font-weight: 800; font-size: 18px; }
-.lp-play-desc { color: var(--muted); font-size: 14px; }
-.lp-play-btn { flex: none; }
-@media (max-width: 560px) { .lp-play { flex-wrap: wrap; } .lp-play img { width: 100%; } .lp-play-btn { width: 100%; text-align: center; } }
+.view-lobster { width: min(1000px, 100%); margin-inline: auto; }
+.hub-dive.lp-hero { height: 270px; margin: 4px 0 0; }
+.lp-logo { display: block; width: 176px; height: auto; margin-left: -4px; filter: drop-shadow(0 3px 8px rgba(0, 20, 50, .45)); }
+.lp-hero .hub-dive-bg, .lp-banner .hub-dive-bg { object-position: 100% 100%; }
+.hub-dive.lp-banner { height: 224px; margin: 0; }
+:is(.lp-hero, .lp-banner)::after { background: linear-gradient(90deg, rgba(4, 26, 66, .88), rgba(4, 26, 66, .66) 48%, rgba(4, 26, 66, 0) 80%); }
+.daily-main .hub-dive.lp-banner { margin: 16px 0 22px; }
+.lp-banner .hub-dive-ttl { font-size: 19px; }
+.lp-banner .dl-card-tick { z-index: 3; }
+.lp-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+.lp-cards figure { margin: 0; overflow: hidden; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); }
+.lp-cards img { display: block; width: 100%; height: auto; }
+.lp-cards figcaption { padding: 10px 14px 12px; font-size: 14.5px; color: var(--ink-dim); }
+.lp-cards b { display: block; font-size: 17px; color: var(--ink); }
+.lp-class { border: 2px solid var(--line); border-radius: 14px; background: var(--panel); }
+.lp-class summary { padding: 13px 16px; font-weight: 800; cursor: pointer; }
+.lp-class summary span { margin-left: 8px; font-weight: 400; font-size: 14px; color: var(--muted); }
+.lp-class .lobster-panel { border: 0; box-shadow: none; background: none; }
+.nx-catch { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 0 14px 0 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); text-align: left; text-decoration: none; }
+.nx-catch:hover { border-color: var(--accent); }
+.nx-catch img { flex: none; width: 104px; height: 58px; object-fit: cover; object-position: 80% 100%; }
+.nx-catch-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; line-height: 1.3; color: var(--ink-dim); }
+.nx-catch-txt b { font-size: 15.5px; color: var(--ink); }
+@media (max-width: 640px) {
+  .lp-cards { grid-template-columns: 1fr; }
+  .lp-cards figure { display: flex; align-items: center; }
+  .lp-cards img { flex: none; width: 42%; }
+  .lp-class summary span { display: block; margin: 2px 0 0 18px; }
+  /* The home page's longer lists go two by two; today's puzzles stay big. */
+  .hub-cat:not(.hub-daily):not(.hub-premium) .hub-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hub-cat:not(.hub-daily) .hub-grid .hr-feature { grid-column: 1 / -1; }
+  .hub-cat:not(.hub-daily) .card-shot { height: 98px; }
+  .hub-cat:not(.hub-daily) .hub-card:not(.hr-feature):not(.has-shot) { padding: 11px; }
+  .hub-cat:not(.hub-daily) .hub-card:not(.hr-feature) .hub-card-body { padding: 9px 11px 11px; gap: 2px; }
+  .hub-cat:not(.hub-daily) .hub-card:not(.hr-feature) .hub-card-title { font-size: 14.5px; line-height: 1.25; overflow-wrap: anywhere; }
+  .hub-cat:not(.hub-daily) .hub-card:not(.hr-feature) .hub-card-desc { font-size: 12.5px; line-height: 1.35; }
+}
+@media (min-width: 700px) { .hub-dive.lp-hero { height: 400px; } .hub-dive.lp-banner { height: 280px; } .lp-hero .lp-logo { width: 330px; } .lp-banner .lp-logo { width: 240px; } .lp-banner .hub-dive-ttl { font-size: 26px; } }
 
 /* ===================== SpinDecks Live (class-live.js) ===================== */
 .cl-main { max-width: 960px; margin: 0 auto; padding: 18px 16px 60px; }
