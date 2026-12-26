@@ -1,32 +1,46 @@
-// account.js — optional SpinDecks accounts, premium and cloud sync.
-// Everything here is ADDITIVE: signed out, the app behaves exactly as before
-// (local-only, offline, no tracking). Signed in, you can unlock premium with a
-// code and back your whole SpinDecks library up to your account and restore it
-// on any device.
-import { el } from "./quizkit.js?v=20261226s";
-import { exportAll, importAll } from "./storage.js?v=20261226s";
-import * as supa from "./supa.js?v=20261226s";
-import { PAYMENTS_ENABLED, PRICE_LABELS, GOOGLE_ENABLED, promoActive } from "./supa-config.js?v=20261226s";
+// account.js — optional SpinDecks accounts. Signed out, everything stays in this
+// browser. Signed in (free, an email code, no password) your scores, streaks,
+// pals, name and leagues follow you to any device (playersync.js). Premium adds
+// the wheels and quiz sets on every device, branding, export and no limits.
+import { el } from "./quizkit.js?v=20261226t";
+import { exportAll, importAll, getState } from "./storage.js?v=20261226t";
+import { GAMES } from "./playermerge.js?v=20261226t";
+import { startSync, sync, syncInfo, answerAsk, beforeSignOut, afterSignOut } from "./playersync.js?v=20261226t";
+import { track } from "./track.js?v=20261226t";
+import * as supa from "./supa.js?v=20261226t";
+import { PAYMENTS_ENABLED, PRICE_LABELS, GOOGLE_ENABLED, promoActive } from "./supa-config.js?v=20261226t";
 
 const AUTOSYNC_KEY = "spindeck.supa.autosync";
 const BRAND_KEY = "spindeck.brand";
 const PENDING_KEY = "spindeck.pendingUpgrade";
+const PERSON = `<svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor"><circle cx="10" cy="6" r="4"/><path d="M2 19a8 8 0 0 1 16 0z"/></svg>`;
 let toast = () => {};
 let profile = null;      // { plan, premium_since, branding }
 let user = null;         // auth user
 let modal = null;
 let pushTimer = null;
+let premiumFirst = false; // opened from something premium: lead with that
+let touched = false;      // has the player done anything on this page yet?
 
 // The published premium signal: the <html data-plan> attribute. Other modules
 // read it (directly or via isPremium) to gate perks — no import of internals.
 // During the holiday promo, any signed-in account counts as premium (the games
-// unlock, cloud sync and branding included) until PROMO_END — no payment. It
+// unlock, wheel sync and branding included) until PROMO_END — no payment. It
 // reverts automatically when the window closes.
 const planNow = () => (profile && profile.plan === "premium") ? "premium" : ((user && promoActive()) ? "premium" : (user ? "free" : "guest"));
 export const isPremium = () => document.documentElement.dataset.plan === "premium";
-export const openAccount = () => { ensureModal(); renderBody(); modal.hidden = false; };
+export const openAccount = ({ premium = false } = {}) => { premiumFirst = premium; openModal(); };
 // Prompt an upgrade: a toast plus the account modal (used by gated features).
-export function upsell(msg) { try { toast(msg); } catch {} openAccount(); }
+export function upsell(msg) { try { toast(msg); } catch {} openAccount({ premium: true }); }
+// A one-line offer to keep what's been earned, for places that show it. Null when
+// signed in (or with no server to save to).
+export function saveOffer(text) {
+  if (!supa.enabled || supa.isSignedIn()) return null;
+  const b = el("button", "save-offer", `<span>${escapeHtml(text)}</span><b>Sign in free</b>`);
+  b.type = "button";
+  b.addEventListener("click", () => openAccount());
+  return b;
+}
 const autoSyncOn = () => { try { return localStorage.getItem(AUTOSYNC_KEY) !== "off"; } catch { return true; } };
 const setAutoSync = (on) => { try { localStorage.setItem(AUTOSYNC_KEY, on ? "on" : "off"); } catch {} };
 
@@ -91,17 +105,17 @@ export async function initAccount(doc, opts = {}) {
   let btn = doc.querySelector("#accountBtn");
   if (!btn && actions) {
     btn = el("button", "acct-cta", "");
-    btn.id = "accountBtn"; btn.title = "Account & Premium"; btn.setAttribute("aria-label", "Account and Premium");
-    btn.innerHTML = `<span class="acct-ico" aria-hidden="true">✦</span><span class="acct-label">Premium</span>`;
+    btn.id = "accountBtn";
+    btn.innerHTML = `<span class="acct-ico" aria-hidden="true">${PERSON}</span><span class="acct-label">Sign in</span>`;
     actions.insertBefore(btn, actions.firstChild);
   }
-  if (btn) btn.addEventListener("click", openModal);
+  if (btn) btn.addEventListener("click", () => openAccount());
 
   // Any element flagged data-open-account (e.g. the Pro modal's upgrade button)
   // opens the account modal.
   doc.querySelectorAll("[data-open-account]").forEach((elx) => elx.addEventListener("click", () => {
     const sm = doc.querySelector("#supportModal"); if (sm) sm.hidden = true;
-    openModal();
+    openAccount({ premium: true });
   }));
 
   // 3. Restore any existing session (never let a network hiccup break the app).
@@ -117,10 +131,14 @@ export async function initAccount(doc, opts = {}) {
   }
   setPlanAttr();
   updateBtn();
-  if (justSignedIn) { toast("Signed in ✓"); openModal(); }
+  if (justSignedIn) { toast("Signed in ✓"); track("signed_in", {}); openModal(); }
 
   // If they picked a plan before signing in, carry on to checkout now.
   maybeResumeUpgrade();
+
+  // Free score saving: join this device's record with the account's.
+  ["pointerdown", "keydown"].forEach((t) => window.addEventListener(t, () => { touched = true; }, { capture: true, once: true, passive: true }));
+  startSync({ fresh: justSignedIn, onResult: (r) => onSync(r, justSignedIn) });
 
   // Returned from Stripe Checkout? The webhook grants premium server-side; poll
   // the profile briefly so the UI catches up.
@@ -143,14 +161,28 @@ export async function initAccount(doc, opts = {}) {
   window.addEventListener("pagehide", () => { if (isPremium() && autoSyncOn()) pushToCloud(); });
 }
 
+// After a sync. New scores from another device are already in this browser, but the
+// page was drawn before they came: draw it again, unless someone's using it.
+function onSync(r, signingIn = false) {
+  updateBtn();
+  if (r.ask) { if (signingIn) openModal(); return; }
+  drawSaved();
+  if (!r.changed || (touched && !signingIn) || leavingToPay) return;
+  let last = 0; try { last = +sessionStorage.getItem("spindeck.syncDrawn") || 0; sessionStorage.setItem("spindeck.syncDrawn", String(Date.now())); } catch { return; }
+  if (!signingIn && Date.now() - last < 10000) return;
+  if (signingIn) { toast("Your scores are here ✓"); setTimeout(() => location.reload(), 900); } else location.reload();
+}
+let leavingToPay = false;
+
 // Resume a pre-sign-in plan choice: send the now-signed-in free user to checkout.
 async function maybeResumeUpgrade() {
   let plan = null; try { plan = localStorage.getItem(PENDING_KEY); } catch {}
   if (!plan) return;
   if (!PAYMENTS_ENABLED || !user || isPremium()) { try { localStorage.removeItem(PENDING_KEY); } catch {} return; }
   try { localStorage.removeItem(PENDING_KEY); } catch {}
+  leavingToPay = true;
   try { toast("Taking you to checkout…"); const { url } = await supa.createCheckout(plan); location.href = url; }
-  catch (e) { toast(e.message || "Couldn't start checkout"); }
+  catch (e) { leavingToPay = false; toast(e.message || "Couldn't start checkout"); }
 }
 
 function updateBtn() {
@@ -159,9 +191,11 @@ function updateBtn() {
   const premium = isPremium();
   btn.classList.toggle("is-premium", premium);
   btn.classList.toggle("is-in", !!user);
-  const label = btn.querySelector(".acct-label");
-  if (label) label.textContent = premium ? "Premium" : user ? "Go Premium" : "Premium";
-  btn.title = premium ? "Your Premium account" : user ? "Account — upgrade to Premium" : "Sign in & go Premium";
+  const label = btn.querySelector(".acct-label"), icon = btn.querySelector(".acct-ico");
+  if (icon) icon.innerHTML = premium ? "✦" : PERSON;
+  if (label) label.textContent = premium ? "Premium" : user ? "Account" : "Sign in";
+  btn.title = user ? "Your account" : "Sign in free to save your scores";
+  btn.setAttribute("aria-label", btn.title);
 }
 
 /* ---------- cloud sync ---------- */
@@ -177,13 +211,14 @@ async function pushToCloud() {
 
 async function restoreFromCloud() {
   const row = await supa.getCloudState();
-  if (!row || !row.data) { toast("No cloud backup yet"); return; }
-  if (!confirm("Replace the data on this device with your cloud backup? This can't be undone.")) return;
+  if (!row || !row.data) { toast("Nothing saved yet"); return; }
+  if (!confirm("Replace the wheels, quiz sets and settings on this device with your saved copy? This can't be undone.")) return;
   try {
-    importAll(JSON.stringify(row.data));
-    toast("Restored from cloud — reloading…");
+    const scores = {}; Object.keys(GAMES).forEach((g) => { if (getState()[g]) scores[g] = getState()[g]; });   // scores are saved separately
+    importAll(JSON.stringify({ ...row.data, ...scores }));
+    toast("Restored. Reloading…");
     setTimeout(() => location.reload(), 700);
-  } catch { toast("Couldn't read the cloud backup"); }
+  } catch { toast("Couldn't read your saved copy"); }
 }
 
 /* ---------- modal UI ---------- */
@@ -214,34 +249,62 @@ function openModal() {
 function renderBody() {
   const body = modal.querySelector(".account-body");
   body.innerHTML = "";
+  modal.querySelector("#accTitle").textContent = user ? "Your account" : premiumFirst ? "Go Premium" : "Save your scores";
   if (!user) return renderSignedOut(body);
   return renderSignedIn(body);
 }
 
-function renderSignedOut(body) {
-  // Show the premium offer up front. Buying needs an account (so the purchase
-  // can be tied to it), so a plan click stashes the choice and starts sign-in;
-  // we resume straight to checkout once they're back (see maybeResumeUpgrade).
-  if (PAYMENTS_ENABLED) {
-    const up = el("div", "account-upgrade account-upsell");
-    up.appendChild(el("p", "account-subhead", "Go Premium"));
-    up.appendChild(el("p", "muted account-note", `Cloud sync, unlimited saved wheels & sets, custom branding and leaderboard export — ${PRICE_LABELS.monthly} or ${PRICE_LABELS.lifetime}.`));
+// The free part of a signed-in account: are the scores saved, and whose are they?
+function drawSaved(box = modal && modal.querySelector(".account-saved")) {
+  if (!box || !user) return;
+  const s = syncInfo();
+  box.innerHTML = "";
+  if (s.ask) {
+    box.appendChild(el("p", "account-saved-ttl", `This device has scores from ${s.ask.days === 1 ? "one day" : `${s.ask.days} days`} of playing. Are they yours?`));
     const row = el("div", "account-actions");
-    const m = el("button", "btn primary", `Monthly — ${PRICE_LABELS.monthly}`);
-    const l = el("button", "btn", `Lifetime — ${PRICE_LABELS.lifetime}`);
+    const yes = el("button", "btn primary", "Yes, add them"), no = el("button", "btn", "No, just load mine");
+    [[yes, true], [no, false]].forEach(([b, v]) => b.addEventListener("click", async () => {
+      yes.disabled = no.disabled = true; b.textContent = "One moment…";
+      const r = await answerAsk(v);
+      if (!r.ok && !r.changed) toast("Couldn't reach your account. Try again in a moment.");
+      onSync(r, true);
+    }));
+    row.append(yes, no);
+    box.append(row, el("p", "muted account-note", "If they're someone else's, they'll be kept safe for them."));
+    return;
+  }
+  const when = s.at ? new Date(s.at) : null, today = when && when.toDateString() === new Date().toDateString();
+  box.appendChild(el("p", "account-saved-ttl", when ? "✓ Your scores, streaks, pals and leagues are saved" : "Saving your scores…"));
+  box.appendChild(el("p", "muted account-note", when
+    ? `Last saved ${today ? "at " + when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : when.toLocaleDateString()}. Sign in with this email on any other device to carry on there.`
+    : "Sign in with this email on any other device to carry on there."));
+}
+
+const PREMIUM_LINE = "Your wheels and quiz sets on every device, unlimited saves, your own branding and leaderboard export.";
+function renderSignedOut(body) {
+  // Buying needs an account to tie it to, so a plan click remembers the choice and
+  // starts sign-in; maybeResumeUpgrade() carries on to checkout from there.
+  const offer = () => {
+    if (!PAYMENTS_ENABLED) return;
+    const up = el("div", "account-upgrade" + (premiumFirst ? "" : " account-more"));
+    if (!premiumFirst) up.appendChild(el("p", "account-subhead", "Premium"));
+    up.appendChild(el("p", "muted account-note", PREMIUM_LINE));
+    const row = el("div", "account-actions");
+    const m = el("button", premiumFirst ? "btn primary" : "btn", PRICE_LABELS.monthly);
+    const l = el("button", "btn", PRICE_LABELS.lifetime);
     const hint = el("p", "muted account-note"); hint.hidden = true;
     const startBuy = (plan) => {
       try { localStorage.setItem(PENDING_KEY, plan); } catch {}
-      hint.hidden = false; hint.textContent = "Enter your email below, then the 6-digit code we send you — we'll take you straight to checkout.";
+      hint.hidden = false; hint.textContent = "First, sign in with your email. Checkout opens straight after.";
       const em = modal.querySelector(".account-form input[type=email]"); if (em) em.focus();
     };
     m.addEventListener("click", () => startBuy("monthly"));
     l.addEventListener("click", () => startBuy("lifetime"));
     row.append(m, l); up.append(row, hint);
-    up.appendChild(el("p", "account-or muted", "— sign in to continue —"));
     body.appendChild(up);
-  }
-  body.appendChild(el("p", "muted", "Sign in to unlock premium and save your wheels, quiz sets and dojo leaderboards to your account — then restore them on any device. It stays free and offline without an account."));
+  };
+  if (premiumFirst) offer();
+  body.appendChild(el("p", premiumFirst ? "muted account-note" : "account-lead", premiumFirst ? "Sign in to start:" : "Sign in free and your streaks, scores, pals and leagues follow you to any device. No password."));
   if (GOOGLE_ENABLED) {
     const g = el("button", "btn account-google", "Continue with Google");
     g.addEventListener("click", () => supa.signInWithGoogle(location.origin + location.pathname));
@@ -249,14 +312,14 @@ function renderSignedOut(body) {
     body.appendChild(el("p", "account-or muted", "— or with email —"));
   }
   const form = el("div", "account-form");
-  const email = el("input", "dojo-input"); email.type = "email"; email.placeholder = "you@school.org"; email.autocomplete = "email";
+  const email = el("input", "dojo-input"); email.type = "email"; email.placeholder = "you@example.com"; email.setAttribute("aria-label", "Your email"); email.autocomplete = "email";
   // When Google sign-in is on it's the primary option, so email demotes to a
   // secondary button; with Google off, email stays the prominent primary.
   const send = el("button", GOOGLE_ENABLED ? "btn" : "btn primary", "Email me a code");
   const note = el("p", "muted account-note"); note.hidden = true;
   // Step 2: enter the 6-digit code, revealed once the email is on its way.
   const codeWrap = el("div", "account-code"); codeWrap.hidden = true;
-  const code = el("input", "dojo-input"); code.type = "text"; code.inputMode = "numeric"; code.autocomplete = "one-time-code"; code.maxLength = 6; code.placeholder = "6-digit code";
+  const code = el("input", "dojo-input"); code.type = "text"; code.inputMode = "numeric"; code.autocomplete = "one-time-code"; code.maxLength = 6; code.placeholder = "6-digit code"; code.setAttribute("aria-label", "6-digit code");
   const verify = el("button", "btn primary", "Verify & sign in");
   codeWrap.append(code, verify);
 
@@ -266,8 +329,8 @@ function renderSignedOut(body) {
     send.disabled = true; send.textContent = "Sending…";
     try {
       await supa.signInWithEmail(v, location.origin + location.pathname);
-      note.hidden = false; note.textContent = "We've emailed you a 6-digit code — check your inbox (and your spam folder). Pop it in below. It can take a minute to arrive.";
-      codeWrap.hidden = false; send.textContent = "Resend code"; code.focus();
+      note.hidden = false; note.textContent = "We've emailed you a 6-digit code. It can take a minute, and might be in your spam folder.";
+      codeWrap.hidden = false; send.textContent = "Resend code"; send.classList.remove("primary"); code.focus();
     } catch (e) {
       note.hidden = false; note.textContent = e.message || "Couldn't send the code.";
       send.textContent = "Email me a code";
@@ -286,9 +349,10 @@ function renderSignedOut(body) {
         if (profile && profile.branding && Object.keys(profile.branding).length) { writeBrand(profile.branding); applyBranding(profile.branding); }
       } catch { /* offline/transient — still signed in locally */ }
       setPlanAttr(); updateBtn();
-      toast("Signed in ✓");
+      toast("Signed in ✓"); track("signed_in", {});
       renderBody();
       maybeResumeUpgrade();
+      onSync(await sync({ fresh: true }), true);
     } catch (e) {
       note.hidden = false; note.textContent = e.message || "That code didn't work — check it and try again.";
       verify.disabled = false; verify.textContent = "Verify & sign in";
@@ -300,6 +364,7 @@ function renderSignedOut(body) {
   verify.addEventListener("click", doVerify);
   form.append(email, send);
   body.append(form, codeWrap, note);
+  if (!premiumFirst) offer();
 }
 
 function renderSignedIn(body) {
@@ -307,17 +372,20 @@ function renderSignedIn(body) {
   head.innerHTML = `<span class="account-email">${escapeHtml(user.email || "Signed in")}</span>
     <span class="plan-badge ${isPremium() ? "is-premium" : ""}">${isPremium() ? "Premium" : "Free"}</span>`;
   body.appendChild(head);
+  const saved = el("div", "account-saved");
+  body.appendChild(saved);
+  drawSaved(saved);
 
-  if (isPremium()) {
+  if (syncInfo().ask) { /* one question at a time */ } else if (isPremium()) {
     const since = profile && profile.premium_since ? new Date(profile.premium_since) : null;
     const thanks = el("p", "account-thanks");
     thanks.innerHTML = `<b>★ Premium</b> — thank you for supporting SpinDecks${since && !isNaN(since.getTime()) ? `, a member since ${since.toLocaleDateString()}` : ""}.`;
     body.appendChild(thanks);
-    body.appendChild(el("p", "muted", "Your data syncs to your account, and donation prompts are off."));
+    body.appendChild(el("p", "muted account-note", "Your wheels, quiz sets and settings are saved too."));
     const row = el("div", "account-actions");
-    const saveBtn = el("button", "btn primary", "Save to cloud now");
-    saveBtn.addEventListener("click", async () => { saveBtn.disabled = true; saveBtn.textContent = "Saving…"; const ok = await pushToCloud(); toast(ok ? "Saved to your account ✓" : "Save failed"); saveBtn.disabled = false; saveBtn.textContent = "Save to cloud now"; });
-    const restoreBtn = el("button", "btn", "Restore from cloud");
+    const saveBtn = el("button", "btn", "Save wheels & sets now");
+    saveBtn.addEventListener("click", async () => { saveBtn.disabled = true; saveBtn.textContent = "Saving…"; const ok = await pushToCloud(); toast(ok ? "Saved to your account ✓" : "Save failed"); saveBtn.disabled = false; saveBtn.textContent = "Save wheels & sets now"; });
+    const restoreBtn = el("button", "btn", "Load my saved copy");
     restoreBtn.addEventListener("click", restoreFromCloud);
     row.append(saveBtn, restoreBtn);
     body.appendChild(row);
@@ -325,7 +393,7 @@ function renderSignedIn(body) {
     const auto = el("label", "opt account-auto");
     const cb = el("input"); cb.type = "checkbox"; cb.checked = autoSyncOn();
     cb.addEventListener("change", () => { setAutoSync(cb.checked); toast(cb.checked ? "Auto-sync on" : "Auto-sync off"); });
-    auto.append(cb, document.createTextNode(" Auto-save changes to the cloud"));
+    auto.append(cb, document.createTextNode(" Save wheels and sets automatically"));
     body.appendChild(auto);
     showCloudInfo(body);
     if (PAYMENTS_ENABLED) {
@@ -340,14 +408,18 @@ function renderSignedIn(body) {
     }
     renderBranding(body);
   } else {
-    body.appendChild(el("p", "muted", "You're on the free plan. Go premium for cloud sync, unlimited saved wheels & sets, custom branding and leaderboard export."));
     if (PAYMENTS_ENABLED) renderUpgrade(body);
     renderRedeem(body);
   }
 
   const foot = el("div", "account-foot");
   const out = el("button", "btn ghost", "Sign out");
-  out.addEventListener("click", async () => { await supa.signOut(); user = null; profile = null; setPlanAttr(); updateBtn(); renderBody(); toast("Signed out"); });
+  out.addEventListener("click", async () => {
+    out.disabled = true; out.textContent = "Saving first…";
+    await beforeSignOut(); await supa.signOut();
+    user = null; profile = null; premiumFirst = false; setPlanAttr(); updateBtn(); renderBody(); toast("Signed out");
+    if (afterSignOut()) setTimeout(() => location.reload(), 700);   // the scores that were here before are back
+  });
   foot.appendChild(out);
   body.appendChild(foot);
 }
@@ -402,10 +474,11 @@ function renderBranding(body) {
 }
 
 function renderUpgrade(body) {
-  const wrap = el("div", "account-upgrade");
+  const wrap = el("div", "account-upgrade account-more");
+  wrap.append(el("p", "account-subhead", "Premium"), el("p", "muted account-note", PREMIUM_LINE));
   const row = el("div", "account-actions");
-  const monthly = el("button", "btn primary", `Go Premium — ${PRICE_LABELS.monthly}`);
-  const lifetime = el("button", "btn", `Lifetime — ${PRICE_LABELS.lifetime}`);
+  const monthly = el("button", "btn primary", PRICE_LABELS.monthly);
+  const lifetime = el("button", "btn", PRICE_LABELS.lifetime);
   const note = el("p", "muted account-note"); note.hidden = true;
   const buy = async (plan, b) => {
     const label = b.textContent; b.disabled = true; b.textContent = "Starting checkout…";
@@ -417,7 +490,6 @@ function renderUpgrade(body) {
   row.append(monthly, lifetime);
   wrap.append(row, note, el("p", "muted account-note", "Secure checkout by Stripe. Cancel anytime."));
   body.appendChild(wrap);
-  body.appendChild(el("p", "account-or muted", "— or —"));
 }
 
 function renderRedeem(body) {
@@ -439,16 +511,18 @@ function renderRedeem(body) {
   go.addEventListener("click", doRedeem);
   code.addEventListener("keydown", (e) => { if (e.key === "Enter") doRedeem(); });
   form.append(code, go);
-  body.append(form, note);
+  const fold = el("details", "account-redeem", "<summary>I have an unlock code</summary>");
+  fold.append(form, note);
+  body.appendChild(fold);
 }
 
 async function showCloudInfo(body) {
-  const info = el("p", "muted account-cloudinfo"); info.textContent = "Checking cloud backup…";
+  const info = el("p", "muted account-cloudinfo"); info.textContent = "Checking…";
   body.appendChild(info);
   try {
     const row = await supa.getCloudState();
-    if (row && row.updated_at) info.textContent = "Last cloud backup: " + new Date(row.updated_at).toLocaleString();
-    else info.textContent = "No cloud backup yet — use “Save to cloud now”.";
+    if (row && row.updated_at) info.textContent = "Wheels and sets last saved: " + new Date(row.updated_at).toLocaleString();
+    else info.textContent = "Wheels and sets not saved yet.";
   } catch { info.textContent = ""; }
 }
 

@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261226s",
+  token: "20261226t",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -36,7 +36,7 @@ export const TOOLS = [
       ["Anyone", "settle “who goes first”, pick a restaurant, or draw a raffle winner in seconds."],
     ],
     faq: [
-      ["Is the wheel of names free?", "Yes — completely free, with no sign-up. There’s an optional Pro tier planned for extras like cloud sync, but the wheel itself will always be free."],
+      ["Is the wheel of names free?", "Yes — completely free, with no sign-up. Optional Premium adds extras like your wheels on every device, but the wheel itself will always be free."],
       ["Can I weight some names more than others?", "Yes. Add <code>*3</code> after a name (e.g. <code>Alice*3</code>) to make it three times as likely. You can also set a custom colour with a hex code, like <code>Bob #ff5a5f</code>."],
       ["Can I stop the same name being picked twice?", "Yes. Turn on “Remove winner after each spin” and each pick is taken off the wheel, so nobody repeats until you reset."],
       ["Does my list get uploaded anywhere?", "No. Your wheels are stored only in your own browser (localStorage). Your list never leaves your device, there's no account, and it works offline after the first visit."],
@@ -458,10 +458,10 @@ export const TOOLS = [
       ["Can I play with friends?", "Yes, two ways. In a <a href=\"/deep-dive/?room=1\">live room</a>, 2 to 8 of you play at the same time on your own phones, in the same room or miles apart: one person makes the room and the rest join with a four-letter code, a link or a QR code. Everyone gets the same question, you have 30 seconds, and all the answers come up together. Or <a href=\"/deep-dive/?party=1\">pass one phone round</a> with 2 to 6 players, where someone reads the question out and everyone types a secret answer in turn. Either way each player sinks by how rare their answer was, and if two of you say the same thing, you share the depth. Pick 5, 7 or 10 questions, from pizza toppings to things there are seven of, with Christmas questions in December. It never uses a question from the coming dailies, so it won't spoil them."],
       ["Can I dive on any topic?", "Yes — type a theme (space, prime numbers, Greek myths, the periodic table…) into the AI theme dive and the Dive-Master writes you a one-off set of seven rarity prompts on it, with common-to-obscure answers tiered just like the built-in game. These are practice dives — scored the same way in your browser, but kept off the shared leaderboard since each theme's answers differ. The built-in dives work offline; AI theme dives need a connection."],
       ["Is there a leaderboard?", "Yes: a Today board for today's daily dive so your class can compete head-to-head, an all-time board of the deepest dives ever, and a separate board for Endless dives. Post with a name of your choice, no account needed. Our Lobster Pots mascot takes the plunge with you, sinking to your final depth."],
-      ["Are there streaks and achievements?", "Yes. Play the daily dive on consecutive days to build a streak, and collect badges for milestones — reaching each ocean zone, landing a top-tier answer, a five-long chain, a clean sweep of all seven prompts, and more. Your best depth, streak and badges are saved on your device, and you can share a dive as a Wordle-style result (your depth plus a coloured square for each prompt). Make a free account to keep your streak and badges safe across devices."],
+      ["Are there streaks and achievements?", "Yes. Play the daily dive on consecutive days to build a streak, and collect badges for milestones — reaching each ocean zone, landing a top-tier answer, a five-long chain, a clean sweep of all seven prompts, and more. Your best depth, streak and badges are saved on your device (or on all of them, with a free sign-in), and you can share a dive as a Wordle-style result (your depth plus a coloured square for each prompt)."],
       ["Is this the maths (or math) version of Krillion?", "Yes. Deep Dive is an independent, free take on the quiz game Krillion, rebuilt around maths — or math, if you spell it the American way. So whether you searched for a maths Krillion, the math version of Krillion, or just “Krillion for maths”, this is it: the same idea that a rarer, cleverer answer sinks you deeper. (There's an <a href=\"/math-krillion/\">American page</a> too, with the same daily and leaderboard.)"],
       ["Is there a version where the most common answer wins?", "Yes: <a href=\"/maths-hivemind/\">Shoal</a>, the maths version of Noillirk. It's Deep Dive in reverse, with the same kind of prompts and timer, but the answer most people would give scores most. The two dailies never share a prompt, so you can play both."],
-      ["Is it free and private?", "Completely free, and you can play with no sign-up; your progress stays in your browser. A free account is optional, just to sync your streak and badges across devices. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
+      ["Is it free and private?", "Completely free, and you can play with no sign-up; your progress stays in your browser. A free sign-in is optional: it keeps your scores, streaks, pals and leagues on every device you play on. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
     ],
   },
   {

@@ -3,7 +3,8 @@
 // else sees a "Go Premium" invitation rather than being turned away, so the page
 // doubles as the upsell. Owner status is decided server-side (highroller-chat
 // Edge Function), so no owner email ships in the browser.
-import { isSiteOwner } from "/js/supa.js?v=20261226s";
+import { isSiteOwner } from "/js/supa.js?v=20261226t";
+import { openAccount } from "/js/account.js?v=20261226t";
 
 const cta = document.querySelector("#hrCta");
 const note = document.querySelector("#hrNote");
@@ -40,9 +41,9 @@ const render = () => {
     btn.type = "button";
     btn.textContent = plan === "free" ? "Go Premium to play" : "Sign in to play";
     note.textContent = plan === "free"
-      ? "The Meridian is a SpinDecks Premium game, along with cloud sync and custom branding."
+      ? "The Meridian is a SpinDecks Premium game, along with your wheels and quiz sets on every device, and custom branding."
       : "Sign in with your email, then go Premium to unlock The Meridian.";
-    btn.addEventListener("click", () => document.querySelector("#accountBtn")?.click());
+    btn.addEventListener("click", () => openAccount({ premium: true }));
   }
   cta.appendChild(btn);
   if (new URLSearchParams(location.search).get("from") === "play" && !canPlay) {

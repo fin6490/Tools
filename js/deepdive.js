@@ -9,34 +9,35 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261226s";
-import { US, us } from "./locale.js?v=20261226s";
-import { getState, save } from "./storage.js?v=20261226s";
-import * as sound from "./sound.js?v=20261226s";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261226s";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261226s";
-import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261226s";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261226s";
-import { markDailyDone, renderNextUp, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261226s";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261226s";
-import { myLeagues, leagueUrl, friendTag, nameFriends } from "./leagues.js?v=20261226s";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261226s";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261226s";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261226s";
-import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261226s";
-import { pictureButton } from "./resultpic.js?v=20261226s";
-import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261226s";
-import { GK_BANK, GK_FILES } from "./divebank.js?v=20261226s";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261226s";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261226s";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261226t";
+import { US, us } from "./locale.js?v=20261226t";
+import { getState, save } from "./storage.js?v=20261226t";
+import * as sound from "./sound.js?v=20261226t";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261226t";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard } from "./supa.js?v=20261226t";
+import { saveOffer } from "./account.js?v=20261226t";
+import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261226t";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261226t";
+import { markDailyDone, renderNextUp, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261226t";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261226t";
+import { myLeagues, leagueUrl, friendTag, nameFriends } from "./leagues.js?v=20261226t";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261226t";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261226t";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261226t";
+import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261226t";
+import { pictureButton } from "./resultpic.js?v=20261226t";
+import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261226t";
+import { GK_BANK, GK_FILES } from "./divebank.js?v=20261226t";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261226t";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261226t";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261226s";
-import { track, shareLink } from "./track.js?v=20261226s";
-import { renderYesterday } from "./yesterday.js?v=20261226s";
-import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261226s";
-import { QUIET, crowded, ifCrowd } from "./busy.js?v=20261226s";
-import { renderReminder } from "./remind.js?v=20261226s";
-import { renderNudges, nudgedBy } from "./nudge.js?v=20261226s";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261226t";
+import { track, shareLink } from "./track.js?v=20261226t";
+import { renderYesterday } from "./yesterday.js?v=20261226t";
+import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261226t";
+import { QUIET, crowded, ifCrowd } from "./busy.js?v=20261226t";
+import { renderReminder } from "./remind.js?v=20261226t";
+import { renderNudges, nudgedBy } from "./nudge.js?v=20261226t";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1119,7 +1120,7 @@ const hasList = (p) => !p || !p.k || p.k in GK_LISTS;
 function fetchList(k) {
   const n = parseInt(k, 36) % GK_FILES;
   if (!gkFiles.has(n)) {
-    const get = (again) => import(`./gk/${n}.js?v=20261226s${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
+    const get = (again) => import(`./gk/${n}.js?v=20261226t${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
     gkFiles.set(n, get("").catch(() => new Promise((r) => setTimeout(r, 1000)).then(() => get("&again"))).catch(() => { gkFiles.delete(n); }));
   }
   return gkFiles.get(n);
@@ -1624,29 +1625,6 @@ function createDive(root, CFG) {
   ];
   const achById = (id) => ACH.find((a) => a.id === id);
 
-  // Pull cloud stats (if signed in) and merge with local — highest wins, badges
-  // union, streak follows the most recent daily. Then write the merged set back.
-  async function syncStats() {
-    if (!CFG.cloudStats || !isSignedIn()) return;
-    try {
-      const cloud = await getDiveStats();
-      const d = cfg();
-      if (cloud) {
-        d.best = Math.max(d.best, cloud.best | 0);
-        d.dives = Math.max(d.dives, cloud.dives | 0);
-        d.bestChain = Math.max(d.bestChain, cloud.best_chain | 0);
-        if ((cloud.last_daily | 0) > (d.lastDaily | 0)) { d.streak = cloud.streak | 0; d.lastDaily = cloud.last_daily | 0; }
-        else if ((cloud.last_daily | 0) === (d.lastDaily | 0)) { d.streak = Math.max(d.streak, cloud.streak | 0); }
-        const union = new Set([...(d.achievements || []), ...(Array.isArray(cloud.achievements) ? cloud.achievements : [])]);
-        d.achievements = [...union];
-        save();
-      }
-      putDiveStats(cfg());
-      if (!game) renderLobby();
-    } catch { /* offline — stay local */ }
-  }
-  const pushStats = () => { if (CFG.cloudStats && isSignedIn()) try { putDiveStats(cfg()); } catch {} };
-
   /* ---------- coming back tomorrow: countdown, challenge links, install ---------- */
   const KS3 = CFG.board === "ks3";
   const fmtM = (n) => (n | 0).toLocaleString("en-GB") + " m";
@@ -1779,7 +1757,7 @@ function createDive(root, CFG) {
     const set = new Set();
     for (let d = day; d <= day + 5; d++) diveDayPlan(d).forEach((f) => set.add(f));
     try {
-      const m = await Promise.race([import("./shoal.js?v=20261226s"), new Promise((r) => setTimeout(r, 2500, null))]);
+      const m = await Promise.race([import("./shoal.js?v=20261226t"), new Promise((r) => setTimeout(r, 2500, null))]);
       if (m) for (let d = day; d <= day + 1; d++) m.shoalPlanFor(d).forEach((f) => set.add(f));
       endSkip = { day, set };
     } catch {}
@@ -2126,7 +2104,7 @@ function createDive(root, CFG) {
     panel.innerHTML = `<p class="muted dd-boardload">Loading…</p>`;
     try {
       const o = { fx, sound, from, code: room || "", onExit: () => renderLobby(), daily: divedToday() ? null : () => startDaily(), together };
-      if (room != null) (await import("./diveroom.js?v=20261226s")).startRoom(panel, o); else (await import("./partydive.js?v=20261226s")).startParty(panel, o);
+      if (room != null) (await import("./diveroom.js?v=20261226t")).startRoom(panel, o); else (await import("./partydive.js?v=20261226t")).startParty(panel, o);
     } catch { renderLobby("Couldn't load that. Check your connection and try again."); }
   }
   const partyLink = () => (PARTY_ON ? { icon: "phone", label: "Friends", cls: "dd-partyentry", go: () => { fx(sound.beep); openParty("lobby", ""); } } : null);
@@ -2437,12 +2415,8 @@ function createDive(root, CFG) {
     ach.appendChild(achRow);
     more.push(ach, statRow);
     // Signed-out players can make a free account to keep streaks and badges safe.
-    if (!isSignedIn()) {
-      const gw = el("button", "dd-gateway");
-      gw.innerHTML = `<span>${ico("unlock")} Sign in free to save your streak &amp; badges across devices</span><span class="dd-gateway-arrow">→</span>`;
-      gw.addEventListener("click", () => document.querySelector("#accountBtn")?.click());
-      more.push(gw);
-    }
+    const offer = saveOffer("Keep your streak and badges on any device");
+    if (offer) more.push(offer);
     moreBox = lobbyMore(...more);
     card.appendChild(moreBox);
     panel.appendChild(card);
@@ -2857,7 +2831,6 @@ function createDive(root, CFG) {
     const actx = { depth: m, tiers: g.results.map((r) => r.tier), diveChain: g.bestChain, allScored: g.results.length === N_PROMPTS && g.results.every((r) => r.tier >= 0), dives: c.dives, streak: c.streak, best: c.best, place: 0 };
     const newBadges = newlyWon(actx);
     save();
-    pushStats();
     return { isBest, todaySeed, dailyReplay, archFirst, actx, newBadges };
   }
   const newlyWon = (ctx) => { const c = cfg(), got = []; ACH.forEach((a) => { if (!c.achievements.includes(a.id)) { let ok = false; try { ok = a.test(ctx); } catch {} if (ok) { c.achievements.push(a.id); got.push(a); } } }); return got; };
@@ -3024,7 +2997,7 @@ function createDive(root, CFG) {
                 early.innerHTML = `${medal(pl.place)} You were the ${pl.place === 1 ? "1st" : pl.place === 2 ? "2nd" : "3rd"} to dive today!`;
               }
               const extra = newlyWon({ ...actx, place: pl.place });
-              if (extra.length) { save(); pushStats(); const nb = celebrate(extra); if (nb) sub.appendChild(nb); }
+              if (extra.length) { save(); const nb = celebrate(extra); if (nb) sub.appendChild(nb); }
             }).catch(() => {});
           }
         };
@@ -3169,7 +3142,7 @@ function createDive(root, CFG) {
     const actx = { depth: 0, tiers: g.results.map((r) => r.tier), diveChain: g.bestChain, allScored: false, dives: c.dives, streak: c.streak, best: 0, place: 0, endless: hits };
     const got = ACH.filter((a) => !c.achievements.includes(a.id) && a.test(actx));
     got.forEach((a) => c.achievements.push(a.id));
-    save(); pushStats();
+    save();
     panel.innerHTML = "";
     const wrap = el("div", "dd-results dd-endresults");
     wrap.appendChild(el("p", "dd-count", "Endless dive"));
@@ -3269,13 +3242,12 @@ function createDive(root, CFG) {
   if (PARTY_ON && /[?&]party=1\b/.test(location.search)) { renderLobby(); openParty("link"); }
   else if (qRoom) { renderLobby(); openParty("link", qRoom === "1" ? "" : qRoom); }
   else if (archiveDays().includes(qDay)) renderArchive(qDay); else renderLobby();
-  syncStats();
 }
 
 
 /* ---------- the configured game ---------- */
 const DEEPDIVE_CFG = {
-  panelSel: ".deepdive-panel", storeKey: "deepdive", board: "ks3", cloudStats: true,
+  panelSel: ".deepdive-panel", storeKey: "deepdive", board: "ks3",
   // Dailies deal from the bank as it stood that day; practice gets every prompt.
   factoriesFor: (day) => (day == null ? ALL_FACTORIES : factoriesForDay(day)), facts: FACTS, themeForDay, aiPrefix: "",
   // Daily and practice dives deal the general-knowledge line-up (dailies before
@@ -3291,7 +3263,7 @@ export function initDeepDive(root) { createDive(root, DEEPDIVE_CFG); }
 // GCSE Deep Dive: the same game with GCSE maths prompts only, a fresh set every
 // dive (no daily) and its own leaderboard.
 const GCSE_CFG = {
-  panelSel: ".gcsedive-panel", storeKey: "gcsedive", board: "gcse", cloudStats: false, practiceOnly: true,
+  panelSel: ".gcsedive-panel", storeKey: "gcsedive", board: "gcse", practiceOnly: true,
   factoriesFor: () => ALL_FACTORIES, facts: FACTS, themeForDay, aiPrefix: "",
   deal: (rng) => dealGcseDive(rng),
   eyebrow: "GCSE maths · the rarest answer wins", title: "GCSE Deep Dive", titleSub: "(GCSE maths Krillion)",
@@ -3303,7 +3275,7 @@ export function initGcseDive(root) { createDive(root, GCSE_CFG); }
 // KS3 Deep Dive: the same game with Years 7 to 9 maths prompts, a fresh set
 // every dive and its own leaderboard.
 const KS3_CFG = {
-  panelSel: ".ks3dive-panel", storeKey: "ks3dive", board: "ks3prac", cloudStats: false, practiceOnly: true,
+  panelSel: ".ks3dive-panel", storeKey: "ks3dive", board: "ks3prac", practiceOnly: true,
   factoriesFor: () => ALL_FACTORIES, facts: FACTS, themeForDay, aiPrefix: "",
   deal: (rng) => dealKs3Dive(rng),
   eyebrow: "KS3 maths · the rarest answer wins", title: "KS3 Deep Dive", titleSub: "(KS3 maths Krillion)",
@@ -3315,7 +3287,7 @@ export function initKs3Dive(root) { createDive(root, KS3_CFG); }
 // A-level Deep Dive: the same game with A-level maths prompts (pure, calculus,
 // statistics, mechanics), a fresh set every dive and its own leaderboard.
 const ALEVEL_CFG = {
-  panelSel: ".aleveldive-panel", storeKey: "alevelDive", board: "alevel", cloudStats: false, practiceOnly: true,
+  panelSel: ".aleveldive-panel", storeKey: "alevelDive", board: "alevel", practiceOnly: true,
   factoriesFor: () => ALL_FACTORIES, facts: ALEVEL_FACTS, themeForDay, aiPrefix: "A-level maths ",
   deal: (rng) => dealAlevelDive(rng),
   eyebrow: "A-level maths · the rarest answer wins", title: "A-level Deep Dive", titleSub: "(A-level maths Krillion)",
@@ -3327,7 +3299,7 @@ export function initALevelDive(root) { createDive(root, ALEVEL_CFG); }
 // New Year Dive: seven prompts about 2027 (primes, powers, Roman numerals,
 // leap years, what turns 30 and 50), a fresh set every dive and its own board.
 const NEWYEAR_CFG = {
-  panelSel: ".newyeardive-panel", storeKey: "newyearDive", board: "newyear", cloudStats: false, practiceOnly: true,
+  panelSel: ".newyeardive-panel", storeKey: "newyearDive", board: "newyear", practiceOnly: true,
   factoriesFor: () => ALL_FACTORIES, facts: NY_FACTS, themeForDay, aiPrefix: "",
   deal: (rng) => dealNewYearDive(rng),
   eyebrow: "New Year 2027 · the rarest answer wins", title: "New Year Dive 2027", titleSub: "(a 2027 maths quiz)",

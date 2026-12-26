@@ -10,12 +10,12 @@
 // (Android, desktop, iPhone Home Screen app), the Calendar app on iPhone Safari,
 // Google Calendar on Android and Chromebooks. Other options sit one tap behind.
 // Nothing is sent or stored until the player chooses one.
-import { el, escapeHtml } from "./quizkit.js?v=20261226s";
-import { QUIET } from "./busy.js?v=20261226s";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261226s";
-import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261226s";
-import { ico } from "./art.js?v=20261226s";
-import { track } from "./track.js?v=20261226s";
+import { el, escapeHtml } from "./quizkit.js?v=20261226t";
+import { QUIET } from "./busy.js?v=20261226t";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261226t";
+import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261226t";
+import { ico } from "./art.js?v=20261226t";
+import { track } from "./track.js?v=20261226t";
 
 export const VAPID_PUBLIC = "BFPov7zfGERfUY9JyaRXsFZuaRigfgguSEiQ3SnW02Je2YHOmagr-9Ot6xaQ3HctMNQWmQzeio5v6SMbKLbJ4RA";
 const KEY = "spindeck.reminder";
@@ -57,6 +57,17 @@ async function swReg() {
   if (!reg) reg = await navigator.serviceWorker.register("/sw.js");
   if (!reg.active) await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(r, 8000))]);
   return (await navigator.serviceWorker.getRegistration()) || reg;
+}
+
+// The player id on this device has changed (playersync.js): tell the reminder, so
+// it still knows when today's puzzle has been played.
+export async function movePush() {
+  const r = read();
+  if (!r || r.on !== "push" || !canPush()) return;
+  const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription();
+  if (!sub) return;
+  const j = sub.toJSON();
+  await pushSubscribe({ endpoint: j.endpoint, p256dh: j.keys && j.keys.p256dh, auth: j.keys && j.keys.auth, hour: r.hour, tz: zone(), device: myDeviceId() });
 }
 
 // Ask, subscribe and register. Resolves { ok } or { ok: false, why }.
