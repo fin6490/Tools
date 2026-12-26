@@ -2,18 +2,19 @@
 // and shares the link; friends join with a name; the page shows the league's
 // tables: points from all of today's dailies and this week's total (the weekly
 // winner), with the Deep Dive depths folded underneath.
-import { el, escapeHtml } from "./quizkit.js?v=20261226s";
-import { ico, medal } from "./art.js?v=20261226s";
-import { renderComboBoard, dailyDone, dayNumber, nextDaily } from "./dailies.js?v=20261226s";
-import { myDeviceId } from "./supa.js?v=20261226s";
-import { track } from "./track.js?v=20261226s";
-import { renderNudges } from "./nudge.js?v=20261226s";
-import { renderReminder } from "./remind.js?v=20261226s";
-import { rosterMap } from "./classes.js?v=20261226s";
+import { saveOffer } from "./account.js?v=20261226t";
+import { el, escapeHtml } from "./quizkit.js?v=20261226t";
+import { ico, medal } from "./art.js?v=20261226t";
+import { renderComboBoard, dailyDone, dayNumber, nextDaily } from "./dailies.js?v=20261226t";
+import { myDeviceId } from "./supa.js?v=20261226t";
+import { track } from "./track.js?v=20261226t";
+import { renderNudges } from "./nudge.js?v=20261226t";
+import { renderReminder } from "./remind.js?v=20261226t";
+import { rosterMap } from "./classes.js?v=20261226t";
 import {
   enabled, CODE_RE, normCode, PAGE, leagueUrl, myLeagues, inLeague, ownedLeagues, ownsLeague, forgetLeague, forgetOwnedLeague,
   leagueInfo, createLeague, joinLeague, leaveLeague, leagueRoster, removeLeagueMember, deleteLeague, standings, leagueDives,
-} from "./leagues.js?v=20261226s";
+} from "./leagues.js?v=20261226t";
 
 const app = document.getElementById("leagueApp");
 const esc = (s) => escapeHtml(String(s ?? "")).replace(/"/g, "&quot;");
@@ -55,6 +56,8 @@ function showHome(msg = "") {
     const ul = el("ul", "cl-yours-list");
     mine.forEach((l) => ul.appendChild(el("li", "", `<a href="${leagueUrl(l.code)}">${esc(l.name)}</a> <span class="muted">· you're ${esc(l.me || "in it")}${ownsLeague(l.code) ? " · you made it" : ""}</span>`)));
     yours.appendChild(ul);
+    const offer = saveOffer("Keep your leagues on any device");
+    if (offer) yours.appendChild(offer);
     app.appendChild(yours);
   }
   const grid = el("div", "cl-home");
@@ -163,6 +166,9 @@ async function showLeague(code, { justMade = false } = {}) {
   app.appendChild(dive);
 
   if (owner) app.appendChild(makerPanel(code, info, roster));
+
+  const offer = meRow && saveOffer("Keep your leagues on any device");
+  if (offer) app.appendChild(offer);
 
   const others = myLeagues().filter((l) => l.code !== code);
   const more = el("p", "cl-more muted");

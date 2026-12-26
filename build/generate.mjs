@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261226s" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261226t" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -273,7 +273,7 @@ function footer() {
     <div class="footer-cols">
       <div class="footer-col">
         <p class="footer-brand">SpinDecks</p>
-        <p class="muted">Free, no accounts, works offline.</p>
+        <p class="muted">Free, no account needed, works offline.</p>
       </div>
       <nav class="footer-col footer-more" aria-label="More">
         <p class="footer-head">More</p>
@@ -308,7 +308,7 @@ function footer() {
         ${toolLinks}
       </nav>
     </details>
-    <p class="footer-legal muted">© ${new Date().getFullYear()} SpinDecks · free · no accounts · your data stays in your browser</p>
+    <p class="footer-legal muted">© ${new Date().getFullYear()} SpinDecks · free · no account needed</p>
   </footer>
   <script type="module" src="/js/suggest.js?v=${T}"></script>
   <script type="module" src="/js/topbar.js?v=${T}"></script>
@@ -859,9 +859,9 @@ const MODALS = String.raw`  <div id="winnerModal" class="modal" hidden>
         <h2 id="supportTitle">SpinDecks <span class="pro-badge">Pro</span></h2>
         <button id="supportClose" class="icon-btn" aria-label="Close">✕</button>
       </div>
-      <p class="muted support-lead">SpinDecks is free, and always will be. An optional Pro tier adds extras for teachers and creators — sign in with the <strong>Account</strong> button (top right) to turn it on with an unlock code.</p>
+      <p class="muted support-lead">SpinDecks is free, and always will be. Signing in is free too, and keeps your scores and streaks on every device. Premium adds extras for teachers and creators:</p>
       <ul class="pro-list">
-        <li><span class="pro-live">Live</span> Cloud sync — your wheels, quiz sets and leaderboards on every device</li>
+        <li><span class="pro-live">Live</span> Your wheels, quiz sets and their leaderboards on every device</li>
         <li><span class="pro-live">Live</span> Custom branding — your accent colour and name on screen</li>
         <li><span class="pro-live">Live</span> Higher limits — unlimited saved wheels and question sets</li>
         <li><span class="pro-live">Live</span> Leaderboard export — download class results as CSV</li>
@@ -1513,12 +1513,14 @@ ${SW_REG}
 
 /* ---------- legal / info copy ---------- */
 
-const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you as possible. You don't need an account, and your wheels, lists, scores and settings are stored only in your own browser (in <code>localStorage</code>). They never leave your device and we cannot see them. The only things that reach anyone else are described below.</p>
+const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you as possible. You don't need an account. Without one, your wheels, lists, scores and settings are stored only in your own browser (in <code>localStorage</code>), and we cannot see them. The only things that reach anyone else are described below.</p>
   <h2>Counting visits (Google Analytics)</h2>
   <p>On your first visit we ask whether we can count your visit. <strong>Only if you tap Allow</strong> do we load Google Analytics 4, which tells us how many people visit and which pages and games they use: the pages you view, roughly where you are (country and city), your device and browser type, and how you arrived (for example from a search or a link someone shared). It also counts simple game events, such as starting, finishing or sharing a daily puzzle, with no answers, names or scores attached. It sets two first-party cookies (<code>_ga</code> and <code>_ga_M654FHMPRG</code>) that last up to two years. Google Analytics 4 doesn't log or store IP addresses, and we've turned off Google signals and ad personalisation, so nothing is used for advertising. If you tap No thanks, Google Analytics isn't loaded at all. We may share overall visit figures (never anything that identifies you) with partners such as Mediavine. Google's own explanation is at <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">How Google uses information from sites that use its services</a>.</p>
   <p><span id="consentStatus" class="muted"></span> <button type="button" class="btn" id="consentReset">Change my choice</button></p>
   <h2>Daily reminders</h2>
   <p>If you turn on a daily reminder and choose <strong>notifications</strong>, your browser gives us a push address (a long web address at your browser's push service, run by Google, Mozilla, Apple or Microsoft) and two encryption keys. We store those with the hour you picked, your time zone and your device's random ID, so we can send one reminder a day at that time (plus any nudges from friends in your league), and skip it on days this device has already played. If this device posted a Deep Dive score the day before, the reminder can say where it finished. The message is encrypted so only your browser can read it. Tap <em>Turn off</em> where you set it up, or block notifications for SpinDecks in your browser, and the subscription is deleted (we also delete it when the push service tells us it no longer exists). If you choose <strong>Add to my calendar</strong> instead, a calendar file is downloaded to your device and we store nothing.</p>
+  <h2>If you sign in</h2>
+  <p>Signing in is optional and free. We store your <strong>email address</strong>, only to send you a sign-in code and to know the account is yours. So your scores can follow you from device to device, we also store one record with it: your daily puzzle results, best scores, streaks and badges, your most recent accepted Deep Dive and Shoal answers, the pals you've unlocked, your nickname, the friend leagues and classes you're in (with the keys that let you manage them), and the random player ID the public boards use. That means that, for signed-in players only, we could tell which board entries belong to which email address. We don't use it for that, we never show your email address to anyone, and nobody else can read your record. If you have Premium, your wheels, quiz sets, settings and branding are saved too, and payments are handled by Stripe, so we never see your card. It's all stored with Supabase (in London, UK). Signing out leaves your scores on that device. To delete your account and everything saved with it, email <a href="mailto:hello@spindecks.app">hello@spindecks.app</a> from that address.</p>
   <h2>Save and share buttons (Grow)</h2>
   <p>The heart and share buttons in the corner of the screen come from Grow, run by Mediavine. Grow loads on every page so the buttons work. It checks roughly where you are to apply the right privacy rules, and it records basic visit and button use. If you use it to save pages, you can create a Grow account; that account and the data Grow collects are covered by <a href="https://www.mediavine.com/legal-and-privacy-center/" target="_blank" rel="noopener">Mediavine's privacy policy</a>, not this one.</p>
   <h2>The one thing we do collect</h2>
@@ -1526,7 +1528,7 @@ const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you 
   <h2>The Meridian (premium game)</h2>
   <p>The Meridian saves your game in your own browser. Its AI chat only works for signed-in premium accounts: when you type to a character, your message, the recent conversation and some game context (including anything you chose to enter in the game's “Your file”) are sent through our server to Anthropic, whose Claude model writes the reply. We keep a count of how many chats you've sent each day so we can apply the daily limit, but we don't store what you said. Optional “natural voices” send the characters' lines to OpenAI using a key you provide yourself.</p>
   <h2>Lobster Pots (free game)</h2>
-  <p>Lobster Pots saves your progress, streaks and achievements in your own browser. If you play the <strong>Daily Catch</strong>, your result is posted to a worldwide leaderboard so you can compare it with other players: the nickname you choose, your score, your finishing place, whether you were locked up, the date, and two random IDs kept in your browser: one made by the game, and the one your other SpinDecks daily puzzles use. The first stops the same browser posting twice in a day and lets you change your name on your own recent scores; a scrambled version of it adds up your monthly league points. The second adds your Lobster Pots bonus to your daily puzzle total. Neither is linked to your real name, email or device. The game and the rest of SpinDecks share one nickname, so changing it in one place changes it in the other. The leaderboard is stored with Supabase (in London, UK) and anyone can see the nicknames and scores on it. Don't use your real name as a nickname if you'd rather not. To have an entry removed, email us with the nickname and date.</p>
+  <p>Lobster Pots saves your progress, streaks and achievements in your own browser. If you play the <strong>Daily Catch</strong>, your result is posted to a worldwide leaderboard so you can compare it with other players: the nickname you choose, your score, your finishing place, whether you were locked up, the date, and two random IDs kept in your browser: one made by the game, and the one your other SpinDecks daily puzzles use. The first stops the same browser posting twice in a day and lets you change your name on your own recent scores; a scrambled version of it adds up your monthly league points. The second adds your Lobster Pots bonus to your daily puzzle total. Neither is linked to your real name or email unless you sign in (see above). The game and the rest of SpinDecks share one nickname, so changing it in one place changes it in the other. The leaderboard is stored with Supabase (in London, UK) and anyone can see the nicknames and scores on it. Don't use your real name as a nickname if you'd rather not. To have an entry removed, email us with the nickname and date.</p>
   <h2>Daily puzzles and Deep Dive</h2>
   <p>The daily puzzles post your result to a public leaderboard: the nickname shown (one is made up for you, and you can change it), your score, the date and a random ID created in your browser so the same browser can't post twice in a day. In <strong>Deep Dive</strong> and <strong>Shoal</strong>, each answer the game accepts is also saved without your nickname: the prompt, your answer, its score, the date and that random ID. We use these only to show everyone what other players said and to work out how rare or common each answer is, and only totals are ever shown. When you type an answer the game's own lists don't recognise, just the prompt and your answer are sent through our server to Anthropic, whose Claude model checks whether it's correct (and may search the web for a title it doesn't know); the verdict is kept so the same answer isn't checked twice. All of this is stored with Supabase (in London, UK). Deep Dive also notes, against the same random ID, how each prompt went (answered, wrong, passed or out of time) and where a dive stopped, so we can spot prompts that are too hard or too slow and fix them.</p>
   <p>In a Deep Dive <strong>live room</strong>, the name you type, your answers and a random key kept in your browser are stored so the people in the room can play together. Only people in that room can see them, and they're deleted within a day, so a first name or nickname is all you need. If the room plays today's dive, your depth goes on the daily leaderboard, just as it does when you play alone.</p>
@@ -1537,7 +1539,7 @@ const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you 
   <h2>Third-party links</h2>
   <p>If you tip via the “Leave a tip” button, you’re taken to Ko-fi, which has its own privacy policy. We don’t receive your payment details.</p>
   <h2>Your rights</h2>
-  <p>Under UK GDPR you can ask what data we hold about you (a waitlist email if you joined, and any leaderboard entries or Deep Dive and Shoal answers posted from your browser), ask us to correct or delete it, or withdraw consent. Google Analytics only gives us anonymous totals, so we can't pick out your visits, but you can stop them being counted at any time with the button above. To do any of these, email <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>.</p>
+  <p>Under UK GDPR you can ask what data we hold about you (a waitlist email if you joined, your account if you made one, and any leaderboard entries or Deep Dive and Shoal answers posted from your browser), ask us to correct or delete it, or withdraw consent. Google Analytics only gives us anonymous totals, so we can't pick out your visits, but you can stop them being counted at any time with the button above. To do any of these, email <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>.</p>
   <h2>Who runs SpinDecks</h2>
   <p>SpinDecks is run by an individual (sole trader) in the UK, contactable at <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>. This policy may be updated; the date below reflects the latest version.</p>
   <p class="muted">Last updated: ${new Date().toISOString().slice(0, 10)}.</p>`;
@@ -1554,16 +1556,16 @@ const TERMS_BODY = `  <p>SpinDecks is a free set of browser-based tools provided
   <h2>Contact</h2>
   <p>Questions? Email <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>.</p>`;
 
-const ABOUT_BODY = `  <p class="lede">Free daily puzzles, games and classroom tools that run in your browser. No accounts.</p>
+const ABOUT_BODY = `  <p class="lede">Free daily puzzles, games and classroom tools that run in your browser. No account needed.</p>
   <p>Ideas, bugs or requests: <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>. If you like it, you can <a href="https://ko-fi.com/spindecks" target="_blank" rel="noopener">leave a tip</a>.</p>
   <p>Our other site is <a href="${TRIP_MATHS}" target="_blank" rel="noopener">Trip Maths</a>, an AI maths tutor for GCSE and A level.</p>
 ${fold("More about SpinDecks", `  <p>SpinDecks is a growing set of simple, fast, free tools for teachers, streamers and board gamers — a wheel of names, a random team maker, a darts scoreboard, a number generator, a timer, tally counters and a slot-reel picker, all in one place.</p>
   <h2>The idea</h2>
-  <p>The tools people reach for every day — a name picker, a timer, a score counter — are usually cluttered or locked behind sign-ups. SpinDecks is the opposite: free, fast and no accounts. Everything runs in your browser and keeps working offline, so it’s fast, private and dependable in a classroom or on stream.</p>
+  <p>The tools people reach for every day — a name picker, a timer, a score counter — are usually cluttered or locked behind sign-ups. SpinDecks is the opposite: free, fast and no account needed. Everything runs in your browser and keeps working offline, so it’s fast, private and dependable in a classroom or on stream.</p>
   <h2>How it stays free</h2>
-  <p>SpinDecks is a static site, so it costs very little to run, and every tool is free to use. An optional Pro tier adds extras like cloud sync and custom branding, and tips are always welcome.</p>
+  <p>SpinDecks is a static site, so it costs very little to run, and every tool is free to use. Optional Premium adds extras like your wheels and quiz sets on every device and custom branding, and tips are always welcome.</p>
   <h2>Your data is yours</h2>
-  <p>Your wheels, lists and settings live only in your browser. There’s one-tap export/import if you want to move them between devices, and shareable links that encode a wheel into the URL — no server involved.</p>
+  <p>Your wheels, lists and settings live only in your browser unless you choose to sign in and save them. There’s one-tap export/import if you want to move them between devices, and shareable links that encode a wheel into the URL — no server involved.</p>
   <h2>Trip Maths</h2>
   <p>Practice that adapts to you, exam-style papers marked straight away, and a tutor that talks the method through. It's free to start, with a paid Premium plan.</p>`)}`;
 

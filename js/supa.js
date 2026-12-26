@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261226s";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261226t";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -32,14 +32,21 @@ function saveTokens(t) {
   return s;
 }
 
-async function refresh() {
+// One refresh at a time: a refresh token only works once. Another tab may have
+// done it already, so look at what's stored first. Only a clear "no" signs the
+// player out; a server hiccup leaves them signed in to try again.
+let refreshing = null;
+const refresh = () => refreshing || (refreshing = doRefresh().finally(() => { refreshing = null; }));
+async function doRefresh() {
   if (!session || !session.refresh_token) return null;
+  const kept = load();
+  if (kept && kept.refresh_token !== session.refresh_token && kept.expires_at > Date.now()) { session = kept; return kept; }
   const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
     method: "POST",
     headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
     body: JSON.stringify({ refresh_token: session.refresh_token }),
   });
-  if (!res.ok) { store(null); return null; }
+  if (!res.ok) { if ([400, 401, 403].includes(res.status)) store(null); return null; }
   return saveTokens(await res.json());
 }
 
@@ -836,38 +843,21 @@ export async function submitPromoFeedback({ game, message, wants, rating }) {
   return true;
 }
 
-/* ---------- Deep Dive stats (streaks + achievements), synced to any account ----------
-   Open to any signed-in user (free or premium): it's the reason to make a free
-   account, and a gateway to premium. Each user only sees their own row (RLS). */
-
-export async function getDiveStats() {
+/* ---------- free score saving (playersync.js) ----------
+   player_sync(): read the account's record, or save a new one on top of `rev`.
+   Returns { ok, rev, data }, or null when offline or signed out. */
+export async function playerSync(data, rev) {
   if (!isSignedIn()) return null;
   try {
-    const res = await apiFetch("/rest/v1/dive_stats?select=best,streak,last_daily,dives,best_chain,achievements&limit=1");
-    if (!res.ok) return null;
-    const rows = await res.json();
-    return rows[0] || null;
+    const res = await apiFetch("/rest/v1/rpc/player_sync", { method: "POST", body: data ? { p_data: data, p_rev: rev | 0 } : {} });
+    return res.ok ? await res.json() : null;
   } catch { return null; }
 }
-
-export async function putDiveStats(s) {
-  const uid = session && session.user && session.user.id;
-  if (!uid) return false;
-  try {
-    const res = await apiFetch("/rest/v1/dive_stats", {
-      method: "POST",
-      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: {
-        user_id: uid,
-        best: Math.max(0, s.best | 0), streak: Math.max(0, s.streak | 0),
-        last_daily: Math.max(0, s.lastDaily | 0), dives: Math.max(0, s.dives | 0),
-        best_chain: Math.max(0, s.bestChain | 0),
-        achievements: Array.isArray(s.achievements) ? s.achievements.slice(0, 100) : [],
-        updated_at: new Date().toISOString(),
-      },
-    });
-    return res.ok;
-  } catch { return false; }
+// The same save on the way out of a page, sent straight away.
+export function playerSyncNow(data, rev) {
+  if (!isSignedIn() || (session.expires_at && Date.now() > session.expires_at)) return Promise.resolve(null);
+  const body = JSON.stringify({ p_data: data, p_rev: rev | 0 });
+  return fetch(`${SUPABASE_URL}/rest/v1/rpc/player_sync`, { method: "POST", headers: authHeaders(session.access_token), keepalive: body.length < 60000, body }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 }
 
 /* ---------- daily reminders (Web Push) ----------

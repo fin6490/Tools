@@ -2,10 +2,11 @@
 // closed Daily Champion boards. A placing counts once that day's board has
 // closed (midnight UK time); the check reads the last two weeks of boards, so
 // recent results count straight away. Rules and art live in pals.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261226s";
-import { PALS, TIERS, METAL_COLOR, T_VERSION, readT, writeT, award, statsOf, currentPal, nextTrophy, palImg, palMini, dayNum } from "./pals.js?v=20261226s";
-import { DAILIES, dailyDone, computeCombo, computeWeek, weekStartDay } from "./dailies.js?v=20261226s";
-import { enabled as supaEnabled, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261226s";
+import { el, escapeHtml } from "./quizkit.js?v=20261226t";
+import { PALS, TIERS, METAL_COLOR, T_VERSION, readT, writeT, award, statsOf, currentPal, nextTrophy, palImg, palMini, dayNum } from "./pals.js?v=20261226t";
+import { DAILIES, dailyDone, computeCombo, computeWeek, weekStartDay } from "./dailies.js?v=20261226t";
+import { saveOffer } from "./account.js?v=20261226t";
+import { enabled as supaEnabled, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261226t";
 
 const fmtDay = (d) => new Date(Date.UTC(2026, 0, 1) + (d - 1) * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const OPEN_KEY = "spindeck.trophyCabOpen";
@@ -137,6 +138,8 @@ export function renderCabinet(mount) {
     if (facts.length) body.appendChild(el("p", "tr-facts muted", "Your record: " + facts.join(" · ") + "."));
     det.appendChild(body);
     mount.appendChild(det);
+    const offer = got && s.days > 1 && saveOffer(`Keep your ${got === 1 ? "pal" : got + " pals"} and streaks on any device`);
+    if (offer) mount.appendChild(offer);
   }
   draw();
   window.addEventListener("spindeck:trophies", draw);
