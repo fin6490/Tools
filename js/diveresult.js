@@ -7,10 +7,11 @@
 //   { seed, m, a: [{ d, k, pk } | null], r: { i, n, d }, at: { p, n } }
 // a = what was answered, r = the rarest answer on the day (n = divers who had
 // said it, counting you; 0 = too early to tell), at = the place when it posted.
-import { el, escapeHtml } from "./quizkit.js?v=20261225c";
-import { diveDayBoard } from "./supa.js?v=20261225c";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261225c";
-import { ico, medal } from "./art.js?v=20261225c";
+import { el, escapeHtml } from "./quizkit.js?v=20261226a";
+import { diveDayBoard } from "./supa.js?v=20261226a";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261226a";
+import { ico, medal } from "./art.js?v=20261226a";
+import { QUIET, ifCrowd } from "./busy.js?v=20261226a";
 
 const DAY0 = Date.UTC(2026, 0, 1), DAY = 86400000;
 const MAX_AGE = 14; // days: older than this and the result is stale news
@@ -101,7 +102,7 @@ export function resultCard(res, { stats = null, prompts = [], onAnswers = null }
 
 // One line for the /daily/ page, linking to the lobby card.
 export function renderResultLine(mount, dd) {
-  const res = mount && pendingResult(dd);
+  const res = !QUIET && mount && pendingResult(dd);
   if (!res) return;
   divePlaceOn(res.day, res.m).then((r) => {
     if (!r) return;
@@ -110,9 +111,10 @@ export function renderResultLine(mount, dd) {
 }
 
 // Results screen: the open question for tomorrow. `r` is divePlaceOn() for today
-// (null until the dive has posted), `rare` = { d, n } the rarest answer.
+// (null until the dive has posted), `rare` = { d, n } the rarest answer. With the
+// result box away, tomorrow answers it with what everyone said.
 export function tomorrowLoop(r, rare) {
-  const lead = r && r.total > 1 && r.place <= Math.max(3, Math.ceil(r.total / 2)) ? `<b>You're #${fmt(r.place)} of ${fmt(r.total)} so far.</b> ` : "";
+  const lead = r && r.total > 1 && r.place <= Math.max(3, Math.ceil(r.total / 2)) ? `<b>You're #${fmt(r.place)}${ifCrowd(r.total, (n) => ` of ${n}`)} so far.</b> ` : "";
   const q = rare ? `“${escapeHtml(String(rare.d))}”` : "";
-  return `${lead}Come back tomorrow to see where you finish${rare ? (rare.n === 1 ? ` and whether ${q} stays yours alone` : ` and how rare ${q} turned out`) : ""}.`;
+  return `${lead}Come back tomorrow to see ${QUIET ? "what everyone said" : "where you finish"}${rare ? (rare.n === 1 ? ` and whether ${q} stays yours alone` : ` and how rare ${q} turned out`) : ""}.`;
 }

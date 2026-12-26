@@ -4,9 +4,10 @@
 // public puzzle_scores table via supa.js. Renders into a mount element: a name
 // row, the player's rank, and today's top list. Daily runs only are ranked;
 // practice runs show the board read-only. Safe no-op when Supabase is off.
-import { el, escapeHtml, shortList } from "./quizkit.js?v=20261225c";
-import { friendTag, nameFriends } from "./leagues.js?v=20261225c";
-import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct, puzzlePlayPlace } from "./supa.js?v=20261225c";
+import { el, escapeHtml, shortList } from "./quizkit.js?v=20261226a";
+import { friendTag, nameFriends } from "./leagues.js?v=20261226a";
+import { QUIET, ifCrowd } from "./busy.js?v=20261226a";
+import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct, puzzlePlayPlace } from "./supa.js?v=20261226a";
 
 const NAME_KEY = "spindeck.name";
 const ADJ = ["Swift", "Clever", "Prime", "Golden", "Cosmic", "Brave", "Sharp", "Lucky", "Mega", "Quantum", "Nimble", "Bright", "Bold", "Rapid", "Sly", "Zen"];
@@ -71,12 +72,12 @@ export async function renderPuzzleBoard(mount, opts) {
     nudge.hidden = false;
     if (rp && rp.total >= 3) {
       nudge.innerHTML = rp.pct >= 50
-        ? `🎉 You beat <b>${rp.pct}%</b> of today's ${rp.total} players!`
-        : `You're ahead of <b>${rp.pct}%</b> of today's ${rp.total} players — keep climbing!`;
+        ? `🎉 You beat <b>${rp.pct}%</b> of today's ${ifCrowd(rp.total, (n) => `${n} `)}players!`
+        : `You're ahead of <b>${rp.pct}%</b> of today's ${ifCrowd(rp.total, (n) => `${n} `)}players — keep climbing!`;
     } else {
       nudge.textContent = `You scored ${score} pts.`;
     }
-    if (pl && pl.place >= 1 && pl.place <= 3) {
+    if (!QUIET && pl && pl.place >= 1 && pl.place <= 3) {
       early.hidden = false;
       early.textContent = pl.place === 1 ? "🥇 You were the 1st to play today!"
         : pl.place === 2 ? "🥈 You were the 2nd to play today!"

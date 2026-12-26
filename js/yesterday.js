@@ -2,9 +2,10 @@
 // previous daily's prompts with what everyone said (from the shared answer log,
 // via the dive_prompt_stats RPC), and the player's own answer if they played.
 // A reason to come back: today's lobby settles yesterday's arguments.
-import { el, escapeHtml } from "./quizkit.js?v=20261225c";
-import { diveStats } from "./supa.js?v=20261225c";
-import { track } from "./track.js?v=20261225c";
+import { el, escapeHtml } from "./quizkit.js?v=20261226a";
+import { diveStats } from "./supa.js?v=20261226a";
+import { track } from "./track.js?v=20261226a";
+import { crowded, ifCrowd } from "./busy.js?v=20261226a";
 
 const memo = new Map(); // key → Promise of stats, so re-drawing the lobby doesn't refetch
 const plain = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
@@ -33,7 +34,7 @@ export function renderYesterday(mount, { game, day, prompts, mine = null, label 
     if (!rows.length) { det.remove(); return; }
     const total = rows.reduce((a, r) => a + r.s.total, 0);
     const first = rows[0];
-    sum.querySelector(".yd-tease").innerHTML = `“${escapeHtml(plain(first.p.text))}”: ${escapeHtml(String(first.s.top[0][1] || first.s.top[0][0]))} led with ${pct(first.s.top[0][2], first.s.total)}%. ${total.toLocaleString("en-GB")} answers in all.`;
+    sum.querySelector(".yd-tease").innerHTML = `“${escapeHtml(plain(first.p.text))}”: ${escapeHtml(String(first.s.top[0][1] || first.s.top[0][0]))} led with ${pct(first.s.top[0][2], first.s.total)}%.${crowded(total / rows.length) ? ` ${total.toLocaleString("en-GB")} answers in all.` : ""}`;
     body.innerHTML = "";
     rows.forEach(({ p, s, me }) => {
       const item = el("div", "yd-item");
@@ -51,7 +52,8 @@ export function renderYesterday(mount, { game, day, prompts, mine = null, label 
         const share = hit ? pct(hit[2], s.total) : 0;
         meLine = `You said <b>${escapeHtml(String(me.d))}</b>` + (hit ? (hit[2] <= 1 ? " · nobody else did" : ` · ${share}% said it too`) : " · hardly anyone else did");
       }
-      item.appendChild(el("p", "yd-meta muted", `${meLine ? meLine + " · " : ""}${s.total.toLocaleString("en-GB")} answers`));
+      const meta = [meLine, ifCrowd(s.total, (n) => `${n} answers`)].filter(Boolean).join(" · ");
+      if (meta) item.appendChild(el("p", "yd-meta muted", meta));
       body.appendChild(item);
     });
     body.appendChild(el("p", "yd-foot muted", foot ? escapeHtml(foot) : label === "shoal" ? "The top answer scored most. Today's seven are waiting." : "The answers most people gave were the shallow ones. Today's dive is waiting."));

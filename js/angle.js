@@ -6,15 +6,16 @@
 // diagram so you can see your estimates, with a short note on the angle type.
 // Practice mode deals endless random angles and has a protractor overlay for
 // learning. Seeded by date, resumes on refresh, one go a day, shared daily board.
-import { el, escapeHtml } from "./quizkit.js?v=20261225c";
-import { getState, save } from "./storage.js?v=20261225c";
-import * as sound from "./sound.js?v=20261225c";
-import { renderPuzzleBoard, displayName } from "./puzzleboard.js?v=20261225c";
-import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261225c";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261225c";
-import { enabled as supaEnabled, puzzleDayRows, submitPuzzleScore, myDeviceId } from "./supa.js?v=20261225c";
-import { renderAngle2, ANGLE2_DAY } from "./angle2.js?v=20261225c";
-import { track, shareLink } from "./track.js?v=20261225c";
+import { el, escapeHtml } from "./quizkit.js?v=20261226a";
+import { getState, save } from "./storage.js?v=20261226a";
+import * as sound from "./sound.js?v=20261226a";
+import { renderPuzzleBoard, displayName } from "./puzzleboard.js?v=20261226a";
+import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261226a";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261226a";
+import { enabled as supaEnabled, puzzleDayRows, submitPuzzleScore, myDeviceId } from "./supa.js?v=20261226a";
+import { ifCrowd } from "./busy.js?v=20261226a";
+import { renderAngle2, ANGLE2_DAY } from "./angle2.js?v=20261226a";
+import { track, shareLink } from "./track.js?v=20261226a";
 
 const MAX_GUESSES = 6;
 
@@ -58,8 +59,8 @@ async function renderEveryone(mount, { gen, myBucket, personal }) {
   });
   if (!mine && myBucket != null) counts[myBucket] += 1;   // your post may still be on its way
   const total = counts.reduce((a, b) => a + b, 0);
-  if (total >= 2) draw(counts, `How everyone did today · ${total} players`, "Round 1: guesses needed to find the angle.");
-  else if (personal) draw(personal, "Your games so far", "Everyone's results appear here as more people play today.");
+  if (total >= 2) draw(counts, `How everyone did today${ifCrowd(total, (n) => ` · ${n} players`)}`, "Round 1: guesses needed to find the angle.");
+  else if (personal) draw(personal, "Your games so far", "How everyone did appears here later today.");
 }
 
 // The puzzle for a seed: the angle (1–359, never exactly 90/180/270 — too easy)
