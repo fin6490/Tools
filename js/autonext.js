@@ -1,16 +1,16 @@
-// autonext.js — ten seconds after a daily is finished, on to the next one. A bar
+// autonext.js — five seconds after a daily is finished, on to the next one. A bar
 // along the bottom counts down: tap it to go now, or ✕ (or Escape) to stay.
 //
 // It doesn't take anyone away from something they're doing. The count waits while
 // they scroll, while a window is open and while the tab is in the background.
-// Tapping anything on the page starts it again from ten; typing, sharing or setting
+// Tapping anything on the page starts it again from five; typing, sharing or setting
 // a reminder gets half a minute first. Only ✕ or Escape stops it. It lands on the
 // next puzzle's start screen, not in the puzzle: they're all against the clock.
-import { el, escapeHtml } from "./quizkit.js?v=20261226g";
-import { gameIcon } from "./art.js?v=20261226g";
-import { track } from "./track.js?v=20261226g";
+import { el, escapeHtml } from "./quizkit.js?v=20261226h";
+import { gameIcon } from "./art.js?v=20261226h";
+import { track } from "./track.js?v=20261226h";
 
-const SECONDS = 10, PAUSE = 1200, LONGER = 30000;
+const SECONDS = 5, PAUSE = 1200, LONGER = 30000;
 const USES = "a, button, input, textarea, select, summary, label, [role=button]";
 let bar = null, stop = () => {}, stayed = false;
 
