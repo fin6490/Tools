@@ -11,9 +11,11 @@
 // POST {}                      -> send this hour's reminders
 // POST { dry: true }           -> report who is due, send nothing
 // POST { endpoint: "https…" }  -> send one test reminder to that subscription
+// POST { nudge: { device, name, depth, day } } -> a league friend's nudge, sent by
+//   league_nudge() in the database, which has already checked it's allowed
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2?target=deno";
 import { newVapidKeys, sendPush } from "./pushlib.js";
-import { bestPlacings, message, placings } from "./result.js";
+import { bestPlacings, message, nudgeMessage, placings } from "./result.js";
 
 const SUBJECT = "https://spindecks.app";
 const QUIET_AFTER = 3;
@@ -76,6 +78,22 @@ Deno.serve(async (req) => {
     const dry = body && body.dry === true;
     const only = body && typeof body.endpoint === "string" ? body.endpoint : null;
     const day = dayNumber();
+
+    const nudge = body && body.nudge;
+    if (nudge && typeof nudge.device === "string") {
+      const { data } = await admin.from("push_subs").select("id,endpoint,p256dh,auth,fails").eq("device_id", nudge.device).limit(5);
+      const vapid = { jwk: JSON.parse(cfg.vapid_jwk), pub: cfg.vapid_public, subject: SUBJECT };
+      const ttl = Math.max(600, Math.round((new Date(startOf(day + 1)).getTime() - Date.now()) / 1000));   // no use tomorrow
+      const out: number[] = [];
+      for (const s of data || []) {
+        let st = -1;
+        try { st = await sendPush(s, JSON.stringify(nudgeMessage(nudge)), { ...vapid, ttl }); } catch { /* counted below */ }
+        out.push(st);
+        if (st === 404 || st === 410) await admin.from("push_subs").delete().eq("id", s.id);
+        else if (st < 200 || st >= 300) await admin.from("push_subs").update({ fails: (s.fails || 0) + 1 }).eq("id", s.id);
+      }
+      return json({ nudge: out });
+    }
 
     let q = admin.from("push_subs").select("id,created_at,endpoint,p256dh,auth,local_hour,tz,device_id,last_sent_day,fails");
     q = only ? q.eq("endpoint", only) : q.or(`last_sent_day.is.null,last_sent_day.lt.${day}`);

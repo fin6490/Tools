@@ -49,3 +49,9 @@ export function message(day, dive, other) {
   }
   return { tag, url: "/deep-dive/?r=1", title: "Today's dive is ready", body: `Dive #${day}, then Percentile and Shoal: three quick puzzles, the same for everyone.` };
 }
+// A friend in your league has dived and you haven't. Opens on their depth to beat.
+export function nudgeMessage({ name, depth, day }) {
+  const who = String(name || "A friend").replace(/\s+/g, " ").trim().slice(0, 24), m = Math.max(0, depth | 0);
+  return { tag: "nudge-" + (day | 0), url: `/deep-dive/?c=${m}&n=${encodeURIComponent(who)}&d=${day | 0}`, title: `${who} is waiting for you`,
+    body: `They got to ${m.toLocaleString("en-GB")} m in today's Deep Dive. Can you go deeper?` };
+}

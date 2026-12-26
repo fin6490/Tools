@@ -9,10 +9,10 @@
 // browser's random device id and a hash of a random per-browser secret (so only
 // that browser can rename itself or leave). The maker's browser keeps the key
 // that manages the league; the server only has its hash.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261226r";
-import { myDeviceId } from "./supa.js?v=20261226r";
-import { CODE_RE, normCode, classDives, weekStartIso } from "./classes.js?v=20261226r";
-import { ico } from "./art.js?v=20261226r";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261226s";
+import { myDeviceId } from "./supa.js?v=20261226s";
+import { CODE_RE, normCode, classDives, weekStartIso } from "./classes.js?v=20261226s";
+import { ico } from "./art.js?v=20261226s";
 
 export { CODE_RE, normCode };
 export const enabled = SUPABASE_ENABLED;
@@ -119,6 +119,15 @@ export async function nameFriends(root) {
     s.classList.add("is-friend"); s.innerHTML = ico("crowd"); s.append(" " + n);
   });
 }
+
+/* ---------- nudges (js/nudge.js) ---------- */
+// Friends in your leagues who haven't dived today: [{ code, device_id, name, push, nudged, depth }]
+// (depth is yours). Empty until you've dived yourself, and when it can't be read.
+export const leagueToNudge = () => rpc("league_to_nudge", { p_device: myDeviceId(), p_secret: secret() }).then((d) => (Array.isArray(d) ? d : [])).catch(() => []);
+// "push", "note", "already" or "dived".
+export const leagueNudge = (to) => rpc("league_nudge", { p_device: myDeviceId(), p_secret: secret(), p_to: to });
+// Today's nudges to you, deepest first: [{ name, depth }].
+export const myNudges = () => rpc("league_my_nudges", { p_device: myDeviceId(), p_secret: secret() }).then((d) => (Array.isArray(d) ? d : [])).catch(() => []);
 
 export async function removeLeagueMember(code, device) {
   const own = ownedLeagues()[code];

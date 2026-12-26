@@ -2,16 +2,18 @@
 // and shares the link; friends join with a name; the page shows the league's
 // tables: points from all of today's dailies and this week's total (the weekly
 // winner), with the Deep Dive depths folded underneath.
-import { el, escapeHtml } from "./quizkit.js?v=20261226r";
-import { ico, medal } from "./art.js?v=20261226r";
-import { renderComboBoard, dailyDone, dayNumber, nextDaily } from "./dailies.js?v=20261226r";
-import { myDeviceId } from "./supa.js?v=20261226r";
-import { track } from "./track.js?v=20261226r";
-import { rosterMap } from "./classes.js?v=20261226r";
+import { el, escapeHtml } from "./quizkit.js?v=20261226s";
+import { ico, medal } from "./art.js?v=20261226s";
+import { renderComboBoard, dailyDone, dayNumber, nextDaily } from "./dailies.js?v=20261226s";
+import { myDeviceId } from "./supa.js?v=20261226s";
+import { track } from "./track.js?v=20261226s";
+import { renderNudges } from "./nudge.js?v=20261226s";
+import { renderReminder } from "./remind.js?v=20261226s";
+import { rosterMap } from "./classes.js?v=20261226s";
 import {
   enabled, CODE_RE, normCode, PAGE, leagueUrl, myLeagues, inLeague, ownedLeagues, ownsLeague, forgetLeague, forgetOwnedLeague,
   leagueInfo, createLeague, joinLeague, leaveLeague, leagueRoster, removeLeagueMember, deleteLeague, standings, leagueDives,
-} from "./leagues.js?v=20261226r";
+} from "./leagues.js?v=20261226s";
 
 const app = document.getElementById("leagueApp");
 const esc = (s) => escapeHtml(String(s ?? "")).replace(/"/g, "&quot;");
@@ -143,10 +145,15 @@ async function showLeague(code, { justMade = false } = {}) {
   const only = rosterMap(roster);
   renderComboBoard(cm, { only, idPrefix: "lg", tabKey: "spindeck.lgBoardTab", label: info.name, limit: 50, group: "league" }).then(({ rows }) => {
     const played = new Set(rows.map((r) => r.key)), waiting = [...only].filter(([k]) => !played.has(k)).map(([, n]) => n);
-    if (rows.length && waiting.length) after.appendChild(el("p", "muted lg-waiting", `Still to play today: ${waiting.map(esc).join(", ")}`));
+    const wait = el("p", "muted lg-waiting", `Still to play today: ${waiting.map(esc).join(", ")}`);
+    if (rows.length && waiting.length) after.appendChild(wait);
     if (!meRow) return;
+    // Dived already? Then the ones who haven't are a tap to nudge, which says it better.
+    const ng = el("div", "ng-mount"); after.appendChild(ng);
+    renderNudges(ng, { source: "league", code, max: 30 }).then((n) => { if (n) wait.remove(); }).catch(() => {});
     const next = nextDaily("", dailyDone());
     after.appendChild(el("p", "lg-cta", next ? `<a class="btn primary" href="${next.href}">${played.has("d:" + meId) ? "Next:" : "Play"} ${esc(next.short)} ▸</a>` : `<a class="btn ghost" href="/daily/">All of today's dailies done ✓</a>`));
+    const rm = el("div", "rm-mount"); after.appendChild(rm); renderReminder(rm, { source: "league", friends: true });
   }).catch(() => {});
 
   // Just the Deep Dive, for anyone who wants the depths.

@@ -10,12 +10,12 @@
 // (Android, desktop, iPhone Home Screen app), the Calendar app on iPhone Safari,
 // Google Calendar on Android and Chromebooks. Other options sit one tap behind.
 // Nothing is sent or stored until the player chooses one.
-import { el, escapeHtml } from "./quizkit.js?v=20261226r";
-import { QUIET } from "./busy.js?v=20261226r";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261226r";
-import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261226r";
-import { ico } from "./art.js?v=20261226r";
-import { track } from "./track.js?v=20261226r";
+import { el, escapeHtml } from "./quizkit.js?v=20261226s";
+import { QUIET } from "./busy.js?v=20261226s";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261226s";
+import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261226s";
+import { ico } from "./art.js?v=20261226s";
+import { track } from "./track.js?v=20261226s";
 
 export const VAPID_PUBLIC = "BFPov7zfGERfUY9JyaRXsFZuaRigfgguSEiQ3SnW02Je2YHOmagr-9Ot6xaQ3HctMNQWmQzeio5v6SMbKLbJ4RA";
 const KEY = "spindeck.reminder";
@@ -90,8 +90,10 @@ async function turnOff() {
 // The reminder card, worded as what players want from it: where they finished.
 // `source` names where it sits (for the analytics event); `result: false` is for
 // someone who hasn't played yet, so there's no place to tell them about.
-export function renderReminder(mount, { source = "", result = true } = {}) {
-  const ask = result ? "Tell me where I finished" : "Tell me when it's ready";
+// `friends` is the league page's: only where notifications work and aren't on yet.
+export function renderReminder(mount, { source = "", result = true, friends = false } = {}) {
+  if (friends && (!canPush() || read() || Notification.permission === "denied")) return;
+  const ask = friends ? "Let friends nudge me" : result ? "Tell me where I finished" : "Tell me when it's ready";
   if (!mount) return;
   let open = false, msg = "";
   const draw = () => {
@@ -101,7 +103,8 @@ export function renderReminder(mount, { source = "", result = true } = {}) {
     box.setAttribute("aria-label", "Daily reminder");
     if (st && !open) {
       box.innerHTML = st.on === "push"
-        ? `<p class="rm-line">${ico("bell", "rm-ico")} <b>We'll tell you where you finished</b> at ${pad(st.hour)}:00. Skipped if you've already been back.</p>`
+        ? friends ? `<p class="rm-line">${ico("bell", "rm-ico")} <b>Friends can nudge you.</b> We'll also tell you where you finished, at ${pad(st.hour)}:00.</p>`
+        : `<p class="rm-line">${ico("bell", "rm-ico")} <b>We'll tell you where you finished</b> at ${pad(st.hour)}:00. Skipped if you've already been back.</p>`
         : `<p class="rm-line">${ico("calendar", "rm-ico")} <b>Calendar reminder</b> at ${pad(st.hour)}:00 each day. Delete it in your calendar to stop it.</p>`;
       const row = el("div", "rm-btns");
       const ch = el("button", "btn ghost rm-small", "Change time");
@@ -151,6 +154,12 @@ export function renderReminder(mount, { source = "", result = true } = {}) {
       } else if (how === "google") { main = gcalA(BIG, `${cal} Add to Google Calendar`); alt = calA("rm-alt", "another calendar"); }
       else { main = calA(BIG, `${cal} ${how === "ios" ? "Add to Calendar" : "Add to my calendar"}`); alt = gcalA("rm-alt", "Google Calendar"); }
       sel.addEventListener("change", () => [main, alt].forEach((a) => { if (a.classList.contains("rm-gcal")) a.href = gcalHref(+sel.value); else if (a.classList.contains("rm-cal")) calLink(a, +sel.value); }));
+      if (friends) {
+        const line = el("p", "rm-quickline", "You'll also hear where you finished, at ");
+        line.append(sel, document.createTextNode(" each day."));
+        main.classList.replace("primary", "ghost"); box.append(main, line, note); mount.appendChild(box);
+        return;
+      }
       const line = el("p", "rm-quickline", how === "push" ? "A message at " : "A daily alert at ");
       line.append(sel, document.createTextNode(how === "push" ? (result ? " once places are final, or " : " each day, or ") : result && !QUIET ? " to see where you finished, or use " : ", or use "), alt, document.createTextNode("."));
       box.append(main, line, note);
@@ -189,7 +198,7 @@ export function renderReminder(mount, { source = "", result = true } = {}) {
           : "Couldn't turn on notifications just now. Try again, or add a calendar reminder.";
       });
       row.appendChild(on);
-      note.textContent = "One message a day at most, skipped if you've already been back. Turn it off here any time.";
+      note.textContent = "One message a day at most, skipped if you've already been back. League friends can nudge you too. Turn it off here any time.";
     } else if (isIOS() && !standalone()) {
       note.innerHTML = "On iPhone and iPad, notifications work once SpinDecks is on your Home Screen (Share, then <b>Add to Home Screen</b>). Or add a daily event to your calendar.";
     } else {

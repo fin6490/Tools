@@ -6,9 +6,9 @@
 // Tapping anything on the page starts it again from five; typing, sharing or setting
 // a reminder gets half a minute first. Only ✕ or Escape stops it. It lands on the
 // next puzzle's start screen, not in the puzzle: they're all against the clock.
-import { el, escapeHtml } from "./quizkit.js?v=20261226r";
-import { gameIcon } from "./art.js?v=20261226r";
-import { track } from "./track.js?v=20261226r";
+import { el, escapeHtml } from "./quizkit.js?v=20261226s";
+import { gameIcon } from "./art.js?v=20261226s";
+import { track } from "./track.js?v=20261226s";
 
 const SECONDS = 5, PAUSE = 1200, LONGER = 30000;
 const USES = "a, button, input, textarea, select, summary, label, [role=button]";
@@ -41,7 +41,7 @@ export function autoNext(mount, next, from) {
     const t = !bar.contains(e.target) && e.target.closest && e.target.closest(USES);
     if (!t) return;
     left = SECONDS * 1000; show();
-    until = t.matches("input, textarea, select, label") || t.closest(".rm-mount") || /share|copy|picture|remind|calendar/i.test(t.textContent) ? Date.now() + LONGER : 0;
+    until = t.matches("input, textarea, select, label") || t.closest(".rm-mount, .ng-row") || /share|copy|picture|remind|calendar/i.test(t.textContent) ? Date.now() + LONGER : 0;
   };
   const onKey = (e) => { if (e.key === "Escape") { stayed = true; stay("cross"); } };
   const busy = () => document.hidden || Date.now() - moved < PAUSE || Date.now() < until

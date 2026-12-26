@@ -5305,3 +5305,17 @@ a.dl-festive span { font-weight: 700; text-decoration: underline; text-underline
 @media (max-width: 380px) { .pm .ea-notes-row.ea-notes-row { gap: 8px 6px; } .pm .ea-notes-row .ea-note-in { width: 2.25rem; padding: 4px 2px; } }
 @media (max-width: 520px) { .pm { padding: 10px 10px 54px; border-radius: 18px; } .pm .ea-notes-row { gap: 8px 10px; } .pm .ea-note-in { width: 2.75rem; } .pm-who { width: 44px; height: 44px; } .pm-sea img { height: 78px; } .pm-top { gap: 8px; } .pm-top > .pips-ttl, .pm-top > .conn-ttl, .pm-top > .dojo-set { font-size: 16px; } .pm-top .axd-clock { margin: 0 2px; } .pm .ea-board .ea-fruit:not(.sm) { width: 40px; height: 40px; } .pm .ea-board .ea-group .ea-fruit { width: 26px; height: 26px; } }
 @media (prefers-reduced-motion: reduce) { .pm-who, .pm-who.yes, .pm-who.no, .pm-who.hop, .pm-sea i { animation: none; } }
+
+/* Friend leagues: nudge whoever hasn't done today's Deep Dive (js/nudge.js). */
+.ng-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 14px auto 0; max-width: 560px; }
+.ng-lbl { flex: 1 0 100%; text-align: center; font-size: 14px; color: var(--ink-dim); }
+.ng-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; max-width: 100%; padding: 6px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, #ffb83d 60%, var(--line)); background: color-mix(in srgb, #ffb83d 14%, transparent); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; overflow-wrap: anywhere; }
+.ng-chip .ico { width: 16px; height: 16px; flex: none; color: #ffb83d; }
+[data-theme="light"] .ng-chip .ico { color: #b45f06; }
+.ng-chip:hover:not(:disabled) { background: color-mix(in srgb, #ffb83d 26%, transparent); }
+.ng-chip:disabled { cursor: default; opacity: .75; border-color: var(--line); background: none; font-weight: 600; }
+.ng-all { border-style: dashed; }
+.ng-note { margin: 6px 0 0; font-size: 13px; text-align: center; color: var(--ink-dim); }
+.ng-note:empty { display: none; }
+.dd-nudged { color: var(--ink); } .dd-nudged .ico { width: 17px; height: 17px; vertical-align: -3px; color: #ffb83d; }
+[data-theme="light"] .dd-nudged .ico { color: #b45f06; }
