@@ -8,16 +8,16 @@
 // Loaded by js/deepdive.js when someone opens it (or by /deep-dive/?party=1).
 // The live rooms (js/diveroom.js), where everyone has their own phone, share its
 // questions, scoring and screens.
-import { US } from "./locale.js?v=20261226l";
-import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261226l";
-import { DIVE_CORE } from "./deepdive.js?v=20261226l";
-import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261226l";
-import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261226l";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261226l";
-import { dayNumber } from "./dailies.js?v=20261226l";
-import { PALS, palUrl } from "./pals.js?v=20261226l";
-import { ico, medal } from "./art.js?v=20261226l";
-import { track } from "./track.js?v=20261226l";
+import { US } from "./locale.js?v=20261226m";
+import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261226m";
+import { DIVE_CORE } from "./deepdive.js?v=20261226m";
+import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261226m";
+import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261226m";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261226m";
+import { dayNumber } from "./dailies.js?v=20261226m";
+import { PALS, palUrl } from "./pals.js?v=20261226m";
+import { ico, medal } from "./art.js?v=20261226m";
+import { track } from "./track.js?v=20261226m";
 
 const { whenLists, TIERS, GK, gkFactory, crowdTier, canonAnswer, judgedScore, pkOf, diveDayPlan } = DIVE_CORE;
 const MIN = 2, MAX = 6, KEY = "spindeck.party", KEEP_MS = 6 * 3600e3;
@@ -56,7 +56,7 @@ const ALL_Q = new Map([...POOLS.F, ...POOLS.X, ...POOLS.N].map((q) => [q.text, q
 async function comingUp() {
   const out = new Set(), day = dayNumber();
   let shoal = null;
-  try { shoal = (await import("./shoal.js?v=20261226l")).shoalPlanFor; } catch {}
+  try { shoal = (await import("./shoal.js?v=20261226m")).shoalPlanFor; } catch {}
   for (let d = day - 1; d <= day + 6; d++) for (const f of [...diveDayPlan(d), ...(shoal ? shoal(d) : [])]) out.add(f);
   return out;
 }
@@ -216,7 +216,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null, 
 
   async function toRoom() {
     clear(); fx(sound.tick); S.tab = "room"; store(S);
-    try { (await import("./diveroom.js?v=20261226l")).startRoom(panel, { fx, sound, from, onExit, daily, together }); } catch { setup(); }
+    try { (await import("./diveroom.js?v=20261226m")).startRoom(panel, { fx, sound, from, onExit, daily, together }); } catch { setup(); }
   }
 
   /* ---------- who's playing ---------- */
@@ -443,7 +443,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null, 
     w.appendChild(own);
     w.appendChild(btn("ghost pp-out", "Back to Deep Dive", () => { clear(); onExit(); }));
     fx(sound.fanfare);
-    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261226l").then((m) => m.burst(150)).catch(() => {});
+    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261226m").then((m) => m.burst(150)).catch(() => {});
   }
 
   setup();
