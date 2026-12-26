@@ -3,7 +3,7 @@
 // today's progress and your next trophy. Before your first daily, the daily
 // pages show an egg to hatch instead. Optional: your pal as the mouse cursor.
 // Records each finished daily for the trophies (pals.js holds the rules).
-import { readT, writeT, award, currentPal, nextTrophy, statsOf, palSvg, cursorUrl, PAL_BY_ID, METAL_COLOR, dayNum, T_VERSION } from "./pals.js?v=20261226q";
+import { readT, writeT, award, currentPal, nextTrophy, statsOf, palSvg, cursorUrl, PAL_BY_ID, METAL_COLOR, dayNum, T_VERSION } from "./pals.js?v=20261226r";
 
 const DAILY_PATHS = ["/daily/", "/daily-angle/", "/maths-1-percent-quiz/", "/maths-daily-quiz/", "/maths-grid/", "/maths-hivemind/", "/maths-connections/", "/maths-pips/", "/chess-puzzle/", "/lexicon/", "/deep-dive/", "/math-krillion/", "/emoji-algebra/"];
 const onDailyPage = DAILY_PATHS.includes(location.pathname);
@@ -147,9 +147,16 @@ function announce(fresh) {
   if (!ids.length) return;
   render(); cheer();
   // The "your three" card (js/dailies.js) introduces Puff itself; a bubble would sit on top of it.
-  const say = () => notice(`🎉 New pal: <b>${esc(PAL_BY_ID[ids[0]].name)}</b>${ids.length > 1 ? ` +${ids.length - 1}` : ""}`, 9000, "", ids);
-  if (ids.length === 1 && ids[0] === "puffer") setTimeout(() => { if (!document.querySelector(".nx-done")) say(); }, 80);
-  else say();
+  // On a phone the results have a line for it, so nothing covers the next question.
+  const say = () => {
+    const line = narrow.matches && document.querySelector(".dd-palnews");
+    if (line && line.parentElement.getClientRects().length) {
+      line.innerHTML = `${palSvg(ids[0])}<span>New pal: <b>${esc(PAL_BY_ID[ids[0]].name)}</b>${ids.length > 1 ? ` +${ids.length - 1}` : ""}</span>`;
+      untuck(2500); return;
+    }
+    notice(`🎉 New pal: <b>${esc(PAL_BY_ID[ids[0]].name)}</b>${ids.length > 1 ? ` +${ids.length - 1}` : ""}`, 9000, "", ids);
+  };
+  setTimeout(() => { if (ids.length > 1 || ids[0] !== "puffer" || !document.querySelector(".nx-done")) say(); }, 80);   // once the results are up
 }
 
 // A daily just finished: log it, award anything new, and cheer.
@@ -183,5 +190,5 @@ render();
 }
 // On the daily pages, check the closed Champion boards once a day (placings).
 if (onDailyPage && location.pathname !== "/daily/" && (readT().checked !== dayNum() || readT().v !== T_VERSION)) {
-  setTimeout(() => { import("./trophies.js?v=20261226q").then((m) => m.checkBoards()).catch(() => {}); }, 4000);
+  setTimeout(() => { import("./trophies.js?v=20261226r").then((m) => m.checkBoards()).catch(() => {}); }, 4000);
 }

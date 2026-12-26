@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261226q" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261226r" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -111,7 +111,7 @@ ${ld}`;
 // group is the display order; the TOOLS array order still drives page/sitemap
 // generation. Slugs must match content.mjs.
 const TAB_GROUPS = [
-  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, { href: "/league/", nav: "Friend leagues" }, { href: "/class-leaderboard/", nav: "Class leaderboard" }, "deep-dive", "maths-hivemind", "maths-1-percent-quiz", "daily-angle", "maths-connections", "maths-daily-quiz", "maths-grid", "maths-pips", "chess-puzzle", "emoji-algebra"] },
+  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, { href: "/league/", nav: "Friend leagues" }, { href: "/class-leaderboard/", nav: "Class leaderboard" }, "deep-dive", "maths-1-percent-quiz", "maths-hivemind", "daily-angle", "maths-connections", "maths-daily-quiz", "maths-grid", "maths-pips", "chess-puzzle", "emoji-algebra"] },
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", short: "Score", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Quiz games", short: "Quiz", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
@@ -1064,7 +1064,7 @@ ${SW_REG}
 // Hub layout: tools grouped into clear categories with a short one-line blurb
 // each (kept here so the cards stay tight without touching every tool's content).
 const HUB_CATS = [
-  { label: "Daily puzzles", short: "Dailies", slugs: ["deep-dive", "maths-hivemind", "maths-1-percent-quiz", "daily-angle", "maths-connections"] },
+  { label: "Daily puzzles", short: "Dailies", slugs: ["deep-dive", "maths-1-percent-quiz", "maths-hivemind", "daily-angle", "maths-connections"] },
   { label: "More daily puzzles", slugs: ["maths-daily-quiz", "maths-grid", "emoji-algebra", "maths-pips", "chess-puzzle"] },
   { label: "Maths games", slugs: ["new-year-maths-quiz", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion", "numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "axiom"] },
   { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
@@ -1079,8 +1079,8 @@ const HUB_HREF = { "lobster-pots": "/lobster-pots/play/" };
 // The first five are the daily five (the main games, in play order).
 const DAILY_PAGE = [
   ["deep-dive", "deep-dive", "/deep-dive/", "Deep Dive (maths Krillion)", "Seven prompts where the rarest answer wins."],
-  ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal (maths Noillirk)", "Seven prompts where the most common answer wins."],
   ["percentile", "maths-1-percent-quiz", "/maths-1-percent-quiz/", "Percentile (maths 1% Club)", "11 questions. One wrong answer and you're out."],
+  ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal (maths Noillirk)", "Seven prompts where the most common answer wins."],
   ["angle", "daily-angle", "/daily-angle/", "Daily Angle", "Four rounds: guess, draw, compare, spot it."],
   ["connections", "maths-connections", "/maths-connections/", "Maths Connections", "Sort 16 tiles into 4 hidden maths groups."],
   ["axiom-daily", "maths-daily-quiz", "/maths-daily-quiz/", "Axiom Daily (maths daily quiz)", "A crossword made of sums."],
@@ -1241,7 +1241,7 @@ ${SW_REG}
 // combined "Daily Champion" leaderboard (js/dailyhub.js fills both in).
 function dailyPage() {
   const title = "Daily Puzzles — Free Daily Maths & Word Games | SpinDecks";
-  const description = "Free daily puzzles, new every day and the same for everyone. The daily five: Deep Dive (maths Krillion), Shoal (maths Noillirk), Percentile (maths 1% Club), Daily Angle and Maths Connections. Plus Axiom Daily, Maths Grid, Emoji Algebra, Maths Pips, a chess puzzle and a Lobster Pots bonus, and a combined Daily Champion leaderboard.";
+  const description = "Free daily puzzles, new every day and the same for everyone. The daily five: Deep Dive (maths Krillion), Percentile (maths 1% Club), Shoal (maths Noillirk), Daily Angle and Maths Connections. Plus Axiom Daily, Maths Grid, Emoji Algebra, Maths Pips, a chess puzzle and a Lobster Pots bonus, and a combined Daily Champion leaderboard.";
   const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: "SpinDecks daily puzzles", url: SITE.origin + "/daily/", description };
   const h = head({ title, description, canonicalPath: "/daily/", jsonld: [ld] });
   const card = ([id, slug, href, name, blurb], n) => {
@@ -1301,7 +1301,7 @@ ${SW_REG}
 const CLASS_FAQ = [
   ["Do pupils need an account or an email address?", "No. Pupils type the class code and a first name or nickname, and that's it. Their scores post from their own browser, like everyone else's on the daily boards."],
   ["Do I need to sign up to make a class?", "No. Type a class name and you get a code straight away. The browser you made it on keeps the key that lets you remove names or delete the class, so make it on the computer you teach from."],
-  ["What counts on the class board?", "Every daily puzzle: Deep Dive, Shoal, Percentile, Daily Angle, Maths Connections and the five more dailies. Each is worth up to 100 Champion points a day (10 for playing, plus up to 90 for how close you got to the day's best in the world). There's also a board of each pupil's deepest KS3, GCSE and A-level practice dive this week."],
+  ["What counts on the class board?", "Every daily puzzle: Deep Dive, Percentile, Shoal, Daily Angle, Maths Connections and the five more dailies. Each is worth up to 100 Champion points a day (10 for playing, plus up to 90 for how close you got to the day's best in the world). There's also a board of each pupil's deepest KS3, GCSE and A-level practice dive this week."],
   ["Who can see the class board?", "Anyone with the class code or link. Ask pupils to use a first name and initial or a nickname, never a full name, and remove any name you don't want on the board."],
   ["Can a pupil be in two classes?", "Each browser is in one class at a time. Joining a new class leaves the old one, and scores on the main boards aren't affected."],
   ["When does the board reset?", "Today's board starts again at midnight UK time and the weekly board on Monday. Last week's final table is kept under the weekly board."],
@@ -1330,7 +1330,7 @@ ${simpleHeader()}
 ${fold("How it works", `    <ol>
       <li><b>Make the class.</b> Type a class name, like “8X3 maths”, and you get a 6-character code.</li>
       <li><b>Pupils join.</b> They go to spindecks.app/class-leaderboard on a phone, tablet or laptop and enter the code and a first name or nickname. Or show the code on the board.</li>
-      <li><b>Play the dailies.</b> <a href="/deep-dive/">Deep Dive</a>, <a href="/maths-hivemind/">Shoal</a>, <a href="/maths-1-percent-quiz/">Percentile</a>, <a href="/daily-angle/">Daily Angle</a> and <a href="/maths-connections/">Maths Connections</a> are new every day, about fifteen minutes in all. Every daily earns Champion points.</li>
+      <li><b>Play the dailies.</b> <a href="/deep-dive/">Deep Dive</a>, <a href="/maths-1-percent-quiz/">Percentile</a>, <a href="/maths-hivemind/">Shoal</a>, <a href="/daily-angle/">Daily Angle</a> and <a href="/maths-connections/">Maths Connections</a> are new every day, about fifteen minutes in all. Every daily earns Champion points.</li>
       <li><b>Check the board.</b> Today's and this week's class tables, plus each pupil's deepest <a href="/ks3-maths-krillion/">KS3</a>, <a href="/gcse-maths-krillion/">GCSE</a> and <a href="/a-level-maths-krillion/">A-level</a> practice dive this week.</li>
     </ol>
     <p>It works well as a homework habit (one daily a night) or a Monday-morning “who won the week?” starter. For a whole-class game on the board, try <a href="/deep-dive/">Deep Dive in class mode</a> or the ideas on the <a href="/teachers/">maths starters for teachers</a> page.</p>

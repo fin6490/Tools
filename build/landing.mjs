@@ -334,7 +334,7 @@ ${samples}
   </ol>
   <div class="lp-cta"><a class="btn primary" href="/deep-dive/">Play today's seven prompts</a></div>
   <h2>More like this</h2>
-${chips([["/maths-hivemind/", "Shoal"], ["/maths-1-percent-quiz/", "Percentile"], ["/maths-connections/", "Maths Connections"], ["/christmas-quiz/", "Christmas Quiz"], ["/family-fortunes-game-online/", "Family Fortunes-style game"], ["/maths-quiz-questions/", "1% Club-style questions"], ["/daily/", "All daily puzzles"]])}
+${chips([["/maths-1-percent-quiz/", "Percentile"], ["/maths-hivemind/", "Shoal"], ["/maths-connections/", "Maths Connections"], ["/christmas-quiz/", "Christmas Quiz"], ["/family-fortunes-game-online/", "Family Fortunes-style game"], ["/maths-quiz-questions/", "1% Club-style questions"], ["/daily/", "All daily puzzles"]])}
   <p class="muted lp-note">Pointless is a trademark of its owners. SpinDecks isn't affiliated with or endorsed by the show.</p>`;
 }
 
