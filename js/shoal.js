@@ -8,24 +8,24 @@
 // (deepdive.js, divebank.js) and flips the points. The daily is the same for
 // everyone, ramps from easy to hard, never shares a prompt with today's Deep
 // Dive, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261226q";
-import { getState, save } from "./storage.js?v=20261226q";
-import * as sound from "./sound.js?v=20261226q";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226q";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261226q";
-import { markDailyDone, renderNextUp, dayNumber, dailyDone } from "./dailies.js?v=20261226q";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261226q";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261226q";
-import { DIVE_CORE } from "./deepdive.js?v=20261226q";
-import { ico, badge, lockedBadge } from "./art.js?v=20261226q";
-import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261226q";
-import { pictureButton } from "./resultpic.js?v=20261226q";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261226r";
+import { getState, save } from "./storage.js?v=20261226r";
+import * as sound from "./sound.js?v=20261226r";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226r";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261226r";
+import { markDailyDone, renderNextUp, dayNumber, dailyDone } from "./dailies.js?v=20261226r";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261226r";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261226r";
+import { DIVE_CORE } from "./deepdive.js?v=20261226r";
+import { ico, badge, lockedBadge } from "./art.js?v=20261226r";
+import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261226r";
+import { pictureButton } from "./resultpic.js?v=20261226r";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261226q";
-import { track, shareLink } from "./track.js?v=20261226q";
-import { renderYesterday } from "./yesterday.js?v=20261226q";
-import { ifCrowd } from "./busy.js?v=20261226q";
-import { renderReminder } from "./remind.js?v=20261226q";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261226r";
+import { track, shareLink } from "./track.js?v=20261226r";
+import { renderYesterday } from "./yesterday.js?v=20261226r";
+import { ifCrowd } from "./busy.js?v=20261226r";
+import { renderReminder } from "./remind.js?v=20261226r";
 
 const { keysFor, hasList, listsFor, listsIn, whenLists, ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -372,7 +372,16 @@ export function initShoal(root) {
       ${reefHeroHtml(schoolHtml(15))}
       <h2 class="dojo-title dd-hero-ttl">Shoal <span class="dojo-title-sub">(maths Noillirk)</span></h2>`;
     card.appendChild(hero);
-    if (!done) card.appendChild(el("p", "dojo-lede", "Seven quick prompts. The answer <b>most people</b> give scores most."));
+    // Today's first question, ready to answer: the same one that's on Deep Dive's results.
+    const q = done ? null : firstPrompt(today);
+    let ask = null;
+    if (q) {
+      ask = el("form", "sh-first"); ask.id = "shFirst";
+      ask.innerHTML = `<label class="sh-first-q" for="shFirstIn">${mathHtml(q.text)}</label>
+        <span class="sh-first-tip">The answer <b>most people</b> give scores most.</span>
+        <input id="shFirstIn" class="dojo-input" type="text" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Most people would say…" />`;
+      card.appendChild(ask);
+    } else if (!done) card.appendChild(el("p", "dojo-lede", "Seven quick prompts. The answer <b>most people</b> give scores most."));
     const lr = done && s.lastResult && s.lastResult.day === today ? s.lastResult : null;
     const live = s.lastDaily === today || s.lastDaily === today - 1 ? s.streak || 0 : 0;
     card.appendChild(lobbyStatus({ done: lr ? `${fmt(lr.fish)} fish today` : done ? "Done today" : "", streak: live }));
@@ -380,7 +389,10 @@ export function initShoal(root) {
     // Today's Shoal once a day; after that, a random one.
     const random = () => { fx(sound.beep); game = newGame(false); renderIntro(renderPrompt); };
     const go = el("button", "btn primary dojo-begin sh-go", done ? "Random shoal" : `${FISHI} Join the shoal`);
-    go.addEventListener("click", () => {
+    if (ask) {
+      go.type = "submit"; go.setAttribute("form", ask.id);
+      ask.addEventListener("submit", (e) => { e.preventDefault(); fx(sound.beep); game = newGame(true); game.first = ask.querySelector("input").value.trim().slice(0, 60); renderPrompt(); });
+    } else go.addEventListener("click", () => {
       if (done) { random(); return; }
       fx(sound.beep); game = newGame(true); renderIntro(renderPrompt);
     });
@@ -657,7 +669,8 @@ export function initShoal(root) {
     wrap.appendChild(el("p", "dd-count", g.daily ? "Daily Shoal #" + g.day : "Random shoal"));
     const finalEl = el("p", "dd-final sh-final", `0 ${FISHI}`); wrap.appendChild(finalEl);
     wrap.appendChild(el("p", "dd-zone", `${size.name}${isBest ? " · new personal best!" : ""}${g.bestChain >= 3 ? ` · best chain ×${chainMult(g.bestChain).toFixed(1)}` : ""}`));
-    if (g.daily && c.streak >= 1) wrap.appendChild(el("p", "dd-streakline", `${FLAMEI} ${c.streak}-day daily streak`));
+    wrap.appendChild(el("p", "dd-palnews"));   // js/pal.js: a pal that's just hatched
+    if (g.daily && c.streak >= 2) wrap.appendChild(el("p", "dd-streakline", `${FLAMEI} ${c.streak}-day daily streak`));
     // Tomorrow: its topics (no spoilers) and the reminder.
     let tmBox = null;
     if (g.daily) {
