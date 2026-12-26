@@ -3977,6 +3977,8 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .tr-bar span { display: block; height: 100%; background: var(--metal); border-radius: 999px; }
 .tr-pick { margin-top: 6px; padding: 6px 12px; font-size: 13px; }
 .tr-pick.is-mine { border-color: var(--gold); color: var(--gold); cursor: default; }
+.tr-sail { display: block; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--accent-2); text-decoration: none; }
+.tr-sail:hover { text-decoration: underline; }
 .tr-opts { display: grid; gap: 6px; margin: 12px 0 4px; }
 .tr-opt { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
 .tr-opt.off { opacity: .5; cursor: default; }

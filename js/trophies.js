@@ -2,10 +2,10 @@
 // closed Daily Champion boards. A placing counts once that day's board has
 // closed (midnight UK time); the check reads the last two weeks of boards, so
 // recent results count straight away. Rules and art live in pals.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261226f";
-import { PALS, TIERS, METAL_COLOR, T_VERSION, readT, writeT, award, statsOf, currentPal, nextTrophy, palImg, palMini, dayNum } from "./pals.js?v=20261226f";
-import { DAILIES, dailyDone, computeCombo, computeWeek, weekStartDay } from "./dailies.js?v=20261226f";
-import { enabled as supaEnabled, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261226f";
+import { el, escapeHtml } from "./quizkit.js?v=20261226g";
+import { PALS, TIERS, METAL_COLOR, T_VERSION, readT, writeT, award, statsOf, currentPal, nextTrophy, palImg, palMini, dayNum } from "./pals.js?v=20261226g";
+import { DAILIES, dailyDone, computeCombo, computeWeek, weekStartDay } from "./dailies.js?v=20261226g";
+import { enabled as supaEnabled, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261226g";
 
 const fmtDay = (d) => new Date(Date.UTC(2026, 0, 1) + (d - 1) * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const OPEN_KEY = "spindeck.trophyCabOpen";
@@ -81,7 +81,7 @@ export function renderCabinet(mount) {
     det.appendChild(sum);
 
     const body = el("div", "tr-body");
-    body.appendChild(el("p", "tr-intro", "Each trophy hatches a pal, from Bronze up to Legend. The first ones come quickly; the top tiers take months. Your pal lives in the corner of every page (tap it for today's progress), and you can make it your mouse cursor too. Board placings and top scores count once a day's board closes at midnight UK time."));
+    body.appendChild(el("p", "tr-intro", "Play the dailies to hatch pals. Yours lives in the corner of every page and can be your skipper in Lobster Pots. Placings count once the day's board closes at midnight UK time."));
     TIERS.forEach((metal) => {
       const tier = PALS.filter((p) => p.metal === metal);
       const n = tier.filter((p) => t.got[p.id]).length;
@@ -103,6 +103,12 @@ export function renderCabinet(mount) {
           pick.type = "button";
           pick.addEventListener("click", () => { const tt = readT(); tt.pal = p.id; tt.palOn = true; writeT(tt); tell(); draw(); });
           card.appendChild(pick);
+          if (p.id === mine) {          // and off they go: Lobster Pots reads this (Mate in the game)
+            const sail = el("a", "tr-sail", `⛵ Take ${escapeHtml(p.name.split(" ")[0])} sailing`);
+            sail.href = "/lobster-pots/play/";
+            sail.addEventListener("click", () => { try { localStorage.setItem("spindeck.lobsterPal", p.id); } catch {} });
+            card.appendChild(sail);
+          }
         }
         grid.appendChild(card);
       });
