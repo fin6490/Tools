@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261226o";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261226p";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -508,7 +508,7 @@ export async function gradeDiveAnswer({ theme, prompt, tiers, answer, pk, ans })
 
 /* One row per prompt outcome (and start / resume / finish), anonymous (device
    id only), so we can see where divers stop and why. Insert-only. */
-const STEP_OUTCOMES = new Set(["start", "hit", "miss", "pass", "time", "resume", "finish", "next"]);
+const STEP_OUTCOMES = new Set(["start", "hit", "miss", "pass", "time", "resume", "finish", "next", "show", "try", "hint"]);
 export function logDiveStep({ day, mode, step, outcome, first = false }) {
   if (!SUPABASE_ENABLED || !STEP_OUTCOMES.has(outcome)) return;
   const row = { day: day | 0, mode: mode === "daily" || mode === "party" || mode === "endless" || mode === "room" ? mode : "random", device_id: deviceId(), step: Math.max(0, Math.min(20, step | 0)), outcome, first_dive: !!first };
