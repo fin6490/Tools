@@ -9,7 +9,7 @@
 //   answer  — a number (typed answers) or the correct option's text
 //   options — when present, the player taps one instead of typing
 //   svg, pics — a picture to go with it, or pictures to choose from
-import puzzles from "./percentile-puzzles.js?v=20261226k";
+import puzzles from "./percentile-puzzles.js?v=20261226l";
 
 export const RUNGS = [90, 80, 70, 60, 50, 40, 30, 20, 10, 5, 1];
 // Seconds per rung: harder questions get longer, as they deserve.
