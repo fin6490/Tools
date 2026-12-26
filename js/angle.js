@@ -6,17 +6,17 @@
 // diagram so you can see your estimates, with a short note on the angle type.
 // Practice mode deals endless random angles and has a protractor overlay for
 // learning. Seeded by date, resumes on refresh, one go a day, shared daily board.
-import { el, escapeHtml } from "./quizkit.js?v=20261226r";
-import { getState, save } from "./storage.js?v=20261226r";
-import * as sound from "./sound.js?v=20261226r";
-import { mood } from "./playmat.js?v=20261226r";
-import { renderPuzzleBoard, displayName } from "./puzzleboard.js?v=20261226r";
-import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261226r";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261226r";
-import { enabled as supaEnabled, puzzleDayRows, submitPuzzleScore, myDeviceId } from "./supa.js?v=20261226r";
-import { ifCrowd } from "./busy.js?v=20261226r";
-import { renderAngle2, ANGLE2_DAY } from "./angle2.js?v=20261226r";
-import { track, shareLink } from "./track.js?v=20261226r";
+import { el, escapeHtml } from "./quizkit.js?v=20261226s";
+import { getState, save } from "./storage.js?v=20261226s";
+import * as sound from "./sound.js?v=20261226s";
+import { mood } from "./playmat.js?v=20261226s";
+import { renderPuzzleBoard, displayName } from "./puzzleboard.js?v=20261226s";
+import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261226s";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261226s";
+import { enabled as supaEnabled, puzzleDayRows, submitPuzzleScore, myDeviceId } from "./supa.js?v=20261226s";
+import { ifCrowd } from "./busy.js?v=20261226s";
+import { renderAngle2, ANGLE2_DAY } from "./angle2.js?v=20261226s";
+import { track, shareLink } from "./track.js?v=20261226s";
 
 const MAX_GUESSES = 6;
 

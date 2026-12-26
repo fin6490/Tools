@@ -9,33 +9,34 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261226r";
-import { US, us } from "./locale.js?v=20261226r";
-import { getState, save } from "./storage.js?v=20261226r";
-import * as sound from "./sound.js?v=20261226r";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261226r";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261226r";
-import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261226r";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261226r";
-import { markDailyDone, renderNextUp, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261226r";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261226r";
-import { myLeagues, leagueUrl, friendTag, nameFriends } from "./leagues.js?v=20261226r";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261226r";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261226r";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261226r";
-import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261226r";
-import { pictureButton } from "./resultpic.js?v=20261226r";
-import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261226r";
-import { GK_BANK, GK_FILES } from "./divebank.js?v=20261226r";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261226r";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261226r";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261226s";
+import { US, us } from "./locale.js?v=20261226s";
+import { getState, save } from "./storage.js?v=20261226s";
+import * as sound from "./sound.js?v=20261226s";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261226s";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261226s";
+import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261226s";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261226s";
+import { markDailyDone, renderNextUp, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261226s";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261226s";
+import { myLeagues, leagueUrl, friendTag, nameFriends } from "./leagues.js?v=20261226s";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261226s";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261226s";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261226s";
+import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261226s";
+import { pictureButton } from "./resultpic.js?v=20261226s";
+import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261226s";
+import { GK_BANK, GK_FILES } from "./divebank.js?v=20261226s";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261226s";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261226s";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261226r";
-import { track, shareLink } from "./track.js?v=20261226r";
-import { renderYesterday } from "./yesterday.js?v=20261226r";
-import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261226r";
-import { QUIET, crowded, ifCrowd } from "./busy.js?v=20261226r";
-import { renderReminder } from "./remind.js?v=20261226r";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261226s";
+import { track, shareLink } from "./track.js?v=20261226s";
+import { renderYesterday } from "./yesterday.js?v=20261226s";
+import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261226s";
+import { QUIET, crowded, ifCrowd } from "./busy.js?v=20261226s";
+import { renderReminder } from "./remind.js?v=20261226s";
+import { renderNudges, nudgedBy } from "./nudge.js?v=20261226s";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1118,7 +1119,7 @@ const hasList = (p) => !p || !p.k || p.k in GK_LISTS;
 function fetchList(k) {
   const n = parseInt(k, 36) % GK_FILES;
   if (!gkFiles.has(n)) {
-    const get = (again) => import(`./gk/${n}.js?v=20261226r${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
+    const get = (again) => import(`./gk/${n}.js?v=20261226s${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
     gkFiles.set(n, get("").catch(() => new Promise((r) => setTimeout(r, 1000)).then(() => get("&again"))).catch(() => { gkFiles.delete(n); }));
   }
   return gkFiles.get(n);
@@ -1700,6 +1701,7 @@ function createDive(root, CFG) {
     } catch { return null; }
   };
   let challenge = readChallenge();
+  let nudger = null, nudgeAsked = 0;   // a league friend who's nudged you today: { name, depth, more }, and the day we asked
   const clearChallenge = () => { challenge = null; try { sessionStorage.removeItem(CH_KEY); } catch {} };
   const challengeUrl = (m, rr = null) => {
     const nm = (cfg().name || "").trim();
@@ -1777,7 +1779,7 @@ function createDive(root, CFG) {
     const set = new Set();
     for (let d = day; d <= day + 5; d++) diveDayPlan(d).forEach((f) => set.add(f));
     try {
-      const m = await Promise.race([import("./shoal.js?v=20261226r"), new Promise((r) => setTimeout(r, 2500, null))]);
+      const m = await Promise.race([import("./shoal.js?v=20261226s"), new Promise((r) => setTimeout(r, 2500, null))]);
       if (m) for (let d = day; d <= day + 1; d++) m.shoalPlanFor(d).forEach((f) => set.add(f));
       endSkip = { day, set };
     } catch {}
@@ -2124,7 +2126,7 @@ function createDive(root, CFG) {
     panel.innerHTML = `<p class="muted dd-boardload">Loading…</p>`;
     try {
       const o = { fx, sound, from, code: room || "", onExit: () => renderLobby(), daily: divedToday() ? null : () => startDaily(), together };
-      if (room != null) (await import("./diveroom.js?v=20261226r")).startRoom(panel, o); else (await import("./partydive.js?v=20261226r")).startParty(panel, o);
+      if (room != null) (await import("./diveroom.js?v=20261226s")).startRoom(panel, o); else (await import("./partydive.js?v=20261226s")).startParty(panel, o);
     } catch { renderLobby("Couldn't load that. Check your connection and try again."); }
   }
   const partyLink = () => (PARTY_ON ? { icon: "phone", label: "Friends", cls: "dd-partyentry", go: () => { fx(sound.beep); openParty("lobby", ""); } } : null);
@@ -2286,7 +2288,16 @@ function createDive(root, CFG) {
         onAnswers: !resPrompts ? null : () => { const d = ym && ym.querySelector("details"); if (!d) return; moreBox.open = d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); },
       }));
       if (!resSeen) { resSeen = true; track("result_card", { game: "deep-dive", age: res.age }); }
-    } else if (!done) card.appendChild(el("p", "dojo-lede", endless ? "Questions keep coming until you've missed three." : CFG.lede));
+    } else if (!done) {
+      const lede = el("p", "dojo-lede", endless ? "Questions keep coming until you've missed three." : CFG.lede);
+      card.appendChild(lede);
+      // A league friend is waiting? Their depth takes the intro line's place.
+      if (KS3 && !endless && !challenge && myLeagues().length) {
+        const say = () => { if (!nudger) return; lede.classList.add("dd-nudged"); lede.innerHTML = `${ico("bell")} <b>${escapeHtml(nudger.name)}</b> got to <b>${fmtM(nudger.depth)}</b> today${nudger.more ? `, and ${nudger.more === 1 ? "another friend is" : `${nudger.more} more friends are`} waiting` : ""}. Your turn!`; };
+        if (nudgeAsked === puzzleDay()) say();
+        else { nudger = null; nudgeAsked = puzzleDay(); nudgedBy().then((n) => { nudger = n; if (n) { track("nudged_seen", {}); say(); } }).catch(() => {}); }
+      }
+    }
     card.appendChild(lobbyStatus({ done: done ? "Done today" : "", streak: KS3 ? liveStreak() : 0 }));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
@@ -2306,6 +2317,7 @@ function createDive(root, CFG) {
     if (line) go.after(el("p", "dd-resumeline", line));
     if (endless && !done) { const b = el("button", "dd-textbtn", "Play today's dive"); b.type = "button"; b.addEventListener("click", () => startDaily(b)); go.after(b); }
     card.appendChild(play);
+    if (KS3 && done) { const ng = el("div", "ng-mount"); card.appendChild(ng); renderNudges(ng, { source: "lobby" }).catch(() => {}); }
 
     // The small links under it.
     {
@@ -2882,9 +2894,12 @@ function createDive(root, CFG) {
         + `<span class="dd-rarest-q">${mathHtml(rr.prompt)}</span>`;
       wrap.appendChild(hero);
     }
+    // Friends in your leagues who haven't dived yet, a tap each to nudge (once this dive has posted).
+    const ngBox = el("div", "ng-mount"); wrap.appendChild(ngBox);
     // Celebrate any badges unlocked by this dive.
     { const nb = celebrate(newBadges); if (nb) wrap.appendChild(nb); }
-    // Came from a challenge link? Say who won, right under the depth.
+    // Came from a challenge link (or a league friend's nudge)? Say who won, right under the depth.
+    if (KS3 && g.daily && !g.ai && !dailyReplay && !challenge && nudger && nudgeAsked === puzzleDay()) challenge = { depth: nudger.depth, name: nudger.name, day: puzzleDay(), r: null, q: 0 };
     let chLine = null;
     if (KS3 && g.daily && !g.ai && challenge) {
       const ch = challenge, mine = dailyReplay ? (todaysDepth() ?? m) : m, d = mine - ch.depth, who = escapeHtml(ch.name), top = Math.max(1, mine, ch.depth);
@@ -3034,7 +3049,7 @@ function createDive(root, CFG) {
             // Players in a class: where this dive puts them in the class this week (the daily's is on the Champion card).
             if (!g.daily) renderClassDiveLine(sub, BOARD_MODE[CFG.board] || "random").catch(() => {});
             // Players in friend leagues: their place in each league today.
-            if (g.daily && KS3) renderLeagueLines(sub).catch(() => {});
+            if (g.daily && KS3) { renderLeagueLines(sub).catch(() => {}); renderNudges(ngBox, { source: "results" }).catch(() => {}); }
           } catch (e) { status.textContent = "Couldn't post — tap to try again."; fillChamp(); }
           send.disabled = false; nameIn.disabled = false;
         };
@@ -3123,13 +3138,14 @@ function createDive(root, CFG) {
     wrap.appendChild(row);
 
     // Order under the depth, chosen from play data: when the board sat first,
-    // far fewer divers went on to a second daily. So: the next daily, the
+    // far fewer divers went on to a second daily. So: league friends to nudge (two
+    // short lines, only for people in a league), the next daily, the
     // buttons, tomorrow's countdown and reminder, Endless, then the board and the
     // Daily Champion standing. Badges, the map and the review follow; the
     // grid of other dailies sits near the end.
     {
       const anchor = wrap.querySelector(".dd-rarest") || wrap.querySelector(".dd-streakline") || wrap.querySelector(".dd-zone");
-      const lift = [chLine, nextUp, row, nudge, tomorrow, keep, subEl, others && others.tagName === "DETAILS" ? null : champ].filter(Boolean);
+      const lift = [chLine, ngBox, nextUp, row, nudge, tomorrow, keep, subEl, others && others.tagName === "DETAILS" ? null : champ].filter(Boolean);
       if (anchor && lift.length) anchor.after(...lift);
       if (others) wrap.appendChild(others);
     }

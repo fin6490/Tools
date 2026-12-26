@@ -2,15 +2,15 @@
 // Three puzzles a day (warm-up, main, brain-buster). Work out what each fruit
 // is worth from the picture sums, then answer the last line. Three tries each.
 
-import { el, escapeHtml } from "./quizkit.js?v=20261226r";
-import { getState, save } from "./storage.js?v=20261226r";
-import * as sound from "./sound.js?v=20261226r";
-import { seaMat, mood } from "./playmat.js?v=20261226r";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226r";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261226r";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261226r";
-import { track, shareLink } from "./track.js?v=20261226r";
-import { FRUITS, LEVELS, TRIES, puzzlesForDay, puzzlesFor, puzzlePoints } from "./emojialgebra-data.js?v=20261226r";
+import { el, escapeHtml } from "./quizkit.js?v=20261226s";
+import { getState, save } from "./storage.js?v=20261226s";
+import * as sound from "./sound.js?v=20261226s";
+import { seaMat, mood } from "./playmat.js?v=20261226s";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226s";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261226s";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261226s";
+import { track, shareLink } from "./track.js?v=20261226s";
+import { FRUITS, LEVELS, TRIES, puzzlesForDay, puzzlesFor, puzzlePoints } from "./emojialgebra-data.js?v=20261226s";
 
 const GAME = "emoji-algebra";
 // The fruit are pictures on one sheet, in FRUITS order (build/art/pieces.py).
