@@ -6,16 +6,16 @@
 // diagram so you can see your estimates, with a short note on the angle type.
 // Practice mode deals endless random angles and has a protractor overlay for
 // learning. Seeded by date, resumes on refresh, one go a day, shared daily board.
-import { el, escapeHtml } from "./quizkit.js?v=20261226a";
-import { getState, save } from "./storage.js?v=20261226a";
-import * as sound from "./sound.js?v=20261226a";
-import { renderPuzzleBoard, displayName } from "./puzzleboard.js?v=20261226a";
-import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261226a";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261226a";
-import { enabled as supaEnabled, puzzleDayRows, submitPuzzleScore, myDeviceId } from "./supa.js?v=20261226a";
-import { ifCrowd } from "./busy.js?v=20261226a";
-import { renderAngle2, ANGLE2_DAY } from "./angle2.js?v=20261226a";
-import { track, shareLink } from "./track.js?v=20261226a";
+import { el, escapeHtml } from "./quizkit.js?v=20261226b";
+import { getState, save } from "./storage.js?v=20261226b";
+import * as sound from "./sound.js?v=20261226b";
+import { renderPuzzleBoard, displayName } from "./puzzleboard.js?v=20261226b";
+import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261226b";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261226b";
+import { enabled as supaEnabled, puzzleDayRows, submitPuzzleScore, myDeviceId } from "./supa.js?v=20261226b";
+import { ifCrowd } from "./busy.js?v=20261226b";
+import { renderAngle2, ANGLE2_DAY } from "./angle2.js?v=20261226b";
+import { track, shareLink } from "./track.js?v=20261226b";
 
 const MAX_GUESSES = 6;
 
@@ -227,14 +227,15 @@ export function initAngle(root) {
       helpers: { anglePuzzle, angleSvg, bandFor, angleType },
       title: state.practice ? "Daily Angle · practice" : "Daily Angle #" + dayNumber(),
       onBack: () => renderLobby(),
-      // Under round 1's result: it's on the board, how everyone did, and the next daily.
+      // Under round 1's result: it's on the board, how everyone did, and the next daily
+      // (a card to tap: the countdown to it waits until all four rounds are done).
       onRound1: (after, more) => {
         bankRound1();
-        const nx = el("div", "dl-teaser-mount"); after.appendChild(nx); renderNextUp(nx, "angle", { reminder: true });
+        const nx = el("div", "dl-teaser-mount"); after.appendChild(nx); renderNextUp(nx, "angle", { reminder: true, count: false });
         const ev = el("div", "ang-everyone"); more.appendChild(ev);
         renderEveryone(ev, { gen: 2, myBucket: state.won ? state.guesses.length - 1 : MAX_GUESSES, personal: cfg().dist });
       },
-      onFinish: (body, share) => {
+      onFinish: (body, share, fresh) => {
         const d = cfg();
         countDaily();
         const res = el("div", "ang-results");
@@ -246,7 +247,7 @@ export function initAngle(root) {
         res.appendChild(tbl);
         if (!state.practice) {
           markDailyDone("angle", state.score || 0, `${state.score}/1000`);
-          const nx = el("div", "dl-teaser-mount"); res.appendChild(nx); renderNextUp(nx, "angle", { reminder: true });
+          const nx = el("div", "dl-teaser-mount"); res.appendChild(nx); renderNextUp(nx, "angle", { reminder: true, count: fresh });
         }
         const title = state.practice ? "Daily Angle (practice)" : "Daily Angle #" + dayNumber();
         const shareText = `${title} · ${state.score}/1000\n${share.line1}\n${share.line2}\n${shareLink("daily-angle")}`;

@@ -9,27 +9,27 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml, mathHtml, shortList } from "./quizkit.js?v=20261226a";
-import { ico, medal, gameIcon } from "./art.js?v=20261226a";
-import { ifCrowd } from "./busy.js?v=20261226a";
+import { el, escapeHtml, mathHtml, shortList } from "./quizkit.js?v=20261226b";
+import { ico, medal, gameIcon } from "./art.js?v=20261226b";
+import { ifCrowd } from "./busy.js?v=20261226b";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 export const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, logDiveStep, myDeviceId } from "./supa.js?v=20261226a";
-import { myClass, classRoster, rosterMap } from "./classes.js?v=20261226a";
-import { myLeagues, leagueUrl, leagueRoster, forgetLeague, friendTag, nameFriends } from "./leagues.js?v=20261226a";
-import { track, shareLink } from "./track.js?v=20261226a";
-import { readT, palSvg, dayNum } from "./pals.js?v=20261226a";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, logDiveStep, myDeviceId } from "./supa.js?v=20261226b";
+import { myClass, classRoster, rosterMap } from "./classes.js?v=20261226b";
+import { myLeagues, leagueUrl, leagueRoster, forgetLeague, friendTag, nameFriends } from "./leagues.js?v=20261226b";
+import { track, shareLink } from "./track.js?v=20261226b";
+import { readT, palSvg, dayNum } from "./pals.js?v=20261226b";
 
 // The daily line-up. The first five ("the daily five") are the main games,
 // in play order: each one's results point to the first of them still to play, so
-// a day's three are Deep Dive, Shoal and Angle. The other five are "more
+// a day's three are Deep Dive, Shoal and Percentile. The other five are "more
 // dailies": still daily, still on the Champion board, just not pushed.
 export const DAILIES = [
   { core: true, id: "deep-dive", name: "Deep Dive (maths Krillion)", short: "Deep Dive", href: "/deep-dive/", icon: "🤿", blurb: "Rarer maths answers dive deeper." },
   { core: true, id: "shoal", name: "Shoal (maths Noillirk)", short: "Shoal", href: "/maths-hivemind/", icon: "🐟", blurb: "The most common answer wins." },
-  { core: true, id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Four rounds: guess, draw, compare, spot it." },
   { core: true, id: "percentile", name: "Percentile (maths 1% Club)", short: "Percentile", href: "/maths-1-percent-quiz/", icon: "💯", blurb: "The daily maths ladder: one wrong and you're out." },
+  { core: true, id: "angle", name: "Daily Angle", short: "Angle", href: "/daily-angle/", icon: "📐", blurb: "Four rounds: guess, draw, compare, spot it." },
   { core: true, id: "connections", name: "Maths Connections", short: "Connections", href: "/maths-connections/", icon: "🟪", blurb: "Sort 16 tiles into 4 hidden groups." },
   // More dailies
   { id: "axiom-daily", name: "Axiom Daily (maths daily quiz)", short: "Axiom", href: "/maths-daily-quiz/", icon: "➗", blurb: "Finish the equation crossword from your tile tray." },
@@ -108,10 +108,12 @@ function writeDone(rec) { try { localStorage.setItem(DONE_KEY, JSON.stringify(re
 // The daily finished on this visit to the page (not one from earlier today).
 let justDone = "";
 // Fresh from finishing any of them, the next one opens by itself after a count of
-// ten: the daily five first, then the more dailies, until all ten are done.
-function moveOn(mount, next, currentId) {
-  if (!next || justDone !== currentId || document.querySelector(".dd-classmode")) return;
-  import("./autonext.js?v=20261226a").then((m) => m.autoNext(mount, next, currentId)).catch(() => {});
+// ten: the daily five first, then the more dailies, until all ten are done. The
+// Angle says for itself with `count`: round 1 marks it done, but there are three
+// more rounds to play, so it only counts down once all four are finished.
+function moveOn(mount, next, currentId, count = justDone === currentId) {
+  if (!next || !count || document.querySelector(".dd-classmode")) return;
+  import("./autonext.js?v=20261226b").then((m) => m.autoNext(mount, next, currentId)).catch(() => {});
 }
 
 // Record that today's daily `id` is finished. `score` is optional; `label` is a
@@ -264,16 +266,16 @@ export function renderSetCard(mount) {
 // the next daily in the play order. The third daily gets a "that's your three"
 // card instead. The Angle, Percentile and Shoal cards show the real first puzzle.
 // `reminder` adds the "tell me where I finished" offer to the third's card, for
-// pages that don't already have it. Taps after a dive are logged as a "next" step
+// pages that don't already have it. `count` is for moveOn. Taps after a dive are logged as a "next" step
 // (NEXT_STEP says which game).
 const NEXT_STEP = { shoal: 1, angle: 2, percentile: 6, connections: 7 }; // 3 to 5 are challenge links
-export async function renderNextUp(mount, currentId, { reminder = false } = {}) {
+export async function renderNextUp(mount, currentId, { reminder = false, count } = {}) {
   if (!mount) return;
   const done = dailyDone(), g = dayGoal(done), next = nextDaily(currentId, done);
   const box = el("section", "nx");
   box.setAttribute("aria-label", "Today's puzzles");
   mount.appendChild(box);
-  if (g.n === DAILY_SET && done[currentId]) { threeDone(box, done, next, currentId, reminder); moveOn(box, next, currentId); return; }
+  if (g.n === DAILY_SET && done[currentId]) { threeDone(box, done, next, currentId, reminder); moveOn(box, next, currentId, count); return; }
   if (g.n) {
     const { streak, doneToday } = dailySet();
     const pips = `<span class="dl-set-pips" aria-hidden="true">${pipsHtml(g.at, g.of)}</span>`;
@@ -289,7 +291,7 @@ export async function renderNextUp(mount, currentId, { reminder = false } = {}) 
     logDiveStep({ day: dayNumber(), mode: "daily", step: NEXT_STEP[next.id] || 8, outcome: "next" });
   });
   await nextCard(box, next, currentId);
-  moveOn(box, next, currentId);
+  moveOn(box, next, currentId, count);
 }
 
 // The third daily of the day.
@@ -317,7 +319,7 @@ function threeDone(box, done, next, currentId, reminder) {
   box.appendChild(card);
   if (reminder) {
     const rm = el("div", "rm-mount"); box.appendChild(rm);
-    import("./remind.js?v=20261226a").then((m) => m.renderReminder(rm, { source: "three" })).catch(() => {});
+    import("./remind.js?v=20261226b").then((m) => m.renderReminder(rm, { source: "three" })).catch(() => {});
   }
 }
 
@@ -325,7 +327,7 @@ async function nextCard(box, next, currentId) {
   const kicker = (name) => `<span class="dl-teaser-kicker">${gameIcon(next.id)} Next up · ${escapeHtml(name || next.short)}</span>`;
   if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261226a");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261226b");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
@@ -339,7 +341,7 @@ async function nextCard(box, next, currentId) {
   // Percentile's first question; the link opens the ladder on it.
   if (next.id === "percentile") {
     try {
-      const { ladderForDay } = await import("./percentile-data.js?v=20261226a");
+      const { ladderForDay } = await import("./percentile-data.js?v=20261226b");
       const q = ladderForDay(dayNumber())[0];
       const a = el("a", "dl-teaser");
       a.href = "/maths-1-percent-quiz/?go=1";
@@ -352,7 +354,7 @@ async function nextCard(box, next, currentId) {
   // Shoal's first question, right here: type an answer and the game opens on it.
   if (next.id === "shoal") {
     try {
-      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261226a");
+      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261226b");
       const day = dayNumber(), p = firstPrompt(day);
       if (p) {
         const f = el("form", "dl-teaser dl-first");
