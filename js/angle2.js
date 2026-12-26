@@ -11,8 +11,8 @@
 // so it's the same for everyone. State is saved after every action, so a
 // refresh resumes mid-round. Helpers from angle.js are passed in (no import
 // cycle): { anglePuzzle, angleSvg, bandFor, angleType }.
-import { el, escapeHtml } from "./quizkit.js?v=20261226a";
-import * as sound from "./sound.js?v=20261226a";
+import { el, escapeHtml } from "./quizkit.js?v=20261226b";
+import * as sound from "./sound.js?v=20261226b";
 
 export const ANGLE2_DAY = 354;
 export const ANGLE_SPOT_DAY = 356;
@@ -165,7 +165,7 @@ function factWorking(f) {
 }
 
 /* ---------- the game ---------- */
-// ctx: { panel, state, persist, fx, helpers:{anglePuzzle, angleSvg, bandFor, angleType}, title, onBack, onRound1(result, more), onFinish(state) }
+// ctx: { panel, state, persist, fx, helpers:{anglePuzzle, angleSvg, bandFor, angleType}, title, onBack, onRound1(result, more), onFinish(body, share, fresh) }
 export function renderAngle2(ctx) {
   const { panel, state, persist, fx, helpers } = ctx;
   const { anglePuzzle, angleSvg, bandFor, angleType } = helpers;
@@ -481,7 +481,8 @@ export function renderAngle2(ctx) {
   }
 
   function finishAll() {
-    if (!state.over) {
+    const fresh = !state.over; // false when it's today's result being looked at again
+    if (fresh) {
       state.over = true;
       state.secs = Math.round((Date.now() - (state.startedAt || Date.now())) / 1000);
       state.score = pts().reduce((a, b) => a + b, 0);
@@ -491,7 +492,7 @@ export function renderAngle2(ctx) {
     }
     drawSteps();
     body.innerHTML = "";
-    ctx.onFinish(body, shareLines());
+    ctx.onFinish(body, shareLines(), fresh);
   }
 
   function shareLines() {

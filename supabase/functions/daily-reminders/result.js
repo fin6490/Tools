@@ -45,7 +45,7 @@ export function message(day, dive, other) {
   }
   if (other) {
     return { tag, url: "/daily/?r=1", title: `You finished ${ord(other.place)}${of(other.total)} in yesterday's ${GAMES[other.game]}`,
-      body: `Today's puzzles are ready: Dive #${day}, then the Angle and Percentile.` };
+      body: `Today's puzzles are ready: Dive #${day}, then Shoal and Percentile.` };
   }
-  return { tag, url: "/deep-dive/?r=1", title: "Today's dive is ready", body: `Dive #${day}, then the Angle and Percentile: three quick puzzles, the same for everyone.` };
+  return { tag, url: "/deep-dive/?r=1", title: "Today's dive is ready", body: `Dive #${day}, then Shoal and Percentile: three quick puzzles, the same for everyone.` };
 }
