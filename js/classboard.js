@@ -2,16 +2,16 @@
 // get a code; pupils join with the code and a first name or nickname; the page
 // then shows that class's boards: today's and this week's Daily Champion points,
 // and each player's deepest Deep Dive this week at each level (KS3, GCSE, A-level).
-import { el, escapeHtml } from "./quizkit.js?v=20261226n";
-import { ico, medal } from "./art.js?v=20261226n";
-import { renderComboBoard } from "./dailies.js?v=20261226n";
-import { myDeviceId } from "./supa.js?v=20261226n";
-import { track } from "./track.js?v=20261226n";
+import { el, escapeHtml } from "./quizkit.js?v=20261226o";
+import { ico, medal } from "./art.js?v=20261226o";
+import { renderComboBoard } from "./dailies.js?v=20261226o";
+import { myDeviceId } from "./supa.js?v=20261226o";
+import { track } from "./track.js?v=20261226o";
 import {
   enabled, CODE_RE, normCode, PAGE, classUrl, myClass, forgetMyClass, ownedClasses, ownsClass, forgetOwned,
   classInfo, createClass, joinClass, leaveClass, classRoster, rosterMap, removeMember, deleteClass,
   classDives, bestDives, weekStartIso, DIVE_LEVELS,
-} from "./classes.js?v=20261226n";
+} from "./classes.js?v=20261226o";
 
 const app = document.getElementById("classApp");
 const esc = (s) => escapeHtml(String(s ?? "")).replace(/"/g, "&quot;");

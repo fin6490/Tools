@@ -6,9 +6,9 @@
 // Tapping anything on the page starts it again from five; typing, sharing or setting
 // a reminder gets half a minute first. Only ✕ or Escape stops it. It lands on the
 // next puzzle's start screen, not in the puzzle: they're all against the clock.
-import { el, escapeHtml } from "./quizkit.js?v=20261226n";
-import { gameIcon } from "./art.js?v=20261226n";
-import { track } from "./track.js?v=20261226n";
+import { el, escapeHtml } from "./quizkit.js?v=20261226o";
+import { gameIcon } from "./art.js?v=20261226o";
+import { track } from "./track.js?v=20261226o";
 
 const SECONDS = 5, PAUSE = 1200, LONGER = 30000;
 const USES = "a, button, input, textarea, select, summary, label, [role=button]";
