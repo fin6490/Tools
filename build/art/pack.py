@@ -2,7 +2,7 @@
     python pack.py <folder of PNGs>             writes assets/art/*.webp
     python pack.py <folder of pals.py's PNGs> pals   writes assets/art/pals: each pal, the
         thumbnail sheet (mini.webp) and the mouse cursors (cur/*.png)
-    python pack.py <folder of pieces.py's PNGs> pieces   writes chesspieces.webp and fruit.webp"""
+    python pack.py <folder of pieces.py's PNGs> pieces   writes fruit.webp"""
 import os, re, sys
 from PIL import Image, ImageDraw
 
@@ -25,9 +25,9 @@ def pals():
 
 
 def pieces():
-    """pieces.py's pictures as two sheets, in the order js/chesspuzzle.js and the FRUITS in js/emojialgebra-data.js count them."""
+    """pieces.py's fruit as one sheet, in the order the FRUITS in js/emojialgebra-data.js count them."""
     fruit = re.findall(r'^\s*\{ id: "(\w+)", emoji', open(os.path.join(root, '..', '..', 'js', 'emojialgebra-data.js')).read(), re.M)
-    for out, names in (('chesspieces', [c + p for c in 'wb' for p in 'pnbrqk']), ('fruit', fruit)):
+    for out, names in (('fruit', fruit),):
         sheet = Image.new('RGBA', (144 * len(names), 144))
         for i, n in enumerate(names): sheet.paste(Image.open(os.path.join(src, n + '.png')).convert('RGBA').resize((140, 140), Image.LANCZOS), (144 * i + 2, 2))
         p = os.path.join(root, out + '.webp'); sheet.save(p, quality=86, method=6); print(out, names, f'{os.path.getsize(p) / 1024:.0f} KB')

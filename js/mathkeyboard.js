@@ -10,7 +10,7 @@
 //   mathKeyboardFor(scope, { selector, layout })  — one pad that follows focus
 //
 // Zero deps beyond the shared `el` helper; themed with the site's CSS variables.
-import { el } from "./quizkit.js?v=20261226i";
+import { el } from "./quizkit.js?v=20261226j";
 
 const read = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };

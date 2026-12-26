@@ -1,7 +1,7 @@
 """Lobster Pots' pals: the 24 creatures you hatch on SpinDecks, ready to skipper a boat and walk round the village.
     python mates.py look <out folder> [size] [samples] [pal…]     each one dressed up, to check that things fit
     python mates.py pics <out folder> [samples] [pal…]            <pal>_<layer>.png + <pal>.json: dry, wet, and every hat and thing to wear as a layer of its own
-    python mates.py wet <out folder> [samples] [pal…]             only the soaked layers again, to fit pics already made
+    python mates.py wet|cape|… <out folder> [samples] [pal…]      only that layer again, to fit pics already made
     python mates.py cast <out folder> [pal…]                      mate_<pal>.bin: its model for the village
     python mates.py mask <out folder>                             aboard.png: where a crew can be seen past the side of the boat
 tools/mates.py in fin6490/lobster-pots turns these into mates/*. The hats and clothes were made for the lobster's head,
@@ -27,6 +27,8 @@ MATES = dict(
     narwhal=((0, 0, 0), 1.05, None), anglerfish=((0, 0, 0), .99, None), orca=((0, 0, 0), 1.04, None), seadragon=((0, -.05, 1.05), .62, (0, 0, 1.52, .84, -4)),
     kraken=((0, 0, .1), .86, (0, .0, 1.8, .6, -4)), oyster=((0, 0, -.28), 1.15, (0, -.12, 1.52, .86, -4)), serpent=((0, -.35, 1.1), .68, None), megalodon=((0, 0, 0), 1.02, None))
 NECK = dict(manta=((0, -.06, .16), .98), crab=((0, 0, .2), 1.0), starfish=((0, -.16, .12), .8), octopus=((0, -.16, .62), 1.12), kraken=((0, -.16, .3), 1.02), penguin=((0, -.1, .62), 1.04), oyster=((0, 0, -.2), 1.2))          # where the lobster's fit would be hidden
+BACK = {n: MATES[n][:2] for n in ('krill', 'crab', 'puffer', 'octopus', 'clownfish', 'dolphin', 'shark', 'whale', 'narwhal', 'anglerfish', 'orca', 'megalodon', 'manta')}          # those with no neck to hang a cape from: it goes down their backs
+BACK.update(turtle=((0, .3, -.16), 1.2), starfish=((0, .0, .12), .84), kraken=((0, .02, .42), .98), oyster=((0, .32, .3), 1.32))
 OFF = dict(starfish=['spk'], kraken=['spk'], megalodon=['spk'], seal=['bb'], whale=['cr'], penguin=[], serpent=[])          # what comes off, so a hat can go on
 HATS = list(K.SHELL); WEAR = list(green.WEAR); FACE = ('shades', 'tash', 'mask')
 EYES = []
@@ -57,6 +59,7 @@ def seat(name):
 def fit(name, what):
     """(where, size) that takes something made for the lobster to where it goes on this one."""
     c, r, _ = MATES[name]; c = Vector(c)
+    if what == 'cape' and name in BACK: c, r = Vector(BACK[name][0]), BACK[name][1]
     if what in FACE and len(EYES) == 2:
         a, b = EYES[0][0], EYES[1][0]; m = (a + b) / 2; E = Ell(LOB, (.84, .8, .84)); la, lb = E.at(-26, 6)[0], E.at(26, 6)[0]; k = min(1.25, (a - b).length / (la - lb).length); return m - (la + lb) / 2 * k, k
     if what in ('scarf', 'bowtie', 'chain') and name in NECK: c, r = Vector(NECK[name][0]), NECK[name][1]
@@ -77,7 +80,7 @@ def dress(e, name, what):
         try: K.topped(hold, what)
         finally: K.hat, PL.lobster, PL.crown = real, lob, crown
         return q
-    at, k = fit(name, what); q = empty('on', parent=e, loc=at, scale=k); green.WEAR[what](q); return q
+    at, k = fit(name, what); q = empty('on', parent=e, loc=at, scale=k); (green.drape if what == 'cape' and name in BACK else green.WEAR[what])(q); return q
 def strip(q):
     for o in [o for o in bpy.data.objects if named(o, ('on',)) and o != q] + [q]: bpy.data.objects.remove(o)
 def drips(e, name):
@@ -137,14 +140,19 @@ def pics(folder, spp, names, over=1.5):
         e = build(n, True); drips(e, n); e.rotation_euler = (0, 0, D(yaw))
         for o in PL.SHUT: o.hide_render = True
         shot('wet'); c, q, _ = MATES[n]; p = cam.matrix_world.to_3x3().inverted() @ (Matrix.Rotation(D(yaw), 3, 'Z') @ Vector(c)); json.dump(dict(size=[W, Hh], head=[round((p.x - f[0]) * ppu, 1), round(Hh - (p.y - f[1]) * ppu, 1), round(q * ppu, 1)], at=at), open(os.path.join(folder, n + '.json'), 'w')); print('OK', n, W, Hh, flush=True)
-def wet(folder, spp, names, over=1.5):
-    """Only the soaked layer again, in the frame the others are already in."""
+def again(folder, spp, names, layer, over=1.5):
+    """One layer again, in the frame the others are already in: the soaked one, or something to wear."""
     for n in names:
-        f = os.path.join(folder, n + '.json'); j = json.load(open(f)); W, Hh = j['size']; c, q, _ = MATES[n]; yaw = PL.TURN[n][0]; reset(None); e = build(n, True); drips(e, n); e.rotation_euler = (0, 0, D(yaw)); cam = setup(n); ppu = j['head'][2] / q; bpy.context.view_layer.update()
+        f = os.path.join(folder, n + '.json'); j = json.load(open(f)); W, Hh = j['size']; c, q, _ = MATES[n]; yaw = PL.TURN[n][0]; reset(None); e = build(n, layer == 'wet'); show = solid()
+        if layer == 'wet': drips(e, n); show = solid()
+        e.rotation_euler = (0, 0, D(yaw)); cam = setup(n); ppu = j['head'][2] / q; bpy.context.view_layer.update()
         for o in PL.SHUT: o.hide_render = True
-        p = cam.matrix_world.to_3x3().inverted() @ (Matrix.Rotation(D(yaw), 3, 'Z') @ Vector(c)); x, y = p.x - j['head'][0] / ppu, p.y - (Hh - j['head'][1]) / ppu; b = reach(cam, solid()); aim(cam, [x, y, x + W / ppu, y + Hh / ppu]); cam.data.sensor_fit = 'HORIZONTAL'; cam.data.ortho_scale = W / ppu; studio(); r = bpy.context.scene.render; r.use_border = r.use_crop_to_border = True
+        if layer != 'wet':
+            for o in show: o.is_holdout = True
+            dress(e, n, layer); show = [o for o in solid() if named(o, ('on',))]
+        p = cam.matrix_world.to_3x3().inverted() @ (Matrix.Rotation(D(yaw), 3, 'Z') @ Vector(c)); x, y = p.x - j['head'][0] / ppu, p.y - (Hh - j['head'][1]) / ppu; b = reach(cam, show); aim(cam, [x, y, x + W / ppu, y + Hh / ppu]); cam.data.sensor_fit = 'HORIZONTAL'; cam.data.ortho_scale = W / ppu; studio(); r = bpy.context.scene.render; r.use_border = r.use_crop_to_border = True
         x0, y0, x1, y1 = [max(0, math.floor((b[0] - x) * ppu) - 2), max(0, math.floor((b[1] - y) * ppu) - 2), min(W, math.ceil((b[2] - x) * ppu) + 2), min(Hh, math.ceil((b[3] - y) * ppu) + 2)]; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / W, x1 / W, y0 / Hh, y1 / Hh
-        render(os.path.join(folder, n + '_wet.png'), round(W * over), round(Hh * over), spp, True); j['at']['wet'] = [x0, Hh - y1, x1 - x0, y1 - y0]; json.dump(j, open(f, 'w')); print('OK', n, flush=True)
+        lost = max(-(b[0] - x), -(b[1] - y), (b[2] - x) - W / ppu, (b[3] - y) - Hh / ppu) * ppu; render(os.path.join(folder, f'{n}_{layer}.png'), round(W * over), round(Hh * over), spp, True); j['at'][layer] = [x0, Hh - y1, x1 - x0, y1 - y0]; json.dump(j, open(f, 'w')); print('OK', n, 'cut off by %d' % lost if lost > 1 else '', flush=True)
 def mask(folder):
     """White wherever something at the crew's place in the boat would show; see skippers.afloat for the frame."""
     reset(None); PL.OPEN.clear(); PL.SHUT.clear(); e = empty('boat'); H.boat(e, False); boat = solid(); q = empty('crew', parent=e, loc=(.72, -.02, .84)); e.rotation_euler = (0, 0, D(12)); up = D(9); cam = camera((0, -14 * math.cos(up), 14 * math.sin(up)), (0, 0, 0)); bpy.context.view_layer.update()
@@ -155,9 +163,9 @@ def mask(folder):
 
 
 # ------------------------------------------------ models ------------------------------------------------
-UP = dict(krill=.14, puffer=.16, clownfish=.16, dolphin=.12, shark=.12, whale=.1, manta=.3, narwhal=.12, anglerfish=.16, orca=.12, megalodon=.12, jellyfish=.12, seahorse=.08, seadragon=.08)          # swimmers hang in the air a little
+UP = dict(krill=-.06, puffer=.16, clownfish=.16, dolphin=.12, shark=.12, whale=.1, manta=.2, narwhal=.12, anglerfish=.16, orca=.12, megalodon=.12, jellyfish=.12, seahorse=.08, seadragon=.08)          # swimmers hang in the air a little
 def cast(folder, names):
-    import village as V
+    import village as V, rig
     fresh = lambda: (reset(None, 5), PL.OPEN.clear(), PL.SHUT.clear())
     fresh(); q = empty('x'); PL.lobster(q); bpy.context.view_layer.update(); low = float(V.model([o for o in V.drawn() if not (V.under(o, ('claw', 'arm')))], 2.6, 700)[0][:, 2].min()); G = Matrix(((1, 0, 0), (0, 0, 1), (0, -1, 0))).to_4x4()
     for n in names:
@@ -165,18 +173,18 @@ def cast(folder, names):
         if n == 'serpent':          # a puddle it can take for a walk
             for o in solid():
                 if o.name.startswith('water'): o.scale = (.62, .62, 1); o.location = (0, .1, 0)
-        bpy.context.view_layer.update(); part = V.model(V.drawn(), 2.8, 420, 1); P = part[0]; r = MATES[n][1]; a, b = P.min(0), P.max(0)
+        bpy.context.view_layer.update(); part, move, J, W = rig.rigged(V.drawn(), 2.8, 420, 1); P = part[0]; r = MATES[n][1]; a, b = P.min(0), P.max(0)
         k = min(.46 / r, 1.75 / float(b[2] - a[2]), 2.1 / float(b[1] - a[1]), 1.75 / float(b[0] - a[0])); lift = UP.get(n, 0) - float(a[2]) * k; on = {}
         def put(what, A): M = G @ Matrix.Translation((0, 0, lift)) @ Matrix.Scale(k, 4) @ A @ Matrix.Translation((0, 0, low)) @ Matrix.Scale(2, 4) @ G.inverted(); on[what] = [round(M[i][j], 4) for j in range(4) for i in range(3)]          # the lobster's things are half size, with its feet at nought
         turn = lambda x, y: Matrix.Rotation(D(y), 4, 'Y') @ Matrix.Rotation(D(x), 4, 'X'); x, y, z, kk, tilt = seat(n); put('hat', Matrix.Translation((x, y, z)) @ turn(tilt, 5) @ Matrix.Scale(kk / 1.02, 4) @ turn(-7, 5).inverted() @ Matrix.Translation((0, -.06, -1.06)))
         for what, t in (('head', 'space'), ('back', 'cape'), ('neck', 'scarf'), ('face', 'shades')): c, q = fit(n, t); put(what, Matrix.Translation(c) @ Matrix.Scale(q, 4))
-        V.write(os.path.join(folder, f'mate_{n}.bin'), dict(on=on, high=round(float(b[2] - a[2]) * k, 2)), [V.pack(n, part, V.shade([part])[0], k, lift)])
+        V.write(os.path.join(folder, f'mate_{n}.bin'), dict(on=on, drape=n in BACK, high=round(float(b[2] - a[2]) * k, 2)), [V.pack(n, part, V.shade([part])[0], k, lift, dict(rig=rig.moves(J, W, k, lift)), move)])
 
 
 if __name__ == '__main__':
     what, folder = sys.argv[1], sys.argv[2]; os.makedirs(folder, exist_ok=True); num = [int(a) for a in sys.argv[3:] if a.isdigit()]; names = [a for a in sys.argv[3:] if not a.isdigit()] or list(MATES)
     if what == 'look': look(folder, *(num + [200, 8][len(num):]), names)
     elif what == 'pics': pics(folder, (num + [40])[0], names)
-    elif what == 'wet': wet(folder, (num + [40])[0], names)
+    elif what in ['wet'] + WEAR: again(folder, (num + [40])[0], names, what)
     elif what == 'cast': cast(folder, names)
     elif what == 'mask': mask(folder)
