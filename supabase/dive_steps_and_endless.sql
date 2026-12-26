@@ -26,6 +26,9 @@ alter policy "post a dive score" on public.dive_scores with check (
 -- For part of 24 Dec 2026 the Angle/Shoal card was a half-and-half test
 -- (ascii(right(device_id, 1)) % 2 = 1 saw the Angle). Since then everyone gets the
 -- first unplayed of Deep Dive, Angle, Percentile, Shoal, Connections.
+-- 26 Dec 2026 (migration dive_steps_show_try_hint): 'show' = a new diver saw the
+-- second prompt, 'try' = an answer was turned down, 'hint' = a new diver tapped
+-- one of the ideas under the first prompt.
 alter table public.dive_steps drop constraint if exists dive_steps_outcome_check;
 alter table public.dive_steps add constraint dive_steps_outcome_check
-  check (outcome = any (array['start'::text, 'hit'::text, 'miss'::text, 'pass'::text, 'time'::text, 'resume'::text, 'finish'::text, 'next'::text]));
+  check (outcome = any (array['start'::text, 'hit'::text, 'miss'::text, 'pass'::text, 'time'::text, 'resume'::text, 'finish'::text, 'next'::text, 'show'::text, 'try'::text, 'hint'::text]));
