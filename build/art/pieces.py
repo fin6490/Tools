@@ -1,7 +1,7 @@
 """The things you play with: chess pieces and Emoji Algebra's fruit, from the same models as the start pictures.
     python pieces.py <out folder> [size] [samples] [names…]
 Chess pieces are wp wn wb wr wq wk (ivory) and bp … bk (navy), all to one scale. pack.py <folder> pieces
-packs them into two sheets, chesspieces.webp and fruit.webp."""
+packs them into sheets: the fruit is fruit.webp."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sealib import *

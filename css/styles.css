@@ -3901,7 +3901,7 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .pal-svg .pal-shut { opacity: 0; animation: pal-blink 5.2s linear infinite; }
 .pal-btn .pal-svg { transform-origin: 50% 70%; animation: pal-tilt 4.4s ease-in-out infinite; }
 .pal-btn .pal-egg { transform-origin: bottom center; animation: pal-wobble 2.6s ease-in-out infinite; }
-.pal-thumb { background: url("/assets/art/pals/mini.webp?v=1") 0 0 / auto 100% no-repeat; aspect-ratio: 1; height: auto; }
+.pal-thumb { background: url("/assets/art/pals/mini.webp?v=2") 0 0 / auto 100% no-repeat; aspect-ratio: 1; height: auto; }
 @keyframes pal-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @keyframes pal-tilt { 0%, 100% { transform: rotate(-3.5deg); } 50% { transform: rotate(3.5deg); } }
 @keyframes pal-blink { 0%, 93.8% { opacity: 0; } 94.2%, 96.8% { opacity: 1; } 97.2%, 100% { opacity: 0; } }

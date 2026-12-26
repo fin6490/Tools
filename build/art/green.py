@@ -198,6 +198,14 @@ def cape(e):
     tube('hem', [f(-1.5 + 3.0 * a / 24, 1, 0) for a in range(25)], .05, mat('cg', '#ffc23a', .3, .6), parent=e); tube('col', [f(-1.6 + 3.2 * a / 12, 0, 0) for a in range(13)], .11, m, parent=e)
     for s in (-1, 1): ball('cl', .1, mat('cg', '#ffc23a', .18, 1), 16, parent=e, loc=(s * .42, -.42, -.24))
     tube('cc', [(-.42, -.46, -.24), (0, -.64, -.36), (.42, -.46, -.24)], .03, mat('cg', '#ffc23a', .18, 1), parent=e)
+def drape(e):
+    """The same cape for someone who's all head: it hangs from high on their back, clear of their fins."""
+    m, i_ = vinyl('cp', '#c9252f', rough=.6), vinyl('ci', '#a81f2a', rough=.6); g = mat('cg', '#ffc23a', .3, .6); R = .84; n = 30; P = [(.80, .72), (.97, .5), (1.07, .22), (1.12, -.08), (1.17, -.4), (1.24, -.72), (1.33, -1.02), (1.4, -1.2)]
+    def f(u, v, o=0):
+        k = v * (len(P) - 1); j = min(int(k), len(P) - 2); t = k - j; r, z = [a + (b - a) * t for a, b in zip(P[j], P[j + 1])]; w = .09 * v ** .7 * math.cos(u * 9); a = u * (1.42 - .12 * v); return (R * (r + w + o) * math.sin(a), R * (r + w + o) * math.cos(a), .35 + R * (z + .03 * math.cos(u * 9) * v))
+    for mm, o in ((m, .02), (i_, -.02)): skin([[f(-1 + 2 * a / n, v / 14, o) for a in range(n + 1)] for v in range(15)], 'cape', mm, close=False, parent=e)
+    tube('hem', [f(-1 + 2 * a / 30, 1) for a in range(31)], .05, g, parent=e); tube('col', [f(-1 + 2 * a / 14, 0) for a in range(15)], .1, m, parent=e)
+    for s in (-1, 1): ball('cl', .11, mat('cg', '#ffc23a', .18, 1), 16, parent=e, loc=f(s, 0))
 def ring(e):
     a, b = vinyl('ra', '#ff7a3a'), vinyl('rb', '#ffffff'); n = 8
     for i in range(n): t0, t1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n; tube('rr', [(.74 * math.cos(t), .1 + .7 * math.sin(t), -.66) for t in (t0 - .02, (t0 * 2 + t1) / 3, (t0 + t1 * 2) / 3, t1 + .02)], .22, a if i % 2 else b, parent=e)
@@ -445,13 +453,20 @@ PICS = dict(nell=(nell, 24, 8), pearl=(pearlie, 14, 9), **{n: (f, 14, 9) for n, 
 PICS['star'], PICS['jelly'], PICS['kraken'] = (star, 0, 5), (PL.jellyfish, 8, 6), (kraken, 8, 8)
 
 
+def everything(): return [o for o in bpy.data.objects if o.type in ('MESH', 'CURVE', 'FONT') and not o.hide_render and o not in PL.SHUT]
+def alive(out, fresh, name, build, scale, up, size=2.8, budget=420, bev=1):
+    """Someone who moves: the same as anything else, but with limbs (rig.py)."""
+    import rig
+    e = fresh(); V.SOLID.clear(); build(e); bpy.context.view_layer.update(); q, move, J, W = rig.rigged(everything(), size, budget, bev); lift = up - float(q[0][:, 2].min()) * scale; out.append(pack(name, q, shade([q])[0], scale, lift, dict(rig=rig.moves(J, W, scale, lift)), move))
+def folk(out, fresh, low, k):
+    e = fresh(); drape(e); bpy.context.view_layer.update(); q = model(everything(), 2.4, 420, 1); out.append(pack('wear_drape', q, shade([q])[0], k)); out[-1]['pos'][:, 1] -= low * k
+    for n, (f, s, up) in KEEPERS.items(): alive(out, fresh, n, f, s, up, 2.8, 460, 2)
+    for n, (f, s, up) in PETS.items(): alive(out, fresh, 'pet_' + n, f, s, up, 2.8, 300, 1)
 def more(out, fresh, low, k):
     """The rest of the cast, for village.py's cast.bin. low, k: where the lobster's feet are, and its size."""
     def add(name, build, scale, up=None, size=2.8, budget=420, bev=1, info=None, keep=False):
         e = fresh(); V.SOLID.clear(); build(e); bpy.context.view_layer.update(); q = model(everything(), size, budget, bev); lift = (up - float(q[0][:, 2].min()) * scale) if up is not None else 0; out.append(pack(name, q, shade([q])[0], scale, lift, info))
-    def everything(): return [o for o in bpy.data.objects if o.type in ('MESH', 'CURVE', 'FONT') and not o.hide_render and o not in PL.SHUT]
-    for n, (f, s, up) in {**KEEPERS, **EXTRA}.items(): add(n, f, s, up, 2.8, 460, 2)
-    for n, (f, s, up) in PETS.items(): add('pet_' + n, f, s, up, 2.8, 300, 1)
+    for n, (f, s, up) in EXTRA.items(): add(n, f, s, up, 2.8, 460, 2)
     for n, f in WEAR.items(): add('wear_' + n, f, k, None, 2.4, 260, 1); out[-1]['pos'][:, 1] -= low * k
     add('rod', rod, k, None, 2.4, 200); out[-1]['pos'][:, 1] -= low * k
     for n, f in HOMES.items(): add(n, f, 1, None, 4.0, 220, 1)

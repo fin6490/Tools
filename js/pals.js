@@ -137,7 +137,7 @@ export function nextTrophy(t) {
 /* ---------- the art ---------- */
 // Glossy little figures rendered in Blender (build/art/pals.py), each with its
 // eyes open and shut so it can blink. mini.webp holds them all, 64px each.
-const PAL_V = 1, SHEET = [...PALS.map((p) => p.id), "egg"];
+const PAL_V = 2, SHEET = [...PALS.map((p) => p.id), "egg"];
 const known = (id) => (PAL_BY_ID[id] ? id : "egg");
 const labelOf = (id) => (PAL_BY_ID[id] ? PAL_BY_ID[id].name : "A pal's egg");
 export const palUrl = (id, shut = false) => `/assets/art/pals/${known(id)}${shut ? "_shut" : ""}.webp?v=${PAL_V}`;

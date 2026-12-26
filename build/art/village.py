@@ -465,9 +465,9 @@ def shade(parts, floor=True):
             A[i] = memo[key]
         out.append(A)
     return out
-def pack(name, part, ao, scale, lift=0, info=None):
+def pack(name, part, ao, scale, lift=0, info=None, move=None):
     import numpy as np
-    P, N, U, C = part; P = P * scale; P[:, 2] += lift; G = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1); s = np.where(C <= .0031308, C * 12.92, 1.055 * np.power(np.maximum(C, 1e-8), 1 / 2.4) - .055); col = np.concatenate([np.clip(s, 0, 1), ao[:, None]], 1); col = (col * 255 + .5).astype(np.uint8); uv = np.stack([U, np.zeros_like(U)], 1).astype(np.float32)
+    P, N, U, C = part; P = P * scale; P[:, 2] += lift; G = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1); s = np.where(C <= .0031308, C * 12.92, 1.055 * np.power(np.maximum(C, 1e-8), 1 / 2.4) - .055); col = np.concatenate([np.clip(s, 0, 1), ao[:, None]], 1); col = (col * 255 + .5).astype(np.uint8); uv = np.stack([U, np.zeros_like(U) if move is None else move], 1).astype(np.float32)
     q = np.concatenate([np.round(P * 1000), np.round(N * 24), np.round(uv * 64), col // 4], 1).astype(np.int32); _, first, inv = np.unique(q, axis=0, return_index=True, return_inverse=True); print(name, len(first), 'corners', len(P) // 3, 'faces', flush=True)
     return dict(name=name, pos=G(P)[first].astype(np.float32), nrm=G(N)[first].astype(np.float32), uv=uv[first], col=col[first], idx=inv.reshape(-1).astype(np.uint32), info=info or {})
 def drawn(): return [o for o in bpy.data.objects if o.type in ('MESH', 'CURVE') and not o.hide_render and o not in PL.SHUT]
@@ -475,15 +475,18 @@ def under(o, names):
     while o:
         if o.name.split('.')[0] in names: return True
         o = o.parent
-def cast(folder):
-    out = []; fresh = lambda: (reset(None, 5), PL.OPEN.clear(), PL.SHUT.clear(), empty('x'))[-1]
-    # the lobster: a body, two arms that swing from the shoulder, and every hat
+def fresh(): reset(None, 5); PL.OPEN.clear(); PL.SHUT.clear(); return empty('x')
+def folk(out):
+    """Everyone who moves: the lobster (a body, two arms that swing from the shoulder), the shopkeepers and the pets. Returns where its feet are."""
+    import green, rig
     e = fresh(); PL.lobster(e); bpy.context.view_layer.update(); O = drawn(); arm = lambda o, s: (under(o, ('claw', 'arm')) and (o.matrix_world @ Vector(o.bound_box[0])).x * s > 0); L_, R_ = [o for o in O if arm(o, -1)], [o for o in O if arm(o, 1)]; B_ = [o for o in O if o not in L_ + R_]
-    parts = [model(q, 2.6, 700) for q in (B_, L_, R_)]; A = shade(parts); low = float(parts[0][0][:, 2].min()); K_ = .5
-    for n, p, a in zip(('body', 'arm_l', 'arm_r'), parts, A): out.append(pack('lobster_' + n, p, a, K_, -low * K_, dict(pivot=[(-.3 if n == 'arm_l' else .3 if n == 'arm_r' else 0), (.1 - low) * K_, .075])))
+    body, move, J, W = rig.rigged(B_, 2.6, 700); parts = [body] + [model(q, 2.6, 700) for q in (L_, R_)]; A = shade(parts); low = float(parts[0][0][:, 2].min()); K_ = .5
+    for n, p, a in zip(('body', 'arm_l', 'arm_r'), parts, A): out.append(pack('lobster_' + n, p, a, K_, -low * K_, dict(pivot=[(-.3 if n == 'arm_l' else .3 if n == 'arm_r' else 0), (.1 - low) * K_, .075], **(dict(rig=rig.moves(J, W, K_, -low * K_)) if n == 'body' else {})), move if n == 'body' else None))
+    for n, k, up in (('cass', .55, .0), ('sally', .5, 0), ('dave', .55, 0), ('burt', .6, .12), ('inspector', .56, 0), ('biscoe', .62, .12), ('rory', .5, .16), ('sam', .52, .08), ('delb', .52, 0)): green.alive(out, fresh, n, getattr(H, n), k, up, 2.8, 520, 2)
+    green.folk(out, fresh, low, K_); return low
+def cast(folder):
+    out = []; low = folk(out); K_ = .5          # and every hat
     for w in K.SHELL: e = fresh(); K.topped(e, w); bpy.context.view_layer.update(); q = model([o for o in drawn() if under(o, ('hat', 'cr'))], 2.2, 420); out.append(pack('hat_' + w, q, shade([q])[0], K_, -low * K_))
-    for n, k, up in (('cass', .55, .0), ('sally', .5, 0), ('dave', .55, 0), ('burt', .6, .12), ('inspector', .56, 0), ('biscoe', .62, .12), ('rory', .5, .16), ('sam', .52, .08), ('delb', .52, 0)):
-        e = fresh(); getattr(H, n)(e); bpy.context.view_layer.update(); q = model(drawn(), 2.8, 520); out.append(pack(n, q, shade([q])[0], k, up - float(q[0][:, 2].min()) * k))
     e = fresh(); H.boat(e, False); bpy.context.view_layer.update(); q = model(drawn(), 3.8, 900); out.append(pack('boat', q, shade([q])[0], 1.15))
     for t in K.TRIMS: e = fresh(); K.TRIMS[t](e); bpy.context.view_layer.update(); q = model(drawn(), 3.0, 420); out.append(pack('trim_' + t, q, shade([q])[0], 1.15))
     for n, f, k in (('bottle', K.i_bottle, .3), ('coin', K.i_coin, .3), ('gull', H.gull, .34), ('buoy', H.buoy, .8)): e = fresh(); f(e); bpy.context.view_layer.update(); q = model(drawn(), 2.4, 300); out.append(pack(n, q, shade([q])[0], k))
@@ -499,3 +502,4 @@ if __name__ == '__main__':
     elif what == 'bake': bake(folder, *n)
     elif what == 'finish': finish_bake(folder)
     elif what == 'cast': cast(folder)
+    elif what == 'folk': out = []; folk(out); write(os.path.join(folder, 'folk.bin'), {}, out)          # only those who move

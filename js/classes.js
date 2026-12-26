@@ -7,8 +7,8 @@
 // the browser's random device id and a hash of a random per-browser secret
 // (so only that browser can rename itself or leave). The teacher's browser
 // keeps the key that manages the class; the server only has its hash.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261226i";
-import { myDeviceId } from "./supa.js?v=20261226i";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261226j";
+import { myDeviceId } from "./supa.js?v=20261226j";
 
 const MY_KEY = "spindeck.class";          // { code, name, me } — the class this browser is in
 const OWN_KEY = "spindeck.classOwn";      // { CODE: { key, name } } — classes this browser made
