@@ -6,13 +6,14 @@
 // every region's rule is read off that solution — so the dominoes you're given
 // always have at least one valid placement. Seeded by the date (same for all),
 // resumes on refresh, spoiler-free shareable result. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261226b";
-import { getState, save } from "./storage.js?v=20261226b";
-import * as sound from "./sound.js?v=20261226b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226b";
-import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261226b";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261226b";
-import { track, shareLink } from "./track.js?v=20261226b";
+import { el, escapeHtml } from "./quizkit.js?v=20261226c";
+import { getState, save } from "./storage.js?v=20261226c";
+import * as sound from "./sound.js?v=20261226c";
+import { seaMat, mood } from "./playmat.js?v=20261226c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226c";
+import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261226c";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261226c";
+import { track, shareLink } from "./track.js?v=20261226c";
 
 // Points for a solved board: 1000 base, −40 per move spent beyond the minimum
 // (one placement per domino), and a small time penalty (−1 per 2s, capped).
@@ -342,7 +343,7 @@ export function initPips(root) {
   const panel = root.querySelector(".pips-panel");
   if (!panel) return;
   let soundOn = getState().soundOn !== false;
-  const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
+  const fx = (fn) => { mood(panel, fn); if (soundOn) try { fn(); } catch {} };
 
   const cfg = () => {
     const s = getState(); if (!s.pips) s.pips = {};
@@ -456,6 +457,7 @@ export function initPips(root) {
     syncFace();
     const msg = el("span", "pips-msg");
     controls.append(turn, faceBtn, msg); wrap.appendChild(controls);
+    seaMat(wrap, "pips");
     panel.appendChild(wrap);
 
     const cellRegion = {}; puzzle.regions.forEach((rg, ri) => rg.cells.forEach((ck) => (cellRegion[ck] = ri)));
@@ -617,6 +619,7 @@ export function initPips(root) {
   function renderResults() {
     const wrap = panel.querySelector(".pips-game");
     const old = panel.querySelector(".pips-results"); if (old) old.remove();
+    wrap.querySelectorAll(".pips-legend, .pips-tray, .pips-controls").forEach((x) => { x.hidden = true; });   // finished with
     const res = el("div", "pips-results");
     res.appendChild(el("p", "pips-res-ttl", "Solved it!"));
     res.appendChild(el("p", "pips-res-sub muted", `Every region satisfied in ${moves} placement${moves === 1 ? "" : "s"}.`));
@@ -634,8 +637,7 @@ export function initPips(root) {
     });
     const practice = el("button", "btn ghost", "Practice puzzle");
     practice.addEventListener("click", () => startGame(true, puzzle.level != null ? puzzle.level : 3));
-    const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
-    btns.append(share, practice, back); res.appendChild(btns);
+    btns.append(share, practice); res.appendChild(btns);
     if (!state.practice) markDailyDone("pips", state.score || 0, state.score > 0 ? `${state.score.toLocaleString("en-GB")} pts` : "✅");
     const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "pips");
 

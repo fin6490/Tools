@@ -7,18 +7,21 @@
 // so an in-progress game from those days still resumes. A wrong move costs a
 // point but you can try again. Spoiler-free share and a daily leaderboard
 // (fewest wrong tries + fastest wins). Resumes on refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261226b";
-import { getState, save } from "./storage.js?v=20261226b";
-import * as sound from "./sound.js?v=20261226b";
-import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261226b";
-import { PUZZLES } from "./chesspuzzles.js?v=20261226b";
-import { WEEK } from "./chesspuzzles2.js?v=20261226b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226b";
-import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261226b";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261226b";
-import { track, shareLink } from "./track.js?v=20261226b";
+import { el, escapeHtml } from "./quizkit.js?v=20261226c";
+import { getState, save } from "./storage.js?v=20261226c";
+import * as sound from "./sound.js?v=20261226c";
+import { seaMat, mood } from "./playmat.js?v=20261226c";
+import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261226c";
+import { PUZZLES } from "./chesspuzzles.js?v=20261226c";
+import { WEEK } from "./chesspuzzles2.js?v=20261226c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226c";
+import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261226c";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261226c";
+import { track, shareLink } from "./track.js?v=20261226c";
 
-const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+// A piece from the sheet pack.py makes: white then black, pawn knight bishop rook queen king.
+const NAME = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
+const pieceHtml = (p) => { const w = p === p.toUpperCase(), k = p.toLowerCase(); return `<span class="cpz-pc ${w ? "w" : "b"}" role="img" aria-label="${w ? "White" : "Black"} ${NAME[k]}" style="--at:${"pnbrqk".indexOf(k) + (w ? 0 : 6)}"></span>`; };
 const SQ = CHESS_TEST.SQNAME;
 const uci = (m) => SQ(m.from) + SQ(m.to) + (m.promo || "");
 const dayNumber = () => Math.max(1, Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 86400000) + 1);
@@ -50,7 +53,7 @@ export function initChessPuzzle(root) {
   const panel = root.querySelector(".chesspuzzle-panel");
   if (!panel) return;
   let soundOn = getState().soundOn !== false;
-  const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
+  const fx = (fn) => { mood(panel, fn); if (soundOn) try { fn(); } catch {} };
 
   const cfg = () => {
     const s = getState(); if (!s.chesspuzzle) s.chesspuzzle = {};
@@ -155,10 +158,10 @@ export function initChessPuzzle(root) {
     panel.innerHTML = "";
     const wrap = el("div", "chess-game cpz-game");
     const top = el("div", "chess-top");
-    const statusEl = el("span", "chess-status");
+    const statusEl = el("p", "chess-status");
+    top.innerHTML = `<span class="pips-ttl">Daily Chess #${dayNumber()} <small class="cpz-sub">You're White</small></span>`;
     const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
-    top.append(statusEl, back); wrap.appendChild(top);
-    wrap.appendChild(el("p", "cpz-sub muted", `Daily Chess Puzzle #${dayNumber()} · White to move · Mate in ${puz.mate}`));
+    top.append(back); wrap.append(top, statusEl);
     const boardEl = el("div", "chess-board"); wrap.appendChild(boardEl);
     const msg = el("p", "cpz-msg"); wrap.appendChild(msg);
     const bar = el("div", "chess-bar");
@@ -166,6 +169,7 @@ export function initChessPuzzle(root) {
     const revealBtn = el("button", "btn ghost", "Show solution");
     bar.append(resetBtn, revealBtn); wrap.appendChild(bar);
     const resWrap = el("div", "cpz-results"); wrap.appendChild(resWrap);
+    seaMat(wrap, "chess", { until: ".cpz-results" });
     panel.appendChild(wrap);
 
     let legal = [];
@@ -188,7 +192,7 @@ export function initChessPuzzle(root) {
         const cell = el("button", "chess-sq " + (dark ? "dark" : "light") + (selected === i ? " sel" : "") + (targets.has(i) ? (st.board[i] ? " cap" : " mv") : ""));
         const p = st.board[i];
         cell.dataset.sq = i;
-        if (p) { const g = el("span", "chess-pc " + (p === p.toUpperCase() ? "w" : "b"), GLYPH[p.toLowerCase()]); cell.appendChild(g); }
+        if (p) cell.insertAdjacentHTML("beforeend", pieceHtml(p));
         cell.addEventListener("click", () => onSquare(i));
         boardEl.appendChild(cell);
       }
@@ -197,7 +201,7 @@ export function initChessPuzzle(root) {
     function askPromotion(cb) {
       const ov = el("div", "chess-promo");
       const row = el("div", "chess-promo-row");
-      ["q", "r", "b", "n"].forEach((pr) => { const b = el("button", "chess-promo-pc w", GLYPH[pr]); b.addEventListener("click", () => { ov.remove(); cb(pr); }); row.appendChild(b); });
+      ["q", "r", "b", "n"].forEach((pr) => { const b = el("button", "chess-promo-pc w", pieceHtml(pr.toUpperCase())); b.addEventListener("click", () => { ov.remove(); cb(pr); }); row.appendChild(b); });
       ov.append(el("p", "chess-promo-ttl", "Promote to:"), row);
       panel.appendChild(ov);
     }
@@ -279,12 +283,12 @@ export function initChessPuzzle(root) {
 
     function renderResults(secs, score) {
       resWrap.innerHTML = "";
-      resetBtn.disabled = true; revealBtn.disabled = true;
+      resetBtn.disabled = true; revealBtn.disabled = true; bar.hidden = statusEl.hidden = msg.hidden = true;
       const res = el("div", "cpz-res");
       res.appendChild(el("p", "conn-res-ttl", won ? "Solved it!" : "Solution shown"));
       res.appendChild(el("p", "conn-res-sub muted", won
         ? (wrong === 0 ? `First try — mate in ${puz.mate}!` : `Solved with ${wrong} wrong move${wrong === 1 ? "" : "s"}.`)
-        : "Here's the mating line. Come back tomorrow for a new puzzle!"));
+        : "Come back tomorrow for a new one."));
       if (won) res.appendChild(el("p", "conn-res-score", `${score} points`));
 
       const emo = won ? (wrong === 0 ? "✅ clean" : "✅") : "❌";
@@ -337,17 +341,17 @@ export function initChessPuzzle(root) {
 
     const wrap = el("div", "chess-game cpz-game");
     const top = el("div", "chess-top");
-    const statusEl = el("span", "chess-status");
+    const statusEl = el("p", "chess-status");
+    top.innerHTML = `<span class="pips-ttl">${g2.practice ? "Practice puzzle" : `Daily Chess #${g2.day}`} <small class="cpz-sub">You're ${me === "w" ? "White" : "Black"} · Rated ${p2.rating}</small></span>`;
     const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
-    top.append(statusEl, back); wrap.appendChild(top);
-    const label = g2.practice ? "Practice puzzle" : `Daily Chess Puzzle #${g2.day}`;
-    wrap.appendChild(el("p", "cpz-sub muted", `${label} · You're ${me === "w" ? "White" : "Black"} · Rated ${p2.rating}${mate ? ` · Mate in ${mate}` : ""}`));
+    top.append(back); wrap.append(top, statusEl);
     const boardEl = el("div", "chess-board"); wrap.appendChild(boardEl);
     const msg = el("p", "cpz-msg"); wrap.appendChild(msg);
     const bar = el("div", "chess-bar");
     const revealBtn = el("button", "btn ghost", "Show solution");
     bar.append(revealBtn); wrap.appendChild(bar);
     const resWrap = el("div", "cpz-results"); wrap.appendChild(resWrap);
+    seaMat(wrap, "chess", { until: ".cpz-results" });
     panel.appendChild(wrap);
 
     const flash = (t, cls) => { msg.className = "cpz-msg" + (cls ? " " + cls : ""); msg.textContent = t; };
@@ -374,7 +378,7 @@ export function initChessPuzzle(root) {
         cell.type = "button";
         cell.setAttribute("aria-label", SQ(i));
         const pc = st.board[i];
-        if (pc) cell.appendChild(el("span", "chess-pc " + (pc === pc.toUpperCase() ? "w" : "b"), GLYPH[pc.toLowerCase()]));
+        if (pc) cell.insertAdjacentHTML("beforeend", pieceHtml(pc));
         if ((v & 7) === 0) cell.appendChild(el("span", "chess-coord rank", String(8 - r)));
         if (v >= 56) cell.appendChild(el("span", "chess-coord file", "abcdefgh"[c]));
         cell.addEventListener("click", () => onSquare(i));
@@ -386,7 +390,7 @@ export function initChessPuzzle(root) {
     function askPromotion(cb) {
       const ov = el("div", "chess-promo");
       const row = el("div", "chess-promo-row");
-      ["q", "r", "b", "n"].forEach((pr) => { const b = el("button", "chess-promo-pc " + me, GLYPH[pr]); b.addEventListener("click", () => { ov.remove(); cb(pr); }); row.appendChild(b); });
+      ["q", "r", "b", "n"].forEach((pr) => { const b = el("button", "chess-promo-pc " + me, pieceHtml(me === "w" ? pr.toUpperCase() : pr)); b.addEventListener("click", () => { ov.remove(); cb(pr); }); row.appendChild(b); });
       ov.append(el("p", "chess-promo-ttl", "Promote to:"), row);
       panel.appendChild(ov);
     }
@@ -460,11 +464,11 @@ export function initChessPuzzle(root) {
       return out.join("  ");
     }
     function renderResults2() {
-      resWrap.innerHTML = ""; revealBtn.disabled = true;
+      resWrap.innerHTML = ""; revealBtn.disabled = true; bar.hidden = statusEl.hidden = msg.hidden = true;   // the result underneath says it
       const res = el("div", "cpz-res");
       const won = g2.won, wrong = g2.wrong;
       res.appendChild(el("p", "conn-res-ttl", won ? "Solved it!" : "Solution shown"));
-      res.appendChild(el("p", "conn-res-sub muted", won ? (wrong === 0 ? "First try — clean solve!" : `Solved with ${wrong} wrong move${wrong === 1 ? "" : "s"}.`) : "Here's the winning line. Come back tomorrow for a new puzzle!"));
+      res.appendChild(el("p", "conn-res-sub muted", won ? (wrong === 0 ? "First try — clean solve!" : `Solved with ${wrong} wrong move${wrong === 1 ? "" : "s"}.`) : "Come back tomorrow for a new one."));
       if (won && !g2.practice) res.appendChild(el("p", "conn-res-score", `${g2.score} points`));
       const th = themeList(p2);
       const info = el("p", "cpz-themes");
@@ -483,8 +487,7 @@ export function initChessPuzzle(root) {
       }
       const more = el("button", g2.practice ? "btn primary" : "btn ghost", "Practice puzzle");
       more.addEventListener("click", () => { fx(sound.beep); startGame2(practicePuzzle()); });
-      const bk = el("button", "btn ghost", "Back"); bk.addEventListener("click", () => renderLobby());
-      btns.append(more, bk); res.appendChild(btns);
+      btns.append(more); res.appendChild(btns);
       if (!g2.practice) {
         markDailyDone("chess-puzzle", g2.score || 0, g2.score > 0 ? `${g2.score.toLocaleString("en-GB")} pts` : emo);
         const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "chess-puzzle");
@@ -499,7 +502,7 @@ export function initChessPuzzle(root) {
     if (g2.ply === 0) {
       // Show the position for a beat, then the opponent's move.
       flash(fresh ? "Your opponent is moving…" : "", "");
-      opponent(() => flash(mate ? `Your move: find mate in ${mate}.` : "Your move: find the best move.", ""));
+      opponent(() => flash("Your move.", ""));
     } else if (st.turn !== me && g2.ply < p2.moves.length) {
       opponent();   // reloaded mid-reply
     }

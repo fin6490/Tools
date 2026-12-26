@@ -6,13 +6,14 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261226b";
-import { getState, save } from "./storage.js?v=20261226b";
-import * as sound from "./sound.js?v=20261226b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226b";
-import { renderNextUp, markDailyDone, lobbyHero } from "./dailies.js?v=20261226b";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261226b";
-import { track, shareLink } from "./track.js?v=20261226b";
+import { el, escapeHtml } from "./quizkit.js?v=20261226c";
+import { getState, save } from "./storage.js?v=20261226c";
+import * as sound from "./sound.js?v=20261226c";
+import { seaMat, mood } from "./playmat.js?v=20261226c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226c";
+import { renderNextUp, markDailyDone, lobbyHero } from "./dailies.js?v=20261226c";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261226c";
+import { track, shareLink } from "./track.js?v=20261226c";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, and a small time penalty (−1 per 2s, capped). A failed
@@ -381,7 +382,7 @@ export function initConnections(root) {
   const panel = root.querySelector(".connections-panel");
   if (!panel) return;
   let soundOn = getState().soundOn !== false;
-  const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
+  const fx = (fn) => { mood(panel, fn); if (soundOn) try { fn(); } catch {} };
 
   const cfg = () => {
     const s = getState(); if (!s.connections) s.connections = {};
@@ -456,7 +457,7 @@ export function initConnections(root) {
     const wrap = el("div", "conn-game");
     const top = el("div", "conn-top");
     const fam = FAMILY_INFO[puzzle.family];
-    top.innerHTML = `<span class="conn-ttl">${state.practice ? "Practice puzzle" : "Maths Connections #" + dayNumber()}${fam ? ` <span class="conn-fam">${fam.icon} ${fam.name}</span>` : ""}</span>`;
+    top.innerHTML = `<span class="conn-ttl">${state.practice ? "Practice puzzle" : "Connections #" + dayNumber()}${fam ? ` <small class="conn-fam">${fam.name}</small>` : ""}</span>`;
     const quit = el("button", "btn ghost conn-quit", "Back");
     quit.addEventListener("click", () => renderLobby());
     top.appendChild(quit);
@@ -483,6 +484,7 @@ export function initConnections(root) {
     controls.append(shuffleBtn, clearBtn, submitBtn);
     bar.appendChild(controls);
     wrap.appendChild(bar);
+    seaMat(wrap, "connections");
     panel.appendChild(wrap);
 
     const remainingTiles = () => shuffleR(mulberry32((state.seed + state.found.length) >>> 0), puzzle.tiles.filter((t) => !state.found.includes(t.group)));
@@ -603,7 +605,7 @@ export function initConnections(root) {
     res.appendChild(el("p", "conn-res-ttl", won ? "Solved it!" : "Out of guesses"));
     res.appendChild(el("p", "conn-res-sub muted", won
       ? (state.mistakes === 0 ? "Flawless — no mistakes!" : `Solved with ${state.mistakes} mistake${state.mistakes === 1 ? "" : "s"}.`)
-      : "Here's the full solution above. Come back tomorrow for a new puzzle!"));
+      : "Come back tomorrow for a new one."));
     if (typeof state.score === "number") res.appendChild(el("p", "conn-res-score", `${state.score} points`));
 
     // Today's dailies: tick this one off and point at the next.
@@ -627,9 +629,7 @@ export function initConnections(root) {
     });
     const practice = el("button", "btn ghost", "Practice puzzle");
     practice.addEventListener("click", () => startGame(true));
-    const back = el("button", "btn ghost", "Back");
-    back.addEventListener("click", () => renderLobby());
-    btns.append(share, practice, back);
+    btns.append(share, practice);
     res.appendChild(btns);
 
 

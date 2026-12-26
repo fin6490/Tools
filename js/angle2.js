@@ -11,8 +11,9 @@
 // so it's the same for everyone. State is saved after every action, so a
 // refresh resumes mid-round. Helpers from angle.js are passed in (no import
 // cycle): { anglePuzzle, angleSvg, bandFor, angleType }.
-import { el, escapeHtml } from "./quizkit.js?v=20261226b";
-import * as sound from "./sound.js?v=20261226b";
+import { el, escapeHtml } from "./quizkit.js?v=20261226c";
+import * as sound from "./sound.js?v=20261226c";
+import { seaMat } from "./playmat.js?v=20261226c";
 
 export const ANGLE2_DAY = 354;
 export const ANGLE_SPOT_DAY = 356;
@@ -186,17 +187,18 @@ export function renderAngle2(ctx) {
   top.appendChild(back); wrap.appendChild(top);
   const steps = el("div", "a2-steps"); wrap.appendChild(steps);
   const body = el("div", "a2-body"); wrap.appendChild(body);
+  seaMat(wrap, "angle");
   panel.appendChild(wrap);
 
-  const ROUNDS = [["📐", "Guess"], ["✏️", "Draw"], ["⚖️", "Bigger?"], SPOT ? ["🔍", "Spot it"] : ["🧮", "Find x"]];
+  const ROUNDS = ["Guess", "Draw", "Bigger?", SPOT ? "Spot it" : "Find x"];
   const r4pts = () => SPOT ? (R.spots || []).filter((x) => x.ok).length * SPOT_PTS : (R.facts || []).reduce((s, f) => s + (f.ok === 1 ? 50 : f.ok === 2 ? 25 : 0), 0);
   const pts = () => [state.p1 || 0, (R.draws || []).reduce((s, d) => s + drawPoints(d.err), 0), (R.picks || []).filter((p) => p.ok).length * 30, r4pts()];
   function drawSteps() {
     const p = pts();
     steps.hidden = false;
-    steps.innerHTML = ROUNDS.map(([ico, name], i) => {
+    steps.innerHTML = ROUNDS.map((name, i) => {
       const n = i + 1, done = R.round > n || state.over, cur = R.round === n && !state.over;
-      return `<span class="a2-step${done ? " done" : ""}${cur ? " cur" : ""}"><span class="a2-step-n">${done ? "✓" : n}</span>${ico} ${name}${done ? ` <b>${p[i]}</b>` : ""}</span>`;
+      return `<span class="a2-step${done ? " done" : ""}${cur ? " cur" : ""}"><span class="a2-step-n">${done ? "✓" : n}</span>${name}${done ? ` <b>${p[i]}</b>` : ""}</span>`;
     }).join("");
   }
   const save = () => { persist(); drawSteps(); };
@@ -209,7 +211,7 @@ export function renderAngle2(ctx) {
   function round1() {
     body.innerHTML = "";
     body.appendChild(el("p", "a2-ttl", "Round 1 · Guess the angle"));
-    body.appendChild(el("p", "a2-sub muted", "Six tries. Each guess says how close you are and whether it's bigger or smaller."));
+    body.appendChild(el("p", "a2-sub muted", "Six tries. Each one tells you bigger or smaller."));
     const fig = el("div", "ang-fig"); body.appendChild(fig);
     const form = el("form", "ang-form");
     form.innerHTML = `<div class="ang-inrow">
@@ -500,7 +502,7 @@ export function renderAngle2(ctx) {
     const r2 = "✏️ " + R.draws.map((d) => drawEmo(d.err)).join("");
     const r3 = "⚖️ " + R.picks.map((x) => (x.ok ? "🟩" : "🟥")).join("");
     const r4 = SPOT ? "🔍 " + R.spots.map((x) => (x.ok ? "🎯" : "❌")).join("") : "🧮 " + R.facts.map((f) => (f.ok === 1 ? "✅" : f.ok === 2 ? "☑️" : "❌")).join("");
-    return { line1: `${r1} · ${r2}`, line2: `${r3} · ${r4}`, rounds: pts(), names: ROUNDS.map(([ico, name]) => `${ico} ${name}`) };
+    return { line1: `${r1} · ${r2}`, line2: `${r3} · ${r4}`, rounds: pts(), names: ROUNDS };
   }
 
   function show() {

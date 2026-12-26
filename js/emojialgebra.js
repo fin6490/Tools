@@ -2,17 +2,19 @@
 // Three puzzles a day (warm-up, main, brain-buster). Work out what each fruit
 // is worth from the picture sums, then answer the last line. Three tries each.
 
-import { el, escapeHtml } from "./quizkit.js?v=20261226b";
-import { getState, save } from "./storage.js?v=20261226b";
-import * as sound from "./sound.js?v=20261226b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226b";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261226b";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261226b";
-import { track, shareLink } from "./track.js?v=20261226b";
-import { FRUITS, LEVELS, TRIES, puzzlesForDay, puzzlesFor, puzzlePoints } from "./emojialgebra-data.js?v=20261226b";
+import { el, escapeHtml } from "./quizkit.js?v=20261226c";
+import { getState, save } from "./storage.js?v=20261226c";
+import * as sound from "./sound.js?v=20261226c";
+import { seaMat, mood } from "./playmat.js?v=20261226c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226c";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261226c";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261226c";
+import { track, shareLink } from "./track.js?v=20261226c";
+import { FRUITS, LEVELS, TRIES, puzzlesForDay, puzzlesFor, puzzlePoints } from "./emojialgebra-data.js?v=20261226c";
 
 const GAME = "emoji-algebra";
-const fruitSvg = (f, cls = "ea-fruit") => `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true">${FRUITS[f].svg}</svg>`;
+// The fruit are pictures on one sheet, in FRUITS order (build/art/pieces.py).
+const fruitSvg = (f, cls = "ea-fruit") => `<span class="${cls}" aria-hidden="true" style="--at:${f}"></span>`;
 const termLabel = (t) => `${t.n} ${t.n === 1 ? FRUITS[t.f].one : FRUITS[t.f].many}`;
 const opWord = { "+": "plus", "−": "minus", "×": "times" };
 const resultEmoji = (p) => (p.solvedOn == null ? (p.tries.length ? "🟥".repeat(p.tries.length) : "⬛") : "🟥".repeat(p.solvedOn) + "🟩");
@@ -21,7 +23,7 @@ export function initEmojiAlgebra(root) {
   const panel = root.querySelector(".emojialgebra-panel");
   if (!panel) return;
   let soundOn = getState().soundOn !== false;
-  const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
+  const fx = (fn) => { mood(panel, fn); if (soundOn) try { fn(); } catch {} };
   const cfg = () => { const s = getState(); if (!s.emojialgebra) s.emojialgebra = { streak: 0, last: 0 }; return s.emojialgebra; };
   const savedDaily = () => { const d = cfg().daily; return d && d.day === dayNumber() ? d : null; };
 
@@ -120,9 +122,6 @@ export function initEmojiAlgebra(root) {
     });
     wrap.appendChild(steps);
 
-    const head = el("p", "ea-head", `${LEVELS[p.level].name} · worth ${LEVELS[p.level].pts}`);
-    wrap.appendChild(head);
-
     const board = el("div", "ea-board");
     p.lines.forEach((l) => {
       const row = el("div", "ea-line");
@@ -170,8 +169,8 @@ export function initEmojiAlgebra(root) {
         if (!/^\d{1,5}$/.test(raw)) { input.focus(); msg.textContent = "Type a whole number."; return; }
         const n = +raw;
         if (p.tries.includes(n)) { msg.textContent = `You've already tried ${n}.`; return; }
-        if (n === p.answer) { p.solvedOn = p.tries.length; fx(() => sound.fanfare()); }
-        else { p.tries.push(n); fx(() => sound.buzz()); }
+        if (n === p.answer) { p.solvedOn = p.tries.length; fx(sound.fanfare); }
+        else { p.tries.push(n); fx(sound.buzz); }
         afterMove();
       };
       check.addEventListener("click", submit);
@@ -194,6 +193,7 @@ export function initEmojiAlgebra(root) {
 
     const res = el("div", "ea-results");
     wrap.appendChild(res);
+    seaMat(wrap, "emojialgebra", { until: ".ea-results" });
     panel.appendChild(wrap);
     if (g.over && g.resultsShown) renderResults(res);
   }

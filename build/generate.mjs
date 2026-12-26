@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261226b" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261226c" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -737,7 +737,7 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <!-- LOBSTER POTS (print-and-play business game; lobster.js builds the screens) -->
   <main class="view view-lobster" data-view-panel="lobster" hidden>
     <a class="lp-play" href="/lobster-pots/play/">
-      <img src="/assets/shots/lobster-pots.webp?v=20261226b" alt="" width="720" height="394" />
+      <img src="/assets/shots/lobster-pots.webp?v=20261226c" alt="" width="720" height="394" />
       <span class="lp-play-text">
         <span class="lp-play-title">Play Lobster Pots online</span>
         <span class="lp-play-desc">Beat four rival skippers, then spend your catch in the village: hats, pets, even a house.</span>
@@ -1259,13 +1259,12 @@ ${simpleHeader()}
   <div id="dailySetCard" class="dl-setcard"></div>
   <div id="dailyFestive" class="dl-festive-mount"></div>
   <h2 class="dl-grid-ttl dl-section-ttl">The daily five</h2>
-  <div class="hub-grid dl-grid dl-rows">
+  <div class="hub-grid dl-grid dl-rows dl-five">
 ${five}
   </div>
   <div id="dailyComboBoard" class="dl-board-mount"></div>
   <div id="dailyReminder" class="rm-mount"></div>
-  <p class="dl-class-mount"><a id="dailyLeague" class="dl-class-link" href="/league/?new=1">Make a league for your group chat →</a></p>
-  <p class="dl-class-mount"><a id="dailyClass" class="dl-class-link" href="/class-leaderboard/">Teachers: make a class leaderboard →</a></p>
+  <p class="dl-class-mount dl-groups"><a id="dailyLeague" class="btn ghost" href="/league/?new=1">Make a league with friends</a><a id="dailyClass" class="btn ghost" href="/class-leaderboard/">Teachers: class leaderboard</a></p>
   <h2 class="dl-grid-ttl dl-section-ttl">More dailies</h2>
   <div class="hub-grid dl-grid dl-rows">
 ${more}

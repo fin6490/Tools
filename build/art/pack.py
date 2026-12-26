@@ -1,7 +1,8 @@
 """Turn render.py's PNGs into the site's pictures.
     python pack.py <folder of PNGs>             writes assets/art/*.webp
     python pack.py <folder of pals.py's PNGs> pals   writes assets/art/pals: each pal, the
-        thumbnail sheet (mini.webp) and the mouse cursors (cur/*.png)"""
+        thumbnail sheet (mini.webp) and the mouse cursors (cur/*.png)
+    python pack.py <folder of pieces.py's PNGs> pieces   writes chesspieces.webp and fruit.webp"""
 import os, re, sys
 from PIL import Image, ImageDraw
 
@@ -23,7 +24,18 @@ def pals():
     p = os.path.join(out, 'mini.webp'); sheet.save(p, quality=84, method=6); print(f'{len(names)} pals, {total / 1024:.0f} KB; sheet {os.path.getsize(p) / 1024:.0f} KB'); sys.exit()
 
 
+def pieces():
+    """pieces.py's pictures as two sheets, in the order js/chesspuzzle.js and the FRUITS in js/emojialgebra-data.js count them."""
+    fruit = re.findall(r'^\s*\{ id: "(\w+)", emoji', open(os.path.join(root, '..', '..', 'js', 'emojialgebra-data.js')).read(), re.M)
+    for out, names in (('chesspieces', [c + p for c in 'wb' for p in 'pnbrqk']), ('fruit', fruit)):
+        sheet = Image.new('RGBA', (144 * len(names), 144))
+        for i, n in enumerate(names): sheet.paste(Image.open(os.path.join(src, n + '.png')).convert('RGBA').resize((140, 140), Image.LANCZOS), (144 * i + 2, 2))
+        p = os.path.join(root, out + '.webp'); sheet.save(p, quality=86, method=6); print(out, names, f'{os.path.getsize(p) / 1024:.0f} KB')
+    sys.exit()
+
+
 if len(sys.argv) > 2 and sys.argv[2] == 'pals': pals()
+if len(sys.argv) > 2 and sys.argv[2] == 'pieces': pieces()
 QUALITY = {'dive': 80, 'reef': 80, 'connections': 80, 'angle': 80, 'ladder': 80, 'axiom': 80, 'mathsgrid': 80, 'emojialgebra': 80, 'pips': 80, 'chess': 80, 'divetall': 78, 'reeftall': 78, 'reefstrip': 82}
 os.makedirs(root, exist_ok=True); total = 0
 for f in sorted(os.listdir(src)):
