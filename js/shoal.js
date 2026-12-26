@@ -8,23 +8,24 @@
 // (deepdive.js, divebank.js) and flips the points. The daily is the same for
 // everyone, ramps from easy to hard, never shares a prompt with today's Deep
 // Dive, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261225c";
-import { getState, save } from "./storage.js?v=20261225c";
-import * as sound from "./sound.js?v=20261225c";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261225c";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261225c";
-import { markDailyDone, renderNextUp, dayNumber, dailyDone } from "./dailies.js?v=20261225c";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261225c";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261225c";
-import { DIVE_CORE } from "./deepdive.js?v=20261225c";
-import { ico, badge, lockedBadge } from "./art.js?v=20261225c";
-import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261225c";
-import { pictureButton } from "./resultpic.js?v=20261225c";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261226a";
+import { getState, save } from "./storage.js?v=20261226a";
+import * as sound from "./sound.js?v=20261226a";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226a";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261226a";
+import { markDailyDone, renderNextUp, dayNumber, dailyDone } from "./dailies.js?v=20261226a";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261226a";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261226a";
+import { DIVE_CORE } from "./deepdive.js?v=20261226a";
+import { ico, badge, lockedBadge } from "./art.js?v=20261226a";
+import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261226a";
+import { pictureButton } from "./resultpic.js?v=20261226a";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261225c";
-import { track, shareLink } from "./track.js?v=20261225c";
-import { renderYesterday } from "./yesterday.js?v=20261225c";
-import { renderReminder } from "./remind.js?v=20261225c";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261226a";
+import { track, shareLink } from "./track.js?v=20261226a";
+import { renderYesterday } from "./yesterday.js?v=20261226a";
+import { ifCrowd } from "./busy.js?v=20261226a";
+import { renderReminder } from "./remind.js?v=20261226a";
 
 const { keysFor, hasList, listsFor, listsIn, whenLists, ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
@@ -528,7 +529,7 @@ export function initShoal(root) {
           if (me && !shown.includes(me)) shown.push(me);
           if (me && myLabel !== "Something else") rankTxt = `#${rankOf(me)} on the board`;
           boardHtml = `<ol class="qf-board">${shown.map((x) => { const pc = Math.round(x.n / total * 100); return `<li class="${x === me ? "me" : ""}"><span class="qf-rank">${rankOf(x)}</span><span class="qf-bar" style="--w:${Math.max(4, pc)}%"><span>${escapeHtml(x.label)}${x === me ? " ←" : ""}</span></span><span class="qf-pc">${pc}%</span></li>`; }).join("")}</ol>`
-            + `<p class="qf-note muted">${fmt(total)} answers today, yours included</p>`;
+            + ifCrowd(total, (n) => `<p class="qf-note muted">${n} answers today, yours included</p>`);
         }
       }
       const card = el("div", "qf-card sh-qf");
@@ -537,7 +538,7 @@ export function initShoal(root) {
       card.innerHTML = `<div class="qf-head"><span class="qf-kicker">${why}</span><span class="qf-gain">${gain}</span></div>`
         + (res.answer ? `<p class="qf-ans">“${escapeHtml(res.answer)}”${res.note ? ` <span class="muted qf-note">${escapeHtml(res.note)}</span>` : ""}</p>` : "")
         + ladderHtml(TIERS, res.tier, [5, 4, 3, 2, 1, 0]) + boardHtml
-        + (res.crowd ? `<p class="qf-note muted">Scored by ${fmt(res.crowd)} real answers to this prompt</p>` : res.judged && !res.note ? `<p class="qf-note muted">Not on our list, so we checked it: it counts.</p>` : "");
+        + (res.crowd ? `<p class="qf-note muted">Scored by ${ifCrowd(res.crowd, (n) => `${n} `)}real answers to this prompt</p>` : res.judged && !res.note ? `<p class="qf-note muted">Not on our list, so we checked it: it counts.</p>` : "");
       if (!boardHtml) {
         const common = mostSaidOf(g, p, 2);
         const hint = res.tier === 0 ? `${FISHI} Spot on: that's what most people say.` : common.length ? `${FISHI} Most people say ${common.map((x) => `<b>${escapeHtml(x)}</b>`).join(" or ")}` : "";
@@ -711,10 +712,10 @@ export function initShoal(root) {
         const players = Math.max(0, ...split.map((x) => x.total));
         cb.innerHTML = "";
         if (players < 3) {
-          cb.appendChild(el("p", "muted sh-crowd-note", `You're one of the first ${players > 1 ? players + " players" : "players"} today. Check back later to see how the shoal answered.`));
+          cb.appendChild(el("p", "muted sh-crowd-note", "Today's answers are still coming in. Check back later to see how the shoal answered."));
           return;
         }
-        cb.appendChild(el("p", "muted sh-crowd-note", `${fmt(players)} players so far today. Your answer is outlined.`));
+        cb.appendChild(el("p", "muted sh-crowd-note", `${ifCrowd(players, (n) => `${n} players so far today. `)}Your answer is outlined.`));
         g.prompts.forEach((p, i) => {
           const sp = split[i]; if (!sp.total) return;
           const r = g.results[i];

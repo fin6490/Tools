@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261225c" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261226a" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -737,7 +737,7 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <!-- LOBSTER POTS (print-and-play business game; lobster.js builds the screens) -->
   <main class="view view-lobster" data-view-panel="lobster" hidden>
     <a class="lp-play" href="/lobster-pots/play/">
-      <img src="/assets/shots/lobster-pots.webp?v=20261225c" alt="" width="720" height="394" />
+      <img src="/assets/shots/lobster-pots.webp?v=20261226a" alt="" width="720" height="394" />
       <span class="lp-play-text">
         <span class="lp-play-title">Play Lobster Pots online</span>
         <span class="lp-play-desc">Beat four rival skippers, then spend your catch in the village: hats, pets, even a house.</span>
@@ -1649,10 +1649,10 @@ for (let h = 6; h <= 22; h++) {
   const ics = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SpinDecks//Daily reminder//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     "BEGIN:VEVENT", `UID:spindecks-daily-${hh}@spindecks.app`, "DTSTAMP:20261222T000000Z", `DTSTART:20261223T${hh}0000`, "DURATION:PT15M", "RRULE:FREQ=DAILY",
-    "SUMMARY:SpinDecks: where did I finish?",
-    "DESCRIPTION:See where yesterday's dive finished\\, then play today's three.",
+    "SUMMARY:SpinDecks: today's puzzles",
+    "DESCRIPTION:See what everyone said yesterday\\, then play today's three.",
     "URL:https://spindecks.app/daily/?r=2",
-    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:SpinDecks: where did I finish?", "TRIGGER:PT0M", "END:VALARM",
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:SpinDecks: today's puzzles", "TRIGGER:PT0M", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR",
   ].join("\r\n") + "\r\n";
   const full = resolve(ROOT, `reminders/spindecks-daily-${hh}.ics`);

@@ -9,32 +9,33 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261225c";
-import { US, us } from "./locale.js?v=20261225c";
-import { getState, save } from "./storage.js?v=20261225c";
-import * as sound from "./sound.js?v=20261225c";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261225c";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261225c";
-import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261225c";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261225c";
-import { markDailyDone, renderNextUp, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261225c";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261225c";
-import { myLeagues, leagueUrl, friendTag, nameFriends } from "./leagues.js?v=20261225c";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261225c";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261225c";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261225c";
-import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261225c";
-import { pictureButton } from "./resultpic.js?v=20261225c";
-import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261225c";
-import { GK_BANK, GK_FILES } from "./divebank.js?v=20261225c";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261225c";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261225c";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261226a";
+import { US, us } from "./locale.js?v=20261226a";
+import { getState, save } from "./storage.js?v=20261226a";
+import * as sound from "./sound.js?v=20261226a";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261226a";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, isSignedIn, getDiveStats, putDiveStats } from "./supa.js?v=20261226a";
+import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261226a";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261226a";
+import { markDailyDone, renderNextUp, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261226a";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261226a";
+import { myLeagues, leagueUrl, friendTag, nameFriends } from "./leagues.js?v=20261226a";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261226a";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261226a";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261226a";
+import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261226a";
+import { pictureButton } from "./resultpic.js?v=20261226a";
+import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261226a";
+import { GK_BANK, GK_FILES } from "./divebank.js?v=20261226a";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261226a";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261226a";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261225c";
-import { track, shareLink } from "./track.js?v=20261225c";
-import { renderYesterday } from "./yesterday.js?v=20261225c";
-import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261225c";
-import { renderReminder } from "./remind.js?v=20261225c";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261226a";
+import { track, shareLink } from "./track.js?v=20261226a";
+import { renderYesterday } from "./yesterday.js?v=20261226a";
+import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261226a";
+import { QUIET, crowded, ifCrowd } from "./busy.js?v=20261226a";
+import { renderReminder } from "./remind.js?v=20261226a";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -345,7 +346,7 @@ function crowdRows(st, mine) {
 const pctTxt = (n, total) => { const v = n / Math.max(1, total) * 100; return v >= 1 ? Math.round(v) + "%" : "<1%"; };
 function crowdHtml(st, mine) {
   const base = (st && st.total) || 0;
-  if (base < CROWD_SHOW) return mine ? `<p class="dd-crowd-first">You're one of the first divers to answer this one.</p>` : "";
+  if (base < CROWD_SHOW) return "";
   const { rows, total } = crowdRows(st, mine);
   const shown = rows.filter((r) => (mine && r.a === mine.ans) || !RUDE.test(r.d)).slice(0, 5);
   const peak = Math.max(1, ...shown.map((r) => r.n));
@@ -358,7 +359,7 @@ function crowdHtml(st, mine) {
     const meRow = rows.find((r) => r.a === mine.ans);
     foot = `<p class="dd-crowd-you">${meRow && meRow.n > 1 ? `<b>${escapeHtml(mine.disp)}</b>: ${pctTxt(meRow.n, total)} of divers said it.` : `Nobody else has said <b>${escapeHtml(mine.disp)}</b> yet.`}</p>`;
   }
-  return `<p class="dd-crowd-ttl">What divers said <span>${total.toLocaleString("en-GB")} answers</span></p><div class="dd-cbars">${bars}</div>${foot}`;
+  return `<p class="dd-crowd-ttl">What divers said${ifCrowd(total, (n) => ` <span>${n} answers</span>`)}</p><div class="dd-cbars">${bars}</div>${foot}`;
 }
 // "12%" for the results list (your answer counted in).
 function saidPct(st, mine) {
@@ -1113,7 +1114,7 @@ const hasList = (p) => !p || !p.k || p.k in GK_LISTS;
 function fetchList(k) {
   const n = parseInt(k, 36) % GK_FILES;
   if (!gkFiles.has(n)) {
-    const get = (again) => import(`./gk/${n}.js?v=20261225c${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
+    const get = (again) => import(`./gk/${n}.js?v=20261226a${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
     gkFiles.set(n, get("").catch(() => new Promise((r) => setTimeout(r, 1000)).then(() => get("&again"))).catch(() => { gkFiles.delete(n); }));
   }
   return gkFiles.get(n);
@@ -1745,7 +1746,7 @@ function createDive(root, CFG) {
     const set = new Set();
     for (let d = day; d <= day + 5; d++) diveDayPlan(d).forEach((f) => set.add(f));
     try {
-      const m = await Promise.race([import("./shoal.js?v=20261225c"), new Promise((r) => setTimeout(r, 2500, null))]);
+      const m = await Promise.race([import("./shoal.js?v=20261226a"), new Promise((r) => setTimeout(r, 2500, null))]);
       if (m) for (let d = day; d <= day + 1; d++) m.shoalPlanFor(d).forEach((f) => set.add(f));
       endSkip = { day, set };
     } catch {}
@@ -2087,7 +2088,7 @@ function createDive(root, CFG) {
     panel.innerHTML = `<p class="muted dd-boardload">Loading…</p>`;
     try {
       const o = { fx, sound, from, code: room || "", onExit: () => renderLobby(), daily: divedToday() ? null : () => startDaily(), together };
-      if (room != null) (await import("./diveroom.js?v=20261225c")).startRoom(panel, o); else (await import("./partydive.js?v=20261225c")).startParty(panel, o);
+      if (room != null) (await import("./diveroom.js?v=20261226a")).startRoom(panel, o); else (await import("./partydive.js?v=20261226a")).startParty(panel, o);
     } catch { renderLobby("Couldn't load that. Check your connection and try again."); }
   }
   const partyLink = () => (PARTY_ON ? { icon: "phone", label: "Friends", cls: "dd-partyentry", go: () => { fx(sound.beep); openParty("lobby", ""); } } : null);
@@ -2152,12 +2153,12 @@ function createDive(root, CFG) {
     if (!SUPABASE_ENABLED) { line.textContent = "Leaderboards are offline."; return box; }
     diveDayBoard(g.archive).then((rows) => {
       if (!box.isConnected) return;
-      if (!rows.length) { line.textContent = `No divers posted on ${when}.`; return; }
+      if (!rows.length) { line.textContent = "There's no board for that day."; return; }
       // Ranked as if you'd dived that day: one more diver in the field.
       const deeper = rows.filter((r) => r.depth > m).length, total = rows.length + 1;
       const pct = Math.round((100 * rows.filter((r) => r.depth < m).length) / rows.length);
       line.classList.remove("muted");
-      line.innerHTML = `<span class="dd-rankhero-n">#${deeper + 1}</span><span class="dd-rankhero-t">of ${total.toLocaleString("en-GB")} on ${escapeHtml(when)}</span>`;
+      line.innerHTML = `<span class="dd-rankhero-n">#${deeper + 1}</span><span class="dd-rankhero-t">${ifCrowd(total, (n) => `of ${n} `)}on ${escapeHtml(when)}</span>`;
       line.className = "dd-rankhero dd-archrank-line";
       const sub = el("p", "dd-rank muted");
       sub.innerHTML = deeper === 0 ? `${ico("wave", "ico-wave")} Deeper than everyone who dived it on the day.`
@@ -2238,7 +2239,7 @@ function createDive(root, CFG) {
     const more = []; // everything that isn't needed to start playing
     // Back after a finished daily: its result takes the place of the intro line.
     // "See what everyone said" opens that day's answers, under More.
-    const res = KS3 && CFG.deal ? pendingResult(c) : null;
+    const res = !QUIET && KS3 && CFG.deal ? pendingResult(c) : null;
     let ym = null, moreBox = null, resPrompts = null;
     if (res && res.day >= GK_DAY) { try { resPrompts = CFG.deal(mulberry32(ymdOfDay(res.day)), res.day); } catch { resPrompts = null; } }
     const said = resPrompts ? resPrompts.map((p) => (p.oneShot || p.noCrowd ? null : pkOf(p.text))) : [];
@@ -2561,7 +2562,7 @@ function createDive(root, CFG) {
       if (crowdOn) {
         const html = crowdHtml(g.stats && g.stats[p.pk], res.tier >= 0 ? res.canon : null);
         if (html) card.appendChild(el("div", "dd-crowd", html));
-        if (res.crowd) card.appendChild(el("p", "dd-crowd-note muted", `Rarity set by ${res.crowd.toLocaleString("en-GB")} divers' answers.`));
+        if (res.crowd) card.appendChild(el("p", "dd-crowd-note muted", `Rarity set by ${ifCrowd(res.crowd, (n) => `${n} divers' answers`, "real divers' answers")}.`));
       }
       let hint = "";
       if (p.oneShot && p.reveal) hint = `${BULB} ${mathHtml(p.reveal)}`;
@@ -2815,7 +2816,7 @@ function createDive(root, CFG) {
     if (rr && rs) {
       const hero = el("div", "dd-rarest");
       hero.innerHTML = `<span class="dd-rarest-kick">${ico("gem")} Your rarest answer</span><span class="dd-rarest-ans">“${escapeHtml(rr.answer)}”</span>`
-        + `<span class="dd-rarest-stat">${rs.charAt(0).toUpperCase() + rs.slice(1)}${rr.share != null && rr.total ? ` <span class="muted">(${rr.total.toLocaleString("en-GB")} answers)</span>` : ""}</span>`
+        + `<span class="dd-rarest-stat">${rs.charAt(0).toUpperCase() + rs.slice(1)}${rr.share != null ? ifCrowd(rr.total, (n) => ` <span class="muted">(${n} answers)</span>`) : ""}</span>`
         + `<span class="dd-rarest-q">${mathHtml(rr.prompt)}</span>`;
       wrap.appendChild(hero);
     }
@@ -2921,9 +2922,9 @@ function createDive(root, CFG) {
         const hero = el("p", "dd-rankhero"); hero.hidden = true;
         board.onLoaded = (info, scope) => {
           if (!info || info.youIdx < 0) { hero.hidden = true; return; }
-          const when = scope === "today" ? "divers today" : scope === "week" ? "divers this week" : "on the all-time board";
+          const when = scope === "today" ? "today" : scope === "week" ? "this week" : "on the all-time board";
           hero.hidden = false;
-          hero.innerHTML = `<span class="dd-rankhero-n">#${info.youIdx + 1}</span><span class="dd-rankhero-t">${scope === "all" ? when : `of ${info.total}${info.total >= 50 ? "+" : ""} ${when}`}</span>`;
+          hero.innerHTML = `<span class="dd-rankhero-n">#${info.youIdx + 1}</span><span class="dd-rankhero-t">${when}</span>`;
         };
         board.classList.add("dd-board-hero");
         sub.append(hero, board, status, r, rank, early, dist);
@@ -2933,15 +2934,15 @@ function createDive(root, CFG) {
             if (!res) return;
             rank.hidden = false;
             rank.innerHTML = res.pct >= 50
-              ? `${ico("wave", "ico-wave")} You dived deeper than <b>${res.pct}%</b> of this week's ${res.total} divers.`
-              : `${ico("bubble", "ico-wave")} Deeper dives await — you're ahead of <b>${res.pct}%</b> of this week's ${res.total} divers.`;
+              ? `${ico("wave", "ico-wave")} You dived deeper than <b>${res.pct}%</b> of this week's ${ifCrowd(res.total, (n) => `${n} `)}divers.`
+              : `${ico("bubble", "ico-wave")} Deeper dives await — you're ahead of <b>${res.pct}%</b> of this week's ${ifCrowd(res.total, (n) => `${n} `)}divers.`;
             if (res.depths && res.depths.length >= 5) { dist.hidden = false; dist.innerHTML = depthHistogram(res.depths, m); }
           }).catch(() => {});
           // How early you were to today's daily — and the early-bird badges.
           if (g.daily) {
             divePlayPlace({ board: CFG.board }).then((pl) => {
               if (!pl || !pl.place) return;
-              if (pl.place <= 3) {
+              if (!QUIET && pl.place <= 3) {
                 early.hidden = false;
                 early.innerHTML = `${medal(pl.place)} You were the ${pl.place === 1 ? "1st" : pl.place === 2 ? "2nd" : "3rd"} to dive today!`;
               }
@@ -3046,7 +3047,7 @@ function createDive(root, CFG) {
     const back = el("button", "btn ghost", "Back");
     back.addEventListener("click", () => renderLobby());
     // The same result as a picture, for a group chat or a story.
-    const place = () => { const at = g.daily && !dailyReplay && c.ydAns && c.ydAns.seed === todaySeed ? c.ydAns.at : null; return at && at.n >= 5 && at.p <= at.n / 2 ? `#${at.p} of ${at.n} divers so far` : zoneFor(chDepth).name; };
+    const place = () => { const at = g.daily && !dailyReplay && c.ydAns && c.ydAns.seed === todaySeed ? c.ydAns.at : null; return at && crowded(at.n) && at.p <= at.n / 2 ? `#${at.p} of ${at.n} divers so far` : zoneFor(chDepth).name; };
     const PICS = ["#45c46a", "#3d8bff", "#3d8bff", "#a163ff", "#a163ff", "#ffcf4a"];
     const picture = pictureButton({
       row, game: "deep-dive", name: "deep-dive-result.jpg", text: shareText,
@@ -3102,7 +3103,7 @@ function createDive(root, CFG) {
     if (rr && rs) {
       const hero = el("div", "dd-rarest");
       hero.innerHTML = `<span class="dd-rarest-kick">${ico("gem")} Your rarest answer</span><span class="dd-rarest-ans">“${escapeHtml(rr.answer)}”</span>`
-        + `<span class="dd-rarest-stat">${rs.charAt(0).toUpperCase() + rs.slice(1)}${rr.share != null && rr.total ? ` <span class="muted">(${rr.total.toLocaleString("en-GB")} answers)</span>` : ""}</span>`
+        + `<span class="dd-rarest-stat">${rs.charAt(0).toUpperCase() + rs.slice(1)}${rr.share != null ? ifCrowd(rr.total, (n) => ` <span class="muted">(${n} answers)</span>`) : ""}</span>`
         + `<span class="dd-rarest-q">${mathHtml(rr.prompt)}</span>`;
       wrap.appendChild(hero);
     }
@@ -3149,7 +3150,7 @@ function createDive(root, CFG) {
       board.onLoaded = (info, scope) => {
         if (!info || info.youIdx < 0) { hero.hidden = true; return; }
         hero.hidden = false;
-        hero.innerHTML = `<span class="dd-rankhero-n">#${info.youIdx + 1}</span><span class="dd-rankhero-t">${scope === "all" ? "on the all-time board" : `of ${info.total}${info.total >= 50 ? "+" : ""} Endless dives ${scope === "today" ? "today" : "this week"}`}</span>`;
+        hero.innerHTML = `<span class="dd-rankhero-n">#${info.youIdx + 1}</span><span class="dd-rankhero-t">${scope === "all" ? "on the all-time board" : scope === "today" ? "today" : "this week"}</span>`;
       };
       const status = el("p", "dd-substatus muted", "");
       const r = el("div", "dd-submitrow");

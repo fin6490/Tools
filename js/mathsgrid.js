@@ -4,15 +4,16 @@
 // (all nine, no wrong guesses). After a daily, the grid shows how rare each answer
 // was among today's players (from the answers posted with each score) and the
 // crowd's favourite for every square. Rules and the daily grid: mathsgrid-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261225c";
-import { getState, save } from "./storage.js?v=20261225c";
-import * as sound from "./sound.js?v=20261225c";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261225c";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261225c";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261225c";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261225c";
-import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261225c";
-import { track, shareLink } from "./track.js?v=20261225c";
+import { el, escapeHtml } from "./quizkit.js?v=20261226a";
+import { getState, save } from "./storage.js?v=20261226a";
+import * as sound from "./sound.js?v=20261226a";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226a";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261226a";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261226a";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261226a";
+import { ifCrowd } from "./busy.js?v=20261226a";
+import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261226a";
+import { track, shareLink } from "./track.js?v=20261226a";
 
 const GAME = "maths-grid";
 const GUESSES = 12;
@@ -334,12 +335,12 @@ export function initMathsGrid(root) {
     paint();
     box.innerHTML = "";
     if (crowd.players < 1) {
-      box.appendChild(el("p", "mg-crowd-note", "🐣 You're the first to finish today's grid, so there's nobody to compare with yet. Come back later to see how rare your answers were."));
+      box.appendChild(el("p", "mg-crowd-note", "Come back later today to see how rare your answers were."));
     } else {
       const og = originality(crowd, g.picks);
       box.appendChild(el("p", "mg-crowd-head", crowd.players >= 3
-        ? `Originality <b>${og}</b>/100 <span class="muted">compared with ${crowd.players} other player${crowd.players === 1 ? "" : "s"} today</span>`
-        : `Compared with ${crowd.players} other player${crowd.players === 1 ? "" : "s"} so far today`));
+        ? `Originality <b>${og}</b>/100 <span class="muted">compared with ${ifCrowd(crowd.players, (n) => `${n} `)}other players today</span>`
+        : "Compared with today's other players so far"));
       box.appendChild(el("p", "muted mg-crowd-key", "Each square shows the share of other players who picked the same number. <span class=\"mg-pct uniq\">only you</span> <span class=\"mg-pct rare\">under 10%</span> <span class=\"mg-pct mid\">10–34%</span> <span class=\"mg-pct pop\">35%+</span>. Tap a square for every answer and the crowd's favourite (★)."));
     }
     const refresh = el("button", "btn ghost mg-refresh", "Refresh crowd");

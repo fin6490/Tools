@@ -9,16 +9,17 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml, mathHtml, shortList } from "./quizkit.js?v=20261225c";
-import { ico, medal, gameIcon } from "./art.js?v=20261225c";
+import { el, escapeHtml, mathHtml, shortList } from "./quizkit.js?v=20261226a";
+import { ico, medal, gameIcon } from "./art.js?v=20261226a";
+import { ifCrowd } from "./busy.js?v=20261226a";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 export const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, logDiveStep, myDeviceId } from "./supa.js?v=20261225c";
-import { myClass, classRoster, rosterMap } from "./classes.js?v=20261225c";
-import { myLeagues, leagueUrl, leagueRoster, forgetLeague, friendTag, nameFriends } from "./leagues.js?v=20261225c";
-import { track, shareLink } from "./track.js?v=20261225c";
-import { readT, palSvg, dayNum } from "./pals.js?v=20261225c";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, logDiveStep, myDeviceId } from "./supa.js?v=20261226a";
+import { myClass, classRoster, rosterMap } from "./classes.js?v=20261226a";
+import { myLeagues, leagueUrl, leagueRoster, forgetLeague, friendTag, nameFriends } from "./leagues.js?v=20261226a";
+import { track, shareLink } from "./track.js?v=20261226a";
+import { readT, palSvg, dayNum } from "./pals.js?v=20261226a";
 
 // The daily line-up. The first five ("the daily five") are the main games,
 // in play order: each one's results point to the first of them still to play, so
@@ -110,7 +111,7 @@ let justDone = "";
 // ten: the daily five first, then the more dailies, until all ten are done.
 function moveOn(mount, next, currentId) {
   if (!next || justDone !== currentId || document.querySelector(".dd-classmode")) return;
-  import("./autonext.js?v=20261225c").then((m) => m.autoNext(mount, next, currentId)).catch(() => {});
+  import("./autonext.js?v=20261226a").then((m) => m.autoNext(mount, next, currentId)).catch(() => {});
 }
 
 // Record that today's daily `id` is finished. `score` is optional; `label` is a
@@ -316,7 +317,7 @@ function threeDone(box, done, next, currentId, reminder) {
   box.appendChild(card);
   if (reminder) {
     const rm = el("div", "rm-mount"); box.appendChild(rm);
-    import("./remind.js?v=20261225c").then((m) => m.renderReminder(rm, { source: "three" })).catch(() => {});
+    import("./remind.js?v=20261226a").then((m) => m.renderReminder(rm, { source: "three" })).catch(() => {});
   }
 }
 
@@ -324,7 +325,7 @@ async function nextCard(box, next, currentId) {
   const kicker = (name) => `<span class="dl-teaser-kicker">${gameIcon(next.id)} Next up · ${escapeHtml(name || next.short)}</span>`;
   if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261225c");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261226a");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
@@ -338,7 +339,7 @@ async function nextCard(box, next, currentId) {
   // Percentile's first question; the link opens the ladder on it.
   if (next.id === "percentile") {
     try {
-      const { ladderForDay } = await import("./percentile-data.js?v=20261225c");
+      const { ladderForDay } = await import("./percentile-data.js?v=20261226a");
       const q = ladderForDay(dayNumber())[0];
       const a = el("a", "dl-teaser");
       a.href = "/maths-1-percent-quiz/?go=1";
@@ -351,7 +352,7 @@ async function nextCard(box, next, currentId) {
   // Shoal's first question, right here: type an answer and the game opens on it.
   if (next.id === "shoal") {
     try {
-      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261225c");
+      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261226a");
       const day = dayNumber(), p = firstPrompt(day);
       if (p) {
         const f = el("form", "dl-teaser dl-first");
@@ -698,7 +699,7 @@ async function renderTodayBoard(mount, { limit = 50, title = `${TROPHY} Daily Ch
   if (me) {
     summary.hidden = false;
     const left = DAILIES.length - me.played;
-    summary.innerHTML = `You're <b>#${meIdx + 1}</b> of ${rows.length} with <b>${me.total}</b> pts from ${me.played} ${me.played === 1 ? "daily" : "dailies"}${me.games[BONUS.id] != null ? ` + ${BONUS.icon} bonus` : ""}${left > 0 ? ` — ${left} more to play today.` : " — all done!"}`;
+    summary.innerHTML = `You're <b>#${meIdx + 1}</b>${only ? ` of ${rows.length}` : ifCrowd(rows.length, (n) => ` of ${n}`)} with <b>${me.total}</b> pts from ${me.played} ${me.played === 1 ? "daily" : "dailies"}${me.games[BONUS.id] != null ? ` + ${BONUS.icon} bonus` : ""}${left > 0 ? ` — ${left} more to play today.` : " — all done!"}`;
   }
   rows.slice(0, limit).forEach((r, i) => {
     const row = el("div", "lb-row dl-combo-row" + (r.key === meKey ? " me" : ""));
@@ -740,13 +741,13 @@ export async function renderChampionMini(mount, { currentId } = {}) {
   const me = idx >= 0 ? rows[idx] : null;
   if (me) {
     const left = DAILIES.length - me.played;
-    meLine.innerHTML = `You're <b>#${idx + 1}</b> of ${rows.length} with <b>${fmtPts(me.total)}</b> pts from ${me.played} of ${DAILIES.length} dailies.`
+    meLine.innerHTML = `You're <b>#${idx + 1}</b>${ifCrowd(rows.length, (n) => ` of ${n}`)} with <b>${fmtPts(me.total)}</b> pts from ${me.played} of ${DAILIES.length} dailies.`
       + (left > 0 ? ` Each daily you add is worth up to 100 more.` : " Every daily done!");
     // How many places the next daily could lift you (each is worth up to 100).
     const reach = next && idx > 0 ? rows.slice(0, idx).filter((r) => r.total < me.total + 100).length : 0;
     if (reach > 0) meLine.innerHTML += ` <span class="dl-champ-climb">Play ${escapeHtml(next.short)} to climb up to ${reach} place${reach === 1 ? "" : "s"}.</span>`;
   } else {
-    meLine.textContent = rows.length ? `${rows.length} ${rows.length === 1 ? "player" : "players"} on today's board. Your score is on its way.` : "Be the first on today's board.";
+    meLine.textContent = rows.length ? `${ifCrowd(rows.length, (n) => `${n} players on today's board. `)}Your score is on its way.` : "Be the first on today's board.";
   }
   const shown = rows.slice(0, 3);
   if (me && idx >= 3) shown.push(me);
@@ -848,7 +849,7 @@ async function renderWeekBoard(mount, { limit = 50, only = null, label = "", gro
   if (meIdx >= 0) {
     const me = rows[meIdx];
     summary.hidden = false;
-    summary.innerHTML = `You're <b>#${meIdx + 1}</b> of ${rows.length} this week with <b>${fmtPts(me.total)}</b> pts over ${me.nDays} ${me.nDays === 1 ? "day" : "days"}${me.days[today] == null ? " — play today's dailies to add more." : "."}`;
+    summary.innerHTML = `You're <b>#${meIdx + 1}</b>${only ? ` of ${rows.length}` : ifCrowd(rows.length, (n) => ` of ${n}`)} this week with <b>${fmtPts(me.total)}</b> pts over ${me.nDays} ${me.nDays === 1 ? "day" : "days"}${me.days[today] == null ? " — play today's dailies to add more." : "."}`;
   } else if (rows.length) {
     summary.hidden = false;
     summary.textContent = "Play any of today's dailies to join this week's league.";
@@ -876,7 +877,7 @@ async function renderWeekBoard(mount, { limit = 50, only = null, label = "", gro
     // when this week's league has only just started).
     lastFull.hidden = false;
     const lastMe = last.findIndex((r) => r.key === meKey);
-    lastFull.appendChild(el("summary", "", `Last week's final table (${last.length} ${last.length === 1 ? "player" : "players"})${lastMe >= 0 ? ` · you were #${lastMe + 1}` : ""}`));
+    lastFull.appendChild(el("summary", "", `Last week's final table${only ? ` (${last.length} ${last.length === 1 ? "player" : "players"})` : ifCrowd(last.length, (n) => ` (${n} players)`)}${lastMe >= 0 ? ` · you were #${lastMe + 1}` : ""}`));
     const lastList = el("div", "lb-list dl-combo-list");
     const lastDays = Array.from({ length: 7 }, (_, i) => mon - 7 + i);
     last.slice(0, limit).forEach((r, i) => lastList.appendChild(weekRow(r, i, lastDays)));

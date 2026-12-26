@@ -10,11 +10,12 @@
 // (Android, desktop, iPhone Home Screen app), the Calendar app on iPhone Safari,
 // Google Calendar on Android and Chromebooks. Other options sit one tap behind.
 // Nothing is sent or stored until the player chooses one.
-import { el, escapeHtml } from "./quizkit.js?v=20261225c";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261225c";
-import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261225c";
-import { ico } from "./art.js?v=20261225c";
-import { track } from "./track.js?v=20261225c";
+import { el, escapeHtml } from "./quizkit.js?v=20261226a";
+import { QUIET } from "./busy.js?v=20261226a";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261226a";
+import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261226a";
+import { ico } from "./art.js?v=20261226a";
+import { track } from "./track.js?v=20261226a";
 
 export const VAPID_PUBLIC = "BFPov7zfGERfUY9JyaRXsFZuaRigfgguSEiQ3SnW02Je2YHOmagr-9Ot6xaQ3HctMNQWmQzeio5v6SMbKLbJ4RA";
 const KEY = "spindeck.reminder";
@@ -34,8 +35,8 @@ function gcalHref(h) {
   const d = new Date(); d.setDate(d.getDate() + 1);
   const ymd = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
   const p = new URLSearchParams({
-    action: "TEMPLATE", text: "SpinDecks: where did I finish?", dates: `${ymd}T${pad(h)}0000/${ymd}T${pad(h)}1500`, ctz: zone(),
-    recur: "RRULE:FREQ=DAILY", details: "See where yesterday's dive finished, then play today's three: https://spindecks.app/daily/?r=2",
+    action: "TEMPLATE", text: QUIET ? "SpinDecks: today's puzzles" : "SpinDecks: where did I finish?", dates: `${ymd}T${pad(h)}0000/${ymd}T${pad(h)}1500`, ctz: zone(),
+    recur: "RRULE:FREQ=DAILY", details: (QUIET ? "See what everyone said yesterday" : "See where yesterday's dive finished") + ", then play today's three: https://spindecks.app/daily/?r=2",
   });
   return "https://calendar.google.com/calendar/render?" + p.toString();
 }
@@ -151,7 +152,7 @@ export function renderReminder(mount, { source = "", result = true } = {}) {
       else { main = calA(BIG, `${cal} ${how === "ios" ? "Add to Calendar" : "Add to my calendar"}`); alt = gcalA("rm-alt", "Google Calendar"); }
       sel.addEventListener("change", () => [main, alt].forEach((a) => { if (a.classList.contains("rm-gcal")) a.href = gcalHref(+sel.value); else if (a.classList.contains("rm-cal")) calLink(a, +sel.value); }));
       const line = el("p", "rm-quickline", how === "push" ? "A message at " : "A daily alert at ");
-      line.append(sel, document.createTextNode(how === "push" ? (result ? " once places are final, or " : " each day, or ") : result ? " to see where you finished, or use " : ", or use "), alt, document.createTextNode("."));
+      line.append(sel, document.createTextNode(how === "push" ? (result ? " once places are final, or " : " each day, or ") : result && !QUIET ? " to see where you finished, or use " : ", or use "), alt, document.createTextNode("."));
       box.append(main, line, note);
       mount.appendChild(box);
       return;
