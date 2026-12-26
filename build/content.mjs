@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261226t",
+  token: "20261227a",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -1311,6 +1311,7 @@ export const TOOLS = [
     ],
     faq: [
       ["Is Lobster Pots free?", "Yes, completely, with no sign-up. It runs in your browser, so there's nothing to install."],
+      ["Can I carry on playing on another device?", "Yes. Sign in free with your email and your coins, village and medals come with you."],
       ["What is the Daily Catch?", "One season a day that counts. Your score goes on the day's worldwide leaderboard and adds up to 50 bonus points to your SpinDecks daily score."],
       ["What can you do in the village?", "Walk round a 3D fishing village and spend what you earned: hats, pets, boats, a cottage, and things for the whole village such as a big wheel. There are 17 medals too, and each one wins something to play with."],
       ["How do I play it with a class?", "Open “Play it with a class” on this page and print a log sheet for each fisher. Each day they split their pots between inshore and offshore, you roll the weather for everyone, and you draw the event cards: Biscoes Bank loans, Dodgy Dave's cheap pots, the Inspector's fines and more. The biggest balance wins."],

@@ -2,13 +2,13 @@
 // browser. Signed in (free, an email code, no password) your scores, streaks,
 // pals, name and leagues follow you to any device (playersync.js). Premium adds
 // the wheels and quiz sets on every device, branding, export and no limits.
-import { el } from "./quizkit.js?v=20261226t";
-import { exportAll, importAll, getState } from "./storage.js?v=20261226t";
-import { GAMES } from "./playermerge.js?v=20261226t";
-import { startSync, sync, syncInfo, answerAsk, beforeSignOut, afterSignOut } from "./playersync.js?v=20261226t";
-import { track } from "./track.js?v=20261226t";
-import * as supa from "./supa.js?v=20261226t";
-import { PAYMENTS_ENABLED, PRICE_LABELS, GOOGLE_ENABLED, promoActive } from "./supa-config.js?v=20261226t";
+import { el } from "./quizkit.js?v=20261227a";
+import { exportAll, importAll, getState } from "./storage.js?v=20261227a";
+import { GAMES } from "./playermerge.js?v=20261227a";
+import { startSync, sync, syncInfo, answerAsk, beforeSignOut, afterSignOut } from "./playersync.js?v=20261227a";
+import { track } from "./track.js?v=20261227a";
+import * as supa from "./supa.js?v=20261227a";
+import { PAYMENTS_ENABLED, PRICE_LABELS, GOOGLE_ENABLED, promoActive } from "./supa-config.js?v=20261227a";
 
 const AUTOSYNC_KEY = "spindeck.supa.autosync";
 const BRAND_KEY = "spindeck.brand";
@@ -132,6 +132,8 @@ export async function initAccount(doc, opts = {}) {
   setPlanAttr();
   updateBtn();
   if (justSignedIn) { toast("Signed in ✓"); track("signed_in", {}); openModal(); }
+  // The Lobster Pots game sends people here to sign in.
+  else if (location.hash === "#sign-in") { history.replaceState(null, "", location.pathname + location.search); openAccount(); }
 
   // If they picked a plan before signing in, carry on to checkout now.
   maybeResumeUpgrade();
@@ -304,7 +306,7 @@ function renderSignedOut(body) {
     body.appendChild(up);
   };
   if (premiumFirst) offer();
-  body.appendChild(el("p", premiumFirst ? "muted account-note" : "account-lead", premiumFirst ? "Sign in to start:" : "Sign in free and your streaks, scores, pals and leagues follow you to any device. No password."));
+  body.appendChild(el("p", premiumFirst ? "muted account-note" : "account-lead", premiumFirst ? "Sign in to start:" : "Sign in free and your streaks, scores, pals, leagues and Lobster Pots village follow you to any device. No password."));
   if (GOOGLE_ENABLED) {
     const g = el("button", "btn account-google", "Continue with Google");
     g.addEventListener("click", () => supa.signInWithGoogle(location.origin + location.pathname));

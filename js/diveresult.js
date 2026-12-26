@@ -7,11 +7,11 @@
 //   { seed, m, a: [{ d, k, pk } | null], r: { i, n, d }, at: { p, n } }
 // a = what was answered, r = the rarest answer on the day (n = divers who had
 // said it, counting you; 0 = too early to tell), at = the place when it posted.
-import { el, escapeHtml } from "./quizkit.js?v=20261226t";
-import { diveDayBoard } from "./supa.js?v=20261226t";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261226t";
-import { ico, medal } from "./art.js?v=20261226t";
-import { QUIET, ifCrowd } from "./busy.js?v=20261226t";
+import { el, escapeHtml } from "./quizkit.js?v=20261227a";
+import { diveDayBoard } from "./supa.js?v=20261227a";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261227a";
+import { ico, medal } from "./art.js?v=20261227a";
+import { QUIET, ifCrowd } from "./busy.js?v=20261227a";
 
 const DAY0 = Date.UTC(2026, 0, 1), DAY = 86400000;
 const MAX_AGE = 14; // days: older than this and the result is stale news

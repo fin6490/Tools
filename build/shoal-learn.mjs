@@ -9,7 +9,7 @@
 // you agree with into the banks in js/deepdive.js by hand. Both Shoal and Deep
 // Dive deal from those banks, so a re-sort helps both games.
 globalThis.localStorage ??= { getItem() { return null; }, setItem() {} };
-const { SHOAL_TEST: S } = await import("../js/shoal.js?v=20261226t");
+const { SHOAL_TEST: S } = await import("../js/shoal.js?v=20261227a");
 
 const URL = "https://alysrhsucjhsrfhdkyco.supabase.co/rest/v1/puzzle_scores";
 const KEY = "sb_publishable_E_EejJmRsdF6mJBAlDiK-Q_Y4NM8kt_";

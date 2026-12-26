@@ -8,10 +8,11 @@
 //    fire the timetabled event cards, and run the class Bank so anyone who
 //    goes bust can borrow — all tracked centrally on the board.
 // Zero deps. All original code.
-import { el } from "./quizkit.js?v=20261226t";
-import { howToPlay } from "./howto.js?v=20261226t";
-import { getState, save } from "./storage.js?v=20261226t";
-import * as sound from "./sound.js?v=20261226t";
+import { el } from "./quizkit.js?v=20261227a";
+import { howToPlay } from "./howto.js?v=20261227a";
+import { getState, save } from "./storage.js?v=20261227a";
+import { saveOffer } from "./account.js?v=20261227a";
+import * as sound from "./sound.js?v=20261227a";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 const YT_LOVELY = "https://www.youtube.com/results?search_query=bill+withers+lovely+day";
@@ -57,6 +58,10 @@ const SCHED_VER = 3;
 export function initLobster(root) {
   const panel = root.querySelector(".lobster-panel");
   if (!panel) return;
+  // Played before in this browser: a way to keep the village on every device.
+  let played = false; try { played = !!JSON.parse(localStorage.getItem("spindeck.lobster") || "{}").save; } catch {}
+  const offer = played && saveOffer("Keep your village on any device"), hero = root.querySelector(".lp-hero");
+  if (offer && hero) hero.after(offer);
   let soundOn = getState().soundOn !== false;
   const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
   const cfg = () => {
