@@ -2,15 +2,15 @@
 // coloured water, a strip of reef and the picture's own creature by the title. The creature
 // hops when an answer's right and shakes its head when it's wrong. Colours and tiles are in
 // css/styles.css under "Play mats". Deep Dive and Shoal have a sea of their own (seascene.js).
-import * as sound from "./sound.js?v=20261226h";
-import { el } from "./quizkit.js?v=20261226h";
-import { artUrl } from "./deepsea-art.js?v=20261226h";
-import { palSvg } from "./pals.js?v=20261226h";
+import * as sound from "./sound.js?v=20261226i";
+import { el } from "./quizkit.js?v=20261226i";
+import { artUrl } from "./deepsea-art.js?v=20261226i";
+import { palSvg } from "./pals.js?v=20261226i";
 
 // Each game's creature, and how far along the reef picture its strip is cut.
 const SEA = {
   connections: ["lobster", 12], angle: ["turtle", 70], ladder: ["crab", 38], axiom: ["octopus", 88],
-  mathsgrid: ["penguin", 24], pips: ["starfish", 55], chess: ["seahorse", 80], emojialgebra: ["seal", 5],
+  mathsgrid: ["penguin", 24], pips: ["starfish", 55], emojialgebra: ["seal", 5],
 };
 
 export const creature = (id, cls = "") => `<span class="pm-who${cls ? " " + cls : ""}" aria-hidden="true">${palSvg(SEA[id][0])}</span>`;

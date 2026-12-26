@@ -5089,6 +5089,7 @@ a.dl-festive span { font-weight: 700; text-decoration: underline; text-underline
 .an-now { flex: none; font-size: 14px; font-weight: 800; color: var(--accent-2); }
 .an-x { flex: none; padding: 0 12px; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: var(--panel-2); color: var(--ink); font-size: 14px; font-weight: 800; box-shadow: none; cursor: pointer; }
 .an-x:hover { background: var(--line); }
+@media (max-width: 430px) { .an-now { display: none; } }          /* room for the puzzle's name; the whole bar is the button */
 .an-go:focus-visible, .an-x:focus-visible { outline: 3px solid var(--accent-2); outline-offset: -4px; }
 .an-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @keyframes an-in { from { opacity: 0; translate: 0 24px; } to { opacity: 1; translate: 0 0; } }
@@ -5129,7 +5130,6 @@ a.dl-festive span { font-weight: 700; text-decoration: underline; text-underline
 .pm-axiom { --w1: #7143d6; --w2: #5430b4; --w3: #301b76; }
 .pm-mathsgrid { --w1: #0d7c5f; --w2: #0b6a5b; --w3: #084144; }
 .pm-pips { --w1: #b03f88; --w2: #8c2f7c; --w3: #4c1c5e; }
-.pm-chess { --w1: #2b66bd; --w2: #1f4a98; --w3: #132b62; }
 .pm-emojialgebra { --w1: #0b7a74; --w2: #0a6676; --w3: #083f58; }
 .pm-sea { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .pm-sea::before { content: ""; position: absolute; inset: 0; background: conic-gradient(from 150deg at 46% -90px, transparent 8deg, rgba(255,255,255,.1) 11deg 15deg, transparent 19deg 25deg, rgba(255,255,255,.08) 28deg 34deg, transparent 38deg 42deg, rgba(255,255,255,.07) 45deg 48deg, transparent 52deg); }
@@ -5206,18 +5206,12 @@ a.dl-festive span { font-weight: 700; text-decoration: underline; text-underline
 .pm .pips-leg { border: 0; background: rgba(30,6,44,.45); color: #f6e6f6; } .pm .pips-leg b { color: #fff; }
 .pm .pips-msg.ok { color: var(--good); } .pm .pips-msg.warn { color: var(--gold); } .pm .pips-msg.bad { color: var(--danger); }
 
-/* Chess: the pieces are one sheet, white then black (build/art/pieces.py). */
-.cpz-pc { display: block; width: 100%; aspect-ratio: 1; background: url("/assets/art/chesspieces.webp?v=2") calc(var(--at) * 100% / 11) 0 / 1200% 100% no-repeat; -webkit-user-select: none; user-select: none; pointer-events: none; }
-.pm .chess-board { border: 4px solid #fbf3df; border-radius: 12px; box-shadow: 0 5px 0 #bfae86, 0 10px 18px rgba(0,0,0,.28); }
-.pm .chess-sq.light { background: #e3eefc; } .pm .chess-sq.dark { background: #7ba9e4; }
-.cpz-pc.w { filter: drop-shadow(0 0 .7px #14265a) drop-shadow(0 0 .7px #14265a) drop-shadow(0 1px 1px rgba(10,24,66,.5)); } .cpz-pc.b { filter: drop-shadow(0 1px 1px rgba(10,24,66,.35)); }
-.pm .chess-sq.last.light { background: #ffe58c; } .pm .chess-sq.last.dark { background: #e6c95a; }
-.pm .chess-sq.sel { box-shadow: inset 0 0 0 4px #ff7a5c; }
-.pm .chess-sq.mv::after { background: rgba(20,42,96,.42); }
-.pm .chess-sq.light .chess-coord { color: #5f83b4; } .pm .chess-sq.dark .chess-coord { color: #0f2c5c; }
-.pm .chess-status { margin: 0 0 8px; text-align: center; font-size: 18px; }
-.pm .chess-status.chk { color: var(--gold); } .pm .chess-status.win { color: var(--good); }
-.pm .cpz-msg.ok { color: var(--good); } .pm .cpz-msg.bad { color: var(--danger); } .pm .cpz-msg.warn { color: var(--gold); }
+/* Daily Chess: a plain flat board. The shapes are in js/chesspuzzle.js. */
+.cpz-pc { display: block; width: 92%; aspect-ratio: 1; pointer-events: none; }
+.cpz-pc path { paint-order: stroke; stroke-linejoin: round; stroke-width: 5; }
+.cpz-pc.w path { fill: #fff; stroke: #2a1c12; } .cpz-pc.b path { fill: #1b1512; stroke: rgba(255,248,232,.55); stroke-width: 3; }
+.chess-game .chess-top .cpz-sub { display: block; margin: 2px 0 0; text-align: left; color: var(--ink-dim); font-weight: 600; }
+.chess-game > .chess-status { margin: 0 0 10px; text-align: center; font-size: 18px; }
 .chess-promo-pc { padding: 4px; }
 .cpz-themes a { color: var(--accent-2); font-weight: 700; }
 
