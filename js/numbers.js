@@ -1,7 +1,7 @@
 // numbers.js — a random number generator (range, count, no-repeats, presets),
 // plus the Thermostat class game (a secret number the class guides a guesser to).
-import { getState, save } from "./storage.js?v=20261226d";
-import { track } from "./track.js?v=20261226d";
+import { getState, save } from "./storage.js?v=20261226e";
+import { track } from "./track.js?v=20261226e";
 
 const PRESETS = {
   dice:    { min: 1, max: 6,  count: 1, unique: false },

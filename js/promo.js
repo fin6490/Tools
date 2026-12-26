@@ -5,8 +5,8 @@
 // quiet: collapsed by default, remembers when dismissed, never blocks the page.
 // Self-contained styles so it works on the standalone game pages. Auto-hides
 // once the promo window closes.
-import { promoActive, PROMO_LABEL } from "./supa-config.js?v=20261226d";
-import { submitPromoFeedback } from "./supa.js?v=20261226d";
+import { promoActive, PROMO_LABEL } from "./supa-config.js?v=20261226e";
+import { submitPromoFeedback } from "./supa.js?v=20261226e";
 
 const DISMISS_KEY = "spindeck.promo.dismissed";
 const SENT_KEY = "spindeck.promo.sent";
