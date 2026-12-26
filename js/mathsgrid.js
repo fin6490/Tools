@@ -4,16 +4,17 @@
 // (all nine, no wrong guesses). After a daily, the grid shows how rare each answer
 // was among today's players (from the answers posted with each score) and the
 // crowd's favourite for every square. Rules and the daily grid: mathsgrid-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261226b";
-import { getState, save } from "./storage.js?v=20261226b";
-import * as sound from "./sound.js?v=20261226b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226b";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261226b";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261226b";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261226b";
-import { ifCrowd } from "./busy.js?v=20261226b";
-import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261226b";
-import { track, shareLink } from "./track.js?v=20261226b";
+import { el, escapeHtml } from "./quizkit.js?v=20261226c";
+import { getState, save } from "./storage.js?v=20261226c";
+import * as sound from "./sound.js?v=20261226c";
+import { seaMat, mood } from "./playmat.js?v=20261226c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226c";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261226c";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261226c";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261226c";
+import { ifCrowd } from "./busy.js?v=20261226c";
+import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261226c";
+import { track, shareLink } from "./track.js?v=20261226c";
 
 const GAME = "maths-grid";
 const GUESSES = 12;
@@ -51,7 +52,7 @@ export function initMathsGrid(root) {
   const panel = root.querySelector(".mathsgrid-panel");
   if (!panel) return;
   let soundOn = getState().soundOn !== false;
-  const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
+  const fx = (fn) => { mood(panel, fn); if (soundOn) try { fn(); } catch {} };
   const cfg = () => { const s = getState(); if (!s.mathsgrid) s.mathsgrid = { streak: 0, last: 0 }; return s.mathsgrid; };
   const savedDaily = () => { const d = cfg().daily; return d && d.day === dayNumber() ? d : null; };
 
@@ -125,7 +126,7 @@ export function initMathsGrid(root) {
         <span class="dojo-set">${g.mode === "daily" ? `Maths Grid #${g.day}` : "Practice grid"}</span>
         <span class="dojo-topbtns">
           <button class="icon-btn dojo-icobtn" data-mg="mute" title="Toggle sound" aria-label="Toggle sound"></button>
-          <button class="btn ghost" data-mg="menu">Menu</button>
+          <button class="btn ghost" data-mg="menu">Back</button>
         </span>
       </div>
       <p class="mg-left" aria-live="polite"></p>
@@ -135,6 +136,7 @@ export function initMathsGrid(root) {
       <p class="mg-status" aria-live="assertive"></p>
       <div class="mg-actions"></div>
       <div class="mg-results"></div>`;
+    seaMat(wrap, "mathsgrid", { until: ".mg-results" });
     panel.appendChild(wrap);
     wrap.querySelector('[data-mg="menu"]').addEventListener("click", () => renderLobby());
     const mute = wrap.querySelector('[data-mg="mute"]');
@@ -156,7 +158,7 @@ export function initMathsGrid(root) {
     if (!g) return;
     const board = q(".mg-board"); if (!board) return;
     board.innerHTML = "";
-    const corner = el("div", "mg-corner", g.over ? (g.mode === "daily" ? "🔢" : "✓") : `<b>${g.left}</b><span>left</span>`);
+    const corner = el("div", "mg-corner", g.over ? "✓" : `<b>${g.left}</b><span>left</span>`);
     board.appendChild(corner);
     g.grid.cols.forEach((id) => board.appendChild(ruleBtn(id, "mg-col")));
     g.grid.rows.forEach((rid, r) => {
@@ -334,18 +336,12 @@ export function initMathsGrid(root) {
     crowd = crowdFrom(rows, myDeviceId());
     paint();
     box.innerHTML = "";
-    if (crowd.players < 1) {
-      box.appendChild(el("p", "mg-crowd-note", "Come back later today to see how rare your answers were."));
-    } else {
-      const og = originality(crowd, g.picks);
-      box.appendChild(el("p", "mg-crowd-head", crowd.players >= 3
-        ? `Originality <b>${og}</b>/100 <span class="muted">compared with ${ifCrowd(crowd.players, (n) => `${n} `)}other players today</span>`
-        : "Compared with today's other players so far"));
-      box.appendChild(el("p", "muted mg-crowd-key", "Each square shows the share of other players who picked the same number. <span class=\"mg-pct uniq\">only you</span> <span class=\"mg-pct rare\">under 10%</span> <span class=\"mg-pct mid\">10–34%</span> <span class=\"mg-pct pop\">35%+</span>. Tap a square for every answer and the crowd's favourite (★)."));
-    }
-    const refresh = el("button", "btn ghost mg-refresh", "Refresh crowd");
-    refresh.addEventListener("click", () => { refresh.disabled = true; loadCrowd(box); });
-    box.appendChild(refresh);
+    if (crowd.players < 1) return;   // nobody to compare with yet
+    const og = originality(crowd, g.picks);
+    box.appendChild(el("p", "mg-crowd-head", crowd.players >= 3
+      ? `Originality <b>${og}</b>/100 <span class="muted">compared with ${ifCrowd(crowd.players, (n) => `${n} `)}other players today</span>`
+      : "Compared with today's other players so far"));
+    box.appendChild(el("p", "muted mg-crowd-key", "Each square shows the share of other players who picked the same number. <span class=\"mg-pct uniq\">only you</span> <span class=\"mg-pct rare\">under 10%</span> <span class=\"mg-pct mid\">10–34%</span> <span class=\"mg-pct pop\">35%+</span>. Tap a square for every answer and the crowd's favourite (★)."));
   }
 
   document.addEventListener("keydown", (e) => {

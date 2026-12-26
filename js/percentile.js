@@ -5,15 +5,16 @@
 // got it right (from the results posted with each score), and the results show the
 // whole ladder. Once you're out you can play the rest for fun.
 // Questions: percentile-data.js and percentile-puzzles.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261226b";
-import { getState, save } from "./storage.js?v=20261226b";
-import * as sound from "./sound.js?v=20261226b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226b";
-import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261226b";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261226b";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261226b";
-import { RUNGS, SECS, START, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261226b";
-import { track, shareLink } from "./track.js?v=20261226b";
+import { el, escapeHtml } from "./quizkit.js?v=20261226c";
+import { getState, save } from "./storage.js?v=20261226c";
+import * as sound from "./sound.js?v=20261226c";
+import { seaMat, mood, creature } from "./playmat.js?v=20261226c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226c";
+import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261226c";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261226c";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261226c";
+import { RUNGS, SECS, START, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261226c";
+import { track, shareLink } from "./track.js?v=20261226c";
 
 const GAME = "percentile";
 const N = RUNGS.length;
@@ -46,7 +47,7 @@ const realPct = (st, i) => (st && st.reached[i] >= 3 ? Math.round(100 * st.right
 export function initPercentile(root) {
   const panel = root.querySelector(".percentile-panel");
   if (!panel) return;
-  const fx = (fn) => { if (getState().soundOn !== false) try { fn(); } catch { /* no audio */ } };
+  const fx = (fn) => { mood(panel, fn); if (getState().soundOn !== false) try { fn(); } catch { /* no audio */ } };
   const cfg = () => { const s = getState(); if (!s.percentile || typeof s.percentile !== "object") s.percentile = { streak: 0, last: 0, best: 0 }; return s.percentile; };
   const savedDaily = () => { const d = cfg().daily; return d && d.day === dayNumber() ? d : null; };
 
@@ -60,11 +61,12 @@ export function initPercentile(root) {
   }
   const loadStats = (day) => (supaEnabled ? puzzleDayPicks({ game: GAME, day }).then((rows) => { stats = statsFrom(rows, myDeviceId()); return stats; }).catch(() => null) : Promise.resolve(null));
 
-  function ladderHtml(results, current) {
+  // Eleven steps, 90% up to 1%, with the crab on the one you're at.
+  function ladderHtml(results, current, at = current) {
     return `<ol class="pc-ladder" aria-label="The ladder">${RUNGS.map((pc, i) => {
       const r = results[i];
       const cls = r === RIGHT ? " ok" : r === WRONG ? " out" : r === PASS ? " pass" : i === current ? " cur" : "";
-      return `<li class="pc-rung${cls}"><span>${pc}%</span></li>`;
+      return `<li class="pc-rung${cls}" style="--n:${i}">${i === at ? creature("ladder", "pc-climber") : ""}<span>${pc}%</span></li>`;
     }).reverse().join("")}</ol>`;
   }
 
@@ -188,6 +190,7 @@ export function initPercentile(root) {
     main.appendChild(fb);
     side.appendChild(main);
     card.appendChild(side);
+    seaMat(card, "ladder", { who: false });
     panel.appendChild(card);
     const t0 = Date.now();
     g.qStart = t0;
@@ -265,6 +268,8 @@ export function initPercentile(root) {
     wrap.appendChild(el("p", "dd-count", g.mode === "daily" ? `Percentile #${g.day}` : "Practice ladder"));
     wrap.appendChild(el("p", "pc-club", g.results[N - 1] === RIGHT ? "💯 You're in the 1%!" : club ? `You're in the <b>${club}</b> club` : "Out on the first rung"));
     wrap.appendChild(el("p", "pc-sub", `${c}/${N} questions · <b>${g.score}</b> pts${c ? ` (${c * 100} + ${g.score - c * 100} speed bonus)` : ""}`));
+    wrap.firstChild.insertAdjacentHTML("afterend", ladderHtml(g.results, -1, Math.max(0, g.results.length - 1)));
+    seaMat(wrap, "ladder", { who: false });
     if (fun) wrap.appendChild(el("p", "pc-funline", `Just for fun: <b>${fun.got} of the other ${fun.of}</b>`));
     if (note) wrap.appendChild(el("p", "muted pc-note", escapeHtml(note)));
     if (!fun && g.results.length < N) {

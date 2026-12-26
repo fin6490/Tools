@@ -7,14 +7,15 @@
 // answer and graded so it needs the right amount of thinking. Score: 1000,
 // less 50 a slip, 100 a hint and 1 per 2 seconds after the first 30 (never
 // below 50). Random practice puzzles at any level.
-import { el, escapeHtml } from "./quizkit.js?v=20261226b";
-import { getState, save } from "./storage.js?v=20261226b";
-import * as sound from "./sound.js?v=20261226b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226b";
-import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini, lobbyHero } from "./dailies.js?v=20261226b";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261226b";
-import { enabled as supaEnabled } from "./supa.js?v=20261226b";
-import { track, shareLink } from "./track.js?v=20261226b";
+import { el, escapeHtml } from "./quizkit.js?v=20261226c";
+import { getState, save } from "./storage.js?v=20261226c";
+import * as sound from "./sound.js?v=20261226c";
+import { seaMat, mood } from "./playmat.js?v=20261226c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226c";
+import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini, lobbyHero } from "./dailies.js?v=20261226c";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261226c";
+import { enabled as supaEnabled } from "./supa.js?v=20261226c";
+import { track, shareLink } from "./track.js?v=20261226c";
 
 const GAME = "axiom-daily";
 const COLS = 7, ROWS = 9;
@@ -284,7 +285,7 @@ export function initAxiomDaily(root) {
   const panel = root.querySelector(".axiomdaily-panel");
   if (!panel) return;
   let soundOn = getState().soundOn !== false;
-  const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
+  const fx = (fn) => { mood(panel, fn); if (soundOn) try { fn(); } catch {} };
   const cfg = () => { const s = getState(); if (!s.axiomDaily) s.axiomDaily = { streak: 0, last: 0, played: 0, solved: 0 }; return s.axiomDaily; };
   const savedDaily = () => { const d = cfg().daily; return d && d.day === dayNumber() ? d : null; };
 
@@ -379,16 +380,17 @@ export function initAxiomDaily(root) {
     const wrap = el("div", "axd-game");
     wrap.innerHTML = `
       <div class="dojo-toprow">
-        <span class="dojo-set">${g.mode === "daily" ? `Axiom Daily #${g.day}` : "Practice"} · ${escapeHtml(L.name)}</span>
+        <span class="dojo-set">${g.mode === "daily" ? `Axiom #${g.day}` : "Practice"} <small>${escapeHtml(L.name)}</small></span>
         <span class="axd-clock" aria-label="Time">0:00</span>
         <button class="btn ghost axd-back" type="button">Back</button>
       </div>
-      <p class="axd-help muted">Tap a tile, then a gap. Tap a placed tile to take it back.</p>
+      <p class="axd-help muted">Tap a tile, then a gap.</p>
       <div class="axd-board" role="grid" aria-label="Equation grid"></div>
       <p class="axd-status" aria-live="polite"></p>
       <div class="axd-tray" aria-label="Your tiles"></div>
       <div class="axd-actions"></div>
       <div class="axd-results"></div>`;
+    seaMat(wrap, "axiom", { until: ".axd-results" });
     panel.appendChild(wrap);
     q(".axd-back").addEventListener("click", () => { fx(sound.beep); renderLobby(); });
     paint();
@@ -571,9 +573,7 @@ export function initAxiomDaily(root) {
     });
     const again = el("button", "btn ghost", "Practice grid");
     again.addEventListener("click", () => startPractice(g.p.level));
-    const back = el("button", "btn ghost", "Back");
-    back.addEventListener("click", () => renderLobby());
-    btns.append(share, again, back);
+    btns.append(share, again);
     box.appendChild(btns);
     if (g.mode === "daily") {
       markDailyDone(GAME, g.score, g.solved ? `✓ ${fmtTime(g.secs)}` : "✗");

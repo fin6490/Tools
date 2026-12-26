@@ -6,16 +6,17 @@
 // diagram so you can see your estimates, with a short note on the angle type.
 // Practice mode deals endless random angles and has a protractor overlay for
 // learning. Seeded by date, resumes on refresh, one go a day, shared daily board.
-import { el, escapeHtml } from "./quizkit.js?v=20261226b";
-import { getState, save } from "./storage.js?v=20261226b";
-import * as sound from "./sound.js?v=20261226b";
-import { renderPuzzleBoard, displayName } from "./puzzleboard.js?v=20261226b";
-import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261226b";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261226b";
-import { enabled as supaEnabled, puzzleDayRows, submitPuzzleScore, myDeviceId } from "./supa.js?v=20261226b";
-import { ifCrowd } from "./busy.js?v=20261226b";
-import { renderAngle2, ANGLE2_DAY } from "./angle2.js?v=20261226b";
-import { track, shareLink } from "./track.js?v=20261226b";
+import { el, escapeHtml } from "./quizkit.js?v=20261226c";
+import { getState, save } from "./storage.js?v=20261226c";
+import * as sound from "./sound.js?v=20261226c";
+import { mood } from "./playmat.js?v=20261226c";
+import { renderPuzzleBoard, displayName } from "./puzzleboard.js?v=20261226c";
+import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261226c";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261226c";
+import { enabled as supaEnabled, puzzleDayRows, submitPuzzleScore, myDeviceId } from "./supa.js?v=20261226c";
+import { ifCrowd } from "./busy.js?v=20261226c";
+import { renderAngle2, ANGLE2_DAY } from "./angle2.js?v=20261226c";
+import { track, shareLink } from "./track.js?v=20261226c";
 
 const MAX_GUESSES = 6;
 
@@ -60,7 +61,7 @@ async function renderEveryone(mount, { gen, myBucket, personal }) {
   if (!mine && myBucket != null) counts[myBucket] += 1;   // your post may still be on its way
   const total = counts.reduce((a, b) => a + b, 0);
   if (total >= 2) draw(counts, `How everyone did today${ifCrowd(total, (n) => ` · ${n} players`)}`, "Round 1: guesses needed to find the angle.");
-  else if (personal) draw(personal, "Your games so far", "How everyone did appears here later today.");
+  else if (personal && personal.reduce((a, b) => a + b, 0) >= 5) draw(personal, "Your games so far");
 }
 
 // The puzzle for a seed: the angle (1–359, never exactly 90/180/270 — too easy)
@@ -137,7 +138,7 @@ export function initAngle(root) {
   const panel = root.querySelector(".angle-panel");
   if (!panel) return;
   let soundOn = getState().soundOn !== false;
-  const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
+  const fx = (fn) => { mood(panel, fn); if (soundOn) try { fn(); } catch {} };
 
   const cfg = () => {
     const s = getState(); if (!s.angle) s.angle = {};
@@ -241,7 +242,7 @@ export function initAngle(root) {
         const res = el("div", "ang-results");
         res.appendChild(el("p", "conn-res-ttl", state.practice ? "Practice done!" : "Today's angles done!"));
         res.appendChild(el("p", "conn-res-score", `${state.score} / 1000 points`));
-        const names = share.names || ["📐 Guess", "✏️ Draw", "⚖️ Bigger?", "🧮 Find x"], maxes = [400, 300, 150, 150];
+        const names = share.names || ["Guess", "Draw", "Bigger?", "Find x"], maxes = [400, 300, 150, 150];
         const tbl = el("div", "a2-sum");
         tbl.innerHTML = share.rounds.map((p, i) => `<span class="a2-sum-k">${names[i]}</span><span class="a2-sum-bar"><span style="width:${Math.round(p / maxes[i] * 100)}%"></span></span><span class="a2-sum-v">${p}<small>/${maxes[i]}</small></span>`).join("");
         res.appendChild(tbl);
