@@ -7,17 +7,17 @@
 // so an in-progress game from those days still resumes. A wrong move costs a
 // point but you can try again. Spoiler-free share and a daily leaderboard
 // (fewest wrong tries + fastest wins). Resumes on refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261226c";
-import { getState, save } from "./storage.js?v=20261226c";
-import * as sound from "./sound.js?v=20261226c";
-import { seaMat, mood } from "./playmat.js?v=20261226c";
-import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261226c";
-import { PUZZLES } from "./chesspuzzles.js?v=20261226c";
-import { WEEK } from "./chesspuzzles2.js?v=20261226c";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226c";
-import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261226c";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261226c";
-import { track, shareLink } from "./track.js?v=20261226c";
+import { el, escapeHtml } from "./quizkit.js?v=20261226d";
+import { getState, save } from "./storage.js?v=20261226d";
+import * as sound from "./sound.js?v=20261226d";
+import { seaMat, mood } from "./playmat.js?v=20261226d";
+import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261226d";
+import { PUZZLES } from "./chesspuzzles.js?v=20261226d";
+import { WEEK } from "./chesspuzzles2.js?v=20261226d";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261226d";
+import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261226d";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261226d";
+import { track, shareLink } from "./track.js?v=20261226d";
 
 // A piece from the sheet pack.py makes: white then black, pawn knight bishop rook queen king.
 const NAME = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
