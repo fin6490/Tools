@@ -1,16 +1,16 @@
 // app.js — wires the UI to storage, wheel, timer and counters.
-import * as store from "./storage.js?v=20261226t";
-import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261226t";
-import * as sound from "./sound.js?v=20261226t";
-import { burst } from "./confetti.js?v=20261226t";
-import { initCounters } from "./counter.js?v=20261226t";
-import { initImages } from "./images.js?v=20261226t";
-import { initSupport } from "./support.js?v=20261226t";
-import { initAccount, isPremium, upsell } from "./account.js?v=20261226t";
-import { ROUTES } from "./routes.js?v=20261226t";
-import { localise } from "./locale.js?v=20261226t";
-import { VIEW_FILES } from "./views.js?v=20261226t";
-import { track } from "./track.js?v=20261226t";
+import * as store from "./storage.js?v=20261227a";
+import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261227a";
+import * as sound from "./sound.js?v=20261227a";
+import { burst } from "./confetti.js?v=20261227a";
+import { initCounters } from "./counter.js?v=20261227a";
+import { initImages } from "./images.js?v=20261227a";
+import { initSupport } from "./support.js?v=20261227a";
+import { initAccount, isPremium, upsell } from "./account.js?v=20261227a";
+import { ROUTES } from "./routes.js?v=20261227a";
+import { localise } from "./locale.js?v=20261227a";
+import { VIEW_FILES } from "./views.js?v=20261227a";
+import { track } from "./track.js?v=20261227a";
 
 const $ = (sel) => document.querySelector(sel);
 const app = $("#app");
@@ -55,7 +55,7 @@ function applyHead(view) {
    A tool's code is fetched the first time its view is shown, so a page only
    downloads the game being played (plus any tool you soft-navigate to). The
    generator preloads the page's own module so there's no extra round trip. */
-const MOD_TOKEN = "?v=20261226t";
+const MOD_TOKEN = "?v=20261227a";
 const groupsOpts = () => ({
   getWheelText: () => store.activeWheel().text,
   onSendTeams: (teams) => {

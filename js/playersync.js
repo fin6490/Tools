@@ -8,18 +8,21 @@
 //
 // Signed-in devices share one player id, so the boards and leagues show one person.
 // Wheels, quiz sets and branding are the premium copy (account.js), not this.
+// Lobster Pots has a save of its own; "spindeck.lobster" is the site's copy of it
+// (lobstersave.js, on the game's page, keeps the two in step).
 //
 // Kept in this browser: "spindeck.sync" = { user, rev, sum, base, at, moves, ask }:
 // whose record this device holds and the last copy both sides agreed on.
 // "spindeck.sync.stash" = records put aside when someone else signs in here.
-import { getState, flush } from "./storage.js?v=20261226t";
-import { getSession, isSignedIn, myDeviceId, playerSync, playerSyncNow } from "./supa.js?v=20261226t";
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261226t";
-import { GAMES, merge, mergeGame, mergePals, baseOf, moves, stable, daysPlayed } from "./playermerge.js?v=20261226t";
+import { getState, flush } from "./storage.js?v=20261227a";
+import { getSession, isSignedIn, myDeviceId, playerSync, playerSyncNow } from "./supa.js?v=20261227a";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261227a";
+import { GAMES, merge, mergeGame, mergePals, mergeLobster, baseOf, moves, stable, daysPlayed } from "./playermerge.js?v=20261227a";
 
 const META = "spindeck.sync", STASH = "spindeck.sync.stash";
 const K = { id: "spindeck.device", name: "spindeck.name", ls: "spindeck.leagueSecret", cs: "spindeck.classSecret" };   // plain text
 const J = { today: "spindeck.dailies", set: "spindeck.dailyset", leagues: "spindeck.leagues", leagueOwn: "spindeck.leagueOwn", class: "spindeck.class", classOwn: "spindeck.classOwn" };
+const LOB = "spindeck.lobster", LOB_ASIDE = "spindeck.lobster.aside";
 const PALS = "spindeck.trophies", PAL_PREFS = ["pal", "palOn", "cursor", "eggHidden"];
 
 const text = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
@@ -43,6 +46,7 @@ export function collect() {
   const d = { id: myDeviceId(), ls: secret(K.ls), cs: secret(K.cs), games, pals: mergePals(t, null), prefs };
   if (text(K.name)) d.name = text(K.name);
   Object.entries(J).forEach(([k, key]) => { const v = read(key); if (!empty(v)) d[k] = v; });
+  const l = read(LOB); if (l && l.save) d.lobster = l.save;
   return copy(d);
 }
 
@@ -68,6 +72,7 @@ function apply(m) {
   if (stable(t) !== stable(read(PALS))) put(PALS, t);
   Object.entries(K).forEach(([k, key]) => { if (m[k] && m[k] !== text(key)) put(key, m[k]); });
   Object.entries(J).forEach(([k, key]) => { const v = empty(m[k]) ? null : m[k]; if (stable(v) !== stable(read(key))) put(key, v); });
+  if (m.lobster && stable(m.lobster) !== stable(was.lobster)) { const l = read(LOB) || {}; put(LOB, { ...l, tag: l.tag || hex(4), save: m.lobster }); }
   // Finished on another device: it's on the board already, so don't post it again.
   if (m.today) Object.keys(m.today.done || {}).forEach((id) => { if (!was.today || was.today.day !== m.today.day || !was.today.done[id]) put(`spindeck.lb.${id}.${m.today.day}`, "1"); });
   const now = collect();
@@ -81,6 +86,7 @@ function clear() {
   if (s.deepdive) s.deepdive.theme = "";
   flush();
   [PALS, ...Object.values(K), ...Object.values(J)].forEach((k) => put(k, null));
+  put(LOB, { tag: hex(4), cleared: 1 });   // the game sees the new tag and swaps saves
 }
 const setAside = (key, base) => { const all = read(STASH) || {}; all[key] = { data: collect(), base, at: Date.now() }; put(STASH, all); };
 const takeBack = (key) => { const all = read(STASH) || {}, v = all[key]; if (v) { delete all[key]; put(STASH, empty(all) ? null : all); } return v; };
@@ -135,7 +141,7 @@ async function run(fresh) {
     }
     put(META, { user: uid, rev, base: baseOf(m), sum: out.sum, at: Date.now(), moves: meta.moves && meta.moves.length ? meta.moves : undefined });
     makeMoves();
-    if (idMoved) import("./remind.js?v=20261226t").then((x) => x.movePush()).catch(() => {});
+    if (idMoved) import("./remind.js?v=20261227a").then((x) => x.movePush()).catch(() => {});
     return { ok: true, changed };
   }
   return { ok: false, changed };
@@ -168,7 +174,7 @@ export async function beforeSignOut() {
 export function afterSignOut() {
   const kept = takeBack("");
   if (!kept || !kept.data) return false;
-  clear(); apply(merge(kept.data, {}, undefined)); put(META, null);
+  clear(); apply(merge({ ...kept.data, lobster: mergeLobster(kept.data.lobster, read(LOB_ASIDE)) }, {}, undefined)); put(META, null); put(LOB_ASIDE, null);
   return true;
 }
 

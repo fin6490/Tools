@@ -7,7 +7,7 @@
 //
 // Things that can be undone (a name, a chosen pal, being in a league) need the
 // copy both sides last agreed on, `base`: whichever side moved away from it wins.
-import { isAutoName } from "./myname.js?v=20261226t";
+import { isAutoName } from "./myname.js?v=20261227a";
 
 const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -143,6 +143,74 @@ function mergeSet(a, b, today) {
   return s.last ? { last: s.last, streak: s.streak, best: Math.max(num(a.best), num(b.best), s.streak) } : null;
 }
 
+/* ---------- Lobster Pots ---------- */
+// The game packs what should follow a player (scripts/core/shared_save.gd in its own
+// repository says what each part is). The purse is one line per device, each of them
+// only ever counting up, so joining the same record twice never adds a coin.
+const LOB_MOST = ["best_quick", "best_daily", "best_streak"], LOB_LISTS = ["prizes", "rooms", "paid_codes"], LOB_DATES = ["bottle", "tree", "rolled", "present", "bargain"];
+const each = (x, y, f) => { x = obj(x); y = obj(y); const v = {}; Object.keys({ ...x, ...y }).sort().forEach((k) => { const r = f(x[k], y[k], k); if (r !== undefined && r !== null) v[k] = r; }); return v; };
+const top = (x, y) => Math.max(num(x), num(y));
+const words = (x, y) => [...new Set([...arr(x), ...arr(y)])].filter((s) => typeof s === "string").sort();
+const either = (x, y) => (x === undefined ? y : y === undefined ? x : stable(x) >= stable(y) ? x : y);
+// A hand of cards can hold two the same: as many of each as either side has.
+const hand = (x, y) => { x = arr(x); y = arr(y); const n = (l, c) => l.filter((z) => z === c).length; return words(x, y).flatMap((c) => Array(Math.max(n(x, c), n(y, c))).fill(c)); };
+const dated = (x, y) => (!x ? y : !y ? x : String(x) >= String(y) ? x : y);
+const sameSeason = (a, b) => a && b && ["seed", "code", "date_key"].every((k) => String(a[k] ?? "") === String(b[k] ?? ""));
+// [what it is, when it changed]: the later one, or the one that's further into a season.
+function latest(x, y) {
+  if (!Array.isArray(x)) return y; if (!Array.isArray(y)) return x;
+  const [a, b] = [x[0], y[0]], at = Math.max(num(x[1]), num(y[1]));
+  if (sameSeason(a, b) && arr(a.actions).length !== arr(b.actions).length) return [arr(a.actions).length > arr(b.actions).length ? a : b, at];
+  if (num(x[1]) !== num(y[1])) return num(x[1]) > num(y[1]) ? x : y;
+  return stable(x) >= stable(y) ? x : y;
+}
+function catchOf(x, y) {                       // one day's Daily Catch
+  if (!x || !y) return x || y;
+  const s = (z) => (typeof z.score === "number" ? 1 : 0), p = (z) => (z.posted ? 1 : 0);
+  return s(x) !== s(y) ? (s(x) ? x : y) : p(x) !== p(y) ? (p(x) ? x : y) : num(x.score) !== num(y.score) ? (num(x.score) > num(y.score) ? x : y) : either(x, y);
+}
+// Everyone's puzzle box is their own, made from its seed. Two different ones can't be
+// joined, so it's whichever has been got further into.
+function under(x, y) {
+  if (!x || !x.seed) x = y; else if (!y || !y.seed) y = x;
+  if (!x || !x.seed) return undefined;
+  const far = (z) => [z.bell ? 1 : 0, num(z.deep), z.lid ? 1 : 0, arr(z.open).length, z.found ? 1 : 0, num(z.seed)];
+  let [a, b] = [x, y];
+  if (x.seed !== y.seed) { const f = far(x), g = far(y), i = f.findIndex((n, k) => n !== g[k]); a = b = f[i] > g[i] ? x : y; }
+  const out = { seed: a.seed };
+  ["deep", "sent", "tries"].forEach((k) => { if (top(a[k], b[k])) out[k] = top(a[k], b[k]); });
+  ["found", "lid", "bell", "met", "taught", "turned"].forEach((k) => { if (a[k] || b[k]) out[k] = true; });
+  ["open", "said"].forEach((k) => { const v = words(a[k], b[k]); if (v.length) out[k] = v; });
+  const kit = hand(a.kit, b.kit); if (kit.length) out.kit = kit;
+  return out;
+}
+export function mergeLobster(a, b) {
+  if (!a && !b) return undefined;
+  a = obj(a); b = obj(b);
+  const out = { v: 1 }, some = (k, v) => { if (v && (typeof v !== "object" || Object.keys(v).length)) out[k] = v; };
+  some("purse", each(a.purse, b.purse, (x, y) => [0, 1, 2, 3, 4].map((i) => top(arr(x)[i], arr(y)[i]))));
+  LOB_MOST.forEach((k) => some(k, top(a[k], b[k])));
+  const s = mergeStreak({ streak: a.streak, last: +a.last_daily || 0 }, { streak: b.streak, last: +b.last_daily || 0 });
+  if (s.last) { out.streak = s.streak; out.last_daily = String(s.last); out.best_streak = Math.max(num(out.best_streak), s.streak); }
+  const daily = each(a.daily, b.daily, catchOf);
+  Object.keys(daily).slice(0, -14).forEach((k) => { delete daily[k]; });
+  some("daily", daily);
+  some("medals", each(a.medals, b.medals, (x, y) => (!x ? y : !y ? x : String(x) <= String(y) ? x : y)));   // first earned
+  some("bought", each(a.bought, b.bought, top));
+  some("fish", each(a.fish, b.fish, top));
+  LOB_LISTS.forEach((k) => some(k, words(a[k], b[k]).slice(-200)));
+  LOB_DATES.forEach((k) => some(k, dated(a[k], b[k])));
+  const p = obj(a.post), q = obj(b.post), c = obj(a.casts), d = obj(b.casts);
+  const o = String(p.day || "") >= String(q.day || "") ? p : q;
+  if (o.day) out.post = { day: o.day, ids: words(o.ids, p.day === q.day ? q.ids : []) };
+  some("casts", c.day && c.day === d.day ? { day: c.day, n: top(c.n, d.n) } : String(c.day || "") >= String(d.day || "") ? c : d);
+  some("flags", words(a.flags, b.flags));
+  some("latest", each(a.latest, b.latest, latest));
+  some("under", under(a.under, b.under));
+  return JSON.parse(stable(out));
+}
+const lobsterDays = (l) => { const d = Object.keys(obj(obj(l).daily)).map((k) => dayOf(+k)); return d.length || !Object.values(obj(obj(l).purse)).some((x) => num(arr(x)[2]) > 0) ? d : [1]; };
+
 // The side that moved away from `base` wins; with no base, what the account has.
 const pick = (base, mine, theirs) => (base !== undefined && !same(base, has(mine) ? mine : null) ? (has(mine) ? mine : null) : has(theirs) ? theirs : base === undefined && has(mine) ? mine : null);
 const PREFS = ["pal", "palOn", "cursor", "eggHidden", "theme", "face"];
@@ -159,7 +227,7 @@ export function mergeList(base, mine, theirs) {
   return out;
 }
 
-export const daysPlayed = (d) => { const p = obj(obj(d).pals), g = obj(obj(d).games); return new Set([...arr(p.days), ...Object.values(g).map((x) => dayOf(num(obj(x).lastDaily) || num(obj(x).lastWin) || num(obj(x).last))).filter(Boolean)]).size; };
+export const daysPlayed = (d) => { const p = obj(obj(d).pals), g = obj(obj(d).games); return new Set([...arr(p.days), ...Object.values(g).map((x) => dayOf(num(obj(x).lastDaily) || num(obj(x).lastWin) || num(obj(x).last))).filter(Boolean), ...lobsterDays(obj(d).lobster)]).size; };
 
 // `mine` is this device, `theirs` the account, `base` the last copy both agreed on
 // (undefined the first time). Returns the joined record.
@@ -176,6 +244,7 @@ export function merge(mine, theirs, base) {
   out.today = mergeToday(mine.today, theirs.today) || undefined;
   out.pals = [mine.today, theirs.today, out.today].reduce(countDay, mergePals(mine.pals, theirs.pals));
   out.set = mergeSet(mine.set, theirs.set, out.today) || undefined;
+  out.lobster = mergeLobster(mine.lobster, theirs.lobster);
   out.prefs = { ...q };
   PREFS.forEach((k) => { const v = pick(o ? (o[k] === undefined ? null : o[k]) : undefined, p[k], q[k]); if (v === null) delete out.prefs[k]; else out.prefs[k] = v; });
   // A name somebody chose beats one the site made up.

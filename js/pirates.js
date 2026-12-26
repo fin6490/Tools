@@ -9,12 +9,12 @@
 //  • Print & play: a unique map per player, plus a coordinate caller, a Wheel of
 //    Names for the random hit, and a category wheel + question generator.
 // Zero deps beyond the shared Wheel. All original code.
-import { el, shuffle } from "./quizkit.js?v=20261226t";
-import { howToPlay } from "./howto.js?v=20261226t";
-import { getState, save } from "./storage.js?v=20261226t";
-import { Wheel, parseEntries } from "./wheel.js?v=20261226t";
-import { SUPPORT } from "./support.js?v=20261226t";
-import * as sound from "./sound.js?v=20261226t";
+import { el, shuffle } from "./quizkit.js?v=20261227a";
+import { howToPlay } from "./howto.js?v=20261227a";
+import { getState, save } from "./storage.js?v=20261227a";
+import { Wheel, parseEntries } from "./wheel.js?v=20261227a";
+import { SUPPORT } from "./support.js?v=20261227a";
+import * as sound from "./sound.js?v=20261227a";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 const colLetter = (i) => String.fromCharCode(65 + i);

@@ -2,10 +2,10 @@
 // coloured water, a strip of reef and the picture's own creature by the title. The creature
 // hops when an answer's right and shakes its head when it's wrong. Colours and tiles are in
 // css/styles.css under "Play mats". Deep Dive and Shoal have a sea of their own (seascene.js).
-import * as sound from "./sound.js?v=20261226t";
-import { el } from "./quizkit.js?v=20261226t";
-import { artUrl } from "./deepsea-art.js?v=20261226t";
-import { palSvg } from "./pals.js?v=20261226t";
+import * as sound from "./sound.js?v=20261227a";
+import { el } from "./quizkit.js?v=20261227a";
+import { artUrl } from "./deepsea-art.js?v=20261227a";
+import { palSvg } from "./pals.js?v=20261227a";
 
 // Each game's creature, and how far along the reef picture its strip is cut.
 const SEA = {

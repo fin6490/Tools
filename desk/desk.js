@@ -1,7 +1,7 @@
 // desk.js: private files for the site owner. The server decides who that is (owner-files function);
 // everyone else sees an empty page. The files are kept on this device and served by /desk/sw.js.
-import { isSignedIn, getAccessToken } from "/js/supa.js?v=20261226t";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "/js/supa-config.js?v=20261226t";
+import { isSignedIn, getAccessToken } from "/js/supa.js?v=20261227a";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "/js/supa-config.js?v=20261227a";
 
 const KEEP = "keep-desk", BASE = "/desk/", SET = "main";
 const $ = (s) => document.querySelector(s);
