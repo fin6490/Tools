@@ -44,20 +44,33 @@ def melon(e):
 
 
 FRUIT = dict(apple=L.apple, orange=L.orange, lemon=L.lemon, cherries=cherries, strawberry=strawberry, pear=pear, banana=banana, grapes=grapes, melon=melon)
-CHESS = dict(p=L.pawn, n=L.knight, b=L.bishop, r=L.rook, q=L.queen, k=L.king)
+# On a phone a square is 45 pixels wide, so the board's own bishop, queen and king wear what tells them
+# apart: a split mitre, a gold crown and a big gold cross. (The start picture keeps the plain ones.)
+GOLD = lambda: gloss('G', '#ffb91f', rough=.2)
+def bishop(e, m):
+    body = L.turned(e, m, [(.4, .13), (.56, .1), (.61, .22), (.67, .11), (.74, .2), (.86, .27), (.98, .25), (1.12, .14), (1.2, .05), (1.21, 0)])
+    ball('t', .085, m, 24, parent=e, loc=(0, 0, 1.25)); cut = L.slab('cut', [(-.06, -.05), (.6, -.05), (.6, .05), (-.06, .05)], 2, mat('in', '#7a5a34' if m.name.startswith('W') else '#b9b4ec', .5), 0, parent=e, loc=(.02, 0, .93), rot=(0, D(-52), 0)); cut.hide_render = True
+    k = body.modifiers.new('cut', 'BOOLEAN'); k.object = cut; k.operation = 'DIFFERENCE'; k.solver = 'EXACT'; k.material_mode = 'TRANSFER'
+def queen(e, m):
+    L.turned(e, m, [(.45, .15), (.74, .11), (.8, .24), (.86, .13), (.98, .2), (1.14, .31), (1.11, .2), (1.1, 0)]); g = GOLD(); ball('t', .12, g, 24, parent=e, loc=(0, 0, 1.24))
+    for i in range(6): a = math.pi / 3 * i; ball('t', .085, g, 18, parent=e, loc=(.29 * math.cos(a), .29 * math.sin(a), 1.2))
+def king(e, m):
+    L.turned(e, m, [(.42, .15), (.7, .12), (.76, .25), (.82, .14), (.92, .2), (1.08, .28), (1.14, .2), (1.18, 0)])
+    L.slab('x', [(-.06, 0), (.06, 0), (.06, .13), (.2, .13), (.2, .25), (.06, .25), (.06, .4), (-.06, .4), (-.06, .25), (-.2, .25), (-.2, .13), (-.06, .13)], .11, GOLD(), .02, parent=e, loc=(0, 0, 1.13))
+CHESS = dict(p=L.pawn, n=L.knight, b=bishop, r=L.rook, q=queen, k=king)
 
 
 def make(name, folder, size, spp):
     reset(None); e = empty('it'); up = 12; piece = name in [c + p for c in 'wb' for p in CHESS]
     if piece:
         CHESS[name[1]](e, gloss('W', '#fbeccf', rough=.2, sss=.06) if name[0] == 'w' else gloss('K', '#2f2660', rough=.13)); up = 20
-        w, h = dict(p=(1.9, 1.42), n=(1.55, 1.34), b=(1.85, 1.24), r=(1.8, 1.32), q=(1.8, 1.08), k=(1.85, 1))[name[1]]
+        w, h = dict(p=(1.62, 1.24), n=(1.55, 1.34), b=(1.75, 1.18), r=(1.8, 1.32), q=(1.75, 1.12), k=(1.75, 1.0))[name[1]]
         e.scale = (w, w, h)  # stout and nearly one height, so they read on a phone's small squares
         if name[1] == 'n': e.rotation_euler = (0, 0, D(14))
     else: FRUIT[name](e)
     r = 14; cam = camera((0, -r * math.cos(D(up)), r * math.sin(D(up))), (0, 0, 0)); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); inv = cam.matrix_world.inverted(); P = []
     for o in bpy.data.objects:
-        if o.type in ('MESH', 'CURVE'): ev = o.evaluated_get(dg); me = ev.to_mesh(); P += [inv @ ev.matrix_world @ v.co for v in me.vertices]; ev.to_mesh_clear()
+        if o.type in ('MESH', 'CURVE') and not o.hide_render: ev = o.evaluated_get(dg); me = ev.to_mesh(); P += [inv @ ev.matrix_world @ v.co for v in me.vertices]; ev.to_mesh_clear()
     x0, x1, y0, y1 = min(p.x for p in P), max(p.x for p in P), min(p.y for p in P), max(p.y for p in P); cam.data.type = 'ORTHO'
     # Chess pieces share one scale and stand on the same line; fruit fills its square.
     if piece: s = 1.8; cam.location = cam.matrix_world @ Vector(((x0 + x1) / 2, y0 + s * .47, 0)); cam.data.ortho_scale = s
