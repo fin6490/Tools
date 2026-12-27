@@ -2,10 +2,10 @@
 // previous daily's prompts with what everyone said (from the shared answer log,
 // via the dive_prompt_stats RPC), and the player's own answer if they played.
 // A reason to come back: today's lobby settles yesterday's arguments.
-import { el, escapeHtml } from "./quizkit.js?v=20261227c";
-import { diveStats } from "./supa.js?v=20261227c";
-import { track } from "./track.js?v=20261227c";
-import { crowded, ifCrowd } from "./busy.js?v=20261227c";
+import { el, escapeHtml } from "./quizkit.js?v=20261227d";
+import { diveStats } from "./supa.js?v=20261227d";
+import { track } from "./track.js?v=20261227d";
+import { crowded, ifCrowd } from "./busy.js?v=20261227d";
 
 const memo = new Map(); // key → Promise of stats, so re-drawing the lobby doesn't refetch
 const plain = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();

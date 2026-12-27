@@ -8,24 +8,24 @@
 // (deepdive.js, divebank.js) and flips the points. The daily is the same for
 // everyone, ramps from easy to hard, never shares a prompt with today's Deep
 // Dive, and posts to the puzzle board.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261227c";
-import { getState, save } from "./storage.js?v=20261227c";
-import * as sound from "./sound.js?v=20261227c";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261227c";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261227c";
-import { markDailyDone, renderNextUp, dayNumber, dailyDone } from "./dailies.js?v=20261227c";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261227c";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261227c";
-import { DIVE_CORE } from "./deepdive.js?v=20261227c";
-import { ico, badge, lockedBadge } from "./art.js?v=20261227c";
-import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261227c";
-import { pictureButton } from "./resultpic.js?v=20261227c";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261227d";
+import { getState, save } from "./storage.js?v=20261227d";
+import * as sound from "./sound.js?v=20261227d";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261227d";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, diveStats } from "./supa.js?v=20261227d";
+import { markDailyDone, renderNextUp, dayNumber, dailyDone } from "./dailies.js?v=20261227d";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261227d";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261227d";
+import { DIVE_CORE } from "./deepdive.js?v=20261227d";
+import { ico, badge, lockedBadge } from "./art.js?v=20261227d";
+import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261227d";
+import { pictureButton } from "./resultpic.js?v=20261227d";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261227c";
-import { track, shareLink } from "./track.js?v=20261227c";
-import { renderYesterday } from "./yesterday.js?v=20261227c";
-import { ifCrowd } from "./busy.js?v=20261227c";
-import { renderReminder } from "./remind.js?v=20261227c";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261227d";
+import { track, shareLink } from "./track.js?v=20261227d";
+import { renderYesterday } from "./yesterday.js?v=20261227d";
+import { ifCrowd } from "./busy.js?v=20261227d";
+import { renderReminder } from "./remind.js?v=20261227d";
 
 const { keysFor, hasList, listsFor, listsIn, whenLists, ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS } = DIVE_CORE;
 const GAME = "shoal";
