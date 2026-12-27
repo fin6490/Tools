@@ -157,17 +157,17 @@ def worn(name, folder, size, spp):
 
 
 # ------------------------------------------------ icons ------------------------------------------------
-GOLD = lambda: mat('gold', '#ffc23a', .22, 1)
+GOLD = lambda n='gold', c='#ffc42e': mat(n, c, .3, .5, coat=.8)
 def disc(e, r, th, m, loc=(0, 0, 0), **k): return lathe('disc', [(-th, 0), (-th, r - .05), (-th + .05, r), (th - .05, r), (th, r - .05), (th, 0)], m, 'y', 72, parent=e, loc=loc, **k)
 def star(e, r, m, loc, th=.1): flat(e, 'star', [((r if i % 2 == 0 else r * .46) * math.sin(math.pi * i / 5), (r if i % 2 == 0 else r * .46) * math.cos(math.pi * i / 5)) for i in range(10)], m, th, .04, loc)
-def i_coin(e): g = GOLD(); disc(e, 1, .14, g); torus('rim', .86, .07, mat('rg', '#e89a1a', .3, 1), 'y', parent=e, loc=(0, -.13, 0)); star(e, .5, mat('sg', '#fff0b8', .3, .6), (0, -.16, 0))
+def i_coin(e): g = GOLD(); disc(e, 1, .14, g); torus('rim', .86, .07, GOLD('rg', '#f0a01c'), 'y', parent=e, loc=(0, -.13, 0)); star(e, .5, mat('sg', '#fff0b8', .3, .6), (0, -.16, 0))
 def i_trophy(e):
     g = GOLD(); lathe('cup', [(-.32, 0), (-.3, .16), (-.12, .42), (.2, .66), (.72, .76), (.98, .78), (1.02, .84), (.96, .88), (.9, .74), (.3, .6), (0, 0)], g, 'z', parent=e, loc=(0, 0, .2)); lathe('stem', [(-.92, .5), (-.8, .5), (-.74, .2), (-.5, .12), (-.12, .16), (0, .3)], g, 'z', parent=e, loc=(0, 0, .1)); lathe('base', [(-.3, 0), (-.3, .62), (-.05, .58), (0, .5), (0, 0)], mat('ba', '#26344a', .35, coat=.7), 'z', parent=e, loc=(0, 0, -.86))
     for s in (-1, 1): tube('ear', [(s * .72, 0, 1.0), (s * 1.18, 0, 1.0), (s * 1.16, 0, .55), (s * .62, 0, .32)], .085, g, parent=e)
     star(e, .34, mat('st', '#fff4cf', .3, .4), (0, -.76, .66))
 def i_medal(e):
     for s in (-1, 1): flat(e, 'rib', [(-.24, 0), (.24, 0), (.24, 1.2), (-.24, 1.2)], PL.vinyl('rb', '#e8503f' if s < 0 else '#3f8fe0', rough=.5), .06, .02, (s * .36, .1, .2), (0, s * 26, 0))
-    g = GOLD(); disc(e, .78, .12, g, (0, 0, -.35)); torus('rim', .66, .06, mat('rg', '#e89a1a', .3, 1), 'y', parent=e, loc=(0, -.12, -.35)); star(e, .42, mat('st', '#fff4cf', .3, .4), (0, -.15, -.35))
+    g = GOLD(); disc(e, .78, .12, g, (0, 0, -.35)); torus('rim', .66, .06, GOLD('rg', '#f0a01c'), 'y', parent=e, loc=(0, -.12, -.35)); star(e, .42, mat('st', '#fff4cf', .3, .4), (0, -.15, -.35))
 def i_bottle(e):
     """A message in a bottle: season codes."""
     q = empty('q', parent=e, rot=(0, D(38), 0)); lathe('paper', [(-.62, 0), (-.62, .3), (.42, .3), (.42, 0)], mat('pp', '#fff3d2', .7), 'z', parent=q); torus('tie', .31, .045, mat('ti', '#e8503f', .5), 'z', parent=q, loc=(0, 0, -.1)); glass = ghost('gl', '#58d0c8', 1.5, .32, .5)
@@ -241,11 +241,22 @@ def word(txt, size, m, loc, depth, grow=0, bev=.03, sp=1.0, bend=0):
         c = bpy.data.curves.new('t', 'FONT'); c.font = font; c.size = size; c.body = ch; c.align_x = 'CENTER'; c.extrude = depth; c.bevel_depth = bev; c.bevel_resolution = 4; c.offset = grow; c.resolution_u = 16; c.materials.append(m)
         o = bpy.data.objects.new('t', c); bpy.context.collection.objects.link(o); u = (cx + w / 2 - x / 2) / (x / 2); o.location = (loc[0] + cx + w / 2 - x / 2, loc[1], loc[2] - bend * u * u); o.rotation_euler = (D(90), math.atan(2 * bend * u / (x / 2)), 0)
     return x
+def melt(build, m, plug=False, voxel=.011):
+    """One solid piece out of letters that run into each other: left as they are, the faces they share come out as black flecks."""
+    was = set(bpy.data.objects); build(); bpy.context.view_layer.update(); new = [o for o in bpy.data.objects if o not in was]
+    if plug:                                                                       # nothing shows through the middle of an o
+        for o in list(new):
+            if o.data.body in 'obP': q = lathe('plug', [(-.1, 0), (-.1, .2), (.1, .2), (.1, 0)], m, 'y', parent=None); q.matrix_world = Matrix.Translation(o.matrix_world @ Vector((.12 if o.data.body == 'b' else 0, .8 if o.data.body == 'P' else .42, 0))); new.append(q)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in new: o.select_set(True)
+    bpy.context.view_layer.objects.active = new[0]; bpy.ops.object.convert(target='MESH'); bpy.ops.object.join(); o = bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    r = o.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = voxel; r.use_smooth_shade = True; q = o.modifiers.new('s', 'SMOOTH'); q.factor = .5; q.iterations = 5; o.data.materials.clear(); o.data.materials.append(m)
 def logo(folder, size, spp):
     reset(None); red = mat('lr', '#f2503f', .22, coat=1, grad=[(-1, '#e23a34'), (2, '#ff7a5c')]); gold = mat('lg', '#ffc534', .22, coat=1); white = mat('lw', '#fff8ea', .4, coat=.6); navy = mat('ln', '#0c2f4c', .4, coat=.4)
     for txt, s, m, z, b in (('Lobster', 1.75, red, 0, .22), ('Pots', 1.75, gold, -1.32, -.1)):
         x0 = 0 if txt == 'Lobster' else .1
-        word(txt, s, navy, (x0, .34, z - .05), .12, .19, .03, 1.03, b); word(txt, s, white, (x0, .16, z), .1, .085, .03, 1.03, b); word(txt, s, m, (x0, -.06, z), .13, 0, .045, 1.03, b)
+        for mm, y, dz, dep, grow in ((navy, .34, -.05, .12, .235), (white, .16, 0, .1, .085)): melt(lambda: word(txt, s, mm, (x0, y, z + dz), dep, grow, .03, 1.03, b), mm, mm is navy)
+        word(txt, s, m, (x0, -.06, z), .13, 0, .045, 1.03, b)
     # a lobster waving from behind the second word, and a buoy on the other side
     c = empty('l', loc=(-2.35, -.25, -.95), rot=(0, D(-12), D(10)), scale=.46); topped(c, 'captain'); b = empty('b', loc=(2.42, -.25, -1.0), rot=(0, D(14), 0), scale=.62); H.buoy(b)
     for o in PL.SHUT: o.hide_render = True

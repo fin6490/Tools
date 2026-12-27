@@ -131,7 +131,7 @@ def cottage(e, x, y, k, a, wall, roof, i):
     B(q, 'w', (w_, 1.8, h * 1.6), w, (0, .9, h * .8)); gable(q, w_, 1.8, h * 1.6, w_ * .5, w, r, .2, .08, .9, 'x' if i % 3 else 'y'); B(q, 'dr', (.45, .06, .95), mat('dr', ('#2f6f8f', '#e2574a', '#3f8f5a')[i % 3], .5), (-w_ * .22, -.02, .48))
     for u, z in ((w_ * .24, .95), (-w_ * .24, 2.05), (w_ * .24, 2.05)): B(q, 'wf', (.52, .06, .58), WHITE(), (u, -.01, z)); B(q, 'wg', (.4, .05, .46), glass(i % 4 == 1), (u, -.035, z), bev=.005); B(q, 'mv', (.04, .04, .46), WHITE(), (u, -.06, z), bev=.004)
     B(q, 'ch', (.28, .3, .7), mat('ch', '#b5644a', .8), (w_ * .3, 1.1, h * 1.6 + w_ * .4))
-SITES = dict(fountain=(-23.4, 2.6, 1.35), band=(-26.4, .2, 1.75), statue=(-4.6, 3.6, .8), tree=(0, 4.9, 1.15), wheel=(-24.7, 16.4, 0))      # where things go once they're built
+SITES = dict(fountain=(-23.4, 2.6, 1.35), band=(-26.4, .2, 1.75), statue=(-4.6, 3.6, .8), tree=(2.3, 4.6, .92), wheel=(-24.7, 16.4, 0))      # where things go once they're built
 def green(): grass(); pets(); pearl(); plot(); bits(); quayside(); cots()
 
 
