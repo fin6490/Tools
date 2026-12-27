@@ -3866,6 +3866,24 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .qf-board li.me .qf-bar { box-shadow: inset 0 0 0 2px var(--accent); }
 .qf-pc { font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
 .qf-next { width: 100%; margin-top: 8px; }
+/* Shoal: the top answers and what each was worth, turned over from the bottom up */
+.sh-top { list-style: none; margin: 8px 0 4px; padding: 0; display: grid; gap: 5px; }
+.sh-top li { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; padding: 3px 11px; border-radius: 9px; overflow: hidden; font-weight: 700; line-height: 1.2;
+  background: color-mix(in srgb, var(--line) 55%, transparent); animation: sh-turn .28s ease-out var(--d, 0s) both; }
+.sh-top li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w, 0%); border-radius: 9px; background: color-mix(in srgb, #2c9fb8 26%, transparent); }
+.sh-top li > span { position: relative; }
+.sh-top-a { min-width: 0; overflow-wrap: anywhere; }
+.sh-top-n { flex: none; font-variant-numeric: tabular-nums; color: var(--ink-dim); }
+.sh-top li.me { font-weight: 900; box-shadow: inset 0 0 0 2px #35b5b0; }
+.sh-top li.me::before { background: linear-gradient(90deg, #2c9fb8, #5cd0c2); opacity: .55; }
+.sh-top li.me .sh-top-n { color: inherit; }
+.sh-top li.off { margin-top: 5px; }
+.sh-play .dojo-set { white-space: nowrap; }
+@media (max-width: 480px) { .sh-play .dojo-toprow:has(.dd-chain) .dojo-set { display: none; } .sh-play .dojo-topbtns { margin-left: auto; } }
+.sh-said { font-size: 1.05rem; margin: 4px 0 6px; }
+.sh-tm-q { margin: 6px 0 0; font-size: 1.12rem; font-weight: 800; line-height: 1.35; }
+@keyframes sh-turn { from { opacity: 0; transform: rotateX(-80deg); } }
+@media (prefers-reduced-motion: reduce) { .sh-top li { animation: none; } }
 
 /* ---------- leaderboards up front ---------- */
 .dl-strip-cup { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; text-decoration: none; font-size: 16px; background: color-mix(in srgb, var(--gold, #f0b429) 14%, transparent); }

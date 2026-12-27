@@ -8,16 +8,16 @@
 // Loaded by js/deepdive.js when someone opens it (or by /deep-dive/?party=1).
 // The live rooms (js/diveroom.js), where everyone has their own phone, share its
 // questions, scoring and screens.
-import { US } from "./locale.js?v=20261227f";
-import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261227f";
-import { DIVE_CORE } from "./deepdive.js?v=20261227f";
-import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261227f";
-import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261227f";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261227f";
-import { dayNumber } from "./dailies.js?v=20261227f";
-import { PALS, palUrl } from "./pals.js?v=20261227f";
-import { ico, medal } from "./art.js?v=20261227f";
-import { track } from "./track.js?v=20261227f";
+import { US } from "./locale.js?v=20261227g";
+import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261227g";
+import { DIVE_CORE } from "./deepdive.js?v=20261227g";
+import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261227g";
+import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261227g";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261227g";
+import { dayNumber } from "./dailies.js?v=20261227g";
+import { PALS, palUrl } from "./pals.js?v=20261227g";
+import { ico, medal } from "./art.js?v=20261227g";
+import { track } from "./track.js?v=20261227g";
 
 const { whenLists, TIERS, GK, gkFactory, crowdTier, canonAnswer, judgedScore, pkOf, diveDayPlan } = DIVE_CORE;
 const MIN = 2, MAX = 6, KEY = "spindeck.party", KEEP_MS = 6 * 3600e3;
@@ -51,13 +51,11 @@ const POOLS = {
   N: GK.filter((f) => f.lvl === 1 && !f.until).map((f) => ({ kind: "N", text: f.text, fam: f.fam, f, make: f.make })),
 };
 const ALL_Q = new Map([...POOLS.F, ...POOLS.X, ...POOLS.N].map((q) => [q.text, q]));
-// The general-knowledge prompts in yesterday's to next week's Deep Dives and
-// Shoals, so a family game never gives away a daily.
+// The general-knowledge prompts in yesterday's to next week's Deep Dives, so a
+// family game never gives away a daily. (Shoal has questions of its own.)
 async function comingUp() {
   const out = new Set(), day = dayNumber();
-  let shoal = null;
-  try { shoal = (await import("./shoal.js?v=20261227f")).shoalPlanFor; } catch {}
-  for (let d = day - 1; d <= day + 6; d++) for (const f of [...diveDayPlan(d), ...(shoal ? shoal(d) : [])]) out.add(f);
+  for (let d = day - 1; d <= day + 6; d++) for (const f of diveDayPlan(d)) out.add(f);
   return out;
 }
 // Least recently played first, at random among the ones this phone hasn't had.
@@ -216,7 +214,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null, 
 
   async function toRoom() {
     clear(); fx(sound.tick); S.tab = "room"; store(S);
-    try { (await import("./diveroom.js?v=20261227f")).startRoom(panel, { fx, sound, from, onExit, daily, together }); } catch { setup(); }
+    try { (await import("./diveroom.js?v=20261227g")).startRoom(panel, { fx, sound, from, onExit, daily, together }); } catch { setup(); }
   }
 
   /* ---------- who's playing ---------- */
@@ -443,7 +441,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null, 
     w.appendChild(own);
     w.appendChild(btn("ghost pp-out", "Back to Deep Dive", () => { clear(); onExit(); }));
     fx(sound.fanfare);
-    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261227f").then((m) => m.burst(150)).catch(() => {});
+    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261227g").then((m) => m.burst(150)).catch(() => {});
   }
 
   setup();

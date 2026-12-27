@@ -32,3 +32,9 @@ alter policy "post a dive score" on public.dive_scores with check (
 alter table public.dive_steps drop constraint if exists dive_steps_outcome_check;
 alter table public.dive_steps add constraint dive_steps_outcome_check
   check (outcome = any (array['start'::text, 'hit'::text, 'miss'::text, 'pass'::text, 'time'::text, 'resume'::text, 'finish'::text, 'next'::text, 'show'::text, 'try'::text, 'hint'::text]));
+
+-- 27 Dec 2026 (migration dive_steps_allow_shoal): the daily Shoal logs its steps
+-- too, as mode 'shoal' ('try' = an answer that was turned down).
+alter table public.dive_steps drop constraint if exists dive_steps_mode_check;
+alter table public.dive_steps add constraint dive_steps_mode_check
+  check (mode in ('daily', 'random', 'party', 'endless', 'room', 'shoal'));
