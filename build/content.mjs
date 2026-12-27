@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261227g",
+  token: "20261227h",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -692,28 +692,29 @@ slug: "maths-hivemind",
     nav: "Emoji Algebra",
     title: "Emoji Algebra — Free Daily Fruit Maths Puzzle | SpinDecks",
     description:
-      "A free daily emoji maths puzzle. Each fruit stands for a number: use the picture sums to work out what every fruit is worth, then solve the last line. Three puzzles a day, from a warm-up to a brain-buster. Simultaneous equations without the letters, great as a classroom starter.",
+      "Free daily emoji maths puzzles. Each picture stands for a number: work out what they're all worth from picture sums, balance scales, swaps, grids and number walls. Five puzzles a day, from easy to fiendish, with a daily leaderboard. No sign-up.",
     h1: "Emoji Algebra — the daily fruit maths puzzle",
-    hubDesc: "Daily fruit-picture puzzles: work out what each fruit is worth, then crack the last line. Simultaneous equations without the letters.",
+    hubDesc: "Five picture puzzles a day: sums, balance scales, swaps, grids and number walls. Work out what each picture is worth.",
     intro:
-      "Emoji Algebra is a free daily maths puzzle, the same for everyone. Each fruit stands for a number. The picture sums tell you how they add up (<b>🍎 + 🍎 = 10</b>, so an apple is worth 5), and you use them to work out the value of every fruit and then answer the last line. There are <b>three puzzles a day</b>: a warm-up, a main puzzle where you'll need to combine two lines, and a brain-buster where you have to count the fruit in every picture and remember that × comes before +. For printable practice, see our <a href='/emoji-maths-puzzles/'>emoji maths puzzles with answers</a>.",
+      "Emoji Algebra is a free daily set of picture puzzles, the same for everyone. Each picture stands for a number (<b>🍎 + 🍎 = 10</b>, so an apple is worth 5), and you work out what they're all worth to answer the question. There are <b>five puzzles a day</b>, easy to hard, and they're not all sums: some days you balance scales, swap crabs for penguins, fill in a number wall or add up a grid of fruit. For printable practice, see our <a href='/emoji-maths-puzzles/'>emoji maths puzzles with answers</a>.",
     steps: [
-      "Press “Start today's puzzles”. Read the picture sums from the top: the first line usually has only one kind of fruit.",
-      "Work out what each fruit is worth. Jot your values in the notes boxes under the puzzle if it helps (they aren't marked).",
-      "Type your answer to the last line and press Check. You have three tries: a right answer first time scores full points, and a wrong one shows a hint.",
-      "Do all three puzzles to see your score out of 1000, share your result grid and check today's leaderboard.",
+      "Press “Play today's puzzles”. Look for the clue with only one kind of picture in it and start there.",
+      "Type what each picture is worth in the boxes under the puzzle. Every clue your numbers fit turns green.",
+      "Put your answer in the box with the question mark and press Check. You have three tries, and a wrong answer shows a hint.",
+      "Do all five to see your score out of 1000, share your row of squares and check today's leaderboard.",
     ],
     whoFor: [
-      ["Teachers", "a ready-made algebra starter: put today's puzzle on the board and let the class talk through how to find each fruit. It's simultaneous equations and substitution, with pictures instead of letters."],
+      ["Teachers", "a ready-made algebra starter: put today's puzzle on the board and let the class talk through how to find each picture. It's simultaneous equations and substitution, with pictures instead of letters."],
       ["Students", "practice at forming and solving equations, spotting what cancels out, and using the order of operations, without it feeling like a worksheet."],
       ["Anyone", "the kind of fruit puzzle that goes round on social media, with a fresh set every day and a daily leaderboard."],
     ],
     faq: [
-      ["How do I solve an emoji maths puzzle?", "Start with a line that has only one kind of fruit: if three watermelons make 18, one is worth 6. Put that value into the next line to find the next fruit, and keep going. In the main puzzle, look at two lines together: if one adds a fruit and the other takes it away, adding the lines cancels it out."],
-      ["Why is the brain-buster harder?", "Two reasons. Some pictures show a group of fruit (three strawberries in one picture counts as three strawberries, not one), and the groups in the last line can be a different size. And the last line uses ×, which you do before +, just like BIDMAS."],
-      ["Is this algebra?", "Yes. Each fruit is an unknown, and the picture sums are simultaneous equations. Swapping the fruit for x and y gives exactly the equations you'd solve in class, which makes it a friendly way in."],
-      ["How is it scored?", "The warm-up is worth 250, the main puzzle 350 and the brain-buster 400, for 1000 in all. Getting it right first time scores the full amount, on the second try 60% and on the third 30%."],
-      ["Is it the same for everyone?", "Yes. The daily puzzles are built from the date, so everyone gets the same three and new ones come at midnight UK time. Random practice sets are there for more."],
+      ["How do I solve an emoji maths puzzle?", "Start with a clue that has only one kind of picture: if three watermelons make 18, one is worth 6. Put that value into the next clue to find the next picture, and keep going. When every clue has two kinds in it, look at two of them together: if they only differ by one picture, the difference between them is what it's worth."],
+      ["What kinds of puzzle are there?", "Picture sums, balance scales (take the same thing off both sides and it still balances), swaps (one jellyfish is worth two penguins…), grids where the rows and columns add up, and number walls where each brick adds up the two below it. The mix changes every day."],
+      ["Why is the last one harder?", "You usually have to put two clues together to get started. Some have pictures in groups too (three strawberries in one picture count as three), and × comes before +, just like BIDMAS."],
+      ["Is this algebra?", "Yes. Each picture is an unknown, and the clues are simultaneous equations. Swapping the pictures for x and y gives exactly the equations you'd solve in class, which makes it a friendly way in."],
+      ["How is it scored?", "The five puzzles are worth 100, 150, 200, 250 and 300, so 1000 in all. Right first time scores the full amount, the second try 60% and the third 30%. A quick answer keeps all of its points, a slow one loses up to a fifth, and so does asking for a clue."],
+      ["Is it the same for everyone?", "Yes. The daily puzzles are built from the date, so everyone gets the same five and new ones come at midnight UK time. Random practice sets are there for more."],
       ["Is it free and private?", "Completely free, with no sign-up. Your streak stays in your browser; only your nickname, score and time go on the leaderboard."],
     ],
   },

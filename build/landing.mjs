@@ -155,13 +155,13 @@ const EMOJI_FAQ = [
   ["How do you solve emoji maths puzzles?", "Start with the line that has only one kind of fruit and work out what it's worth. Then use it in the next line, which brings in one new fruit, and so on. On the last line, remember that × comes before + and −, and count the fruit: a picture of three cherries is worth three times one cherry."],
   ["What age are these for?", "The warm-ups suit most children from about age 8 (Year 4) who know their times tables. The main and brain-buster puzzles are good for older children, teenagers and adults: they're simultaneous equations in disguise."],
   ["Can I print them?", "Yes. The print button gives a worksheet with the answers on a separate page. They're free to use at home and in class."],
-  ["Is there a new puzzle every day?", "Yes: <a href=\"/emoji-algebra/\">Emoji Algebra</a> has three new picture puzzles every day (a warm-up, a main and a brain-buster), the same for everyone, with a leaderboard."],
+  ["Is there a new puzzle every day?", "Yes: <a href=\"/emoji-algebra/\">Emoji Algebra</a> has five new picture puzzles every day, with balance scales, swaps, grids and number walls as well as sums. They're the same for everyone, with a leaderboard."],
 ];
 
 export const EMOJI_PAGE = {
   slug: "emoji-maths-puzzles",
   title: "Emoji Maths Puzzles with Answers (Free & Printable) | SpinDecks",
-  description: "12 free emoji maths puzzles with answers: fruit picture equations from easy warm-ups to brain-busters. Print a worksheet for class, or play three new ones every day.",
+  description: "12 free emoji maths puzzles with answers: fruit picture equations from easy warm-ups to brain-busters. Print a worksheet for class, or play five new ones every day.",
   h1: "Emoji maths puzzles with answers",
   jsonld: [faqLd(EMOJI_FAQ)],
 };
@@ -180,13 +180,13 @@ ${faqHtml(EMOJI_FAQ)}`;
   return `${sprite()}
   <p class="lede">Twelve fruit-picture puzzles, each with a hint and the answer.</p>
   <div class="lp-cta">
-    <a class="btn primary" href="/emoji-algebra/">Play today's three puzzles</a>
+    <a class="btn primary" href="/emoji-algebra/">Play today's five puzzles</a>
     ${PRINT_BTN("Print worksheet + answers")}
   </div>
 ${fold("How to play", about)}
 ${sets}
   <section class="lp-key" aria-label="Answer sheet"><h2>Answers</h2><ol>${key}</ol></section>
-  <div class="lp-cta lp-cta-end"><a class="btn primary" href="/emoji-algebra/">Three new puzzles every day</a> <a class="btn ghost" href="/daily/">All daily puzzles</a></div>
+  <div class="lp-cta lp-cta-end"><a class="btn primary" href="/emoji-algebra/">Five new puzzles every day</a> <a class="btn ghost" href="/daily/">All daily puzzles</a></div>
   <p class="muted lp-more">More: <a href="/maths-quiz-questions/">1% Club-style maths questions</a> · <a href="/teachers/">maths starters for teachers</a></p>`;
 }
 

@@ -113,7 +113,7 @@ export const ROUTES = {
   "emojialgebra": {
     "slug": "emoji-algebra",
     "title": "Emoji Algebra — Free Daily Fruit Maths Puzzle | SpinDecks",
-    "description": "A free daily emoji maths puzzle. Each fruit stands for a number: use the picture sums to work out what every fruit is worth, then solve the last line. Three puzzles a day, from a warm-up to a brain-buster. Simultaneous equations without the letters, great as a classroom starter."
+    "description": "Free daily emoji maths puzzles. Each picture stands for a number: work out what they're all worth from picture sums, balance scales, swaps, grids and number walls. Five puzzles a day, from easy to fiendish, with a daily leaderboard. No sign-up."
   },
   "percentile": {
     "slug": "maths-1-percent-quiz",

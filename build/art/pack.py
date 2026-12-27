@@ -2,7 +2,8 @@
     python pack.py <folder of PNGs>             writes assets/art/*.webp
     python pack.py <folder of pals.py's PNGs> pals   writes assets/art/pals: each pal, the
         thumbnail sheet (mini.webp) and the mouse cursors (cur/*.png)
-    python pack.py <folder of pieces.py's PNGs> pieces   writes fruit.webp"""
+    python pack.py <folder of pieces.py's PNGs> pieces   writes fruit.webp
+    python pack.py - friends                    writes friends.webp, from the finished pals"""
 import os, re, sys
 from PIL import Image, ImageDraw
 
@@ -34,6 +35,14 @@ def pieces():
     sys.exit()
 
 
+def friends():
+    """Nine pals on one sheet, in the order the FRIENDS in js/emojialgebra-data.js count them."""
+    names = 'crab octopus puffer penguin turtle dolphin clownfish jellyfish seal'.split(); sheet = Image.new('RGBA', (144 * len(names), 144))
+    for i, n in enumerate(names): sheet.paste(Image.open(os.path.join(root, 'pals', n + '.webp')).convert('RGBA').resize((140, 140), Image.LANCZOS), (144 * i + 2, 2))
+    p = os.path.join(root, 'friends.webp'); sheet.save(p, quality=86, method=6); print(names, f'{os.path.getsize(p) / 1024:.0f} KB'); sys.exit()
+
+
+if len(sys.argv) > 2 and sys.argv[2] == 'friends': friends()
 if len(sys.argv) > 2 and sys.argv[2] == 'pals': pals()
 if len(sys.argv) > 2 and sys.argv[2] == 'pieces': pieces()
 QUALITY = {'dive': 80, 'reef': 80, 'connections': 80, 'angle': 80, 'ladder': 80, 'axiom': 80, 'mathsgrid': 80, 'emojialgebra': 80, 'pips': 80, 'chess': 80, 'divetall': 78, 'reeftall': 78, 'reefstrip': 82}
