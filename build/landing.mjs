@@ -342,16 +342,16 @@ ${chips([["/maths-1-percent-quiz/", "Percentile"], ["/maths-hivemind/", "Shoal"]
 
 // Our own prompts (not from the daily bank): [prompt, likely top answers].
 const CROWD_SAMPLES = [
-  ["Name a number between 1 and 10", "7, then 3 and 5"],
-  ["Name a shape", "Circle, square, triangle"],
-  ["Name something people count", "Sheep, money, calories, steps"],
-  ["Name something with wheels", "Car, bike, bus"],
-  ["Name a fruit", "Apple, banana, orange"],
+  ["How many minutes does it take you to get ready?", "30, then 20 and 10"],
+  ["Name something red", "Apple, post box, strawberry"],
+  ["Name a farm animal", "Cow, pig, sheep"],
+  ["Name a musical instrument", "Guitar, piano, drums"],
+  ["Name a day out for the family", "Theme park, zoo, beach"],
   ["Name something you'd find in a kitchen", "Fridge, oven, kettle"],
 ];
 const FORTUNES_FAQ = [
   ["Is Shoal the official Family Fortunes game?", "No. Shoal is our own game. It isn't connected to, or endorsed by, Family Fortunes, Family Feud or their makers. It shares the idea that you score by guessing what most people would say."],
-  ["Where do the top answers come from?", "From the players. Each prompt starts with a list of likely answers, and once enough people have played, the most common answers really are the ones most players gave. After each game you can see how today's players answered."],
+  ["Where do the top answers come from?", "Each question starts with our own list of likely answers, sorted from the one most people would give down. Once enough people have answered it, the players' own answers take over. The top answers turn over after every question, with what each was worth."],
   ["Is it free? Do I need an account?", "It's free, with nothing to sign up for. It runs in the browser on phones, tablets, laptops and school Chromebooks."],
   ["Can we play it as a family?", "Yes. Put it on the TV or a laptop and agree each answer together, or take turns and compare scores. There's a new daily game every day, and random games whenever you want another round."],
   ["What's \"maths Noillirk\"?", "It's what some people search for to find Shoal: Deep Dive in reverse, where the most common answer wins instead of the rarest."],
@@ -359,23 +359,23 @@ const FORTUNES_FAQ = [
 export const FORTUNES_PAGE = {
   slug: "family-fortunes-game-online",
   title: "Family Fortunes-Style Game Online: Guess What Most People Say | SpinDecks",
-  description: "A free daily game like Family Fortunes: name the answer most people would give. Seven prompts, a new game every day, great on the TV with the family.",
+  description: "A free daily game like Family Fortunes: name the answer most people would give. Seven questions, a new game every day, great on the TV with the family.",
   h1: "A Family Fortunes-style game to play online",
   jsonld: [faqLd(FORTUNES_FAQ)],
 };
 export function fortunesBody() {
   const samples = CROWD_SAMPLES.map(([q, top], i) => `    <li class="lp-qi"><p class="lp-q"><span class="lp-qn">${i + 1}.</span> ${esc(q)}</p><details class="lp-ans"><summary>Show likely top answers</summary><p><b>${esc(top)}</b></p></details></li>`).join("\n");
-  const about = `  <p>In a Family Fortunes-style game you don't win by being clever: you win by guessing what everyone else would say. <b>Shoal</b> is a free daily game built on that idea. Seven prompts, and the more players who gave your answer, the bigger your shoal of fish grows.</p>
+  const about = `  <p>In a Family Fortunes-style game you don't win by being clever: you win by guessing what everyone else would say. <b>Shoal</b> is a free daily game built on that idea. Seven questions, and the more common your answer, the bigger your shoal of fish grows.</p>
   <h2>How Shoal works</h2>
   <ul>
-    <li>Each prompt asks you to name something, like a shape, a sport or something there are twelve of.</li>
+    <li>Every question is one everybody has an answer to: something you'd put on toast, how many biscuits go with a cup of tea, a superhero.</li>
     <li>The most common answer scores the most fish. Clever, unusual answers score less.</li>
-    <li>The scores come from how real players answered, and after each game you can see the split for every prompt.</li>
+    <li>After each one, the top answers turn over with what they were worth.</li>
     <li>Common answers in a row build a chain that multiplies your catch.</li>
   </ul>
   <h2>Playing as a family</h2>
   <p>Got one phone between you? <a href="/deep-dive/?party=1">Pass the phone</a> is a free party game for 2 to 6 players: everyone answers the same question in secret, and the rarest answer wins.</p>
-  <p>Shoal is made for the sofa too. Put it on the TV or a laptop, read each prompt out and agree an answer together, or play on your own phones and compare who caught the most fish. Over Christmas and New Year the dailies get festive prompts, and there's a <a href="/christmas-quiz/">Christmas Quiz</a> for a ready-made round.</p>
+  <p>Shoal is made for the sofa too. Put it on the TV or a laptop, read each question out and agree an answer together, or play on your own phones and compare who caught the most fish. Over Christmas and New Year the dailies get festive prompts, and there's a <a href="/christmas-quiz/">Christmas Quiz</a> for a ready-made round.</p>
   <h2>If you like the opposite</h2>
   <p><a href="/deep-dive/">Deep Dive</a> flips it: the rarest right answer wins, like the end of a Pointless-style round. Play both and see whether you think like the crowd or against it. More on that on our <a href="/games-like-pointless/">games like Pointless</a> page.</p>
 ${faqHtml(FORTUNES_FAQ)}`;
@@ -386,7 +386,7 @@ ${fold("How to play", about)}
   <ol class="lp-qs">
 ${samples}
   </ol>
-  <div class="lp-cta"><a class="btn primary" href="/maths-hivemind/">Play today's seven prompts</a></div>
+  <div class="lp-cta"><a class="btn primary" href="/maths-hivemind/">Play today's seven questions</a></div>
   <h2>More like this</h2>
 ${chips([["/deep-dive/", "Deep Dive"], ["/christmas-quiz/", "Christmas Quiz"], ["/games-like-pointless/", "Games like Pointless"], ["/teachers/", "For the classroom"], ["/daily/", "All daily puzzles"]])}
   <p class="muted lp-note">Family Fortunes and Family Feud are trademarks of their owners. SpinDecks isn't affiliated with or endorsed by either show.</p>`;
