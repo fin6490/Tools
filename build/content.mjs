@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261227h",
+  token: "20261227i",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -692,16 +692,16 @@ slug: "maths-hivemind",
     nav: "Emoji Algebra",
     title: "Emoji Algebra — Free Daily Fruit Maths Puzzle | SpinDecks",
     description:
-      "Free daily emoji maths puzzles. Each picture stands for a number: work out what they're all worth from picture sums, balance scales, swaps, grids and number walls. Five puzzles a day, from easy to fiendish, with a daily leaderboard. No sign-up.",
+      "Free daily emoji maths puzzles. Each picture stands for a number: work out what they're all worth from picture sums, balance scales, swaps, grids and number walls. Three puzzles a day, from easy to fiendish, with a daily leaderboard. No sign-up.",
     h1: "Emoji Algebra — the daily fruit maths puzzle",
-    hubDesc: "Five picture puzzles a day: sums, balance scales, swaps, grids and number walls. Work out what each picture is worth.",
+    hubDesc: "Three picture puzzles a day: sums, balance scales, swaps, grids and number walls. Work out what each picture is worth.",
     intro:
-      "Emoji Algebra is a free daily set of picture puzzles, the same for everyone. Each picture stands for a number (<b>🍎 + 🍎 = 10</b>, so an apple is worth 5), and you work out what they're all worth to answer the question. There are <b>five puzzles a day</b>, easy to hard, and they're not all sums: some days you balance scales, swap crabs for penguins, fill in a number wall or add up a grid of fruit. For printable practice, see our <a href='/emoji-maths-puzzles/'>emoji maths puzzles with answers</a>.",
+      "Emoji Algebra is a free daily set of picture puzzles, the same for everyone. Each picture stands for a number (<b>🍎 + 🍎 = 10</b>, so an apple is worth 5), and you work out what they're all worth to answer the question. There are <b>three puzzles a day</b>, easy to hard, and they're not all sums: some days you balance scales, swap crabs for penguins, fill in a number wall or add up a grid of fruit. For printable practice, see our <a href='/emoji-maths-puzzles/'>emoji maths puzzles with answers</a>.",
     steps: [
       "Press “Play today's puzzles”. Look for the clue with only one kind of picture in it and start there.",
       "Type what each picture is worth in the boxes under the puzzle. Every clue your numbers fit turns green.",
       "Put your answer in the box with the question mark and press Check. You have three tries, and a wrong answer shows a hint.",
-      "Do all five to see your score out of 1000, share your row of squares and check today's leaderboard.",
+      "Do all three to see your score out of 1000, share your row of squares and check today's leaderboard.",
     ],
     whoFor: [
       ["Teachers", "a ready-made algebra starter: put today's puzzle on the board and let the class talk through how to find each picture. It's simultaneous equations and substitution, with pictures instead of letters."],
@@ -713,8 +713,8 @@ slug: "maths-hivemind",
       ["What kinds of puzzle are there?", "Picture sums, balance scales (take the same thing off both sides and it still balances), swaps (one jellyfish is worth two penguins…), grids where the rows and columns add up, and number walls where each brick adds up the two below it. The mix changes every day."],
       ["Why is the last one harder?", "You usually have to put two clues together to get started. Some have pictures in groups too (three strawberries in one picture count as three), and × comes before +, just like BIDMAS."],
       ["Is this algebra?", "Yes. Each picture is an unknown, and the clues are simultaneous equations. Swapping the pictures for x and y gives exactly the equations you'd solve in class, which makes it a friendly way in."],
-      ["How is it scored?", "The five puzzles are worth 100, 150, 200, 250 and 300, so 1000 in all. Right first time scores the full amount, the second try 60% and the third 30%. A quick answer keeps all of its points, a slow one loses up to a fifth, and so does asking for a clue."],
-      ["Is it the same for everyone?", "Yes. The daily puzzles are built from the date, so everyone gets the same five and new ones come at midnight UK time. Random practice sets are there for more."],
+      ["How is it scored?", "The three puzzles are worth 250, 350 and 400, so 1000 in all. Right first time scores the full amount, the second try 60% and the third 30%. A quick answer keeps all of its points, a slow one loses up to a fifth, and so does asking for a clue."],
+      ["Is it the same for everyone?", "Yes. The daily puzzles are built from the date, so everyone gets the same three and new ones come at midnight UK time. Random practice sets are there for more."],
       ["Is it free and private?", "Completely free, with no sign-up. Your streak stays in your browser; only your nickname, score and time go on the leaderboard."],
     ],
   },

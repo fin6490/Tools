@@ -1,17 +1,17 @@
 // Emoji Algebra: a daily set of picture puzzles. Work out what each picture is
-// worth, then answer the question. Five a day of different kinds, easy to hard
-// (three sets of picture sums before day 362), three tries each. The values you
+// worth, then answer the question. Three a day of different kinds, easy to hard
+// (all picture sums before day 362), three tries each. The values you
 // type in light up the lines they fit.
 
-import { el, escapeHtml } from "./quizkit.js?v=20261227h";
-import { getState, save } from "./storage.js?v=20261227h";
-import * as sound from "./sound.js?v=20261227h";
-import { seaMat, mood } from "./playmat.js?v=20261227h";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261227h";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261227h";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261227h";
-import { track, shareLink } from "./track.js?v=20261227h";
-import { PICS, LEVELS, TRIES, KIND_TEXT, evalExpr, puzzlesForDay, setFor, pointsFor } from "./emojialgebra-data.js?v=20261227h";
+import { el, escapeHtml } from "./quizkit.js?v=20261227i";
+import { getState, save } from "./storage.js?v=20261227i";
+import * as sound from "./sound.js?v=20261227i";
+import { seaMat, mood } from "./playmat.js?v=20261227i";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261227i";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261227i";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261227i";
+import { track, shareLink } from "./track.js?v=20261227i";
+import { PICS, LEVELS, TRIES, KIND_TEXT, evalExpr, puzzlesForDay, setFor, pointsFor } from "./emojialgebra-data.js?v=20261227i";
 
 const GAME = "emoji-algebra";
 // Two sheets of nine pictures, in PICS order: the fruit (build/art/pieces.py), then
@@ -79,7 +79,7 @@ export function initEmojiAlgebra(root) {
       howLink([
       "Each picture stands for a number. If two apples make 10, an apple is 5.",
       "Type what each one's worth under the puzzle. The clues it fits turn green.",
-      "Five puzzles a day, easy to hard, with three tries at each. Quick, right-first-time answers score most, and a clue costs a fifth.",
+      "Three puzzles a day, easy to hard, with three tries at each. Quick, right-first-time answers score most, and a clue costs a fifth.",
       "× comes before +, just like BIDMAS.",
     ]),
       { icon: "dice", label: "Practice", cls: "conn-practice", go: () => startPractice() },
@@ -142,7 +142,7 @@ export function initEmojiAlgebra(root) {
   function renderGame() {
     stopClock();
     panel.innerHTML = "";
-    const p = g.puzzles[g.at], over = finished(p), five = !p.old;
+    const p = g.puzzles[g.at], over = finished(p), mixed = !p.old;
     const wrap = el("div", "ea-game");
     const top = el("div", "pips-top");
     top.appendChild(el("span", "pips-ttl", g.mode === "daily" ? `Emoji Algebra #${g.day}` : "Practice set"));
@@ -153,19 +153,19 @@ export function initEmojiAlgebra(root) {
     const steps = el("div", "ea-steps");
     g.puzzles.forEach((q, i) => {
       const done = finished(q);
-      const b = el("button", "ea-step" + (five ? " num" : "") + (i === g.at ? " on" : "") + (q.solvedOn != null ? " won" : done ? " lost" : ""), five ? `${i + 1}` : `${LEVELS[i].name}${done ? " " + resultEmoji(q) : ""}`);
-      b.type = "button"; if (five) b.setAttribute("aria-label", `Puzzle ${i + 1}${q.solvedOn != null ? ", solved" : done ? ", missed" : ""}`);
+      const b = el("button", "ea-step" + (mixed ? " num" : "") + (i === g.at ? " on" : "") + (q.solvedOn != null ? " won" : done ? " lost" : ""), mixed ? `${i + 1}` : `${LEVELS[i].name}${done ? " " + resultEmoji(q) : ""}`);
+      b.type = "button"; if (mixed) b.setAttribute("aria-label", `Puzzle ${i + 1}${q.solvedOn != null ? ", solved" : done ? ", missed" : ""}`);
       // You can look back at a finished puzzle, but not skip ahead.
       b.disabled = !(i <= g.at || g.puzzles.slice(0, i).every(finished));
       b.addEventListener("click", () => { lap(); g.at = i; renderGame(); });
       steps.appendChild(b);
     });
-    const worth = five ? el("span", "ea-worth", "") : null;
+    const worth = mixed ? el("span", "ea-worth", "") : null;
     if (worth) steps.appendChild(worth);
     wrap.appendChild(steps);
 
-    const board = el("div", "ea-board" + (five ? " is-" + p.kind : ""));
-    const ask = p.kind === "swaps" ? `How many ${PICS[p.unit].many} is the last line worth?` : five ? KIND_TEXT[p.kind] : "";
+    const board = el("div", "ea-board" + (mixed ? " is-" + p.kind : ""));
+    const ask = p.kind === "swaps" ? `How many ${PICS[p.unit].many} is the last line worth?` : mixed ? KIND_TEXT[p.kind] : "";
     board.innerHTML = (ask ? `<p class="ea-ask">${escapeHtml(ask)}</p>` : "") + cluesHtml(p);
     const input = el("input", "dojo-input ea-input");
     input.type = "text"; input.inputMode = COARSE ? "none" : "numeric"; input.maxLength = 4; input.autocomplete = "off";
@@ -234,7 +234,7 @@ export function initEmojiAlgebra(root) {
       check.addEventListener("click", submit);
       if (COARSE) btns.appendChild(padFor(wrap, input, check)); else btns.appendChild(check);
       wrap.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); submit(); } });
-      if (five && !p.clue && !p.tries.length) {
+      if (mixed && !p.clue && !p.tries.length) {
         const c = el("button", "btn ghost ea-clue", "Clue");
         c.addEventListener("click", () => { p.clue = true; msg.innerHTML = clueLine(); tick(); persist(); input.focus({ preventScroll: true }); });
         msg.appendChild(c);
@@ -247,18 +247,18 @@ export function initEmojiAlgebra(root) {
       }, 30);
       const tick = () => { lap(); if (worth) worth.textContent = `${pointsFor(p, p.tries.length)} pts`; };
       since = Date.now(); tick();
-      if (five) ticker = setInterval(() => { if (!wrap.isConnected) { stopClock(); return; } tick(); }, 1000);
+      if (mixed) ticker = setInterval(() => { if (!wrap.isConnected) { stopClock(); return; } tick(); }, 1000);
     } else {
       if (worth) worth.textContent = p.solvedOn != null ? `+${pointsFor(p)}` : "0 pts";
       msg.innerHTML = p.solvedOn != null
-        ? (five ? "" : `✅ ${p.answer} is right${p.solvedOn ? ` (try ${p.solvedOn + 1})` : " first time"}: +${pointsFor(p)}.`)
+        ? (mixed ? "" : `✅ ${p.answer} is right${p.solvedOn ? ` (try ${p.solvedOn + 1})` : " first time"}: +${pointsFor(p)}.`)
         : `The answer was <b>${p.answer}</b>. ${escapeHtml(p.hint)}`;
       const nextOpen = g.puzzles.findIndex((q) => !finished(q));
       if (nextOpen >= 0) {
-        const nx = el("button", "btn primary ea-next", five ? "Next ▸" : `Next: ${LEVELS[nextOpen].name}`);
+        const nx = el("button", "btn primary ea-next", mixed ? "Next ▸" : `Next: ${LEVELS[nextOpen].name}`);
         nx.addEventListener("click", () => { g.at = nextOpen; renderGame(); });
         btns.appendChild(nx);
-        if (five) setTimeout(() => nx.focus({ preventScroll: true }), 60);
+        if (mixed) setTimeout(() => nx.focus({ preventScroll: true }), 60);
       }
     }
     wrap.appendChild(msg);

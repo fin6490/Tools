@@ -1,5 +1,5 @@
 // Emoji Algebra: puzzle generation (no DOM, so it can be checked in Node).
-// From day 362 a day has five puzzles of different kinds, easy to hard: picture
+// From day 362 a day has three puzzles of different kinds, easy to hard: picture
 // sums, balance scales, swaps, grids of totals and number walls (setFor, at the
 // bottom). Before that it had three sets of picture sums (puzzlesFor), which the
 // printable sheets still use. Built from the puzzle day, so everyone gets the same.
@@ -125,23 +125,22 @@ export function puzzlesFor(seed) {
   });
 }
 
-/* ================= five a day (from day 362) ================= */
-export const FIVE_FROM = 362;
+/* ================= three different ones a day (from day 362) ================= */
+export const MIX_FROM = 362;
 // The other nine pictures: sea friends, on a sheet of their own after the fruit.
 const FRIENDS = [
   ["crab", "crabs"], ["octopus", "octopuses"], ["pufferfish", "pufferfish"], ["penguin", "penguins"], ["turtle", "turtles"],
   ["dolphin", "dolphins"], ["clownfish", "clownfish"], ["jellyfish", "jellyfish"], ["seal", "seals"],
 ].map(([one, many]) => ({ id: one, one, many }));
 export const PICS = [...FRUITS, ...FRIENDS];
-export const FIVE_PTS = [100, 150, 200, 250, 300];
 // Quick answers keep the whole of a puzzle's points; from `par` seconds a fifth
 // of them ebbs away, all gone at four times par.
-const PAR = [15, 25, 35, 45, 60];
+const PAR = [20, 40, 60];
 export function pointsFor(p, solvedOn = p.solvedOn) {
   if (solvedOn == null) return 0;
   if (p.old) return Math.round(LEVELS[p.level].pts * TRY_SHARE[solvedOn]);
   const par = PAR[p.level], quick = Math.max(0, Math.min(1, 1 - ((p.ms || 0) / 1000 - par) / (par * 3)));
-  return Math.round(FIVE_PTS[p.level] * TRY_SHARE[solvedOn] * (p.clue ? 0.8 : 1) * (0.8 + 0.2 * quick));
+  return Math.round(LEVELS[p.level].pts * TRY_SHARE[solvedOn] * (p.clue ? 0.8 : 1) * (0.8 + 0.2 * quick));
 }
 
 const pick = (rng, a) => a[Math.floor(rng() * a.length)];
@@ -302,23 +301,23 @@ function wall(rng, F, hard) {
 export const KIND_TEXT = {
   sums: "What does the last line make?", scales: "They all balance. What does the last line weigh?", grid: "Rows and columns add up to the numbers.", wall: "Each brick adds up the two below it.",
 };
-// Five puzzles for a seed: never two of a kind that look alike next to each other,
-// and the mix changes from day to day.
+// Three puzzles for a seed: easy, middling and hard, all of different kinds. Ten
+// mixes take turns, and no kind opens or closes two days running.
+const MIXES = [
+  ["sums", "grid", "scales"], ["scales", "wall", "trap"], ["swaps", "scales", "grid"], ["sums", "wall", "swaps"], ["scales", "grid", "pairs"],
+  ["swaps", "times", "wall"], ["sums", "scales", "grid"], ["swaps", "wall", "trap"], ["scales", "times", "swaps"], ["swaps", "grid", "pairs"],
+];
+const MAKE = { sums, times, pairs, trap, scales, swaps, grid, wall };
 export function setFor(seed) {
   const rng = mulberry32((seed * 2654435761) ^ 0xf17e5);
   const fruit = shuffled(rng, FRUITS.map((_, i) => i)), sea = shuffled(rng, FRIENDS.map((_, i) => i + FRUITS.length));
-  const d = Math.abs(seed | 0), two = d % 3, three = d % 2, four = (two + 1 + (Math.floor(d / 3) % 2)) % 3, five = Math.floor(d / 2) % 3;
-  const second = [(f) => scales(rng, f, false), (f) => swaps(rng, f, false), (f) => times(rng, f)][two];
-  const third = [(f) => grid(rng, f, false), (f) => wall(rng, f, false)][three];
-  const fourth = [(f) => scales(rng, f, true), (f) => swaps(rng, f, true), (f) => pairs(rng, f)][four];
-  // The last: a trap, or whichever of the grid and the wall wasn't third.
-  const fifth = [(f) => trap(rng, f), three ? (f) => grid(rng, f, true) : (f) => wall(rng, f, true), (f) => trap(rng, f)][five];
-  return [[(f) => sums(rng, f), fruit.slice(0, 4)], [second, sea.slice(0, 4)], [third, fruit.slice(3, 7)], [fourth, sea.slice(4, 8)], [fifth, fruit.slice(6, 9)]].map(([make, f], i) => {
-    const p = make(f);
+  // Fruit, then sea friends, then other fruit.
+  return MIXES[Math.abs(seed | 0) % MIXES.length].map((kind, i) => {
+    const f = [fruit.slice(0, 4), sea.slice(0, 4), fruit.slice(4, 8)][i], p = MAKE[kind](rng, f, i === 2);
     p.level = i;
-    p.fruits = Object.keys(p.v).map(Number).sort((a, b) => f.indexOf(a) - f.indexOf(b));
+    p.fruits = Object.keys(p.v).map(Number).sort((x, y) => f.indexOf(x) - f.indexOf(y));
     if (p.answer == null) p.answer = evalExpr(p.final.terms, p.final.ops, p.v);
     return p;
   });
 }
-export const puzzlesForDay = (day) => (day >= FIVE_FROM ? setFor(day) : puzzlesFor(day).map((p) => ({ ...p, kind: "sums", old: true })));
+export const puzzlesForDay = (day) => (day >= MIX_FROM ? setFor(day) : puzzlesFor(day).map((p) => ({ ...p, kind: "sums", old: true })));
