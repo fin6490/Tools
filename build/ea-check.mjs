@@ -1,11 +1,12 @@
 // ea-check.mjs — every Emoji Algebra puzzle has one answer, and only one.
 //   node build/ea-check.mjs [days]
 // Tries every set of whole-number values against the clues (nothing here ships).
-import { setFor, FIVE_FROM, evalExpr, PICS } from "../js/emojialgebra-data.js";
+import { setFor, MIX_FROM, evalExpr, PICS } from "../js/emojialgebra-data.js";
 const N = +process.argv[2] || 400, TOP = 26, bad = [], kinds = {}, answers = {}, seen = new Map();
 const sum = (v, fs) => fs.reduce((s, f) => s + v[f], 0);
-for (let day = FIVE_FROM; day < FIVE_FROM + N; day++) {
-  setFor(day).forEach((p, i) => {
+for (let day = MIX_FROM; day < MIX_FROM + N; day++) {
+  const set = setFor(day); if (set.length !== 3 || new Set(set.map((p) => p.kind)).size !== 3) bad.push(`${day}: not three kinds`);
+  set.forEach((p, i) => {
     const id = `${day} #${i + 1} ${p.kind}`, F = p.fruits, no = (m) => bad.push(`${id}: ${m}`);
     kinds[`${i + 1} ${p.kind}`] = (kinds[`${i + 1} ${p.kind}`] || 0) + 1; (answers[i] ||= []).push(p.answer);
     const fits = (v) => (p.lines || []).every((l) => evalExpr(l.terms, l.ops, v) === l.rhs)

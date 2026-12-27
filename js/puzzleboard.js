@@ -4,10 +4,10 @@
 // public puzzle_scores table via supa.js. Renders into a mount element: a name
 // row, the player's rank, and today's top list. Daily runs only are ranked;
 // practice runs show the board read-only. Safe no-op when Supabase is off.
-import { el, escapeHtml, shortList } from "./quizkit.js?v=20261227h";
-import { friendTag, nameFriends } from "./leagues.js?v=20261227h";
-import { QUIET, ifCrowd } from "./busy.js?v=20261227h";
-import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct, puzzlePlayPlace } from "./supa.js?v=20261227h";
+import { el, escapeHtml, shortList } from "./quizkit.js?v=20261227i";
+import { friendTag, nameFriends } from "./leagues.js?v=20261227i";
+import { QUIET, ifCrowd } from "./busy.js?v=20261227i";
+import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct, puzzlePlayPlace } from "./supa.js?v=20261227i";
 
 const NAME_KEY = "spindeck.name";
 const ADJ = ["Swift", "Clever", "Prime", "Golden", "Cosmic", "Brave", "Sharp", "Lucky", "Mega", "Quantum", "Nimble", "Bright", "Bold", "Rapid", "Sly", "Zen"];
