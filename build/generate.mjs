@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261227g" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261227h" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -1086,7 +1086,7 @@ const DAILY_PAGE = [
   ["axiom-daily", "maths-daily-quiz", "/maths-daily-quiz/", "Axiom Daily (maths daily quiz)", "A crossword made of sums."],
   ["pips", "maths-pips", "/maths-pips/", "Maths Pips", "Place the dominoes so every region's rule holds."],
   ["chess-puzzle", "chess-puzzle", "/chess-puzzle/", "Daily Chess Puzzle", "A real tactic every day: easy Monday, tough Saturday."],
-  ["emoji-algebra", "emoji-algebra", "/emoji-algebra/", "Emoji Algebra", "Work out what each fruit is worth."],
+  ["emoji-algebra", "emoji-algebra", "/emoji-algebra/", "Emoji Algebra", "Work out what each picture is worth."],
   ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal (maths Noillirk)", "Seven questions where the most common answer wins."],
 ];
 const HUB_BLURB = {
@@ -1117,7 +1117,7 @@ const HUB_BLURB = {
   "bingo": "Bingo cards on any topic.",
   "grid-claim": "Answer to claim the grid.",
   "lexicon": "A five-letter word every day.",
-  "emoji-algebra": "Work out what each fruit is worth.",
+  "emoji-algebra": "Work out what each picture is worth.",
   "hangman": "Your own words or ready-made topics.",
   "countdown": "Letters, numbers and the conundrum.",
   "noughts-and-crosses": "Two players or the computer.",

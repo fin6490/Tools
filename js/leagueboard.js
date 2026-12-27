@@ -2,19 +2,19 @@
 // and shares the link; friends join with a name; the page shows the league's
 // tables: points from all of today's dailies and this week's total (the weekly
 // winner), with the Deep Dive depths folded underneath.
-import { saveOffer } from "./account.js?v=20261227g";
-import { el, escapeHtml } from "./quizkit.js?v=20261227g";
-import { ico, medal } from "./art.js?v=20261227g";
-import { renderComboBoard, dailyDone, dayNumber, nextDaily } from "./dailies.js?v=20261227g";
-import { myDeviceId } from "./supa.js?v=20261227g";
-import { track } from "./track.js?v=20261227g";
-import { renderNudges } from "./nudge.js?v=20261227g";
-import { renderReminder } from "./remind.js?v=20261227g";
-import { rosterMap } from "./classes.js?v=20261227g";
+import { saveOffer } from "./account.js?v=20261227h";
+import { el, escapeHtml } from "./quizkit.js?v=20261227h";
+import { ico, medal } from "./art.js?v=20261227h";
+import { renderComboBoard, dailyDone, dayNumber, nextDaily } from "./dailies.js?v=20261227h";
+import { myDeviceId } from "./supa.js?v=20261227h";
+import { track } from "./track.js?v=20261227h";
+import { renderNudges } from "./nudge.js?v=20261227h";
+import { renderReminder } from "./remind.js?v=20261227h";
+import { rosterMap } from "./classes.js?v=20261227h";
 import {
   enabled, CODE_RE, normCode, PAGE, leagueUrl, myLeagues, inLeague, ownedLeagues, ownsLeague, forgetLeague, forgetOwnedLeague,
   leagueInfo, createLeague, joinLeague, leaveLeague, leagueRoster, removeLeagueMember, deleteLeague, standings, leagueDives,
-} from "./leagues.js?v=20261227g";
+} from "./leagues.js?v=20261227h";
 
 const app = document.getElementById("leagueApp");
 const esc = (s) => escapeHtml(String(s ?? "")).replace(/"/g, "&quot;");

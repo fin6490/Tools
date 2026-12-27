@@ -1,7 +1,8 @@
 // Emoji Algebra: puzzle generation (no DOM, so it can be checked in Node).
-// Each day has three puzzles: a warm-up, a main and a brain-buster. Each puzzle
-// is a few picture equations that pin down what every fruit is worth, then a
-// last line to work out. Built from the puzzle day, so everyone gets the same set.
+// From day 362 a day has five puzzles of different kinds, easy to hard: picture
+// sums, balance scales, swaps, grids of totals and number walls (setFor, at the
+// bottom). Before that it had three sets of picture sums (puzzlesFor), which the
+// printable sheets still use. Built from the puzzle day, so everyone gets the same.
 
 export function mulberry32(a) {
   return function () {
@@ -123,7 +124,201 @@ export function puzzlesFor(seed) {
     return p;
   });
 }
-export const puzzlesForDay = (day) => puzzlesFor(day);
 
-// Points for one puzzle: solved on try t (0-based), or null if missed.
-export const puzzlePoints = (level, solvedOn) => (solvedOn == null ? 0 : Math.round(LEVELS[level].pts * TRY_SHARE[solvedOn]));
+/* ================= five a day (from day 362) ================= */
+export const FIVE_FROM = 362;
+// The other nine pictures: sea friends, on a sheet of their own after the fruit.
+const FRIENDS = [
+  ["crab", "crabs"], ["octopus", "octopuses"], ["pufferfish", "pufferfish"], ["penguin", "penguins"], ["turtle", "turtles"],
+  ["dolphin", "dolphins"], ["clownfish", "clownfish"], ["jellyfish", "jellyfish"], ["seal", "seals"],
+].map(([one, many]) => ({ id: one, one, many }));
+export const PICS = [...FRUITS, ...FRIENDS];
+export const FIVE_PTS = [100, 150, 200, 250, 300];
+// Quick answers keep the whole of a puzzle's points; from `par` seconds a fifth
+// of them ebbs away, all gone at four times par.
+const PAR = [15, 25, 35, 45, 60];
+export function pointsFor(p, solvedOn = p.solvedOn) {
+  if (solvedOn == null) return 0;
+  if (p.old) return Math.round(LEVELS[p.level].pts * TRY_SHARE[solvedOn]);
+  const par = PAR[p.level], quick = Math.max(0, Math.min(1, 1 - ((p.ms || 0) / 1000 - par) / (par * 3)));
+  return Math.round(FIVE_PTS[p.level] * TRY_SHARE[solvedOn] * (p.clue ? 0.8 : 1) * (0.8 + 0.2 * quick));
+}
+
+const pick = (rng, a) => a[Math.floor(rng() * a.length)];
+const val = (v, fs) => fs.reduce((s, f) => s + v[f], 0);
+// Values until they suit: vals() makes some, ok() says whether they'll do.
+function until(make, ok) { for (let i = 0; i < 4000; i++) { const x = make(); if (ok(x)) return x; } throw new Error("no values"); }
+const allDiff = (o) => new Set(Object.values(o)).size === Object.values(o).length && Object.values(o).every((x) => Number.isInteger(x) && x > 0);
+const sumLine = (fs, v) => line(fs.map((f) => T(f)), fs.slice(1).map(() => "+"), v);
+const plus = (...fs) => ({ terms: fs.map((f) => T(f)), ops: fs.slice(1).map(() => "+") });
+
+// Picture sums to start with.
+function sums(rng, [A, B, C]) {
+  const shape = rint(rng, 0, 4), top = "Start with the line that only has one kind in it.";
+  const v = until(() => ({ [A]: rint(rng, 2, 10), [B]: rint(rng, 2, 10), [C]: rint(rng, 2, 12) }), (x) => allDiff(x) && (shape !== 2 || x[A] > x[B]) && (shape !== 3 || x[C] > x[A]));
+  const minus = (x, y) => line([T(x), T(y)], ["−"], v);
+  const lines = [
+    () => [sumLine([A, A, A], v), sumLine([A, B, B], v), sumLine([B, C, C], v)],
+    () => [sumLine([A, A], v), sumLine([A, B], v), sumLine([C, C, B], v)],
+    () => [sumLine([A, A], v), minus(A, B), sumLine([B, C], v)],
+    () => [sumLine([A, A, A], v), sumLine([B, B, A], v), minus(C, A)],
+    () => [sumLine([A, A], v), sumLine([B, B, B], v), sumLine([A, B, C], v)],
+  ][shape]();
+  return { kind: "sums", v, lines, final: shape === 3 ? plus(B, C) : shape === 4 ? plus(C, C, A) : plus(A, B, C), hint: top };
+}
+// Sums with × in the lines.
+function times(rng, [A, B, C]) {
+  const shape = rint(rng, 0, 2), x2 = (x, y) => line([T(x), T(y)], ["×"], v);
+  const v = until(() => ({ [A]: rint(rng, 2, 9), [B]: rint(rng, 2, 9), [C]: rint(rng, 2, 12) }), (x) => allDiff(x) && (shape !== 1 || x[C] > x[B]));
+  const lines = [
+    () => [x2(A, A), sumLine([A, B], v), x2(B, C)],
+    () => [sumLine([A, A], v), x2(A, B), line([T(C), T(B)], ["−"], v)],
+    () => [sumLine([A, A, A], v), x2(A, B), x2(B, C)],
+  ][shape]();
+  return { kind: "sums", v, lines, final: shape === 1 ? plus(C, A) : plus(A, B, C), hint: shape ? "The top line gives you one straight away. Then divide." : "What times itself makes the top number?" };
+}
+// Two lines that only give something up when you put them together.
+function pairs(rng, [A, B, C]) {
+  const shape = rint(rng, 0, 4), a = A, b = B, c = C;
+  const ok = [(x) => true, (x) => x[a] > x[b] && x[c] <= 7, (x) => x[c] <= 6 && x[a] * x[c] > x[b], (x) => x[a] <= 9 && x[c] <= 9, (x) => true][shape];
+  const v = until(() => ({ [A]: rint(rng, 2, 12), [B]: rint(rng, 1, 11), [C]: rint(rng, 2, 12) }), (x) => allDiff(x) && ok(x));
+  const L = (ts, os) => line(ts.map((f) => T(f)), os, v);
+  if (shape === 0) return { kind: "sums", v, lines: [sumLine([A, B], v), sumLine([B, C], v), sumLine([A, C], v)], final: plus(A, B, C), hint: "Add all three lines together. How many of each have you got?" };
+  if (shape === 1) return { kind: "sums", v, lines: [L([A, B], ["+"]), L([A, B], ["−"]), L([C, C], ["×"])], final: { terms: [T(C), T(A), T(B)], ops: ["+", "×"] }, hint: "Add the first two lines together and one of the pictures cancels out. And × comes before +." };
+  if (shape === 2) return { kind: "sums", v, lines: [sumLine([A, A, B], v), sumLine([A, B], v), L([B, C], ["×"])], final: { terms: [T(A), T(C), T(B)], ops: ["×", "−"] }, hint: "Compare the first two lines: the only difference is one extra picture." };
+  if (shape === 3) return { kind: "sums", v, lines: [sumLine([A, B, C], v), sumLine([A, B], v), sumLine([B, C], v)], final: { terms: [T(B), T(A), T(C)], ops: ["+", "×"] }, hint: "Take the second line away from the first. And × comes before +." };
+  return { kind: "sums", v, lines: [sumLine([A, A, B], v), sumLine([A, B, B], v), sumLine([C, A], v)], final: plus(A, B, C), hint: "Add the first two lines: that's three of each, so divide by 3 to get one of each." };
+}
+// Groups in different sizes, and × before +.
+function trap(rng, [A, B, C]) {
+  const shape = rint(rng, 0, 3), k = rint(rng, 3, 4);
+  const v = until(() => ({ [A]: rint(rng, 2, 9), [B]: rint(rng, 1, 5), [C]: rint(rng, 2, 9) }), (x) => allDiff(x) && (shape !== 2 || x[B] * 2 > x[C]) && (shape !== 3 || x[C] < x[A] * 3));
+  const l = (terms, ops) => line(terms, ops, v), hint = "Count what's in every picture: the groups aren't all the same size. And × comes before +.";
+  const lines = [
+    () => [l([T(A), T(A), T(A)], ["+", "+"]), l([T(A), T(B, k), T(B, k)], ["+", "+"]), l([T(B, k), T(C), T(C)], ["+", "+"])],
+    () => [l([T(B, k), T(B, k), T(B, k)], ["+", "+"]), l([T(B, k), T(A), T(A)], ["+", "+"]), l([T(A), T(C)], ["×"])],
+    () => [l([T(A, 3), T(A, 3)], ["+"]), l([T(A, 2), T(B, 2)], ["+"]), l([T(B, 2), T(C)], ["−"])],
+    () => [l([T(A, 2), T(A, 2), T(A)], ["+", "+"]), l([T(A, 3), T(C)], ["−"]), l([T(C), T(B, k)], ["+"])],
+  ][shape]();
+  const final = [
+    { terms: [T(B, k - 1), T(A), T(C)], ops: ["+", "×"] }, { terms: [T(C), T(B, k - 1), T(A)], ops: ["+", "×"] },
+    { terms: [T(A), T(B, 3), T(C)], ops: ["+", "×"] }, { terms: [T(C), T(B, k - 1), T(A)], ops: ["+", "×"] },
+  ][shape];
+  return { kind: "sums", v, lines, final, hint };
+}
+// Balance scales: { l, r } are what's on each side, rn a weight on the right.
+function scales(rng, [A, B, C], hard) {
+  const shape = rint(rng, 0, 2), big = () => ({ [A]: rint(rng, 2, 10), [B]: rint(rng, 2, 12), [C]: rint(rng, 2, 20) });
+  const S = (v, l, r) => ({ l, r, rn: val(v, l) - val(v, r) });
+  // Each shape: what's on the scales (left has to outweigh right), and what to weigh at the end.
+  const shapes = hard ? [
+    [[[A, A, A], [A]], [[B, B, A], [A, A]], [[A, C], [B, B]], [A, B, C], "Take the same thing off both sides and it still balances."],
+    [[[A, B], [B, B]], [[A, B], []], [[C, C], [A, B]], [C, A], "On the first scales, take the same thing off both sides."],
+    [[[A, A, B], [A, B]], [[B, B, B], [A, B]], [[C, B], [A, A]], [C, B, B], "Take off whatever is on both sides: it still balances."],
+  ][shape] : [
+    [[[A, A], []], [[B], [A]], [[C], [A, B]], [B, C], "The top scales only have one kind on them, so start there."],
+    [[[A, A, A], []], [[A, B], []], [[C, C], [A]], [C, B], "The top scales only have one kind on them, so start there."],
+    [[[B, B], []], [[A, A], [B]], [[C], [B, A]], [A, C], "The top scales only have one kind on them, so start there."],
+  ][shape];
+  const [s1, s2, s3, end, hint] = shapes;
+  const v = until(big, (x) => allDiff(x) && [s1, s2, s3].every(([l, r]) => { const d = val(x, l) - val(x, r); return d > 0 && d <= 30; }));
+  return { kind: "scales", v, scales: [s1, s2, s3].map(([l, r]) => S(v, l, r)), final: plus(...end), hint };
+}
+// Swaps: everything is worth so many of the first picture.
+function swaps(rng, [U, A, B, C], hard) {
+  const u = (n) => Array(n).fill(U);
+  if (!hard) {
+    const a = rint(rng, 2, 4), q = rint(rng, 0, 2), j = rint(rng, 0, 2), b = 2 * a + q, c = b + (j || a), v = { [U]: 1, [A]: a, [B]: b, [C]: c };
+    const end = pick(rng, [[C, B], [C, A], [C, C]]);
+    return { kind: "swaps", unit: U, v, swaps: [{ l: [A], r: u(a) }, { l: [B], r: [A, A, ...u(q)] }, { l: [C], r: j ? [B, ...u(j)] : [B, A] }], final: plus(...end), hint: "Swap everything down to the smallest thing, one step at a time." };
+  }
+  const { a, b, c, k, j } = until(() => { const a = rint(rng, 2, 3), k = rint(rng, 0, 3), j = rint(rng, 1, 2), b = (3 * a + k) / 2; return { a, k, j, b, c: b + a - j }; }, (x) => Number.isInteger(x.b) && x.b !== x.a && x.c !== x.b && x.c > x.a);
+  const v = { [U]: 1, [A]: a, [B]: b, [C]: c };
+  return { kind: "swaps", unit: U, v, swaps: [{ l: [A, A], r: u(2 * a) }, { l: [B, B], r: [A, A, A, ...u(k)] }, { l: [C, ...u(j)], r: [B, A] }], final: plus(...pick(rng, [[C, B], [C, C], [C, A]])), hint: "Halve the first swap to find what one is worth, then use it in the next." };
+}
+
+// Can every picture be worked out from some totals? A clue is { n: { fruit: how many },
+// sum }. One unknown kind left in a clue gives it away; "together" also allows two
+// clues about the same two kinds (they differ by a swap or two, which gives the rest).
+function solvable(clues, fruits, together) {
+  const known = new Set(), left = (c) => fruits.filter((f) => c.n[f] && !known.has(f));
+  for (let go = true; go;) {
+    go = false;
+    for (const c of clues) { const l = left(c); if (l.length === 1) { known.add(l[0]); go = true; } }
+    if (go || !together) continue;
+    for (const c of clues) for (const d of clues) {
+      const l = left(c), k = left(d); if (l.length !== 2 || k.length !== 2 || l[0] !== k[0] || l[1] !== k[1]) continue;
+      if (c.n[l[0]] * d.n[l[1]] !== c.n[l[1]] * d.n[l[0]]) { l.forEach((f) => known.add(f)); go = true; break; }
+    }
+  }
+  return known.size === fruits.length;
+}
+const tally = (fs) => { const n = {}; fs.forEach((f) => { n[f] = (n[f] || 0) + 1; }); return n; };
+// A 3×3 grid: totals run down the right and along the bottom; one is asked for.
+function grid(rng, F, hard) {
+  const fs = F.slice(0, 3), v = until(() => Object.fromEntries(fs.map((f) => [f, rint(rng, 2, hard ? 12 : 10)])), allDiff);
+  for (let guard = 0; guard < 4000; guard++) {
+    const cells = [0, 1, 2].map(() => [0, 1, 2].map(() => pick(rng, fs)));
+    if (!hard) cells[rint(rng, 0, 2)].fill(fs[0]);
+    const lines = [...cells, ...[0, 1, 2].map((c) => cells.map((r) => r[c]))];
+    const ns = lines.map(tally), kinds = ns.map((n) => Object.keys(n).length);
+    if (hard ? kinds.some((k) => k === 1) : kinds.filter((k) => k === 1).length !== 1) continue;
+    const ask = hard ? rint(rng, 0, 5) : rint(rng, 3, 5);
+    if (kinds[ask] < 2) continue;
+    // Show the three rows (easy) or three totals from either side (hard), never enough to add up the ask without the pictures.
+    const show = hard ? shuffled(rng, [0, 1, 2, 3, 4, 5].filter((i) => i !== ask)).slice(0, 3) : [0, 1, 2];
+    const clues = show.map((i) => ({ n: ns[i], sum: val(v, lines[i]) }));
+    if (new Set(show.map((i) => JSON.stringify(Object.entries(ns[i]).sort()))).size < 3) continue;
+    const easy = solvable(clues, fs, false);
+    if (hard ? easy || !solvable(clues, fs, true) : !easy) continue;
+    if (show.some((i) => JSON.stringify(Object.entries(ns[i]).sort()) === JSON.stringify(Object.entries(ns[ask]).sort()))) continue;
+    return { kind: "grid", v, cells, totals: lines.map((l, i) => (show.includes(i) ? val(v, l) : null)), ask, answer: val(v, lines[ask]), hint: hard ? "Find two lines with the same two kinds in them. What changes from one to the other, and what does that do to the total?" : "Find the line that's all one kind, and start there." };
+  }
+  throw new Error("no grid");
+}
+// A number wall on four pictures: each brick is the two below it added together.
+// Bricks are numbered from the bottom row of numbers up: 0–2, 3–4, then 5 at the top.
+// Three are filled in, enough to work out the others.
+const WALL = { 3: [0, 1], 4: [1, 2], 5: [3, 4] };
+function wall(rng, F, hard) {
+  const fs = shuffled(rng, F.slice(0, 3)), [A, B, C] = fs, ring = hard && rng() < 0.5;
+  const base = ring ? [A, B, C, A] : pick(rng, [[A, A, B, C], [B, A, A, C], [C, B, A, A]]);
+  const v = until(() => Object.fromEntries(fs.map((f) => [f, rint(rng, 1, hard ? 9 : 8)])), allDiff);
+  const under = [0, 1, 2].map((i) => [base[i], base[i + 1]]);
+  under[3] = [...under[0], ...under[1]]; under[4] = [...under[1], ...under[2]]; under[5] = [...under[3], ...under[4]];
+  const twin = [0, 1, 2].find((i) => base[i] === base[i + 1]);
+  const show = until(() => shuffled(rng, [0, 1, 2, 3, 4, 5]).slice(0, 3), (s) => {
+    if (!hard ? !s.includes(twin) : s.includes(twin) || s.every((i) => i < 3)) return false;
+    // Two bricks of a three give the third: does that fill the wall?
+    const known = new Set(s);
+    for (let go = true; go;) { go = false; for (const [p, k] of Object.entries(WALL)) { const x = [+p, ...k]; if (x.filter((i) => known.has(i)).length === 2) { x.forEach((i) => known.add(i)); go = true; } } }
+    return known.size === 6;
+  });
+  const final = ring ? plus(A, B, C) : hard ? { terms: [T(B), T(A), T(C)], ops: ["+", "×"] } : plus(C, B, A);
+  return { kind: "wall", v, base, under, bricks: under.map((u, i) => (show.includes(i) ? val(v, u) : null)), final,
+    hint: ring ? "Fill in the empty bricks first. Then add up the three above the pictures: how many of each is that?" : hard ? "Fill in the empty bricks first: a brick take away the one under it gives its neighbour." : "Find the brick that sits on two the same, and start there." };
+}
+
+export const KIND_TEXT = {
+  sums: "What does the last line make?", scales: "They all balance. What does the last line weigh?", grid: "Rows and columns add up to the numbers.", wall: "Each brick adds up the two below it.",
+};
+// Five puzzles for a seed: never two of a kind that look alike next to each other,
+// and the mix changes from day to day.
+export function setFor(seed) {
+  const rng = mulberry32((seed * 2654435761) ^ 0xf17e5);
+  const fruit = shuffled(rng, FRUITS.map((_, i) => i)), sea = shuffled(rng, FRIENDS.map((_, i) => i + FRUITS.length));
+  const d = Math.abs(seed | 0), two = d % 3, three = d % 2, four = (two + 1 + (Math.floor(d / 3) % 2)) % 3, five = Math.floor(d / 2) % 3;
+  const second = [(f) => scales(rng, f, false), (f) => swaps(rng, f, false), (f) => times(rng, f)][two];
+  const third = [(f) => grid(rng, f, false), (f) => wall(rng, f, false)][three];
+  const fourth = [(f) => scales(rng, f, true), (f) => swaps(rng, f, true), (f) => pairs(rng, f)][four];
+  // The last: a trap, or whichever of the grid and the wall wasn't third.
+  const fifth = [(f) => trap(rng, f), three ? (f) => grid(rng, f, true) : (f) => wall(rng, f, true), (f) => trap(rng, f)][five];
+  return [[(f) => sums(rng, f), fruit.slice(0, 4)], [second, sea.slice(0, 4)], [third, fruit.slice(3, 7)], [fourth, sea.slice(4, 8)], [fifth, fruit.slice(6, 9)]].map(([make, f], i) => {
+    const p = make(f);
+    p.level = i;
+    p.fruits = Object.keys(p.v).map(Number).sort((a, b) => f.indexOf(a) - f.indexOf(b));
+    if (p.answer == null) p.answer = evalExpr(p.final.terms, p.final.ops, p.v);
+    return p;
+  });
+}
+export const puzzlesForDay = (day) => (day >= FIVE_FROM ? setFor(day) : puzzlesFor(day).map((p) => ({ ...p, kind: "sums", old: true })));
