@@ -1,26 +1,27 @@
-// connections.js — Maths Connections: a daily NYT-Connections-style puzzle with a
-// maths twist. Sixteen tiles hide four groups of four (square numbers, primes,
-// multiples of 7, types of triangle…). Find all four groups; four mistakes
-// allowed. Puzzles are generated correct-by-construction and seeded by the date,
-// so everyone gets the same daily and it's always uniquely solvable: every tile
-// belongs to exactly ONE of the four chosen categories (checked with real maths
-// predicates), while still looking like it could belong to others — the traps.
-// Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261227e";
-import { getState, save } from "./storage.js?v=20261227e";
-import * as sound from "./sound.js?v=20261227e";
-import { seaMat, mood } from "./playmat.js?v=20261227e";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261227e";
-import { renderNextUp, markDailyDone, lobbyHero } from "./dailies.js?v=20261227e";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261227e";
-import { track, shareLink } from "./track.js?v=20261227e";
+// connections.js — Maths Connections: a daily grouping puzzle. Sixteen tiles hide
+// four groups of four; four mistakes allowed. From 28 December 2026 the daily is
+// a hand-made grid from connbank.js, one a day, the same for everyone: maths
+// words, numbers in disguise, general knowledge and pop culture. Earlier days
+// (and practice, once the hand-made ones run out) come from the generators below,
+// correct by construction: every tile fits exactly ONE of the four categories.
+// Zero deps; spoiler-free shareable result grid. Resumes mid-puzzle.
+import { el, escapeHtml } from "./quizkit.js?v=20261227f";
+import { getState, save } from "./storage.js?v=20261227f";
+import * as sound from "./sound.js?v=20261227f";
+import { seaMat, mood } from "./playmat.js?v=20261227f";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261227f";
+import { renderNextUp, markDailyDone, lobbyHero } from "./dailies.js?v=20261227f";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261227f";
+import { track, shareLink } from "./track.js?v=20261227f";
+import { ico } from "./art.js?v=20261227f";
+import { GRIDS, SPARES, SPECIAL } from "./connbank.js?v=20261227f";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
-// −120 per mistake, and a small time penalty (−1 per 2s, capped). A failed
-// puzzle still scores for groups found, always below any solve.
-function scoreConn(won, mistakes, secs, groupsFound) {
+// −120 per mistake, −100 for the clue, and a small time penalty (−1 per 2s,
+// capped). A failed puzzle still scores for groups found, always below any solve.
+function scoreConn(won, mistakes, secs, groupsFound, clue) {
   if (!won) return groupsFound * 60;
-  const s = 1000 + (mistakes === 0 ? 200 : 0) - mistakes * 120 - Math.min(400, Math.floor((secs || 0) / 2));
+  const s = 1000 + (mistakes === 0 ? 200 : 0) - mistakes * 120 - (clue ? 100 : 0) - Math.min(400, Math.floor((secs || 0) / 2));
   return Math.max(200, s);
 }
 
@@ -86,12 +87,37 @@ const COLORS = ["yellow", "green", "blue", "purple"];
 const SPLITS = { trigonometry: 7, circumference: 6, parallelogram: 9, equilateral: 4, tetrahedron: 5, millilitre: 5, centimetre: 5, centilitre: 5,
   millimetre: 5, kilometre: 4, millennium: 6, enlargement: 7, translation: 5, reflection: 6, probability: 5, statistics: 6, archimedes: 5,
   pythagoras: 5, isosceles: 4, dodecagon: 6, cotangent: 2, cosecant: 2, altogether: 4, impossible: 5, difference: 6, milligram: 5,
-  kilogram: 4, fortnight: 4, pictogram: 5, histogram: 5, rectangle: 4, trapezium: 5, geometry: 3, quotient: 4 };
+  kilogram: 4, fortnight: 4, pictogram: 5, histogram: 5, rectangle: 4, trapezium: 5, geometry: 3, quotient: 4,
+  thoroughbred: 8, comeuppance: 4, retribution: 5, concentrate: 6, strawberry: 5, knackered: 5, undercover: 5, musketeers: 6, codswallop: 4,
+  poppycock: 5, blackbirds: 5, doughnuts: 5, pickleball: 6, taskmaster: 4, celebrated: 4, marvellous: 6, triceratops: 4 };
 const tileHtml = (text) => escapeHtml(text).split(" ").map((w) => {
   if (w.length < 9 || /[&;]/.test(w)) return w;
   const at = SPLITS[w.toLowerCase()] || Math.ceil(w.length / 2);
   return w.slice(0, at) + "&shy;" + w.slice(at);
 }).join(" ");
+// Shrink each tile's text until its longest word fits on one line (tiles wrap
+// between words). Below 10px it stops shrinking and the soft hyphen takes over.
+const fitMemo = new Map();
+let ruler = null;
+function fitTiles(board) {
+  const tiles = [...board.children];
+  if (!tiles.length || !tiles[0].clientWidth) return;
+  const cs = getComputedStyle(tiles[0]), w = tiles[0].clientWidth - 8, base = parseFloat(cs.fontSize);
+  ruler = ruler || document.createElement("canvas").getContext("2d");
+  ruler.font = `${cs.fontWeight} 100px ${cs.fontFamily}`;
+  const sizes = tiles.map((b) => {
+    const text = b.textContent.replace(/\u00AD/g, ""), key = w + base + text;
+    if (!fitMemo.has(key)) {
+      const words = text.split(/ |(?<=-)/), em = Math.max(...words.map((x) => ruler.measureText(x).width)) / 100;
+      const fits = w / em, at = fits >= 10 ? Math.min(base, fits) : Math.min(base, 12);
+      fitMemo.set(key, words.length > 2 ? Math.min(at, base * .86) : at);
+    }
+    return fitMemo.get(key);
+  });
+  tiles.forEach((b, i) => { b.style.fontSize = sizes[i].toFixed(1) + "px"; });
+}
+// A found group's tiles; the part the link is about ("w*eight*") stands out.
+const groupHtml = (g) => (g.show || g.members).map((t) => escapeHtml(t).replace(/\*(.+?)\*/g, "<u>$1</u>")).join(" · ");
 
 // Build a solvable 4×4 puzzle for a seed. Returns { groups:[{label,color,members[]}],
 // tiles:[{text,group}], concept }, or null if generation failed (caller retries).
@@ -369,14 +395,54 @@ function puzzleForSeed(seed) {
     for (let s = seed; s < seed + 50; s++) { const p = buildPuzzle(s); if (p) return { ...p, seed }; }
     return buildPuzzle(1234567);
   }
-  if (isDateSeed(seed)) return dailyPuzzle(seed);
+  if (isDateSeed(seed)) return handDaily(seed) || dailyPuzzle(seed);
   for (let s = seed; s < seed + 50; s++) { const p = buildPuzzle2(s); if (p) return { ...p, seed }; }
   return { ...buildPuzzle2(1234567), seed };
 }
 // Practice seeds sit above any date so they always use the newest generator.
 const practiceSeed = () => 30000000 + Math.floor(Math.random() * 2e9);
 
-export const CONN_TEST = { buildPuzzle, buildPuzzle2, puzzleForSeed, DAY_FAMILY, FAMILY_INFO, NUM_CATS, CONCEPT_CATS, NUM2, VAL2, ALG2, CONCEPT2, GEN2_FROM, isPrime, isFib, isTri, factorCount };
+/* ---------- hand-made grids (connbank.js) ---------- */
+const HAND_FROM = 20261228;
+function handPuzzle(text, seed) {
+  const groups = text.split("\n").map((l, i) => {
+    const [label, rest] = l.split(" | "), show = rest.split(", ");
+    return { id: "h" + i, label, color: COLORS[i], members: show.map((t) => t.replace(/\*/g, "")), show };
+  });
+  return { seed, groups, tiles: groups.flatMap((g, gi) => g.members.map((t) => ({ text: t, group: gi }))), gen: 3 };
+}
+const puzzleDay = (days) => days - seedDays(20260101) + 1;              // the number in the title
+const handDay = (seed) => seedDays(seed) - seedDays(HAND_FROM);         // 0 on the first hand-made day
+// The grid for a date, or null before the hand-made ones began. A special day's
+// own grid takes the day without using one up.
+function handText(seed) {
+  const n = handDay(seed);
+  if (n < 0) return null;
+  const day = puzzleDay(seedDays(seed));
+  if (SPECIAL[day]) return SPECIAL[day];
+  return GRIDS[(n - Object.keys(SPECIAL).filter((d) => +d < day).length) % GRIDS.length];
+}
+const handDaily = (seed) => { const t = handText(seed); return t && handPuzzle(t, seed); };
+// Practice: a hand-made grid this player hasn't had (the spares, then past days'
+// — never one still to come), and the generator once they run out.
+function practicePuzzle(seen, today) {
+  const n = Math.min(handDay(today), GRIDS.length);
+  const pool = [...SPARES.map((g, i) => ["s" + i, g])];
+  for (let i = 0; i < n; i++) { const s = daysSeed(seedDays(HAND_FROM) + i); pool.push([String(s), handText(s)]); }
+  const left = pool.filter(([k]) => !seen.includes(k)), seed = practiceSeed();
+  if (!left.length) return { key: "", puzzle: puzzleForSeed(seed) };
+  const [key, text] = left[Math.floor(Math.random() * left.length)];
+  return { key, puzzle: handPuzzle(text, seed) };
+}
+// Lay tiles out so no row gives a group away (three or more of it side by side).
+function layOut(seed, tiles) {
+  for (let k = 0; ; k++) {
+    const t = shuffleR(mulberry32((seed + k * 104729) >>> 0), tiles);
+    if (k > 30 || tiles.length < 8 || !t.some((_, i) => i % 4 === 0 && Math.max(...t.slice(i, i + 4).map((a) => t.slice(i, i + 4).filter((b) => b.group === a.group).length)) > 2)) return t;
+  }
+}
+
+export const CONN_TEST = { handText, handPuzzle, practicePuzzle, layOut, tileHtml, fitTiles, groupHtml, scoreConn, buildPuzzle, buildPuzzle2, puzzleForSeed, DAY_FAMILY, FAMILY_INFO, NUM_CATS, CONCEPT_CATS, NUM2, VAL2, ALG2, CONCEPT2, GEN2_FROM, isPrime, isFib, isTri, factorCount };
 
 export function initConnections(root) {
   const panel = root.querySelector(".connections-panel");
@@ -403,12 +469,21 @@ export function initConnections(root) {
   // Persist the daily game so a refresh resumes; practice games aren't saved.
   const persist = () => { if (state && !state.practice) { cfg().game = state; save(); } };
 
+  // Time spent on the puzzle: the gaps between moves, none counting for more than
+  // a minute and a half, so a phone put down mid-puzzle doesn't run the clock.
+  let lastMove = 0;
+  const tick = () => { const now = Date.now(); if (lastMove && !state.over) state.ms = (state.ms || 0) + Math.min(now - lastMove, 90000); lastMove = now; };
+
   function startGame(practice) {
-    const seed = practice ? practiceSeed() : dateSeed();
-    puzzle = puzzleForSeed(seed);
-    state = { seed, found: [], history: [], mistakes: 0, over: false, won: false, practice: !!practice, startedAt: Date.now() };
+    const d = cfg();
+    const had = (k) => { if (k) d.had = [...(d.had || []), k].slice(-200); };   // grids this player has seen
+    if (practice) {
+      const p = practicePuzzle(d.had || [], dateSeed());
+      puzzle = p.puzzle; had(p.key); save();
+    } else { puzzle = puzzleForSeed(dateSeed()); if (puzzle.gen === 3) had(String(puzzle.seed)); }
+    state = { seed: puzzle.seed, found: [], history: [], mistakes: 0, over: false, won: false, practice: !!practice, ms: 0, tried: [] };
     selection = [];
-    if (!practice) { cfg().game = state; cfg().played += 1; save(); }
+    if (!practice) { d.game = state; d.played += 1; save(); }
     renderGame();
   }
 
@@ -436,11 +511,11 @@ export function initConnections(root) {
     card.appendChild(lobbyNext(go, "connections"));
     card.appendChild(lobbyLinks([
       howLink([
-      "Pick <b>four</b> tiles you think share a hidden maths connection, then press <b>Submit</b>. It could be <b>square numbers</b>, <b>things worth ¼</b> (0.25, 25%, 2/8…), <b>expressions that simplify to 2x</b> or <b>parts of a circle</b>.",
-      "Get all four right and the group locks in, colour-coded from easiest (yellow) to trickiest (purple).",
-      "<b>Four mistakes</b> and the puzzle ends. If three of your four are in one group, you'll be told “one away”.",
-      "Watch out: many tiles look like they belong in more than one group. Only one is correct.",
-      "Each weekday has a theme: number properties, maths words, equal values (½ = 0.5 = 50%), algebra (3x − x = 2x) or a mix.",
+      "Tap <b>four</b> tiles that belong together, then press <b>Submit</b>. It could be <b>types of average</b>, <b>Greek gods</b> or <b>words hiding a number</b> (w<b>eight</b>).",
+      "Get all four and the group locks in: yellow is the easiest, purple the trickiest.",
+      "<b>Four mistakes</b> and it's over. Three out of four right and you'll be told “one away”.",
+      "Watch for traps. Some tiles look right in two groups, but there's only one way to place all sixteen.",
+      "Stuck? After two mistakes you can take a clue, for 100 points.",
     ]),
       { icon: "dice", label: "Practice", cls: "conn-practice", go: () => { fx(sound.beep); startGame(true); } },
     ]));
@@ -472,6 +547,9 @@ export function initConnections(root) {
     wrap.appendChild(board);
 
     const msg = el("p", "conn-msg"); msg.hidden = true; wrap.appendChild(msg);
+    const clueBox = el("div", "conn-clue"), clueBtn = el("button", "conn-clue-btn", `${ico("bulb")} Give me a clue <small>−100</small>`), clueTxt = el("p", "conn-clue-txt");
+    clueBtn.type = "button"; clueBox.append(clueBtn, clueTxt); clueBox.hidden = true;
+    wrap.appendChild(clueBox);
 
     // Mistakes + controls.
     const bar = el("div", "conn-bar");
@@ -487,7 +565,7 @@ export function initConnections(root) {
     seaMat(wrap, "connections");
     panel.appendChild(wrap);
 
-    const remainingTiles = () => shuffleR(mulberry32((state.seed + state.found.length) >>> 0), puzzle.tiles.filter((t) => !state.found.includes(t.group)));
+    const remainingTiles = () => layOut(state.seed + state.found.length, puzzle.tiles.filter((t) => !state.found.includes(t.group)));
     let display = remainingTiles();
     let busy = false; // true during the correct-group lock-in animation
 
@@ -496,7 +574,7 @@ export function initConnections(root) {
       state.found.forEach((gi) => {
         const g = puzzle.groups[gi];
         const row = el("div", "conn-group conn-" + g.color);
-        row.innerHTML = `<span class="conn-group-ttl">${escapeHtml(g.label)}</span><span class="conn-group-items">${g.members.map(escapeHtml).join(" · ")}</span>`;
+        row.innerHTML = `<span class="conn-group-ttl">${escapeHtml(g.label)}</span><span class="conn-group-items">${groupHtml(g)}</span>`;
         solvedBox.appendChild(row);
       });
     };
@@ -507,26 +585,28 @@ export function initConnections(root) {
     const renderBoard = () => {
       board.innerHTML = "";
       display.forEach((t) => {
-        const len = t.text.length;
-        const b = el("button", "conn-tile" + (len > 10 ? " xlong" : len > 7 ? " long" : "") + (selection.includes(t.text) ? " sel" : ""), tileHtml(t.text));
+        const b = el("button", "conn-tile" + (selection.includes(t.text) ? " sel" : ""), tileHtml(t.text));
         b.disabled = state.over;
         b.addEventListener("click", () => {
           if (state.over || busy) return;
           const i = selection.indexOf(t.text);
           if (i >= 0) selection.splice(i, 1);
           else { if (selection.length >= 4) return; selection.push(t.text); }
-          fx(sound.tick); renderBoard(); syncSubmit();
+          tick(); fx(sound.tick); renderBoard(); syncSubmit();
         });
         board.appendChild(b);
       });
+      fitTiles(board);
     };
+    const refit = () => { if (!board.isConnected) { window.removeEventListener("resize", refit); return; } board.querySelectorAll(".conn-tile").forEach((b) => { b.style.fontSize = ""; }); fitTiles(board); };
+    window.addEventListener("resize", refit);
     const syncSubmit = () => { submitBtn.disabled = state.over || selection.length !== 4; };
     const flash = (text, cls) => { msg.hidden = false; msg.className = "conn-msg" + (cls ? " " + cls : ""); msg.textContent = text; };
 
     const endGame = (won) => {
-      state.over = true; state.won = won;
-      state.secs = Math.round((Date.now() - (state.startedAt || Date.now())) / 1000);
-      state.score = scoreConn(won, state.mistakes, state.secs, state.found.length);
+      tick(); state.over = true; state.won = won;
+      state.secs = Math.round((state.ms || 0) / 1000);
+      state.score = scoreConn(won, state.mistakes, state.secs, state.found.length, state.clue != null);
       if (!state.practice) {
         const d = cfg();
         if (won) {
@@ -541,8 +621,25 @@ export function initConnections(root) {
       renderResults(won);
     };
 
+    // Three found means the last four can only be the last group: lock it in.
+    const lastGroup = () => {
+      const gi = [0, 1, 2, 3].find((i) => !state.found.includes(i));
+      busy = true; submitBtn.disabled = true;
+      setTimeout(() => {
+        busy = false;
+        if (state.over || !wrap.isConnected) return;
+        state.history.push([gi, gi, gi, gi]); state.found.push(gi); persist();
+        display = []; renderSolved(); renderBoard();
+        endGame(true);
+      }, 900);
+    };
+
     const submit = () => {
-      if (state.over || selection.length !== 4) return;
+      if (state.over || busy || selection.length !== 4) return;
+      tick();
+      const key = selection.slice().sort().join("|");
+      if ((state.tried = state.tried || []).includes(key)) { flash("You've tried those four already.", "warn"); return; }
+      state.tried.push(key);
       const picks = selection.map((txt) => puzzle.tiles.find((t) => t.text === txt));
       const groupsHit = picks.map((t) => t.group);
       state.history.push(groupsHit.slice());
@@ -560,9 +657,9 @@ export function initConnections(root) {
           state.found.push(gi); selection = [];
           persist();
           display = remainingTiles();
-          renderSolved(); renderBoard(); syncSubmit();
-          if (state.found.length === 4) { endGame(true); return; }
-          flash(["Nice!", "Got it!", "Sharp!", "Deep cut!"][state.found.length - 1] || "Solved!", "ok");
+          renderSolved(); renderBoard(); syncSubmit(); syncClue();
+          if (state.found.length >= 3) { flash("And that leaves…", "ok"); lastGroup(); return; }
+          flash(["Nice!", "Got it!"][state.found.length - 1], "ok");
         }, 560);
       } else {
         state.mistakes += 1; fx(sound.buzz);
@@ -571,16 +668,32 @@ export function initConnections(root) {
         // jump + shake the four selected tiles
         [...board.querySelectorAll(".conn-tile.sel")].forEach((b, i) => { b.classList.remove("wrong"); void b.offsetWidth; b.style.animationDelay = (i * 40) + "ms"; b.classList.add("wrong"); });
         if (best === 3) flash("One away…", "warn"); else flash("Not a group — try again.", "bad");
-        if (state.mistakes >= MAX_MISTAKES) { selection = []; setTimeout(() => endGame(false), 500); }
+        syncClue();
+        if (state.mistakes >= MAX_MISTAKES) { selection = []; busy = true; setTimeout(() => endGame(false), 500); }
       }
     };
 
-    shuffleBtn.addEventListener("click", () => { display = shuffleR(mulberry32((Math.random() * 2 ** 31) >>> 0), display); fx(sound.tick); renderBoard(); });
-    clearBtn.addEventListener("click", () => { selection = []; fx(sound.tick); renderBoard(); syncSubmit(); });
+    // One clue a puzzle, once two mistakes are in: what links the easiest group left.
+    const syncClue = () => {
+      const has = state.clue != null, live = !state.over && state.found.length < 3;
+      clueBox.hidden = !live || (has ? state.found.includes(state.clue) : state.mistakes < 2 || state.mistakes >= MAX_MISTAKES);
+      clueBtn.hidden = has; clueTxt.hidden = !has;
+      if (has) clueTxt.innerHTML = `${ico("bulb")} <span>One group: <b>${escapeHtml(puzzle.groups[state.clue].label)}</b></span>`;
+    };
+    clueBtn.addEventListener("click", () => {
+      if (busy || state.over || state.clue != null) return;
+      tick(); state.clue = [0, 1, 2, 3].find((i) => !state.found.includes(i));
+      persist(); fx(sound.beep); syncClue(); track("hint", { game: "connections" });
+    });
+
+    shuffleBtn.addEventListener("click", () => { if (busy) return; display = shuffleR(mulberry32((Math.random() * 2 ** 31) >>> 0), display); fx(sound.tick); renderBoard(); });
+    clearBtn.addEventListener("click", () => { if (busy) return; selection = []; fx(sound.tick); renderBoard(); syncSubmit(); });
     submitBtn.addEventListener("click", submit);
 
-    renderSolved(); renderDots(); renderBoard(); syncSubmit();
+    lastMove = state.over ? 0 : Date.now();
+    renderSolved(); renderDots(); renderBoard(); syncSubmit(); syncClue();
     if (state.over) renderResults(state.won);
+    else if (state.found.length === 3) lastGroup();
   }
 
   /* ---------- results ---------- */
@@ -592,10 +705,11 @@ export function initConnections(root) {
       unsolved.forEach((gi) => {
         const g = puzzle.groups[gi];
         const row = el("div", "conn-group conn-" + g.color + " conn-missed");
-        row.innerHTML = `<span class="conn-group-ttl">${escapeHtml(g.label)}</span><span class="conn-group-items">${g.members.map(escapeHtml).join(" · ")}</span>`;
+        row.innerHTML = `<span class="conn-group-ttl">${escapeHtml(g.label)}</span><span class="conn-group-items">${groupHtml(g)}</span>`;
         solvedBox.appendChild(row);
       });
     }
+    panel.querySelector(".conn-clue")?.remove();
     const board = panel.querySelector(".conn-board"); if (board) board.remove();
     const bar = panel.querySelector(".conn-bar"); if (bar) bar.remove();
     const msg = panel.querySelector(".conn-msg"); if (msg) msg.hidden = true;
@@ -605,7 +719,7 @@ export function initConnections(root) {
     res.appendChild(el("p", "conn-res-ttl", won ? "Solved it!" : "Out of guesses"));
     res.appendChild(el("p", "conn-res-sub muted", won
       ? (state.mistakes === 0 ? "Flawless — no mistakes!" : `Solved with ${state.mistakes} mistake${state.mistakes === 1 ? "" : "s"}.`)
-      : "Come back tomorrow for a new one."));
+      : state.practice ? "Now you know. Have another go?" : "There's a new one tomorrow."));
     if (typeof state.score === "number") res.appendChild(el("p", "conn-res-score", `${state.score} points`));
 
     // Today's dailies: tick this one off and point at the next.
@@ -619,7 +733,7 @@ export function initConnections(root) {
     const EMO = { yellow: "🟨", green: "🟩", blue: "🟦", purple: "🟪" };
     const grid = state.history.map((guess) => guess.map((gi) => EMO[puzzle.groups[gi].color]).join("")).join("\n");
     const title = state.practice ? "Maths Connections (practice)" : "Maths Connections #" + dayNumber();
-    const shareText = `${title}\n${won ? (state.mistakes === 0 ? "Flawless! " : "") + "✅" : "❌"}\n${grid}\n${shareLink("maths-connections")}`;
+    const shareText = `${title}\n${won ? (state.mistakes === 0 ? "Flawless! " : "") + "✅" : "❌"}${state.clue != null ? " 💡" : ""}\n${grid}\n${shareLink("maths-connections")}`;
 
     const btns = el("div", "conn-res-btns");
     const share = el("button", state.practice ? "btn primary" : "btn", "Share result");
@@ -640,7 +754,7 @@ export function initConnections(root) {
     // Daily leaderboard (auto-posts your score; practice runs show it read-only).
     const lbMount = el("div", "conn-board-lb");
     res.appendChild(lbMount);
-    renderPuzzleBoard(lbMount, { game: "connections", day: dayNumber(), score: state.score || 0, secs: state.secs || 0, moves: state.mistakes || 0, practice: state.practice });
+    renderPuzzleBoard(lbMount, { game: "connections", day: dayNumber(), score: state.score || 0, secs: state.secs || 0, moves: state.mistakes || 0, practice: state.practice, picks: state.history.map((g) => g.join("")).join(",") });
 
     wrap.appendChild(res);
     fx(won ? sound.fanfare : sound.buzz);

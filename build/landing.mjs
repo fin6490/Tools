@@ -195,7 +195,7 @@ ${sets}
 const WEEK = [
   ["Monday", "Emoji Algebra", "/emoji-algebra/", "Fruit-picture equations.", "Fruit-picture equations. Pupils work out each fruit on mini whiteboards, then the class cracks the last line together. Algebra without the letters."],
   ["Tuesday", "Daily Angle", "/daily-angle/", "Estimate it, draw it, compare it.", "Everyone estimates the angle on a whiteboard before you reveal it, then draw one and pick the bigger of two. Quick, visual, and it starts an argument every time."],
-  ["Wednesday", "Maths Connections", "/maths-connections/", "Sort sixteen tiles into four groups.", "Sixteen tiles, four hidden groups (primes, equal values, shapes…). Groups debate which tiles belong together; four mistakes and you're out."],
+  ["Wednesday", "Maths Connections", "/maths-connections/", "Sort sixteen tiles into four groups.", "Sixteen tiles, four hidden groups (maths words, hidden numbers, general knowledge…). Groups debate which tiles belong together; four mistakes and you're out."],
   ["Thursday", "Percentile", "/maths-1-percent-quiz/", "Vote, then see how many got it right.", "A 1% Club-style ladder. The class votes on each answer, then you reveal what percentage of today's players got it right. One wrong answer ends the run."],
   ["Friday", "Deep Dive (class mode)", "/deep-dive/", "Agree the rarest answer. No timer.", "Seven “name one of these” prompts, mixing maths with films and general knowledge. The rarer the answer, the deeper you dive. Class mode has no timer and bigger text, so the room can agree the rarest answer."],
 ];

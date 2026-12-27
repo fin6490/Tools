@@ -128,7 +128,7 @@ export const ROUTES = {
   "connections": {
     "slug": "maths-connections",
     "title": "Maths Connections — Free Daily Maths Grouping Puzzle | SpinDecks",
-    "description": "A free daily Connections puzzle with a maths twist. Sixteen tiles hide four groups of four — square numbers, primes, multiples of 7, types of triangle and more. Find all four groups in four mistakes. New puzzle every day, spoiler-free shareable result. No sign-up."
+    "description": "A free daily Connections puzzle with a maths twist. Sixteen tiles hide four groups of four: maths words, hidden numbers, general knowledge and pop culture, with a trap or two. New every day, the same for everyone. No sign-up."
   },
   "pips": {
     "slug": "maths-pips",
