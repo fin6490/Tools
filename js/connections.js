@@ -6,14 +6,14 @@
 // belongs to exactly ONE of the four chosen categories (checked with real maths
 // predicates), while still looking like it could belong to others — the traps.
 // Zero deps, local only; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261227d";
-import { getState, save } from "./storage.js?v=20261227d";
-import * as sound from "./sound.js?v=20261227d";
-import { seaMat, mood } from "./playmat.js?v=20261227d";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261227d";
-import { renderNextUp, markDailyDone, lobbyHero } from "./dailies.js?v=20261227d";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261227d";
-import { track, shareLink } from "./track.js?v=20261227d";
+import { el, escapeHtml } from "./quizkit.js?v=20261227e";
+import { getState, save } from "./storage.js?v=20261227e";
+import * as sound from "./sound.js?v=20261227e";
+import { seaMat, mood } from "./playmat.js?v=20261227e";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261227e";
+import { renderNextUp, markDailyDone, lobbyHero } from "./dailies.js?v=20261227e";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261227e";
+import { track, shareLink } from "./track.js?v=20261227e";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, and a small time penalty (−1 per 2s, capped). A failed
