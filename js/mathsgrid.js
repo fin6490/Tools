@@ -4,17 +4,17 @@
 // (all nine, no wrong guesses). After a daily, the grid shows how rare each answer
 // was among today's players (from the answers posted with each score) and the
 // crowd's favourite for every square. Rules and the daily grid: mathsgrid-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261227b";
-import { getState, save } from "./storage.js?v=20261227b";
-import * as sound from "./sound.js?v=20261227b";
-import { seaMat, mood } from "./playmat.js?v=20261227b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261227b";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261227b";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261227b";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261227b";
-import { ifCrowd } from "./busy.js?v=20261227b";
-import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261227b";
-import { track, shareLink } from "./track.js?v=20261227b";
+import { el, escapeHtml } from "./quizkit.js?v=20261227c";
+import { getState, save } from "./storage.js?v=20261227c";
+import * as sound from "./sound.js?v=20261227c";
+import { seaMat, mood } from "./playmat.js?v=20261227c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261227c";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261227c";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261227c";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261227c";
+import { ifCrowd } from "./busy.js?v=20261227c";
+import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261227c";
+import { track, shareLink } from "./track.js?v=20261227c";
 
 const GAME = "maths-grid";
 const GUESSES = 12;
