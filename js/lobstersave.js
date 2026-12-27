@@ -8,9 +8,9 @@
 //
 // `tag` says whose copy it is. Signing in as somebody else on a shared computer gives
 // it a new one with `cleared` set, and then the game swaps saves instead of joining.
-import { getSession, isSignedIn, playerSync, playerSyncNow } from "./supa.js?v=20261227b";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261227b";
-import { mergeLobster, stable } from "./playermerge.js?v=20261227b";
+import { getSession, isSignedIn, playerSync, playerSyncNow } from "./supa.js?v=20261227c";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261227c";
+import { mergeLobster, stable } from "./playermerge.js?v=20261227c";
 
 const KEY = "spindeck.lobster", ASIDE = "spindeck.lobster.aside", META = "spindeck.sync";
 const read = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : null; } catch { return null; } };
