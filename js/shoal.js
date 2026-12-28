@@ -2,30 +2,30 @@
 // questions, 25 seconds each, and the MOST COMMON answer wins: the one most
 // people would give scores 1,000 fish and the odd ones barely score. A chain of
 // scoring answers builds a multiplier. From day 362 it has questions of its own
-// (shoalbank.js) that everybody has an answer to: everyday life, "how many…",
-// numbers and shapes, films and food. After each one the top answers and what
+// (shoalbank.js) that everybody has an answer to, all about numbers, maths and
+// logic: "how many…", riddles, shapes, and numbers in films and music. After each one the top answers and what
 // they were worth come up. The daily is the same for everyone and posts to the
 // puzzle board. Days before that dealt from Deep Dive's banks with the points
 // flipped, and still do (for "Yesterday's Shoal").
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261228c";
-import { getState, save } from "./storage.js?v=20261228c";
-import * as sound from "./sound.js?v=20261228c";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261228c";
-import { EVERYDAY, NUMS, NUMBERY, POP } from "./shoalbank.js?v=20261228c";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261228c";
-import { markDailyDone, renderNextUp, dayNumber, dailyDone } from "./dailies.js?v=20261228c";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261228c";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261228c";
-import { DIVE_CORE } from "./deepdive.js?v=20261228c";
-import { ico, badge, lockedBadge } from "./art.js?v=20261228c";
-import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261228c";
-import { pictureButton } from "./resultpic.js?v=20261228c";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261228d";
+import { getState, save } from "./storage.js?v=20261228d";
+import * as sound from "./sound.js?v=20261228d";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261228d";
+import { LOGIC, NUMS, NUMBERY, POP, FIRST_DAY } from "./shoalbank.js?v=20261228d";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261228d";
+import { markDailyDone, renderNextUp, dayNumber, dailyDone } from "./dailies.js?v=20261228d";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261228d";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261228d";
+import { DIVE_CORE } from "./deepdive.js?v=20261228d";
+import { ico, badge, lockedBadge } from "./art.js?v=20261228d";
+import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261228d";
+import { pictureButton } from "./resultpic.js?v=20261228d";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, nextKeys } from "./seascene.js?v=20261228c";
-import { track, shareLink } from "./track.js?v=20261228c";
-import { renderYesterday } from "./yesterday.js?v=20261228c";
-import { ifCrowd } from "./busy.js?v=20261228c";
-import { renderReminder } from "./remind.js?v=20261228c";
+import { createSeaScene, seaStage, nextKeys } from "./seascene.js?v=20261228d";
+import { track, shareLink } from "./track.js?v=20261228d";
+import { renderYesterday } from "./yesterday.js?v=20261228d";
+import { ifCrowd } from "./busy.js?v=20261228d";
+import { renderReminder } from "./remind.js?v=20261228d";
 
 const { keysFor, hasList, listsFor, listsIn, whenLists, ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS, numify, gkMatcher } = DIVE_CORE;
 const GAME = "shoal";
@@ -127,9 +127,11 @@ const coreOf = (s) => s.split(" ").map(singly).filter((w) => !FILLER.has(w)).sor
 function numFrom(raw, e) {
   let s = String(raw).toLowerCase().replace(/(\d),(?=\d{3}\b)/g, "$1").trim();
   if (!/\d/.test(s)) s = /\b(?:none|nothing|never|zero|no|nil)\b/.test(s) ? "0" : /\bcouple\b/.test(s) ? "2" : /\bdozen\b/.test(s) ? "12" : /^(?:a |an )?(?:half|quarter)\b/.test(s) ? s.replace(/^(?:a |an )?half/, "0.5").replace(/^(?:a |an )?quarter/, "0.25") : /^(?:a|an)\b/.test(s) ? numify(s).replace(/^an?\b/, "1") : numify(s);
+  if (e.money) { if (/\bshare\b/.test(e.text) && /\bhalf\b|^0\.5\b/.test(s)) return e.hi / 2; s = s.replace(/\bfiver\b/, "5").replace(/\btenner\b/, "10"); }
   const m = s.match(/\d+(?:\.\d+)?/); if (!m) return NaN;
   let n = +m[0];
   if (e.money && /\d\s*p\b|pence|penny/.test(s)) n /= 100;
+  if (/\d\s*k\b/.test(s)) n *= 1000;   // "10k" steps
   if (/\bminutes?\b/i.test(e.text) && /\bh(?:ou)?rs?\b/.test(s)) n *= 60;
   return n;
 }
@@ -146,7 +148,10 @@ function timeFrom(raw) {
   h = ((h + 11) % 12) + 1;
   return `${h}:${String(min).padStart(2, "0")}`;
 }
-const showNum = (n, e) => (e.time ? String(n) : e.money ? (n > 0 && n < 1 ? `${Math.round(n * 100)}p` : `£${n.toLocaleString("en-GB")}`) : `${n.toLocaleString("en-GB")}${e.pct ? "%" : ""}`);
+// Shown with commas and signs, but a year (up to 2100) as it is.
+const showNum = (n, e) => (e.time || e.hi === 2100 ? String(n) : e.money ? (n > 0 && n < 1 ? `${Math.round(n * 100)}p` : `£${n.toLocaleString("en-GB")}`) : `${n.toLocaleString("en-GB")}${e.pct ? "%" : ""}`);
+// A sign typed on its own, said in words ("Name a button on a calculator").
+const SIGNS = { "=": "equals", "+": "plus", "-": "minus", "−": "minus", "×": "times", "*": "times", "÷": "divide", "/": "divide", "%": "percent", "√": "square root", ".": "decimal point", "π": "pi" };
 // One line of the bank → a question that behaves like Deep Dive's (score, match…).
 function ownFactory(line, kind) {
   const [head, ...cols] = line.split(" | "), r = head.match(/ \[(£|%)?(time|\d+-\d+)\]$/);
@@ -187,26 +192,34 @@ function ownFactory(line, kind) {
     };
   }
   const memo = new Map();
-  const match = (raw) => { const k = String(raw); if (!memo.has(k)) memo.set(k, find(k)); return memo.get(k); };
+  const match = (raw) => { const k = String(raw); if (!memo.has(k)) memo.set(k, find(SIGNS[k.trim()] || k)); return memo.get(k); };
   const tiers = ["", "", "", "", "", ""]; board.forEach((b) => { tiers[b.t] += (tiers[b.t] ? ", " : "") + b.label; });
   const labels = new Map(board.map((b) => [ownKey(e, e.num ? (e.time ? b.v : String(+b.v)) : numify(b.label)), b.label]));
   const p = { own: true, kind, num: e.num, time: e.time, money: e.money, range: e.num && !e.time ? `${showNum(e.lo, e)} to ${showNum(e.hi, e)}` : "", text: e.text, themed: true, tiers, board, norm: numify, match, score: (raw) => match(raw).tier, _labels: labels, _common: board.slice(0, 3).map((b) => b.label), _commonT: 0,
-    theme: kind === "P" ? "" : "Everyday question, many right answers: accept any sensible, everyday answer", show: (key) => (e.num && !e.time ? showNum(key, e) : null), key: (word) => ownKey(e, word) };
+    theme: kind === "P" ? "" : kind === "L" ? "A quick riddle or pick-one question: accept any sensible reply, right or wrong" : "Everyday question, many right answers: accept any sensible, everyday answer", show: (key) => (e.num && !e.time ? showNum(key, e) : null), key: (word) => ownKey(e, word) };
   return { cat: "own", kind, text: e.text, make: () => p };
 }
 // The number that stands for an answer in the day's posted picks: a whole number is itself.
 const ownKey = (e, word) => (e.num && !e.time && Number.isInteger(+word) && +word < 99991 ? +word : wordKey(word));
 const bankOf = (txt, kind) => txt.trim().split("\n").map((l) => ownFactory(l, kind));
 let ownBank = null;
-const OWN = () => ownBank || (ownBank = { E: shuffleR(mulberry32(0x5e0a), bankOf(EVERYDAY, "E")), N: shuffleR(mulberry32(0x5e0b), bankOf(NUMS, "N")), M: shuffleR(mulberry32(0x5e0c), bankOf(NUMBERY, "M")), P: shuffleR(mulberry32(0x5e0d), bankOf(POP, "P")) });
-// A daily: everyday, how many, pop, numbers, everyday, how many, pop. Each list is
-// walked in order, so nothing comes back until its list has run out (3 to 4 weeks).
-const SLOTS = ["E", "N", "P", "M", "E", "N", "P"], PER = { E: 2, N: 2, P: 2, M: 1 };
+const OWN = () => ownBank || (ownBank = { N: ownList(0x6029, NUMS, "N"), L: ownList(0x6316, LOGIC, "L"), M: ownList(0x620d, NUMBERY, "M"), P: ownList(0x65fe, POP, "P") });
+// A list in its fixed shuffle (the seeds spread similar questions out, and keep them
+// off the day Deep Dive asks much the same), with anything asked on the first day at the very end.
+const FIRST_LINES = FIRST_DAY.trim().split("\n");
+function ownList(seed, txt, kind) {
+  const all = shuffleR(mulberry32(seed), bankOf(txt, kind)), was = (f) => FIRST_LINES.some((l) => l.startsWith(`${kind} ${f.text}`));
+  return [...all.filter((f) => !was(f)), ...all.filter(was)];
+}
+// A daily: how many, a riddle or a pick, shapes and measuring, numbers in pop culture,
+// then the first three again in another order. Each list is walked in order, so
+// nothing comes back until its list has run out (about a month).
+const SLOTS = ["N", "L", "M", "P", "L", "N", "M"], PER = { N: 2, L: 2, M: 2, P: 1 };
 const ownMemo = new Map();
 function ownDayPlan(day) {
   if (ownMemo.has(day)) return ownMemo.get(day);
-  const bank = OWN(), n = Math.max(0, day - OWN_FROM), used = { E: 0, N: 0, P: 0, M: 0 };
-  const plan = SLOTS.map((k) => bank[k][(n * PER[k] + used[k]++) % bank[k].length]);
+  const bank = OWN(), n = Math.max(0, day - OWN_FROM - 1), used = { N: 0, L: 0, M: 0, P: 0 };
+  const plan = day <= OWN_FROM ? FIRST_LINES.map((l) => ownFactory(l.slice(2), l[0])) : SLOTS.map((k) => bank[k][(n * PER[k] + used[k]++) % bank[k].length]);
   ownMemo.set(day, plan);
   return plan;
 }

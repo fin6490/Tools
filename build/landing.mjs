@@ -343,11 +343,11 @@ ${chips([["/maths-1-percent-quiz/", "Percentile"], ["/maths-hivemind/", "Shoal"]
 // Our own prompts (not from the daily bank): [prompt, likely top answers].
 const CROWD_SAMPLES = [
   ["How many minutes does it take you to get ready?", "30, then 20 and 10"],
-  ["Name something red", "Apple, post box, strawberry"],
-  ["Name a farm animal", "Cow, pig, sheep"],
-  ["Name a musical instrument", "Guitar, piano, drums"],
-  ["Name a day out for the family", "Theme park, zoo, beach"],
-  ["Name something you'd find in a kitchen", "Fridge, oven, kettle"],
+  ["Pick a number from 1 to 5", "3, then 4 and 2"],
+  ["Name something you'd count in a park", "Ducks, dogs, trees"],
+  ["What comes next: 5, 10…?", "15, then 20"],
+  ["Name something with a price tag on it", "Clothes, shoes, a toy"],
+  ["Name something square", "Window, box, cracker"],
 ];
 const FORTUNES_FAQ = [
   ["Is Shoal the official Family Fortunes game?", "No. Shoal is our own game. It isn't connected to, or endorsed by, Family Fortunes, Family Feud or their makers. It shares the idea that you score by guessing what most people would say."],
@@ -368,14 +368,14 @@ export function fortunesBody() {
   const about = `  <p>In a Family Fortunes-style game you don't win by being clever: you win by guessing what everyone else would say. <b>Shoal</b> is a free daily game built on that idea. Seven questions, and the more common your answer, the bigger your shoal of fish grows.</p>
   <h2>How Shoal works</h2>
   <ul>
-    <li>Every question is one everybody has an answer to: something you'd put on toast, how many biscuits go with a cup of tea, a superhero.</li>
+    <li>Every question is one everybody has an answer to: how many biscuits go with a cup of tea, what comes next, a film with a number in its name.</li>
     <li>The most common answer scores the most fish. Clever, unusual answers score less.</li>
     <li>After each one, the top answers turn over with what they were worth.</li>
     <li>Common answers in a row build a chain that multiplies your catch.</li>
   </ul>
   <h2>Playing as a family</h2>
   <p>Got one phone between you? <a href="/deep-dive/?party=1">Pass the phone</a> is a free party game for 2 to 6 players: everyone answers the same question in secret, and the rarest answer wins.</p>
-  <p>Shoal is made for the sofa too. Put it on the TV or a laptop, read each question out and agree an answer together, or play on your own phones and compare who caught the most fish. Over Christmas and New Year the dailies get festive prompts, and there's a <a href="/christmas-quiz/">Christmas Quiz</a> for a ready-made round.</p>
+  <p>Shoal is made for the sofa too. Put it on the TV or a laptop, read each question out and agree an answer together, or play on your own phones and compare who caught the most fish.</p>
   <h2>If you like the opposite</h2>
   <p><a href="/deep-dive/">Deep Dive</a> flips it: the rarest right answer wins, like the end of a Pointless-style round. Play both and see whether you think like the crowd or against it. More on that on our <a href="/games-like-pointless/">games like Pointless</a> page.</p>
 ${faqHtml(FORTUNES_FAQ)}`;

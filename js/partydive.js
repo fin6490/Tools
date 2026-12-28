@@ -8,18 +8,18 @@
 // Loaded by js/deepdive.js when someone opens it (or by /deep-dive/?party=1).
 // The live rooms (js/diveroom.js), where everyone has their own phone, share its
 // questions, scoring and screens.
-import { US } from "./locale.js?v=20261228c";
-import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261228c";
-import { DIVE_CORE } from "./deepdive.js?v=20261228c";
-import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261228c";
-import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261228c";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261228c";
-import { dayNumber } from "./dailies.js?v=20261228c";
-import { PALS, palUrl } from "./pals.js?v=20261228c";
-import { ico, medal } from "./art.js?v=20261228c";
-import { track } from "./track.js?v=20261228c";
+import { US } from "./locale.js?v=20261228d";
+import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261228d";
+import { DIVE_CORE } from "./deepdive.js?v=20261228d";
+import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261228d";
+import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261228d";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261228d";
+import { dayNumber } from "./dailies.js?v=20261228d";
+import { PALS, palUrl } from "./pals.js?v=20261228d";
+import { ico, medal } from "./art.js?v=20261228d";
+import { track } from "./track.js?v=20261228d";
 
-const { whenLists, TIERS, GK, gkFactory, crowdTier, canonAnswer, judgedScore, pkOf, diveDayPlan } = DIVE_CORE;
+const { whenLists, TIERS, GK, POP, gkFactory, crowdTier, canonAnswer, judgedScore, pkOf, diveDayPlan } = DIVE_CORE;
 const MIN = 2, MAX = 6, KEY = "spindeck.party", KEEP_MS = 6 * 3600e3;
 const FIRST_PALS = ["penguin", "octopus", "turtle", "lobster", "seal", "whale"];
 const PAL_IDS = PALS.map((p) => p.id);
@@ -29,7 +29,8 @@ const fmtM = (n) => (n | 0).toLocaleString("en-GB") + " m";
 const reduced = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
 
 /* ---------- the questions ---------- */
-// F = everyday (partybank), X = Christmas, N = Deep Dive's own easy number prompts.
+// F = numbers in films, music, sport and history (Deep Dive's), X = Christmas,
+// N = Deep Dive's easy number prompts.
 const MIX = {
   plain: { 5: "FNFNF", 7: "FNFNFNF", 10: "FNFFNFNFNF" },
   xmas: { 5: "XFNXF", 7: "FXNXFNX", 10: "XFNXFNXFNX" },
@@ -46,11 +47,12 @@ const bankQ = (e, kind) => ({ kind, text: e.text, fam: e.fam || "", make: () => 
   return p;
 } });
 const POOLS = {
-  F: PARTY_BANK.map((e) => bankQ(e, "F")),
+  F: GK.filter((f) => f.lvl === 2 && POP.has(f.fam) && !f.until && !f.gen).map((f) => ({ kind: "N", text: f.text, fam: f.fam, f, make: f.make })),
   X: PARTY_XMAS.map((e) => bankQ(e, "X")),
-  N: GK.filter((f) => f.lvl === 1 && !f.until).map((f) => ({ kind: "N", text: f.text, fam: f.fam, f, make: f.make })),
+  N: GK.filter((f) => f.lvl === 1 && !f.until && !f.gen).map((f) => ({ kind: "N", text: f.text, fam: f.fam, f, make: f.make })),
 };
-const ALL_Q = new Map([...POOLS.F, ...POOLS.X, ...POOLS.N].map((q) => [q.text, q]));
+// (partybank.js was the everyday ones: only a game saved before they went still needs them.)
+const ALL_Q = new Map([...PARTY_BANK.map((e) => bankQ(e, "F")), ...POOLS.F, ...POOLS.X, ...POOLS.N].map((q) => [q.text, q]));
 // The general-knowledge prompts in yesterday's to next week's Deep Dives, so a
 // family game never gives away a daily. (Shoal has questions of its own.)
 async function comingUp() {
@@ -214,7 +216,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null, 
 
   async function toRoom() {
     clear(); fx(sound.tick); S.tab = "room"; store(S);
-    try { (await import("./diveroom.js?v=20261228c")).startRoom(panel, { fx, sound, from, onExit, daily, together }); } catch { setup(); }
+    try { (await import("./diveroom.js?v=20261228d")).startRoom(panel, { fx, sound, from, onExit, daily, together }); } catch { setup(); }
   }
 
   /* ---------- who's playing ---------- */
@@ -441,7 +443,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null, 
     w.appendChild(own);
     w.appendChild(btn("ghost pp-out", "Back to Deep Dive", () => { clear(); onExit(); }));
     fx(sound.fanfare);
-    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261228c").then((m) => m.burst(150)).catch(() => {});
+    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261228d").then((m) => m.burst(150)).catch(() => {});
   }
 
   setup();

@@ -3880,6 +3880,7 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .sh-top li.me .sh-top-n { color: inherit; }
 .sh-top li.off { margin-top: 5px; }
 .sh-play .dojo-set { white-space: nowrap; }
+@media (max-width: 350px) { .sh-play .dojo-set { display: none; } }
 @media (max-width: 480px) { .sh-play .dojo-toprow:has(.dd-chain) .dojo-set { display: none; } .sh-play .dojo-topbtns { margin-left: auto; } }
 .sh-said { font-size: 1.05rem; margin: 4px 0 6px; }
 .sh-tm-q { margin: 6px 0 0; font-size: 1.12rem; font-weight: 800; line-height: 1.35; }
