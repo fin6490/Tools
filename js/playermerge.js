@@ -7,7 +7,7 @@
 //
 // Things that can be undone (a name, a chosen pal, being in a league) need the
 // copy both sides last agreed on, `base`: whichever side moved away from it wins.
-import { isAutoName } from "./myname.js?v=20261228d";
+import { isAutoName } from "./myname.js?v=20261228e";
 
 const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -147,7 +147,7 @@ function mergeSet(a, b, today) {
 // The game packs what should follow a player (scripts/core/shared_save.gd in its own
 // repository says what each part is). The purse is one line per device, each of them
 // only ever counting up, so joining the same record twice never adds a coin.
-const LOB_MOST = ["best_quick", "best_daily", "best_streak"], LOB_LISTS = ["prizes", "rooms", "paid_codes"], LOB_DATES = ["bottle", "tree", "rolled", "present", "bargain", "fired", "swapped"];
+const LOB_MOST = ["best_ten", "best_quick", "best_daily", "best_streak"], LOB_LISTS = ["prizes", "rooms", "paid_codes"], LOB_DATES = ["bottle", "tree", "rolled", "present", "bargain", "fired", "swapped"];
 const each = (x, y, f) => { x = obj(x); y = obj(y); const v = {}; Object.keys({ ...x, ...y }).sort().forEach((k) => { const r = f(x[k], y[k], k); if (r !== undefined && r !== null) v[k] = r; }); return v; };
 const top = (x, y) => Math.max(num(x), num(y));
 const words = (x, y) => [...new Set([...arr(x), ...arr(y)])].filter((s) => typeof s === "string").sort();
@@ -156,7 +156,7 @@ const either = (x, y) => (x === undefined ? y : y === undefined ? x : stable(x) 
 const hand = (x, y) => { x = arr(x); y = arr(y); const n = (l, c) => l.filter((z) => z === c).length; return words(x, y).flatMap((c) => Array(Math.max(n(x, c), n(y, c))).fill(c)); };
 const dated = (x, y) => (!x ? y : !y ? x : String(x) >= String(y) ? x : y);
 const sameSeason = (a, b) => a && b && ["seed", "code", "date_key"].every((k) => String(a[k] ?? "") === String(b[k] ?? ""));
-// [what it is, when it changed]: the later one, or the one that's further into a season.
+// [what it is, when it changed]: the later one, or the one that's further through a Daily Catch.
 function latest(x, y) {
   if (!Array.isArray(x)) return y; if (!Array.isArray(y)) return x;
   const [a, b] = [x[0], y[0]], at = Math.max(num(x[1]), num(y[1]));
@@ -167,7 +167,7 @@ function latest(x, y) {
 function catchOf(x, y) {                       // one day's Daily Catch
   if (!x || !y) return x || y;
   const s = (z) => (typeof z.score === "number" ? 1 : 0), p = (z) => (z.posted ? 1 : 0);
-  return s(x) !== s(y) ? (s(x) ? x : y) : p(x) !== p(y) ? (p(x) ? x : y) : num(x.score) !== num(y.score) ? (num(x.score) > num(y.score) ? x : y) : either(x, y);
+  return s(x) !== s(y) ? (s(x) ? x : y) : p(x) !== p(y) ? (p(x) ? x : y) : num(x.score) !== num(y.score) ? (num(x.score) > num(y.score) ? x : y) : num(x.v) !== num(y.v) ? (num(x.v) > num(y.v) ? x : y) : either(x, y);
 }
 // Everyone's puzzle box is their own, made from its seed. Two different ones can't be
 // joined, so it's whichever has been got further into.
