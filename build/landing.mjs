@@ -112,7 +112,7 @@ export function quizBody() {
   let k = 0;
   const key = RUNGS.flatMap(([, qs]) => qs.map(([, a]) => `<li><span>${++k}.</span> ${esc(a)}</li>`)).join("");
   const about = `  <p>Thirty-three maths questions in the style of <b>The 1% Club</b>, climbing from the 90% question (most people get it) to the 1% question (almost nobody does). Every one comes with the answer and a one-line explanation. They're about spotting the trick, not hard sums.</p>
-  <p>Want a fresh set every day? <a href="/maths-1-percent-quiz/">Percentile</a> is a free daily ladder: one wrong answer and you're out, and you see what percentage of today's players got each question right.</p>
+  <p>Want a fresh set every day? <a href="/maths-1-percent-quiz/">Percentile</a> is a free daily ladder: two misses and you're out, and you see what percentage of today's players got each question right.</p>
 ${faqHtml(QUIZ_FAQ)}`;
   return `  <p class="lede">33 questions. Most people get the first; almost nobody gets the last.</p>
   <div class="lp-cta">
@@ -196,7 +196,7 @@ const WEEK = [
   ["Monday", "Emoji Algebra", "/emoji-algebra/", "Fruit-picture equations.", "Fruit-picture equations. Pupils work out each fruit on mini whiteboards, then the class cracks the last line together. Algebra without the letters."],
   ["Tuesday", "Daily Angle", "/daily-angle/", "Estimate it, draw it, compare it.", "Everyone estimates the angle on a whiteboard before you reveal it, then draw one and pick the bigger of two. Quick, visual, and it starts an argument every time."],
   ["Wednesday", "Maths Connections", "/maths-connections/", "Sort sixteen tiles into four groups.", "Sixteen tiles, four hidden groups (maths words, hidden numbers, general knowledge…). Groups debate which tiles belong together; four mistakes and you're out."],
-  ["Thursday", "Percentile", "/maths-1-percent-quiz/", "Vote, then see how many got it right.", "A 1% Club-style ladder. The class votes on each answer, then you reveal what percentage of today's players got it right. One wrong answer ends the run."],
+  ["Thursday", "Percentile", "/maths-1-percent-quiz/", "Vote, then see how many got it right.", "A 1% Club-style ladder. The class votes on each answer, then you reveal what percentage of today's players got it right. The first miss costs points; two end the run."],
   ["Friday", "Deep Dive (class mode)", "/deep-dive/", "Agree the rarest answer. No timer.", "Seven “name one of these” prompts, mixing maths with films and general knowledge. The rarer the answer, the deeper you dive. Class mode has no timer and bigger text, so the room can agree the rarest answer."],
 ];
 

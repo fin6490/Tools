@@ -3671,6 +3671,10 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .pc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; }
 .pc-qno { font-family: var(--mono); font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-dim); }
 .pc-badge { font-weight: 900; color: var(--gold); font-size: 15px; }
+.pc-lives { margin-right: auto; font-size: 16px; line-height: 1; letter-spacing: 2px; color: #ff6b6b; }
+.pc-lives i { font-style: normal; } .pc-lives .gone { opacity: .28; color: var(--ink-dim); }
+.pc-still { display: block; margin-top: 8px; font-weight: 800; }
+.pc-game, .pc-results, .emojialgebra-panel > * { scroll-margin-top: 94px; }
 .pc-play { display: flex; gap: 14px; align-items: flex-start; }
 .pc-main { flex: 1 1 auto; min-width: 0; }
 .pc-timer { height: 8px; border-radius: 99px; background: var(--panel-2); overflow: hidden; margin-bottom: 14px; border: 1px solid var(--line); }

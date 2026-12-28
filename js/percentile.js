@@ -1,26 +1,29 @@
 // percentile.js — Percentile: the daily maths ladder. Eleven questions, each
 // harder than the last, from one about 90% of people get right up to the 1%
-// question. One wrong answer (or running out of time) and you're out, but you can
-// pass on one question. After each answer you see what share of today's players
+// question. The first wrong answer (or running out of time) costs 50 points and
+// the second puts you out; you can also pass on one question. After each answer you see what share of today's players
 // got it right (from the results posted with each score), and the results show the
 // whole ladder. Once you're out you can play the rest for fun.
 // Questions: percentile-data.js and percentile-puzzles.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261228e";
-import { getState, save } from "./storage.js?v=20261228e";
-import * as sound from "./sound.js?v=20261228e";
-import { seaMat, mood, creature } from "./playmat.js?v=20261228e";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261228e";
-import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261228e";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261228e";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261228e";
-import { RUNGS, SECS, START, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261228e";
-import { track, shareLink } from "./track.js?v=20261228e";
+import { el, escapeHtml } from "./quizkit.js?v=20261228f";
+import { getState, save } from "./storage.js?v=20261228f";
+import * as sound from "./sound.js?v=20261228f";
+import { seaMat, mood, creature } from "./playmat.js?v=20261228f";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261228f";
+import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261228f";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261228f";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261228f";
+import { RUNGS, SECS, CHANCE, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261228f";
+import { track, shareLink } from "./track.js?v=20261228f";
 
 const GAME = "percentile";
 const N = RUNGS.length;
 // 100 points a question cleared, plus a speed bonus of up to 99 (a third of a
 // point for every second left over), so clearing one more question always wins.
 const bonusOf = (secsLeft) => Math.min(99, Math.round(secsLeft / 3));
+// Your first miss costs this much but you climb on. The second one ends it.
+const MISS = 50;
+const missesOf = (results) => results.filter((x) => x === WRONG).length;
 // How each question went: 1 right, 0 wrong or out of time, 2 passed.
 const RIGHT = 1, WRONG = 0, PASS = 2;
 const clearedOf = (results) => results.filter((x) => x === RIGHT).length;
@@ -86,9 +89,9 @@ export function initPercentile(root) {
     card.appendChild(lobbyNext(go, GAME));
     card.appendChild(lobbyLinks([
       howLink([
-      "30 seconds a question, rising to 60 for the 1% question. Run out of time and you're out.",
-      "Type a number (or tap an option) and lock it in. One wrong answer and you're out.",
-      ...(dayNumber() >= START ? ["You can pass on one question. It scores nothing, but you climb on."] : []),
+      "30 seconds a question, rising to 60 for the 1% question. Running out of time counts as a miss.",
+      dayNumber() >= CHANCE ? "Your first miss costs 50 points and you climb on. The second puts you out." : "One miss and you're out. From tomorrow, it takes two.",
+      "You can pass on one question. It scores nothing, but you climb on.",
       "100 points for every question you clear, plus a speed bonus.",
       "Afterwards, see what share of today's players got each question right.",
     ]),
@@ -109,8 +112,8 @@ export function initPercentile(root) {
 
   function newGame(mode) {
     const day = dayNumber();
-    // The pass starts with the bigger set of questions, so nobody has one halfway through a day.
-    return { mode, day, pass: mode !== "daily" || day >= START, qs: mode === "daily" ? ladderForDay(day) : randomLadder(), i: 0, results: [], secsLeft: 0, over: false, pending: null, startedAt: Date.now(), secs: 0, score: 0 };
+    // The second chance starts on a new day, so nobody gets one halfway through a day.
+    return { mode, day, pass: true, lives: mode !== "daily" || day >= CHANCE ? 2 : 1, qs: mode === "daily" ? ladderForDay(day) : randomLadder(), i: 0, results: [], secsLeft: 0, over: false, pending: null, startedAt: Date.now(), secs: 0, score: 0 };
   }
   function startDaily() {
     const sd = savedDaily();
@@ -120,9 +123,15 @@ export function initPercentile(root) {
       g.results = sd.results.slice(); g.secsLeft = sd.secsLeft || 0; g.startedAt = sd.startedAt || g.startedAt; g.secs = sd.secs || 0; g.score = sd.score || 0; g.over = !!sd.over;
       g.i = g.results.length;
       if (g.results.includes(PASS)) g.pass = false;
-      if (!g.over && (g.results.includes(WRONG) || g.results.length >= N)) settle();
+      const out = () => missesOf(g.results) >= g.lives || g.results.length >= N;
+      if (!g.over && out()) settle();
       // Leaving in the middle of a question counts as running out of time.
-      if (!g.over && sd.pending != null && sd.pending === g.results.length) { g.results.push(WRONG); g.i = g.results.length; return finish("You left in the middle of a question, which counts as out of time."); }
+      if (!g.over && sd.pending != null && sd.pending === g.results.length) {
+        const left = "You left in the middle of a question, which counts as out of time.";
+        g.results.push(WRONG); g.i = g.results.length;
+        if (out()) return finish(left);
+        return renderQuestion(left);
+      }
       if (g.over) { renderResults(); return; }
     }
     renderQuestion();
@@ -135,8 +144,17 @@ export function initPercentile(root) {
     renderQuestion();
   }
 
+  // Each new screen starts at its top: "Next" is at the bottom of the one before, and the clock is running.
+  const toTop = (node) => { const y = node.getBoundingClientRect().top; if (y < 60 || y > window.innerHeight * 0.6) try { node.scrollIntoView({ block: "start" }); } catch { /* old browsers */ } };
+
   /* ================= QUESTION ================= */
-  function renderQuestion() {
+  // Two hearts: a wrong answer takes one.
+  function livesHtml() {
+    if (g.mode === "fun" || g.lives < 2) return "";
+    const left = g.lives - missesOf(g.results);
+    return `<span class="pc-lives" role="img" aria-label="${left === 2 ? "One wrong answer won't put you out" : "The next wrong answer puts you out"}">♥<i${left < 2 ? ' class="gone"' : ""}>♥</i></span>`;
+  }
+  function renderQuestion(note) {
     stopTimer();
     if (g.i >= N) { finish(); return; }
     const q = g.qs[g.i], i = g.i, secs = SECS[i];
@@ -144,8 +162,9 @@ export function initPercentile(root) {
     panel.innerHTML = "";
     const card = el("div", "pc-game");
     const head = el("div", "pc-head");
-    head.innerHTML = `<span class="pc-qno">${g.mode === "daily" ? `Percentile #${g.day}` : g.mode === "fun" ? "Just for fun" : "Practice ladder"} · Question ${i + 1}/${N}</span><span class="pc-badge">The ${RUNGS[i]}% question</span>`;
+    head.innerHTML = `<span class="pc-qno">${g.mode === "daily" ? `Percentile #${g.day}` : g.mode === "fun" ? "Just for fun" : "Practice ladder"} · Question ${i + 1}/${N}</span>${livesHtml()}<span class="pc-badge">The ${RUNGS[i]}% question</span>`;
     card.appendChild(head);
+    if (note) card.appendChild(el("p", "muted pc-note", escapeHtml(note)));
     const side = el("div", "pc-play");
     side.innerHTML = ladderHtml(g.results, i);
     const main = el("div", "pc-main");
@@ -192,6 +211,7 @@ export function initPercentile(root) {
     card.appendChild(side);
     seaMat(card, "ladder", { who: false });
     panel.appendChild(card);
+    toTop(card);
     const t0 = Date.now();
     g.qStart = t0;
     timer = setInterval(() => {
@@ -210,7 +230,7 @@ export function initPercentile(root) {
     if (ok) g.secsLeft += left;
     g.i++;
     persist();
-    const fun = g.mode === "fun", over = g.i >= N || (!ok && !fun);
+    const fun = g.mode === "fun", over = g.i >= N || (!fun && missesOf(g.results) >= g.lives);
     if (over) settle();
     const pc = realPct(stats, i);
     const crowd = pc != null ? ` <span class="pc-real">${pc}% of today's players who got this far got it right.</span>` : "";
@@ -222,7 +242,8 @@ export function initPercentile(root) {
       fx(sound.buzz);
       fb.className = "pc-fb bad";
       const yours = raw == null ? "Out of time!" : `<b>✗ Not quite.</b> You said ${escapeHtml(String(raw))}.`;
-      fb.innerHTML = `${yours} The answer is <b>${escapeHtml(String(q.say ?? q.answer))}</b>. ${escapeHtml(q.explain)}${crowd}`;
+      fb.innerHTML = `${yours} The answer is <b>${escapeHtml(String(q.say ?? q.answer))}</b>. ${escapeHtml(q.explain)}${!over && !fun ? `<span class="pc-still">You lose ${MISS} points, but you're still in. One more miss and you're out.</span>` : ""}${crowd}`;
+      const h = !fun && panel.querySelector(".pc-lives i"); if (h) h.className = "gone";
     }
     const nx = el("button", "btn primary pc-next", !over ? `Next: the ${RUNGS[g.i]}% question →` : ok && !fun ? "💯 See your result" : "See your result");
     nx.type = "button";
@@ -240,7 +261,7 @@ export function initPercentile(root) {
     if (g.mode === "fun") return;
     const c = clearedOf(g.results);
     g.secs = Math.round((Date.now() - g.startedAt) / 1000);
-    g.score = c * 100 + bonusOf(g.secsLeft);
+    g.score = Math.max(0, c * 100 + bonusOf(g.secsLeft) - lostOf());
     if (g.mode === "daily") {
       const cs = cfg();
       if (cs.last !== g.day) { cs.streak = cs.last === g.day - 1 ? (cs.streak || 0) + 1 : 1; cs.last = g.day; }
@@ -248,6 +269,8 @@ export function initPercentile(root) {
       persist();
     }
   }
+  // What the misses cost: 50, once. (Under the old rules, one miss ended it and cost nothing.)
+  const lostOf = () => (g.lives > 1 && missesOf(g.results) ? MISS : 0);
   function finish(note) { stopTimer(); settle(); renderResults(note); }
 
   function shareText() {
@@ -267,7 +290,7 @@ export function initPercentile(root) {
     const wrap = el("div", "pc-results");
     wrap.appendChild(el("p", "dd-count", g.mode === "daily" ? `Percentile #${g.day}` : "Practice ladder"));
     wrap.appendChild(el("p", "pc-club", g.results[N - 1] === RIGHT ? "💯 You're in the 1%!" : club ? `You're in the <b>${club}</b> club` : "Out on the first rung"));
-    wrap.appendChild(el("p", "pc-sub", `${c}/${N} questions · <b>${g.score}</b> pts${c ? ` (${c * 100} + ${g.score - c * 100} speed bonus)` : ""}`));
+    wrap.appendChild(el("p", "pc-sub", `${c}/${N} questions · <b>${g.score}</b> pts${c ? ` (${c * 100} + ${g.score - c * 100 + lostOf()} speed bonus${lostOf() ? ` − ${MISS} for a miss` : ""})` : ""}`));
     wrap.firstChild.insertAdjacentHTML("afterend", ladderHtml(g.results, -1, Math.max(0, g.results.length - 1)));
     seaMat(wrap, "ladder", { who: false });
     if (fun) wrap.appendChild(el("p", "pc-funline", `Just for fun: <b>${fun.got} of the other ${fun.of}</b>`));
@@ -320,6 +343,7 @@ export function initPercentile(root) {
       wrap.appendChild(el("p", "muted pc-note", "Practice ladders aren't posted. Play today's ladder to get on the board."));
     }
     panel.appendChild(wrap);
+    toTop(wrap);
     fx(c >= 6 ? sound.fanfare : sound.beep);
   }
 

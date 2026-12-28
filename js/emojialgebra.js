@@ -3,15 +3,15 @@
 // (all picture sums before day 362), three tries each. The boxes
 // under a puzzle are for working: only the final answer is marked.
 
-import { el, escapeHtml } from "./quizkit.js?v=20261228e";
-import { getState, save } from "./storage.js?v=20261228e";
-import * as sound from "./sound.js?v=20261228e";
-import { seaMat, mood } from "./playmat.js?v=20261228e";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261228e";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261228e";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261228e";
-import { track, shareLink } from "./track.js?v=20261228e";
-import { PICS, LEVELS, TRIES, KIND_TEXT, puzzlesForDay, setFor, pointsFor } from "./emojialgebra-data.js?v=20261228e";
+import { el, escapeHtml } from "./quizkit.js?v=20261228f";
+import { getState, save } from "./storage.js?v=20261228f";
+import * as sound from "./sound.js?v=20261228f";
+import { seaMat, mood } from "./playmat.js?v=20261228f";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261228f";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261228f";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261228f";
+import { track, shareLink } from "./track.js?v=20261228f";
+import { PICS, LEVELS, TRIES, KIND_TEXT, puzzlesForDay, setFor, pointsFor } from "./emojialgebra-data.js?v=20261228f";
 
 const GAME = "emoji-algebra";
 // Two sheets of nine pictures, in PICS order: the fruit (build/art/pieces.py), then
@@ -95,6 +95,8 @@ export function initEmojiAlgebra(root) {
   }
 
   /* ================= GAME ================= */
+  // "Next" is at the bottom of one puzzle: start the next one at its top.
+  const toTop = () => { const c = panel.firstElementChild; if (c && c.getBoundingClientRect().top < 60) try { c.scrollIntoView({ block: "start" }); } catch { /* old browsers */ } };
   const finished = (p) => p.solvedOn != null || p.tries.length >= TRIES;
   const pics = (fs, cls) => fs.map((f) => picHtml(f, cls)).join("");
   function exprHtml(terms, ops) {
@@ -237,7 +239,7 @@ export function initEmojiAlgebra(root) {
       const nextOpen = g.puzzles.findIndex((q) => !finished(q));
       if (nextOpen >= 0) {
         const nx = el("button", "btn primary ea-next", mixed ? "Next ▸" : `Next: ${LEVELS[nextOpen].name}`);
-        nx.addEventListener("click", () => { g.at = nextOpen; renderGame(); });
+        nx.addEventListener("click", () => { g.at = nextOpen; renderGame(); toTop(); });
         btns.appendChild(nx);
         if (mixed) setTimeout(() => nx.focus({ preventScroll: true }), 60);
       }
