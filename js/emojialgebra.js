@@ -1,17 +1,17 @@
 // Emoji Algebra: a daily set of picture puzzles. Work out what each picture is
 // worth, then answer the question. Three a day of different kinds, easy to hard
-// (all picture sums before day 362), three tries each. The values you
-// type in light up the lines they fit.
+// (all picture sums before day 362), three tries each. The boxes
+// under a puzzle are for working: only the final answer is marked.
 
-import { el, escapeHtml } from "./quizkit.js?v=20261228b";
-import { getState, save } from "./storage.js?v=20261228b";
-import * as sound from "./sound.js?v=20261228b";
-import { seaMat, mood } from "./playmat.js?v=20261228b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261228b";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261228b";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261228b";
-import { track, shareLink } from "./track.js?v=20261228b";
-import { PICS, LEVELS, TRIES, KIND_TEXT, evalExpr, puzzlesForDay, setFor, pointsFor } from "./emojialgebra-data.js?v=20261228b";
+import { el, escapeHtml } from "./quizkit.js?v=20261228c";
+import { getState, save } from "./storage.js?v=20261228c";
+import * as sound from "./sound.js?v=20261228c";
+import { seaMat, mood } from "./playmat.js?v=20261228c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261228c";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261228c";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261228c";
+import { track, shareLink } from "./track.js?v=20261228c";
+import { PICS, LEVELS, TRIES, KIND_TEXT, puzzlesForDay, setFor, pointsFor } from "./emojialgebra-data.js?v=20261228c";
 
 const GAME = "emoji-algebra";
 // Two sheets of nine pictures, in PICS order: the fruit (build/art/pieces.py), then
@@ -78,7 +78,7 @@ export function initEmojiAlgebra(root) {
     card.appendChild(lobbyLinks([
       howLink([
       "Each picture stands for a number. If two apples make 10, an apple is 5.",
-      "Type what each one's worth under the puzzle. The clues it fits turn green.",
+      "The boxes underneath are for your working. Only the answer in the question mark box is checked.",
       "Three puzzles a day, easy to hard, with three tries at each. Quick, right-first-time answers score most, and a clue costs a fifth.",
       "× comes before +, just like BIDMAS.",
     ]),
@@ -107,20 +107,9 @@ export function initEmojiAlgebra(root) {
   const lotLabel = (fs) => [...new Set(fs)].map((f) => termLabel({ f, n: fs.filter((x) => x === f).length })).join(" and ");
   const lot = (fs, extra = "") => `<span class="ea-lot" role="img" aria-label="${escapeHtml(lotLabel(fs))}">${pics(fs)}</span>${extra}`;
 
-  // A puzzle's clues. Each is a row of the board (or a number on it) with a
-  // data-c, and lights up when the values typed in fit it: see light().
-  function cluesOf(p) {
-    const sum = (v, fs) => fs.reduce((s, f) => s + v[f], 0), all = [];
-    (p.lines || []).forEach((l) => all.push({ fs: l.terms.map((t) => t.f), ok: (v) => evalExpr(l.terms, l.ops, v) === l.rhs }));
-    (p.scales || []).forEach((s) => all.push({ fs: [...s.l, ...s.r], ok: (v) => sum(v, s.l) === sum(v, s.r) + s.rn }));
-    (p.swaps || []).forEach((s) => all.push({ fs: [...s.l, ...s.r], ok: (v) => sum(v, s.l) === sum(v, s.r) }));
-    if (p.cells) [...p.cells, ...[0, 1, 2].map((c) => p.cells.map((r) => r[c]))].forEach((fs, i) => all.push(p.totals[i] == null ? null : { fs, ok: (v) => sum(v, fs) === p.totals[i] }));
-    if (p.under) p.under.forEach((fs, i) => all.push(p.bricks[i] == null ? null : { fs, ok: (v) => sum(v, fs) === p.bricks[i] }));
-    return all;
-  }
   function cluesHtml(p) {
     if (p.scales) return p.scales.map((s, i) => `<div class="ea-scale" data-c="${i}"><span class="ea-pan">${lot(s.l)}</span><span class="ea-pan">${s.r.length ? lot(s.r) : ""}${s.rn ? `<b class="ea-wt">${s.rn}</b>` : ""}</span></div>`).join("");
-    if (p.swaps) return p.swaps.map((s, i) => `<div class="ea-line ea-swap" data-c="${i}">${lot(s.l)}<span class="ea-op" aria-label="is worth">⇄</span>${lot(s.r)}</div>`).join("");
+    if (p.swaps) return p.swaps.map((s, i) => `<div class="ea-line ea-swap" data-c="${i}">${lot(s.l)}<span class="ea-eq">=</span>${lot(s.r)}</div>`).join("");
     if (p.cells) {
       const total = (i) => (i === p.ask ? '<span class="ea-tot ask"></span>' : p.totals[i] == null ? '<span class="ea-tot none"></span>' : `<b class="ea-tot" data-c="${i}">${p.totals[i]}</b>`);
       return `<div class="ea-grid">${p.cells.map((r, i) => r.map((f) => `<span class="ea-cell" role="img" aria-label="${escapeHtml(PICS[f].one)}">${picHtml(f)}</span>`).join("") + total(i)).join("")}${[3, 4, 5].map(total).join("")}<span></span></div>`;
@@ -183,9 +172,9 @@ export function initEmojiAlgebra(root) {
     if (over) fin.classList.add(p.solvedOn != null ? "ok" : "miss");
     wrap.appendChild(board);
 
-    // What each picture's worth: work it out here. Lines light up when they fit.
+    // What each picture's worth: somewhere to work it out. Nothing here is marked.
     const notes = el("div", "ea-notes");
-    const nrow = el("div", "ea-notes-row"), boxes = new Map();
+    const nrow = el("div", "ea-notes-row", over ? "" : '<span class="ea-working">Your working</span>'), boxes = new Map();
     p.fruits.forEach((f) => {
       if (f === p.unit) return;   // everything's counted in these
       const lab = el("label", "ea-note");
@@ -195,22 +184,14 @@ export function initEmojiAlgebra(root) {
       ni.setAttribute("aria-label", `One ${PICS[f].one} is worth`);
       if (over) { ni.value = String(p.v[f]); ni.disabled = true; } else {
         ni.value = p.notes[f] || "";
-        ni.addEventListener("input", () => { p.notes[f] = ni.value = ni.value.replace(/\D/g, "").slice(0, 3); light(); persist(); });
+        ni.addEventListener("input", () => { p.notes[f] = ni.value = ni.value.replace(/\D/g, "").slice(0, 3); persist(); });
       }
       boxes.set(f, ni); lab.appendChild(ni); nrow.appendChild(lab);
     });
     notes.appendChild(nrow);
     wrap.appendChild(notes);
-    const clues = cluesOf(p), els = clues.map((c, i) => c && board.querySelector(`[data-c="${i}"]`));
-    let lit = 0;
-    const light = (quiet) => {
-      const v = p.unit == null ? {} : { [p.unit]: 1 }; boxes.forEach((b, f) => { if (/^\d+$/.test(b.value)) v[f] = +b.value; });
-      let n = 0;
-      clues.forEach((c, i) => { const on = !!c && c.fs.every((f) => f in v) && c.ok(v); if (els[i]) els[i].classList.toggle("fits", on); if (on) n++; });
-      if (n > lit && !quiet) fx(sound.beep);
-      lit = n;
-    };
-    light(true);
+    // The clues turn green with the answer, once it's right.
+    if (p.solvedOn != null) board.querySelectorAll(".ea-line[data-c], .ea-scale, b.ea-tot, .ea-brick[data-c]:not(.none)").forEach((c) => c.classList.add("fits"));
     // Tap a picture to jump to its box.
     board.addEventListener("click", (e) => { const pic = e.target.closest("[data-f]"); if (!pic || over) return; const b = boxes.get(+pic.dataset.f); if (b && !b.disabled) { b.focus(); b.select(); } });
 

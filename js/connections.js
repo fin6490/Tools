@@ -1,20 +1,20 @@
 // connections.js — Maths Connections: a daily grouping puzzle. Sixteen tiles hide
 // four groups of four; four mistakes allowed. From 28 December 2026 the daily is
 // a hand-made grid from connbank.js, one a day, the same for everyone: maths
-// words, numbers in disguise, general knowledge and pop culture. Earlier days
+// words, kinds of number, sums, and the numbers in films, music and sport. Earlier days
 // (and practice, once the hand-made ones run out) come from the generators below,
 // correct by construction: every tile fits exactly ONE of the four categories.
 // Zero deps; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261228b";
-import { getState, save } from "./storage.js?v=20261228b";
-import * as sound from "./sound.js?v=20261228b";
-import { seaMat, mood } from "./playmat.js?v=20261228b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261228b";
-import { renderNextUp, markDailyDone, lobbyHero } from "./dailies.js?v=20261228b";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261228b";
-import { track, shareLink } from "./track.js?v=20261228b";
-import { ico } from "./art.js?v=20261228b";
-import { GRIDS, SPARES, SPECIAL } from "./connbank.js?v=20261228b";
+import { el, escapeHtml } from "./quizkit.js?v=20261228c";
+import { getState, save } from "./storage.js?v=20261228c";
+import * as sound from "./sound.js?v=20261228c";
+import { seaMat, mood } from "./playmat.js?v=20261228c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261228c";
+import { renderNextUp, markDailyDone, lobbyHero } from "./dailies.js?v=20261228c";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261228c";
+import { track, shareLink } from "./track.js?v=20261228c";
+import { ico } from "./art.js?v=20261228c";
+import { GRIDS, SPARES, SPECIAL } from "./connbank.js?v=20261228c";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, −100 for the clue, and a small time penalty (−1 per 2s,
@@ -91,7 +91,7 @@ const SPLITS = { trigonometry: 7, circumference: 6, parallelogram: 9, equilatera
   thoroughbred: 8, comeuppance: 4, retribution: 5, concentrate: 6, strawberry: 5, knackered: 5, undercover: 5, musketeers: 6, codswallop: 4,
   poppycock: 5, blackbirds: 5, doughnuts: 5, pickleball: 6, taskmaster: 4, celebrated: 4, marvellous: 6, triceratops: 4 };
 const tileHtml = (text) => escapeHtml(text).split(" ").map((w) => {
-  if (w.length < 9 || /[&;]/.test(w)) return w;
+  if (w.length < 9 || /[&;-]/.test(w)) return w;   // a word with its own hyphen breaks there
   const at = SPLITS[w.toLowerCase()] || Math.ceil(w.length / 2);
   return w.slice(0, at) + "&shy;" + w.slice(at);
 }).join(" ");
@@ -424,9 +424,9 @@ const handDaily = (seed) => { const t = handText(seed); return t && handPuzzle(t
 // Practice: a hand-made grid this player hasn't had (the spares, then past days'
 // — never one still to come), and the generator once they run out.
 function practicePuzzle(seen, today) {
-  const n = Math.min(handDay(today), GRIDS.length);
+  const n = Math.min(handDay(today), GRIDS.length + 1);
   const pool = [...SPARES.map((g, i) => ["s" + i, g])];
-  for (let i = 0; i < n; i++) { const s = daysSeed(seedDays(HAND_FROM) + i); pool.push([String(s), handText(s)]); }
+  for (let i = 1; i < n; i++) { const s = daysSeed(seedDays(HAND_FROM) + i); pool.push([String(s), handText(s)]); }
   const left = pool.filter(([k]) => !seen.includes(k)), seed = practiceSeed();
   if (!left.length) return { key: "", puzzle: puzzleForSeed(seed) };
   const [key, text] = left[Math.floor(Math.random() * left.length)];
