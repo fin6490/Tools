@@ -114,7 +114,7 @@ export const GK_BANK = [
     "Groundhog Day, Cinco de Mayo, Waitangi Day, Anzac Day, Juneteenth, Midsummer Day, St Stephen's Day, Candlemas, Earth Day, Holocaust Memorial Day, Talk Like a Pirate Day",
     "St Swithin's Day, Lammas, Michaelmas, Lady Day, Oak Apple Day, St Crispin's Day, Towel Day, Mole Day, Yorkshire Day, Trafalgar Day",
   ] },
-  { lvl: 1, start: 1, fam: "money", text: "Name a currency", example: "e.g. pound, dollar, euro…", tap: "Dollar|Rand|Baht|Naira", g: [
+  { lvl: 1, gen: 1, fam: "money", text: "Name a currency", example: "e.g. pound, dollar, euro…", tap: "Dollar|Rand|Baht|Naira", g: [
     "Pound, dollar, euro, pound sterling, sterling",
     "Yen, rupee, franc, Swiss franc, peso, yuan, renminbi",
     "Rand, krona, krone, rouble, ruble, real, won, lira",
@@ -567,7 +567,7 @@ export const GK_BANK = [
     "Barcode, ISBN, birth certificate, combination lock, safe, race bib, runner's bib, hymn board, parking meter, petrol pump, fuel pump, snakes and ladders board",
     "Slide rule, periodic table, hundred square, number line, protractor, thermostat, grid reference, map",
   ] },
-  { lvl: 1, fam: "game", from: 357, text: "Name a card game", example: "e.g. snap…", g: [
+  { lvl: 1, gen: 1, fam: "game", from: 357, text: "Name a card game", example: "e.g. snap…", g: [
     "Snap, poker, Blackjack, 21, pontoon, Uno, Go Fish, solitaire, patience",
     "Rummy, gin rummy, Old Maid, Crazy Eights, Cheat, I Doubt It, Happy Families, War, Beggar My Neighbour, Top Trumps, Pairs, Pelmanism, memory",
     "Bridge, whist, Hearts, Spades, cribbage, crib, Newmarket, President, Sevens, Fan Tan, Chase the Ace, Racing Demon, Spit, Speed, Pokémon cards, Pokemon cards, Yu-Gi-Oh, Exploding Kittens",
@@ -799,7 +799,7 @@ export const GK_BANK = [
     "Luhn check digit, check digit, embossed numbers, raised numbers, EMV chip, Visa dove, tactile notch, notch",
     "PAN, primary account number, issuer identification number, IIN",
   ] },
-  { lvl: 2, fam: "money", from: 357, text: "Name a person who has appeared on a banknote", example: "e.g. Winston Churchill…", g: [
+  { lvl: 2, gen: 1, fam: "money", from: 357, text: "Name a person who has appeared on a banknote", example: "e.g. Winston Churchill…", g: [
     "The Queen, Queen Elizabeth II, Elizabeth II, King Charles, King Charles III, Charles III, Winston Churchill, Churchill",
     "Jane Austen, Alan Turing, JMW Turner, J. M. W. Turner, Turner, George Washington, Washington, Abraham Lincoln, Lincoln, Benjamin Franklin, Franklin",
     "Charles Darwin, Darwin, Adam Smith, Charles Dickens, Dickens, Florence Nightingale, Elizabeth Fry, Isaac Newton, Newton, Michael Faraday, Faraday, Edward Elgar, Elgar, Alexander Hamilton, Hamilton, Andrew Jackson, Ulysses S. Grant, Thomas Jefferson, Jefferson, Nelson Mandela, Mandela, Mahatma Gandhi, Gandhi",
@@ -1216,7 +1216,7 @@ export const GK_BANK = [
     "Wound, a cut, a scar, a tumour, wingspan of a bird, a tooth, a carrot, a cucumber",
     "Bust, collar size, neck, wrist, a pearl, a seashell, a gemstone, tread depth, snowfall",
   ] },
-  { lvl: 1, start: 1, fam: "space", from: 358, text: "Name a planet", example: "e.g. Mars…", tap: "Mars|Pluto|Ceres|Planet Nine", g: [
+  { lvl: 1, gen: 1, fam: "space", from: 358, text: "Name a planet", example: "e.g. Mars…", tap: "Mars|Pluto|Ceres|Planet Nine", g: [
     "Mars, Earth, Jupiter, Saturn",
     "Venus, Mercury, Neptune, Uranus",
     "Pluto",
@@ -1232,7 +1232,7 @@ export const GK_BANK = [
     "Betelgeuse, Vega, Arcturus, Mercury, Starlink, Starlink satellites, meteor shower, Perseids, Geminids, Orion Nebula, noctilucent clouds",
     "Zodiacal light, gegenschein, airglow, Magellanic Clouds, Large Magellanic Cloud, Omega Centauri, Southern Cross, Crux, Iridium flare, Uranus",
   ] },
-  { lvl: 1, fam: "calendar", from: 358, text: "Name one of the 12 signs of the zodiac", example: "e.g. Leo…", g: [
+  { lvl: 1, gen: 1, fam: "calendar", from: 358, text: "Name one of the 12 signs of the zodiac", example: "e.g. Leo…", g: [
     "Leo, Gemini, Aries, Scorpio",
     "Taurus, Virgo, Libra, Pisces, Cancer",
     "Sagittarius, Capricorn, Aquarius",
@@ -1296,7 +1296,7 @@ export const GK_BANK = [
     "Paddle tennis, platform tennis, kho kho, pelota, Basque pelota, jai alai, rackets, racquets",
     "Fives, Eton fives, Rugby fives, speedminton, crossminton, padbol, tamburello, vigoro",
   ] },
-  { lvl: 1, start: 1, fam: "game", from: 358, text: "Name a board game", example: "e.g. Monopoly…", tap: "Monopoly|Battleship|Ticket to Ride|Wingspan", g: [
+  { lvl: 1, gen: 1, fam: "game", from: 358, text: "Name a board game", example: "e.g. Monopoly…", tap: "Monopoly|Battleship|Ticket to Ride|Wingspan", g: [
     "Monopoly, chess, Scrabble, Cluedo, Clue, snakes and ladders",
     "Draughts, checkers, Trivial Pursuit, Ludo, Connect 4, Connect Four, Risk, Guess Who, backgammon",
     "Game of Life, The Game of Life, Mouse Trap, Operation, Battleship, Battleships, Catan, Settlers of Catan, Pictionary, Kerplunk, Frustration, Hungry Hippos",
@@ -1304,7 +1304,7 @@ export const GK_BANK = [
     "Dominion, Azul, Wingspan, Codenames, Splendor, 7 Wonders, Kingdomino, Dixit, Agricola, Scotland Yard, Mastermind",
     "Twilight Imperium, Gloomhaven, Terraforming Mars, Puerto Rico, Power Grid, Brass, Root, Spirit Island, Diplomacy, Hnefatafl, Senet, Royal Game of Ur",
   ] },
-  { lvl: 1, start: 1, fam: "people", from: 358, text: "Name a famous scientist", example: "e.g. Albert Einstein…", tap: "Albert Einstein|Rosalind Franklin|Ada Lovelace|Robert Hooke", g: [
+  { lvl: 1, gen: 1, fam: "people", from: 358, text: "Name a famous scientist", example: "e.g. Albert Einstein…", tap: "Albert Einstein|Rosalind Franklin|Ada Lovelace|Robert Hooke", g: [
     "Albert Einstein, Einstein, Isaac Newton, Newton, Stephen Hawking, Hawking",
     "Charles Darwin, Darwin, Marie Curie, Curie, Galileo, Galileo Galilei, Nikola Tesla, Tesla",
     "Thomas Edison, Edison, Brian Cox, Rosalind Franklin, Alexander Fleming, Fleming, Michael Faraday, Faraday, Louis Pasteur, Pasteur, Copernicus",
@@ -1312,7 +1312,7 @@ export const GK_BANK = [
     "Robert Hooke, Hooke, Ernest Rutherford, Rutherford, Dmitri Mendeleev, Mendeleev, Max Planck, Planck, Kepler, Johannes Kepler, Archimedes, Robert Boyle, Edward Jenner, James Watt",
     "Lise Meitner, Emmy Noether, Dorothy Hodgkin, Chien-Shiung Wu, Mary Anning, Paul Dirac, Erwin Schrodinger, Werner Heisenberg, Antoine Lavoisier, Carl Linnaeus, Tycho Brahe, Alhazen, Ibn al-Haytham",
   ] },
-  { lvl: 1, start: 1, fam: "place", from: 358, text: "Name one of the 50 US states", example: "e.g. Texas…", tap: "Texas|Tennessee|Idaho|Nebraska", g: [
+  { lvl: 1, gen: 1, fam: "place", from: 358, text: "Name one of the 50 US states", example: "e.g. Texas…", tap: "Texas|Tennessee|Idaho|Nebraska", g: [
     "Texas, California, Florida, New York",
     "Alaska, Hawaii, Ohio, Nevada, Washington, Arizona, Georgia, Michigan, Illinois",
     "Colorado, Virginia, Utah, Oregon, Tennessee, Kentucky, Louisiana, Massachusetts, New Jersey, Pennsylvania, Alabama, Montana",
@@ -1360,7 +1360,7 @@ export const GK_BANK = [
     "Crown coin, £5 coin, commemorative 50p, Peter Rabbit 50p, Kew Gardens 50p, Olympic 50p, Gruffalo 50p, King Charles coin",
     "Sovereign, half sovereign, Britannia, Royal Bank of Scotland £100 note, £100 note, Jersey pound, Guernsey pound, Manx pound",
   ] },
-  { lvl: 2, fam: "everyday", from: 358, text: "Name something that has a barcode or QR code", example: "e.g. a food packet…", g: [
+  { lvl: 2, gen: 1, fam: "everyday", from: 358, text: "Name something that has a barcode or QR code", example: "e.g. a food packet…", g: [
     "Food packet, food, groceries, shopping, a can, a tin, cereal box, crisps",
     "Book, library book, boarding pass, plane ticket, train ticket, concert ticket, ticket, parcel, label",
     "Menu, restaurant menu, receipt, bottle, medicine, prescription, clothes label, price tag, loyalty card, gift card",
@@ -1568,7 +1568,7 @@ export const GK_BANK = [
     "Suicide king, one-eyed jack, curse of Scotland, death card, deuce, trey, four of clubs, five of hearts, six of spades, ten of clubs",
     "Knight, cavalier, the fool, tarot card, major arcana, the magician, the tower, wheel of fortune, the lovers, trump",
   ] },
-  { lvl: 1, fam: "game", from: 358, text: "Name a chess piece", example: "e.g. a knight…", g: [
+  { lvl: 1, gen: 1, fam: "game", from: 358, text: "Name a chess piece", example: "e.g. a knight…", g: [
     "Knight, king, queen",
     "Pawn, rook, castle, bishop",
     "Horse, black queen, white king, white queen, black king",
@@ -1584,7 +1584,7 @@ export const GK_BANK = [
     "Bread dough, sourdough, a cake, a kiln, a forge, a furnace, magma, lava, a volcano, a star, the Sun, blood",
     "Absolute zero, liquid nitrogen, a reactor core, the deep ocean, permafrost, a vaccine fridge, a cold chain, ice core, the ionosphere",
   ] },
-  { lvl: 1, fam: "everyday", from: 358, text: "Name something with a dial", example: "e.g. a clock…", g: [
+  { lvl: 1, gen: 1, fam: "everyday", from: 358, text: "Name something with a dial", example: "e.g. a clock…", g: [
     "Clock, watch, phone, radio, oven, safe",
     "Compass, thermostat, speedometer, washing machine, cooker, combination lock, scales, kitchen scales",
     "Rotary phone, old phone, sundial, barometer, gauge, fuel gauge, pressure gauge, dimmer switch, volume knob, stopwatch",
@@ -2017,7 +2017,7 @@ export const GK_BANK = [
     "Rotator, reviver, deified, redder, sagas, kook, Ada, minim, taco cat",
     "Rotavator, redivider, tattarrattat, aibohphobia, Malayalam, detartrated, repaper, Glenelg",
   ] },
-  { lvl: 3, fam: "film", from: 358, text: "Name a James Bond (007) film", example: "e.g. Goldfinger…", g: [
+  { lvl: 3, gen: 1, fam: "film", from: 358, text: "Name a James Bond (007) film", example: "e.g. Goldfinger…", g: [
     "Skyfall, Goldfinger, Casino Royale, No Time to Die, Dr No, Dr. No",
     "GoldenEye, Spectre, Quantum of Solace, Live and Let Die, Die Another Day, From Russia with Love, You Only Live Twice",
     "Diamonds Are Forever, The Spy Who Loved Me, The Man with the Golden Gun, Moonraker, Octopussy, Tomorrow Never Dies, The World Is Not Enough",
@@ -2378,7 +2378,7 @@ export const GK_BANK = [
     "Avocados, prawns, knee brace, crocs, ring, rubber gloves, dog coat, baskets, planters, plant pots, T-bone steak, Slurpee, Frosties, frappuccino, plectrum, breast implants, spanners, waves, coffee cups, tea towels, kebab, fish and chips, ladders, tiles, skirt, tablecloth, wellies, cat flap, sticky plasters",
     "Hula hoop, dinghy, chess set, clamps, fossils, Porsche engine, jockstrap, medieval armour, cello, sail, bubble wrap, stars, orbits, coir pot, polytunnel, spirit measure, hockey stick, lampshade, ukulele, violin, slippers",
   ] },
-  { lvl: 1, fam: "everyday", from: 361, text: "Name something that has an expiry date", example: "e.g. milk…", g: [
+  { lvl: 1, gen: 1, fam: "everyday", from: 361, text: "Name something that has an expiry date", example: "e.g. milk…", g: [
     "Milk, food, passport, medicine, credit card, bank card, yoghurt, eggs, meat, bread",
     "Cheese, chicken, driving licence, tablets, voucher, coupon, ticket, butter, cream, gift card, juice, ham, bus pass, visa, fish",
     "Railcard, contract, insurance, car insurance, warranty, MOT, membership, licence, suncream, condom, salad, paracetamol, tinned food, sandwich, make-up, crisps, mayonnaise, parking ticket, train ticket, subscription, phone contract, ibuprofen, tins, baby food, fire extinguisher, cake",
@@ -2394,7 +2394,7 @@ export const GK_BANK = [
     "Pregnancy test, blood pressure monitor, dialysis machine, ventilator, modem, dial-up internet, dying battery, Tamagotchi, insulin pump, clocking-in machine, kettle, tills, pips on the radio, Greenwich pips, Sputnik, chess clock, electronic scales, Furby, elevator, garage door, Pac-Man, UFO, tracker, avalanche transceiver, lab equipment, crossing signal",
     "Theremin, electric toothbrush, black box, key finder, golf rangefinder, dog collar, polygraph, darts scorer, fencing scorebox, toll tag, credit card reader, metronome, ECG, defibrillator, reversing milk float, EPIRB, pulse oximeter, parking meter, Speak & Spell, stairlift, zebra finch, Simon Says",
   ] },
-  { lvl: 1, fam: "people", from: 361, text: "Name a billionaire", example: "real or fictional, e.g. Elon Musk…", g: [
+  { lvl: 1, gen: 1, fam: "people", from: 361, text: "Name a billionaire", example: "real or fictional, e.g. Elon Musk…", g: [
     "Elon Musk, Bill Gates, Jeff Bezos, Mark Zuckerberg, Donald Trump",
     "Warren Buffett, Richard Branson, Kim Kardashian, Rihanna, Oprah Winfrey, Oprah, Taylor Swift, Kylie Jenner, Batman, Bruce Wayne, Tony Stark, Iron Man, Jay-Z, Steve Jobs",
     "JK Rowling, Alan Sugar, Lord Sugar, Kanye West, Michael Jordan, James Dyson, Mr Burns, Bernard Arnault, LeBron James, Tiger Woods, Paul McCartney, Steven Spielberg, George Lucas, Selena Gomez, Beyonce, Larry Page, Sergey Brin, Rupert Murdoch, Cristiano Ronaldo, MrBeast, Lex Luthor, Scrooge McDuck",
@@ -2450,7 +2450,7 @@ export const GK_BANK = [
     "Underwater rugby, kneeboarding, barefoot skiing, aquabike, fly boarding, flyboarding, bodysurfing, foil surfing, marathon swimming, canyoning, dinghy racing, catamaran racing, bog snorkelling, gig racing, sea kayaking, water jousting, waterball, tubing, cable skiing, winter swimming, riverboarding, jet ski, log rolling, swimrun, finswimming",
     "octopush, kitefoiling, birling, aquathlon, subsea sailing, skiboarding, underwater football, Laser sailing, bathtub racing, raft race, duck racing, ice swimming, hydroplane racing, naumachia, crew, apnea, float tube fishing, stand-up jet ski, surf ski, waka ama",
   ] },
-  { lvl: 1, fam: "game", from: 361, text: "Name something you'd find in a board game box", example: "e.g. dice…", g: [
+  { lvl: 1, gen: 1, fam: "game", from: 361, text: "Name something you'd find in a board game box", example: "e.g. dice…", g: [
     "Dice, counters, board, cards, instructions, rules, pieces, money, fake money",
     "Timer, egg timer, pawns, tokens, playing pieces, sand timer, tiles, letters, dominoes, rule book, spinner, players, Monopoly money, pen, pencil, houses, hotels, little houses",
     "Scrabble tiles, chess pieces, score pad, notepad, dog, top hat, iron, boot, question cards, chance cards, Community Chest, letter tiles, racing car, bank notes, trivia cards, pegs, checkers, draughts, scorecard, property cards, coins, bag, paper, meeples, hourglass, chits",
@@ -3283,7 +3283,7 @@ export const GK_BANK = [
     "single-cell organism, single-celled organism, single transferable vote, single bond, single-lens reflex, single A side, single-elimination, single bogey, single barrel bourbon, single varietal, single-seater, single entry, single wicket, single reed, single-camera sitcom, single action revolver, every single day",
     "Singlestick, single tax, single payer, single jump, single-ply, single lutz, single axel, single helix, singlespeed, single tail, singlewide, single grain whisky, single step, Singles soundtrack",
   ] },
-  { lvl: 2, fam: "words", from: 361, text: "Name something with 'time' in its name", example: "e.g. bedtime…", g: [
+  { lvl: 2, gen: 1, fam: "words", from: 361, text: "Name something with 'time' in its name", example: "e.g. bedtime…", g: [
     "Bedtime, Times Table, times tables, teatime, lunchtime, playtime, time machine, timer, dinnertime, Father Time, The Times",
     "Half-time, halftime, Hammer time, time travel, time out, Big Time, time zone, summertime, Time magazine, overtime, once upon a time, extra time, full time, storytime, Greenwich Mean Time, Times Square, Adventure Time, timetable",
     "Ragtime, wartime, daytime, night-time, maritime, pastime, Christmas time, part-time, peace time, British Summer Time, In Time, timekeeper, timeline, timeless, time capsule, bath time, snack time, screen time, Miller time, lifetime, A Brief History of Time, New York Times, prime time, showtime, Time Lord, meantime, time bomb, Timeshare, timeshare, time trial, closing time, The Time Traveler's Wife",
@@ -3459,7 +3459,7 @@ export const GK_BANK = [
     "Winklevoss twins, Wachowskis, The Wachowskis, Russo brothers, Duffer Brothers, Ralph and Joseph Fiennes, Chang and Eng, Dimbleby brothers, David and Jonathan Dimbleby, Everly Brothers, Von Trapp children, Emily and Charlotte Brontë, Moses and Aaron, Marc and Alex Márquez, Eden and Thorben Hazard, Frank and Ronald de Boer, Ronald and Frank de Boer, The Pointer Sisters, Angus and Malcolm Young, Ray and Dave Davies, Eddie and Alex Van Halen, Mark and Steve Waugh, Ben and Tom Youngs, Michael and Ralf Schumacher, Orville and Wilbur Wright, Dave and Ray Davies, Joan and Jackie Collins, John and Joan Cusack, Owen and Luke Wilson, Luke and Owen Wilson, Casey and Ben Affleck, Ben and Casey Affleck, Elizabeth I and Mary I",
     "Artemis and Apollo, Castor and Pollux, Montgolfier brothers, Lumière brothers, Lumiere brothers, Mitford sisters, Romanov sisters, Boswell Sisters, Andrews Sisters, Soong sisters, Dionne quintuplets, Wilhelm and Caroline Herschel, William and Caroline Herschel, Bernoulli brothers, Jacob and Johann Bernoulli, Ann and Nancy Wilson, Gracchi brothers, Tiberius and Gaius Gracchus, James and Gerald Durrell, Lawrence and Gerald Durrell, Peter and Christopher Hitchens, Antigone and Ismene, Goncourt brothers, Jean and Pierre Dardenne, Dardenne brothers, Taviani brothers, Karamazov brothers, Brothers Karamazov",
   ] },
-  { lvl: 2, fam: "people", from: 361, text: "Name a famous inventor", example: "e.g. Thomas Edison…", g: [
+  { lvl: 2, gen: 1, fam: "people", from: 361, text: "Name a famous inventor", example: "e.g. Thomas Edison…", g: [
     "Thomas Edison, Alexander Graham Bell, Leonardo da Vinci, James Dyson, Isaac Newton, Albert Einstein, Edison, Steve Jobs",
     "Nikola Tesla, Benjamin Franklin, Tim Berners-Lee, John Logie Baird, Wright brothers, Henry Ford, Dyson, Bell, Alfred Nobel, Wallace, Wallace and Gromit, Elon Musk",
     "Clive Sinclair, Trevor Baylis, George Stephenson, James Watt, Guglielmo Marconi, Marconi, Johannes Gutenberg, Gutenberg, Karl Benz, Louis Braille, Archimedes, Galileo, Alexander Fleming, Alan Turing, Charles Babbage, Doc Brown, Bill Gates, Tony Stark, Marie Curie",
@@ -3707,7 +3707,7 @@ export const GK_BANK = [
     "VPN, server, Windows, Trello, Slack, Vinted, Deliveroo, Airbnb, Booking.com, Moodle, crypto wallet, BIOS, hard drive, CCTV system, smart doorbell, Ali Baba's cave, cave in Ali Baba, spreadsheet, voicemail, telephone banking, baby monitor, GitHub, webcam, encrypted USB stick, hidden bar",
     "Bitcoin wallet, sentry post, guard post, castle gate, Doors of Durin, Mines of Moria, Dumbledore's office, FTP server, SSH key, database, root account, dark web forum, Freemasons, secret society, military base, nuclear launch codes, prefects' bathroom",
   ] },
-  { lvl: 2, fam: "time", from: 361, text: "Name something with a deadline or time limit", example: "e.g. homework…", g: [
+  { lvl: 2, gen: 1, fam: "time", from: 361, text: "Name something with a deadline or time limit", example: "e.g. homework…", g: [
     "Homework, exam, exams, tax return, essay, coursework, assignment, test, parking",
     "Quiz, bills, project, job application, football match, Countdown, university application, passport application, parking ticket, sale, bomb, library book, Bake Off",
     "Escape room, voting, competition entry, visa, Christmas shopping, rent, newspaper article, Cinderella, dissertation, driving test, Crystal Maze, The Crystal Maze, refund, chess, credit card bill, UCAS, Mastermind, transfer window, MOT, voucher, driving theory test",
@@ -3950,12 +3950,12 @@ export const GK_BANK = [
   ] },
   // ===== From puzzle day 363: numbers and dates in popular culture, and things maths people like =====
   { lvl: 1, start: 1, fam: "count", text: "Name a famous number", example: "e.g. 7, 100, pi…", from: 363, exact: true, tap: "7|180|1066|1729", g: [
-    "7, 100, pi, 13, 3.14",
-    "10, 42, 666, 007, 1, 0, 1000000, a million, million",
+    "7, 100, pi, 13, 3.14, 3.142, 3.141, 3.1415, 3.14159, 3.1416, 3.141592",
+    "10, 42, 666, 007, 1, 0, 1000000, a million, million, 69",
     "101, 180, 911, 999, 21, 1000, 3, 12, 50, 99, 1966, 24, googol, infinity",
-    "88, 147, 23, 9¾, 9 and 3 quarters, 1066, 360, 365, 26, 64, 118, 26.2, 90, 1984, 2, 5, 8, 9, 18, 40, 4, 6, 11, 1.618, golden ratio, phi, 1999, 2000",
-    "e, 2.718, 27, 57, 314, 1729, 404, 451, 1.21 gigawatts, 73, 747, 80, 144, googolplex, 1945, 212, 273, 1138, 4 8 15 16 23 42, 10538, 39",
-    "Graham's number, 6174, 153, 6.022, Avogadro's number, 8675309, 24601, 1.414, root 2, 299792458, 163, 220, 284, 496",
+    "88, 147, 23, 9¾, 9 and 3 quarters, 9 3/4, 9.75, 1066, billion, a billion, 1000000000, 420, 112, 10 Downing Street, 24/7, 16, 20, 25, 30, 33, 52, 60, 2012, 2020, 200, 500, 360, 365, 26, 64, 118, 26.2, 90, 1984, 2, 5, 8, 9, 18, 40, 4, 6, 11, 1.618, golden ratio, phi, 1999, 2000",
+    "Euler's number, e, 2.718, 27, 57, 1729, 404, 451, 1.21 gigawatts, 73, 747, 80, 144, googolplex, 1945, 1914, 1918, 1939, 1969, 1492, 1776, 1812, 2001, 2027, 2026, 1912, 1234, 12345, 10000, trillion, a trillion, 14, 15, 17, 19, 22, 36, 44, 49, 51, 63, 65, 66, 72, 77, 96, 111, 123, 300, 1.61, 1.62, 2.71, 2.72, 212, 273, 1138, 4 8 15 16 23 42, 10538, 39",
+    "Graham's number, 6174, 153, 6.022, Avogadro's number, 8675309, 24601, 1.414, 1.41, root 2, square root of 2, i, imaginary i, minus one, aleph null, 0.577, 299792458, 163, 220, 284, 496",
   ] },
   { lvl: 1, start: 1, fam: "calendar", text: "Name a date everyone remembers", example: "a day and a month, e.g. 25 December…", from: 363, tap: "25 December|14 February|5 November|29 February", g: [
     "25 December, December 25, 25 Dec, Christmas Day, Christmas, 1 January, January 1, New Year's Day",
@@ -3989,7 +3989,7 @@ export const GK_BANK = [
     "Burj Khalifa, London 2012 Olympics, The London 2012 Olympics, Candy Crush, Angry Birds, Vine, Threads, Beyond Meat, Impossible Burger, air fryer, air fryers, Oculus Rift, Among Us, Google Chrome, Android, Bluetooth headphones, Marvel Cinematic Universe, South Sudan, Crossrail, Elizabeth line, GTA V, Labubu",
     "Euro coins, euro notes, Large Hadron Collider, James Webb telescope, James Webb Space Telescope, One World Trade Center, self-driving taxis, Segway, blockchain",
   ] },
-  { lvl: 1, start: 1, fam: "tech", text: "Name a robot, real or fictional", example: "from a film, a show or your kitchen floor…", from: 363, tap: "R2-D2|K-9|M3GAN|TARS", g: [
+  { lvl: 1, gen: 1, fam: "tech", text: "Name a robot, real or fictional", example: "from a film, a show or your kitchen floor…", from: 363, tap: "R2-D2|K-9|M3GAN|TARS", g: [
     "R2-D2, WALL-E, Terminator, The Terminator, C-3PO",
     "Optimus Prime, Transformers, Bumblebee, RoboCop, Iron Man, BB-8, Bender, Baymax, Roomba, robot vacuum, Megatron",
     "The Iron Giant, Iron Giant, Daleks, Dalek, Cybermen, K-9, K9, Marvin, Marvin the Paranoid Android, Data, HAL 9000, HAL, EVE, Johnny 5, Short Circuit, Alexa, Siri, Metal Sonic, Astro Boy, Ultron, Vision",
@@ -3997,7 +3997,7 @@ export const GK_BANK = [
     "TARS, K-2SO, Metal Mickey, Maria, Metropolis, Spot, Boston Dynamics Spot, Atlas, Sophia, Perseverance, Twiki, Robot from Lost in Space, Chopper, IG-11, Hector, Dot Matrix, Clank, Hypno-Disc, Razer, Chaos 2",
     "Elektro, Talos, Tik-Tok, Tik-Tok of Oz, Unimate, Shakey, Philae, Da Vinci surgical robot, Huey, Dewey, Louie, CASE, Box, Conky, Pepper, Aibo, Robot B-9",
   ] },
-  { lvl: 1, start: 1, fam: "people", text: "Name a genius, real or fictional", example: "a scientist, a detective, a clever kid…", from: 363, tap: "Albert Einstein|Matilda|Ada Lovelace|Ramanujan", g: [
+  { lvl: 1, gen: 1, fam: "people", text: "Name a genius, real or fictional", example: "a scientist, a detective, a clever kid…", from: 363, tap: "Albert Einstein|Matilda|Ada Lovelace|Ramanujan", g: [
     "Albert Einstein, Einstein",
     "Isaac Newton, Newton, Stephen Hawking, Hawking, Leonardo da Vinci, da Vinci, Sherlock Holmes, Sherlock, Sheldon Cooper, Sheldon, Tony Stark, Iron Man",
     "Alan Turing, Turing, Marie Curie, Mozart, Matilda, Hermione, Hermione Granger, Nikola Tesla, Tesla, Galileo, Charles Darwin, Darwin, Shakespeare, Bill Gates, Steve Jobs, Stephen Fry, Thomas Edison, Edison, Carol Vorderman, Elon Musk, Beethoven, Pythagoras, Batman, Lisa Simpson",
@@ -4029,7 +4029,7 @@ export const GK_BANK = [
     "Killer sudoku, Nerdle, Picross, magic square, magic squares, word ladder, hidden pictures, Mastermind, peg solitaire, sliding puzzle, 15 puzzle, cryptic crossword, rebus, geoguessr, Suguru, matchstick puzzle, matchstick puzzles, Flow Free, Threes, Octordle, Portal, Lights Out, Pips, Axiom",
     "Slitherlink, Hashiwokakero, bridges, Nurikabe, Skyscrapers, soma cube, hexaflexagon, eight queens, knight's tour, pentominoes, burr puzzle, Megaminx, Pyraminx, Masyu, cryptogram, Einstein's riddle, Hidato",
   ] },
-  { lvl: 1, start: 1, fam: "money", text: "Name something people would buy if they won the lottery", example: "think big…", from: 363, tap: "A house|A yacht|A private jet|A football club", g: [
+  { lvl: 1, gen: 1, fam: "money", text: "Name something people would buy if they won the lottery", example: "think big…", from: 363, tap: "A house|A yacht|A private jet|A football club", g: [
     "House, a house, new house, mansion, a mansion, car, a car, new car, sports car",
     "Holiday, a holiday, Ferrari, Lamborghini, yacht, a yacht, boat, a boat, holiday home, villa, house for my family, a house for their parents",
     "Private jet, a private jet, plane, a plane, island, private island, an island, clothes, Rolls-Royce, Bentley, Porsche, swimming pool, a pool, jewellery, diamond ring, diamonds, watch, Rolex, helicopter, round the world trip, cruise, designer clothes, hot tub, a horse",
@@ -4037,7 +4037,7 @@ export const GK_BANK = [
     "A racehorse, racehorse, vineyard, a zoo, zoo, bowling alley, cinema room, a home cinema, space trip, trip to space, a flight to space, chef, personal chef, a butler, butler, a Banksy, theme park, Birkin, submarine, woodland, a forest, a tank, a lighthouse, llamas, alpacas",
     "A Picasso, Fabergé egg, lordship, a village, a dinosaur skeleton, meteorite, whisky cask, a Stradivarius, a train, hot air balloon, bookshop, an observatory, telescope",
   ] },
-  { lvl: 1, start: 1, fam: "money", text: "Name a TV show where you can win money", example: "a quiz, a challenge, a deal…", from: 363, tap: "Who Wants to Be a Millionaire?|Family Fortunes|Supermarket Sweep|Play Your Cards Right", g: [
+  { lvl: 1, gen: 1, fam: "money", text: "Name a TV show where you can win money", example: "a quiz, a challenge, a deal…", from: 363, tap: "Who Wants to Be a Millionaire?|Family Fortunes|Supermarket Sweep|Play Your Cards Right", g: [
     "Who Wants to Be a Millionaire?, Who Wants to Be a Millionaire, Millionaire, The Chase, Chase",
     "Deal or No Deal, Tipping Point, Pointless, The Traitors, Traitors, Weakest Link, The Weakest Link, The 1% Club, 1% Club, Wheel of Fortune, I'm a Celebrity",
     "The Cube, Cube, Family Fortunes, Big Brother, Squid Game, Squid Game The Challenge, Squid Game: The Challenge, Jeopardy, Jeopardy!, Limitless Win, Ant and Dec's Limitless Win, The Wall, Love Island, Family Feud, Golden Balls, Blankety Blank, Beat the Chasers, Survivor, Beast Games, The Price Is Right, Price Is Right, Dragons' Den, Bullseye",
@@ -4061,7 +4061,7 @@ export const GK_BANK = [
     "Mitochondria, chloroplast, photon, ion, ribosome, paramecium, rotifer, nanotube, carbon nanotube, enzyme, antibody, RNA, eyelash mites, Demodex, nerve cell, capillary, cell wall, water molecule, prokaryote, streptococcus, HIV, flu virus, transistor on a chip, transistor, diatom",
     "Higgs boson, neutrino, gluon, buckyball, prion, bacteriophage, phage, archaea, organelle, vacuole, Golgi apparatus, protozoa, Euglena, foraminifera, radiolarian, Volvox, spirochete, muon",
   ] },
-  { lvl: 1, start: 1, fam: "film", text: "Name a film or show about time travel", example: "e.g. Back to the Future…", from: 363, tap: "Back to the Future|Harry Potter and the Prisoner of Azkaban|Donnie Darko|The Butterfly Effect", g: [
+  { lvl: 1, gen: 1, fam: "film", text: "Name a film or show about time travel", example: "e.g. Back to the Future…", from: 363, tap: "Back to the Future|Harry Potter and the Prisoner of Azkaban|Donnie Darko|The Butterfly Effect", g: [
     "Back to the Future, Doctor Who, Dr Who",
     "The Terminator, Terminator, Avengers: Endgame, Avengers Endgame, Endgame, The Time Machine, Time Machine, Interstellar, Groundhog Day, Back to the Future 2, Back to the Future Part II",
     "Looper, Tenet, Bill and Ted, Bill & Ted, Bill & Ted's Excellent Adventure, Bill and Ted's Excellent Adventure, Hot Tub Time Machine, Harry Potter and the Prisoner of Azkaban, Prisoner of Azkaban, Harry Potter, Dark, Stranger Things, 12 Monkeys, Twelve Monkeys, About Time, Quantum Leap, Life on Mars, Outlander, The Time Traveler's Wife, The Time Traveller's Wife, Time Bandits, Terminator 2, Loki, The Flash, Flash",
@@ -4077,7 +4077,7 @@ export const GK_BANK = [
     "Chadwick Boseman died, Sean Connery died, WAP, Savage Love, Sourdough, Tenet, Hamilton on Disney+, Colston statue, Edward Colston statue toppled, SpaceX sent astronauts to the ISS, first crewed SpaceX flight, comet NEOWISE, Kamala Harris elected vice president, Leeds promoted, The Last of Us Part II, Cyberpunk 2077, Eddie Van Halen died, The Last Dance",
     "Utah monolith, monolith in Utah, Great Conjunction, Jupiter and Saturn conjunction, Hayabusa2, Chang'e 5, Tom Moore knighted, Fungie the dolphin went missing, locust swarms, Taal volcano, John Conway died, Katherine Johnson died",
   ] },
-  { lvl: 1, start: 1, fam: "words", text: "Name something known by three letters", example: "e.g. BBC…", from: 363, exact: true, tap: "BBC|GPS|MRI|CPU", g: [
+  { lvl: 1, gen: 1, fam: "words", text: "Name something known by three letters", example: "e.g. BBC…", from: 363, exact: true, tap: "BBC|GPS|MRI|CPU", g: [
     "BBC, USA, LOL, FBI, OMG",
     "NHS, ITV, DVD, KFC, CIA, BMW, VIP, UFO, MTV, DNA, TNT, ABC, SOS, PDF, DIY, RIP",
     "GPS, CNN, NBA, NFL, HBO, NBC, ATM, PIN, SUV, USB, CEO, FAQ, BLT, IBM, UPS, DHL, GTA, GIF, BFF, BTS, MOT, TBC, VAR, UFC, WWE, IOU, HIV, UAE, IRA, KGB, RAF, VAT, LED, NYC, BRB, IRL, FYI, HGV",
@@ -4117,7 +4117,7 @@ export const GK_BANK = [
     "Carcassonne, Wingspan, Kingdomino, Splendor, Ganz schön clever, Bagatelle, shove ha'penny, Mölkky, bar billiards, Aunt Sally, Skip-Bo, Phase 10, Numberwang, Numble, Hive, Patchwork, Euchre, spades, pinochle, cornhole, decathlon, gymnastics, figure skating, diving",
     "Dejarik, Skyjo, Terraforming Mars, Agricola, Everdell, Mancala, Go, Tablut, Rithmomachia, piquet, bezique, Kubb",
   ] },
-  { lvl: 1, fam: "money", text: "Name something people say costs too much", example: "e.g. petrol…", from: 363, g: [
+  { lvl: 1, gen: 1, fam: "money", text: "Name something people say costs too much", example: "e.g. petrol…", from: 363, g: [
     "Petrol, fuel, diesel, rent, houses, a house, house prices, food, food shopping",
     "Energy bills, electricity, gas, gas and electric, heating, bills, train tickets, trains, train fares, coffee, holidays, cars, clothes, concert tickets, childcare, nursery",
     "Beer, a pint, pint, alcohol, designer clothes, trainers, phones, iPhone, iPhones, car insurance, insurance, council tax, tax, mortgage, university, tuition fees, cinema, cinema tickets, popcorn, Freddo, Freddos, chocolate, eating out, weddings, wedding, parking, cigarettes, eggs, butter, water, takeaways, football tickets",
@@ -4349,7 +4349,7 @@ export const GK_BANK = [
     "Kazakhstan",
     "Algeria",
   ] },
-  { lvl: 2, fam: "tech", text: "Name a famous computer or AI, real or fictional", example: "e.g. Siri…", from: 363, g: [
+  { lvl: 2, gen: 1, fam: "tech", text: "Name a famous computer or AI, real or fictional", example: "e.g. Siri…", from: 363, g: [
     "Siri, Alexa, ChatGPT, Chat GPT",
     "HAL 9000, HAL, JARVIS, Skynet, Google Assistant, Google, Gemini, Copilot, Apple Mac, Mac, iPad, iPhone, Cortana, Claude",
     "Deep Blue, Deep Thought, Enigma, Colossus, Bombe, the Bombe, ZX Spectrum, Spectrum, Commodore 64, BBC Micro, Raspberry Pi, R2-D2, Ultron, WOPR, GLaDOS, Watson, IBM Watson, Holly, The Matrix, the TARDIS, TARDIS, Ziggy, KITT, Terminator, Data, Marvin, Friday, F.R.I.D.A.Y., Grok, Bixby, Windows 95, PlayStation, Atari, Amiga, Amstrad, Game Boy, Samantha, Deepseek",
@@ -4413,7 +4413,7 @@ export const GK_BANK = [
     "DeWalt, Caterpillar, CAT, Blaupunkt, Sun Microsystems, Bang & Olufsen, Wolt, Adobe, Autodesk, HP, Hewlett-Packard, LG, Motorola, Unilever, Bridgestone, Triumph, Tata, Opel, Vauxhall, Saturn, Lancia, Maybach, Black Diamond, Quiksilver, Element, Volcom, Nord, NordVPN, Mozilla, Origin Energy, NBC, CBS, Time Warner, Atari, Unity, Eurostar, HMV, Citgo, Ritz",
     "Woolmark, Nabisco, Bauhaus, Bayer, Bic, BASF, Allianz, UBS, Swatch, Commerzbank, Sinclair, Mazda, Lexus, Uniqlo",
   ] },
-  { lvl: 3, fam: "title", text: "Name a film, show or book with 'time' in its title", example: "e.g. Adventure Time…", from: 363, exact: true, g: [
+  { lvl: 3, gen: 1, fam: "title", text: "Name a film, show or book with 'time' in its title", example: "e.g. Adventure Time…", from: 363, exact: true, g: [
     "Adventure Time, The Time Machine, Time Machine, About Time, No Time to Die",
     "The Land Before Time, Land Before Time, The Time Traveler's Wife, The Time Traveller's Wife, Time Traveler's Wife, In Time, Once Upon a Time, Once Upon a Time in Hollywood, A Brief History of Time, Brief History of Time, Time Bandits, A Wrinkle in Time, Wrinkle in Time, Time Team, Hot Tub Time Machine, Ocarina of Time, The Legend of Zelda: Ocarina of Time",
     "Once Upon a Time in America, Once Upon a Time in the West, Prince of Persia: The Sands of Time, Prince of Persia The Sands of Time, Sands of Time, The Wheel of Time, Wheel of Time, Question Time, Time, A Time to Kill, The Time Warp, Good Time, Justin Time, The Girl Who Leapt Through Time, The Curious Incident of the Dog in the Night-Time, The Curious Incident of the Dog in the Night Time, Curious Incident of the Dog in the Night-Time, Summertime, Big Time Rush",
