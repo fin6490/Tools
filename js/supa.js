@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261228c";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261228d";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -293,7 +293,7 @@ export async function submitDashScore({ name, score, topic, level, difficulty })
 
 /* ---------- Deep Dive global leaderboard (no sign-in needed) ---------- */
 
-// Deepest dives, deepest first. scope "all" = all-time; "today" = today's daily
+// Deepest dives, deepest first. scope "all" = all-time (since diveBoardSince); "today" = today's daily
 // dives only (UTC), for the daily board. Returns [] on any error so the UI shrugs.
 // Each board's dive_scores modes: Deep Dive, and the KS3, GCSE, A-level and New Year dives
 // (practice only, so their "today" boards are all of today's dives).
@@ -306,6 +306,10 @@ const DIVE_BOARDS = {
   newyear: { daily: null, random: "newyear-random", all: ["newyear-random"] },
 };
 const boardOf = (b) => DIVE_BOARDS[b] || DIVE_BOARDS.ks3;
+// Deep Dive's all-time board starts again on 1 January 2027: from then on it only
+// counts dives made since. (Nothing is deleted.)
+const DIVE_RESET = "2027-01-01T00:00:00.000Z";
+export const diveBoardSince = (board) => (boardOf(board) === DIVE_BOARDS.ks3 && Date.now() >= Date.parse(DIVE_RESET) ? DIVE_RESET : "");
 export async function topDiveScores({ limit = 12, scope = "all", board = "ks3" } = {}) {
   try {
     const n = Math.max(1, Math.min(50, limit | 0));
@@ -318,7 +322,8 @@ export async function topDiveScores({ limit = 12, scope = "all", board = "ks3" }
       const since = new Date(Date.now() - 7 * 86400000).toISOString();
       q += `&mode=in.(${allModes.join(",")})&created_at=gte.${since}`;
     } else {
-      q += `&mode=in.(${allModes.join(",")})`;
+      const since = diveBoardSince(board);
+      q += `&mode=in.(${allModes.join(",")})${since ? `&created_at=gte.${since}` : ""}`;
     }
     const res = await fetch(`${SUPABASE_URL}/rest/v1/dive_scores?${q}`, { headers: { apikey: SUPABASE_ANON_KEY } });
     if (!res.ok) return [];
