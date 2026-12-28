@@ -361,14 +361,5 @@ Eight of them | Planets, Spider's legs, Octave notes, Stop sign sides
 Seven of them | Dwarfs, Deadly sins, Wonders, Continents
 Four of them | Seasons, Suits, Beatles, Teletubbies`,
 ];
-// Grids for special days (puzzle day number → grid).
-export const SPECIAL = {
-  365: `New Year's Eve | Fireworks, Midnight, Resolution, Hogmanay
-Very Scottish | Haggis, Kilt, Bagpipes, Tartan
-Fizz | Champagne, Prosecco, Cava, Lemonade
-Party ___ | Popper, Hat, Bag, Animal`,
-  366: `Resolutions | Join a gym, Read more, Save money, Quit smoking
-Morning-after cures | Fry-up, Water, Coffee, Fresh air
-First ___ | Aid, Lady, Class, Base
-New ___ | York, Zealand, Forest, Orleans`,
-};
+// Grids for special days (puzzle day number → grid). None at the moment.
+export const SPECIAL = {};

@@ -5,16 +5,16 @@
 // (and practice, once the hand-made ones run out) come from the generators below,
 // correct by construction: every tile fits exactly ONE of the four categories.
 // Zero deps; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261227i";
-import { getState, save } from "./storage.js?v=20261227i";
-import * as sound from "./sound.js?v=20261227i";
-import { seaMat, mood } from "./playmat.js?v=20261227i";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261227i";
-import { renderNextUp, markDailyDone, lobbyHero } from "./dailies.js?v=20261227i";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261227i";
-import { track, shareLink } from "./track.js?v=20261227i";
-import { ico } from "./art.js?v=20261227i";
-import { GRIDS, SPARES, SPECIAL } from "./connbank.js?v=20261227i";
+import { el, escapeHtml } from "./quizkit.js?v=20261228a";
+import { getState, save } from "./storage.js?v=20261228a";
+import * as sound from "./sound.js?v=20261228a";
+import { seaMat, mood } from "./playmat.js?v=20261228a";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261228a";
+import { renderNextUp, markDailyDone, lobbyHero } from "./dailies.js?v=20261228a";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261228a";
+import { track, shareLink } from "./track.js?v=20261228a";
+import { ico } from "./art.js?v=20261228a";
+import { GRIDS, SPARES, SPECIAL } from "./connbank.js?v=20261228a";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, −100 for the clue, and a small time penalty (−1 per 2s,
@@ -360,13 +360,11 @@ const FAMILY_INFO = {
   mixed: { icon: "🎲", name: "Mixed day", blurb: "number properties meet equal values" },
   festive: { icon: "🎄", name: "Festive day", blurb: "a festive group hides among the maths words" },
 };
-// Festive days: a Christmas or New Year group hides among three maths-word groups.
+// The festive days of December 2026: a Christmas group hid among three maths-word groups.
 const FEST_CONN = {
   20261224: wordCat("x_reindeer", "Santa's reindeer", 0, ["Dasher", "Dancer", "Prancer", "Vixen", "Comet", "Cupid", "Donner", "Blitzen"]),
   20261225: wordCat("x_twelve", "Gifts in The Twelve Days of Christmas", 1, ["Partridge", "Turtle doves", "French hens", "Calling birds", "Gold rings", "Swans", "Drummers", "Pipers"]),
   20261226: wordCat("x_dinner", "Christmas dinner", 0, ["Turkey", "Sprouts", "Stuffing", "Gravy", "Parsnips", "Pigs in blankets", "Cranberry sauce", "Roast potatoes"]),
-  20261231: wordCat("x_nye", "New Year's Eve", 0, ["Countdown", "Fireworks", "Midnight", "Resolution", "Auld Lang Syne", "Hogmanay", "Confetti", "Party poppers"]),
-  20270101: wordCat("x_cal", "The calendar", 1, ["January", "Leap year", "Weekday", "Solstice", "Equinox", "Leap day", "Calendar", "Weekend"]),
 };
 const dailyMemo = new Map();
 function buildDaily(seed, avoid) {
