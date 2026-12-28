@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261228b",
+  token: "20261228c",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -699,7 +699,7 @@ slug: "maths-hivemind",
       "Emoji Algebra is a free daily set of picture puzzles, the same for everyone. Each picture stands for a number (<b>🍎 + 🍎 = 10</b>, so an apple is worth 5), and you work out what they're all worth to answer the question. There are <b>three puzzles a day</b>, easy to hard, and they're not all sums: some days you balance scales, swap crabs for penguins, fill in a number wall or add up a grid of fruit. For printable practice, see our <a href='/emoji-maths-puzzles/'>emoji maths puzzles with answers</a>.",
     steps: [
       "Press “Play today's puzzles”. Look for the clue with only one kind of picture in it and start there.",
-      "Type what each picture is worth in the boxes under the puzzle. Every clue your numbers fit turns green.",
+      "Use the boxes under the puzzle for your working. Nothing you type there is marked.",
       "Put your answer in the box with the question mark and press Check. You have three tries, and a wrong answer shows a hint.",
       "Do all three to see your score out of 1000, share your row of squares and check today's leaderboard.",
     ],
@@ -786,26 +786,26 @@ slug: "maths-hivemind",
     nav: "Maths Connections",
     title: "Maths Connections — Free Daily Maths Grouping Puzzle | SpinDecks",
     description:
-      "A free daily Connections puzzle with a maths twist. Sixteen tiles hide four groups of four: maths words, hidden numbers, general knowledge and pop culture, with a trap or two. New every day, the same for everyone. No sign-up.",
+      "A free daily Connections puzzle with a maths twist. Sixteen tiles hide four groups of four: maths words, kinds of number, sums, and the numbers in films, music and sport. New every day, the same for everyone. No sign-up.",
     h1: "Maths Connections — the daily grouping puzzle",
     hubDesc: "A daily Connections puzzle with a maths twist: sort 16 tiles into 4 hidden groups before you make 4 mistakes.",
     intro:
-      "Maths Connections is a free daily puzzle in the style of the New York Times' Connections, with a maths twist. Sixteen tiles hide four groups of four, and your job is to find them. Some links are pure maths (types of average, square numbers, words hiding a number) and some are general knowledge and pop culture, often in the same grid. The catch is the traps: Mean, Mode, Range and Median look like a group, but each one might belong somewhere else. Pick four tiles and submit; get it right and the group locks in, coloured from the easiest (yellow) to the trickiest (purple). You get four mistakes, a “one away” nudge when three of your four are right, and one clue if you're stuck. There's a new puzzle every day, the same for everyone, plus practice puzzles whenever you like.",
+      "Maths Connections is a free daily puzzle in the style of the New York Times' Connections, with a maths twist. Sixteen tiles hide four groups of four, and your job is to find them. Every link is about maths or numbers: types of average, square numbers, sums with the same answer, words hiding a number, or the numbers in films, music, money and sport. The catch is the traps: Mean, Mode, Range and Median look like a group, but each one might belong somewhere else. Pick four tiles and submit; get it right and the group locks in, coloured from the easiest (yellow) to the trickiest (purple). You get four mistakes, a “one away” nudge when three of your four are right, and one clue if you're stuck. There's a new puzzle every day, the same for everyone, plus practice puzzles whenever you like.",
     steps: [
       "Press Play and look over the sixteen tiles for things that go together.",
-      "Tap four tiles that share a link (types of average, Greek gods, words hiding a number…), then press Submit.",
+      "Tap four tiles that share a link (types of average, square numbers, words hiding a number…), then press Submit.",
       "A correct group locks in and is colour-coded by difficulty. Three-of-four gives you a “one away” hint.",
       "Find all four groups before you make four mistakes, then share your spoiler-free result grid.",
     ],
     whoFor: [
       ["Students", "a quick daily brain-teaser that rewards spotting patterns and knowing your maths words."],
       ["Teachers", "a lively starter: one shared puzzle for the whole class each day, full of maths words with a second meaning."],
-      ["Anyone", "numbers, wordplay, general knowledge and pop culture in one daily puzzle, with a streak to keep up."],
+      ["Anyone", "numbers, wordplay, and the maths in films, music and sport, with a streak to keep up."],
     ],
     faq: [
       ["How do I play?", "You get sixteen tiles hiding four groups of four. Select four tiles you think belong together and press Submit. If all four are in the same hidden group, it locks in; if not, you lose one of your four lives. Find three groups and the last one is yours too. After two mistakes you can ask for a clue, which costs 100 points."],
-      ["How are the groups decided?", "Every daily grid is made by hand. The links mix maths and number words with general knowledge, wordplay and pop culture, and each grid is built around a trap or two. There is only one way to place all sixteen tiles. Groups are colour-coded by difficulty, yellow (easiest) to purple (trickiest)."],
-      ["Why do some tiles seem to fit two groups?", "That's the challenge. Circle is a shape and a Tube line; Pound is money, a weight and a way to hit something. Look for the group with only four possible tiles and work from there: only one arrangement uses all sixteen."],
+      ["How are the groups decided?", "Every daily grid is made by hand. Every link is about maths or numbers. Some days are words, some are all numbers or sums, and some are the numbers in films, music, money and sport. There is only one way to place all sixteen tiles. Groups are colour-coded by difficulty, yellow (easiest) to purple (trickiest)."],
+      ["Why do some tiles seem to fit two groups?", "That's the challenge. 36 is a square number and a multiple of 9; Pound is money and a weight. Look for the group with only four possible tiles and work from there: only one arrangement uses all sixteen."],
       ["Is there a new puzzle every day?", "Yes — a fresh puzzle each day, the same for everyone, so you can compare with friends or the class. There are practice puzzles too, whenever you want more."],
       ["Can I share my result?", "Yes — like the original, you get a spoiler-free grid of coloured squares showing the order you found (or missed) the groups, with no numbers or category names given away. Your streak and stats are saved on your device."],
       ["Is it free?", "Completely free, with no sign-up, and it works offline once loaded. (Inspired by NYT Connections; this is an independent maths version.)"],

@@ -128,7 +128,7 @@ export const ROUTES = {
   "connections": {
     "slug": "maths-connections",
     "title": "Maths Connections — Free Daily Maths Grouping Puzzle | SpinDecks",
-    "description": "A free daily Connections puzzle with a maths twist. Sixteen tiles hide four groups of four: maths words, hidden numbers, general knowledge and pop culture, with a trap or two. New every day, the same for everyone. No sign-up."
+    "description": "A free daily Connections puzzle with a maths twist. Sixteen tiles hide four groups of four: maths words, kinds of number, sums, and the numbers in films, music and sport. New every day, the same for everyone. No sign-up."
   },
   "pips": {
     "slug": "maths-pips",
