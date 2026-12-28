@@ -213,7 +213,7 @@ export const ROUTES = {
   "lobster": {
     "slug": "lobster-pots",
     "title": "Lobster Pots: Free Online Fishing Game | SpinDecks",
-    "description": "Run a lobster boat for 14 days. Fish near the shore or risk the storms far out, beat four rival skippers, then spend your catch in a 3D village: hats, pets, a cottage. A new Daily Catch every day. Free, no sign-up. A printable classroom version too."
+    "description": "Run a lobster boat for ten days. Fish near the shore or risk the storms far out, beat four rival skippers, then spend your catch in a 3D village: hats, pets, a cottage. One Daily Catch a day. Free, no sign-up. A printable classroom version too."
   },
   "elf": {
     "slug": "great-elf-game",

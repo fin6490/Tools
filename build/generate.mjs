@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261228d" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261228e" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -743,7 +743,7 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <main class="view view-lobster" data-view-panel="lobster" hidden>
     <a class="hub-dive lp-hero" href="/lobster-pots/play/" data-dl-to="lobster-pots" data-dl-from="lobster-page" data-dl-where="hero">
       <img class="hub-dive-bg" src="/assets/art/village.webp?v=1" width="1320" height="600" alt="A cartoon fishing village, with a lobster in a red boat" />
-      <span class="hub-dive-txt"><img class="lp-logo" src="/assets/art/lp-logo.webp?v=1" width="560" height="262" alt="Lobster Pots" /><span class="hub-dive-ttl">Outfish four rivals in 14 days</span><span class="btn primary hub-dive-go">Play free →</span></span>
+      <span class="hub-dive-txt"><img class="lp-logo" src="/assets/art/lp-logo.webp?v=1" width="560" height="262" alt="Lobster Pots" /><span class="hub-dive-ttl">Outfish four rivals in ten days</span><span class="btn primary hub-dive-go">Play free →</span></span>
     </a>
     <div class="lp-cards">
       <figure><img src="/assets/art/lp-fish.webp?v=1" width="800" height="600" alt="" loading="lazy" /><figcaption><b>Fish</b> Far out pays more, until a storm.</figcaption></figure>
@@ -1104,7 +1104,7 @@ const HUB_BLURB = {
   "gcse-maths-krillion": "GCSE prompts. Rarer answers dive deeper.",
   "a-level-maths-krillion": "A-level prompts. Rarer answers dive deeper.",
   "new-year-maths-quiz": "Seven prompts about the number 2027.",
-  "lobster-pots": "Outfish four rivals in 14 days.",
+  "lobster-pots": "Outfish four rivals in ten days.",
   "maths-connections": "Sort 16 tiles into 4 hidden groups.",
   "maths-pips": "Place the dominoes so every rule holds.",
   "chess": "Play a friend or the computer.",
