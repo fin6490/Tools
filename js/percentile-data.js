@@ -9,7 +9,7 @@
 //   answer  — a number (typed answers) or the correct option's text
 //   options — when present, the player taps one instead of typing
 //   svg, pics — a picture to go with it, or pictures to choose from
-import puzzles from "./percentile-puzzles.js?v=20261227i";
+import puzzles from "./percentile-puzzles.js?v=20261228a";
 
 export const RUNGS = [90, 80, 70, 60, 50, 40, 30, 20, 10, 5, 1];
 // Seconds per rung: harder questions get longer, as they deserve.
@@ -306,13 +306,12 @@ export function planFor(day) {
 }
 
 // The day's ladder: one question per rung, the same for everyone that day.
-// Festive days (24–26 Dec, 31 Dec, 1 Jan): one rung gets a Christmas or New
-// Year question, pitched for that rung. Answers are still worked out in code.
+// Days with a question of their own on one rung (Boxing Day, and 1 January:
+// which year is prime?), pitched for that rung. Answers are still worked out in code.
 const isPrimeN = (n) => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
 const FESTIVE = {
   360: [3, (r) => { const price = pick(r, [48, 64, 72, 84]); const sale = price * 0.75; return Q(`🎄 A £${price} jumper is 25% off in the Boxing Day sale. What is the sale price in pounds?`, sale, `25% of £${price} is £${price / 4}, so it costs £${price} − £${price / 4} = £${sale}.`); }],
-  365: [1, (r) => { const m = rint(r, 11, 49); return Q(`🎆 It's 23:${String(m).padStart(2, "0")} on New Year's Eve. How many minutes until midnight?`, 60 - m, `From 23:${String(m).padStart(2, "0")} to 00:00 is 60 − ${m} = ${60 - m} minutes.`); }],
-  366: [7, (r) => { const years = [2025, 2026, 2027, 2028]; const right = String(years.find(isPrimeN)); return Q("🎆 Which of these years is a prime number?", right, "2025 = 45², 2026 = 2 × 1013 and 2028 = 4 × 507. 2027 has no factors except 1 and itself.", shuffle(r, years.map(String))); }],
+  366: [7, (r) => { const years = [2025, 2026, 2027, 2028]; const right = String(years.find(isPrimeN)); return Q("Which of these years is a prime number?", right, "2025 = 45², 2026 = 2 × 1013 and 2028 = 4 × 507. 2027 has no factors except 1 and itself.", shuffle(r, years.map(String))); }],
 };
 // A type with only a few versions doesn't repeat one from its last few turns.
 const asked = new Map();

@@ -1,5 +1,5 @@
-// festivebank.js — the festive prompts Deep Dive and Shoal deal on the
-// Christmas and New Year days (puzzle days from js/festive.js). Same shape as
+// festivebank.js — the festive prompts Deep Dive and Shoal dealt on 24 to 26
+// December 2026 (puzzle days 358 to 360), kept for the archive. Same shape as
 // build/divebank.mjs: six comma-separated rarity tiers, 0 = what nearly everyone says
 // … 5 = the rarest. They only seed the rarity: the crowd's answers take over,
 // and an unlisted answer is checked automatically. Each list is dealt in place
@@ -87,60 +87,6 @@ export const FESTIVE_DIVE = {
       "1647, 1818, 1847, 1957",
     ] },
   ],
-  // ===== New Year's Eve =====
-  365: [
-    { lvl: 1, text: "Name a New Year's resolution", example: "e.g. go to the gym…", g: [
-      "Lose weight, go to the gym, exercise more, eat healthier, diet",
-      "Save money, quit smoking, stop smoking, drink less, read more, learn a language, get fit, Dry January, sleep more, drink more water, be happier, travel more",
-      "Learn an instrument, learn guitar, learn piano, run a marathon, Veganuary, go vegan, less screen time, spend less time on my phone, get a new job, be more organised, stop procrastinating, meditate, walk more, 10000 steps, wake up earlier, cook more",
-      "Keep a diary, journal, volunteer, learn to code, learn to swim, declutter, stop swearing, call family more, start a business, write a book, do yoga, couch to 5k, floss, stop biting my nails, make new friends",
-      "Learn to juggle, read 52 books, climb a mountain, Three Peaks, learn sign language, cold showers, solve a Rubik's cube, grow vegetables, take up knitting, no new clothes",
-      "Learn calligraphy, learn Esperanto, swim the Channel, visit every continent, learn Latin, memorise pi, learn origami",
-    ] },
-    { lvl: 1, text: "Name something you might see or hear at midnight on New Year's Eve", example: "e.g. fireworks…", g: [
-      "Fireworks, countdown, the countdown, Big Ben",
-      "Auld Lang Syne, champagne, a kiss, kissing, party, Jools Holland, Hootenanny, Times Square, ball drop, confetti, party poppers, cheering",
-      "Sparklers, London Eye, Sydney Harbour Bridge, singing, hugging, clinking glasses, a toast, church bells, bells, party hats, balloons, prosecco",
-      "First footing, Hogmanay, Edinburgh, bagpipes, the Thames, pots and pans, crackers, streamers, kazoo, party horns, glitter, drone show, drones",
-      "Twelve grapes, 12 grapes, grapes, lanterns, ship horns, foghorns, car horns, a gong, dogs barking",
-      "Hogmanay fireballs, fireball swinging, Stonehaven, Joya no Kane, temple bells, 108 bells, smashing plates",
-    ] },
-    { lvl: 2, text: "Name a word that can go before \"year\"", example: "e.g. leap year…", exact: true, g: [
-      "New, Leap, Next, Last",
-      "Gap, Light, School, This",
-      "Financial, Tax, Academic, Calendar, Lunar, Solar, Good, Bad, Happy New",
-      "Sidereal, Fiscal, Dog, Freshman, Sophomore, Junior, Senior, Election, Golden",
-      "Tropical, Julian, Gregorian, Jubilee, Sabbatical, Banner, Vintage, Bumper, Off, Record",
-      "Anomalistic, Galactic, Platonic, Great, Hijri, Draconic",
-    ] },
-  ],
-  // ===== New Year's Day =====
-  366: [
-    { lvl: 1, text: "Name a film, song or TV show with a year in its title", example: "e.g. 1917…", g: [
-      "1917, 2012, 2001: A Space Odyssey, 2001",
-      "Nineteen Eighty-Four, 1984, Summer of '69, Summer of 69, 1999, Blade Runner 2049, Wonder Woman 1984",
-      "1985, 1883, 1923, The Class of '92, Class of 92, 1492: Conquest of Paradise, 10000 BC, 2046, Space: 1999",
-      "1941, 1979, In the Year 2525, 2010: The Year We Make Contact, 1776",
-      "1922, 11.22.63, 11/22/63, Fear Street 1994, Fear Street 1978, Fear Street 1666, 1900",
-      "Novecento, 1612, 1898, 1408",
-    ] },
-    { lvl: 1, text: "Name something people do on New Year's Day", example: "e.g. have a lie-in…", g: [
-      "Sleep, lie in, have a lie-in, recover, hangover, nurse a hangover",
-      "Go for a walk, walk, start resolutions, start my resolutions, New Year's Day swim, watch TV, eat leftovers, family dinner, go to the gym, roast dinner, watch football",
-      "Make resolutions, parkrun, run, sales, the sales, January sales, shopping, tidy up, take down the decorations, Rose Parade, New Year's Day parade, parade, Vienna New Year's Concert, call family",
-      "Polar bear plunge, Loony Dook, sea swim, sea dip, detox, start Dry January, start Veganuary, jigsaw, crossword, board games, go to church",
-      "Darts, ski jumping, Four Hills, hair of the dog, Bloody Mary, black-eyed peas, lentils",
-      "Hoppin' John, mochi, osechi, hatsumode, first sunrise",
-    ] },
-    { lvl: 2, text: "Name a word that can follow \"New\"", example: "e.g. New York…", exact: true, g: [
-      "Year, York, Zealand",
-      "Jersey, Orleans, Mexico, Delhi, Age, Moon, Look, Wave, Born, Testament, Order",
-      "Hampshire, Forest, Guinea, South Wales, England, Deal, Media, Romantic, Balance, Edition, Generation, World, Home, Labour, Year's Eve, Year's Day",
-      "Caledonia, Brunswick, Haven, Malden, Romney, Scientist, Statesman, Girl, Amsterdam, Hope, Speak, Money, Normal, Leaf, Blood, Kids on the Block",
-      "Brighton, Lanark, Quay, Cross, Street, Square, Kingdom, Atheism, Criticism, Coke, Formula, Town",
-      "Hebrides, Siberia, Holland, Granada, Spain, Albion, Sweden, Netherland, Caledonian",
-    ] },
-  ],
 };
 
 export const FESTIVE_SHOAL = {
@@ -196,42 +142,6 @@ export const FESTIVE_SHOAL = {
       "Coventry Carol, Gaudete, The Twelve Days of Christmas, Twelve Days of Christmas, Good Christian Men Rejoice, See Amid the Winter's Snow, I Saw Three Ships, Unto Us a Boy Is Born",
       "Carol of the Bells, Personent Hodie, Infant Holy, Tomorrow Shall Be My Dancing Day, Sussex Carol, Cherry Tree Carol, Past Three O'Clock",
       "The Boar's Head Carol, Wexford Carol, Huron Carol, Adam Lay Ybounden, Corpus Christi Carol",
-    ] },
-  ],
-  365: [
-    { lvl: 1, text: "Name something you'd find at a New Year's Eve party", example: "Think like the crowd…", g: [
-      "Fireworks, party poppers, balloons, music, food",
-      "Confetti, streamers, party hats, hats, countdown, a countdown, dancing, snacks, crisps, drinks, friends, family, games, sparklers, cake",
-      "Glitter, a DJ, DJ, karaoke, fairy lights, lights, pizza, sausage rolls, a clock, clock, TV, Big Ben on TV, sweets, chocolate, fizzy drinks, banners",
-      "Noisemakers, party horns, kazoos, Auld Lang Syne, photo booth, disco ball, glow sticks, a buffet, buffet, punch, mocktails, board games, quiz",
-      "Lanterns, wishes, resolutions list, piñata, poppers, tiaras, 2027 glasses, number balloons, a gong",
-      "Twelve grapes, first footer, black bun, shortbread, lump of coal, a piece of coal",
-    ] },
-    { lvl: 2, text: "Name a place famous for its New Year celebrations", example: "Think like the crowd…", g: [
-      "London, New York, Times Square, Sydney",
-      "Edinburgh, Paris, Dubai, Las Vegas, Rio, Rio de Janeiro, Big Ben, Sydney Harbour",
-      "Berlin, Hong Kong, Tokyo, Reykjavik, Amsterdam, Copacabana, Burj Khalifa, Singapore, Madrid, Scotland, Australia, Vienna, Rome, Toronto, Auckland",
-      "Prague, Copenhagen, Venice, Honolulu, Hawaii, Miami, Cape Town, Bangkok, Taipei, Taipei 101, Moscow, Red Square, Seoul, New Zealand",
-      "Kiribati, Christmas Island, Samoa, Tonga, Valparaiso, Funchal, Madeira, Puerta del Sol, Stonehaven, Comrie",
-      "Baker Island, Howland Island, American Samoa, Chatham Islands, Gisborne",
-    ] },
-  ],
-  366: [
-    { lvl: 1, text: "Name a month of the year", example: "Think like the crowd…", exact: true, g: [
-      "January, December",
-      "July, August, May, June",
-      "March, April, October",
-      "September, November, February",
-      "Ramadan, Muharram, Nisan, Tishrei",
-      "Thermidor, Brumaire, Germinal, Floreal",
-    ] },
-    { lvl: 2, text: "Name something that happens once a year", example: "Think like the crowd…", g: [
-      "Christmas, birthday, my birthday, New Year, New Year's Eve",
-      "Easter, Halloween, Valentine's Day, summer holidays, Bonfire Night, Mother's Day, Father's Day, Thanksgiving, Christmas Day, Wimbledon, Super Bowl, Diwali, anniversary, Pancake Day, Shrove Tuesday",
-      "Eurovision, the Oscars, Oscars, Glastonbury, Comic Relief, Children in Need, tax return, MOT, Black Friday, Boxing Day, Red Nose Day, Grand National, Boat Race, FA Cup final, Tour de France, Notting Hill Carnival, Chinese New Year, Lunar New Year, Hanukkah, St Patrick's Day, April Fools' Day, Remembrance Day",
-      "Hogmanay, Burns Night, Pride, Ramadan, summer solstice, winter solstice, Met Gala, Brit Awards, Ballon d'Or, Nobel Prize, Mercury Prize, Chelsea Flower Show, Edinburgh Fringe, King's Speech, Trooping the Colour",
-      "Perihelion, aphelion, Groundhog Day, Burning Man, Coachella, Hajj, Passover, Yom Kippur, Holi, Vaisakhi",
-      "Cheese rolling, Cooper's Hill, Up Helly Aa, La Tomatina, running of the bulls, bog snorkelling, Pooh Sticks Championship",
     ] },
   ],
 };

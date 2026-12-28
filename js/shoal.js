@@ -7,25 +7,25 @@
 // they were worth come up. The daily is the same for everyone and posts to the
 // puzzle board. Days before that dealt from Deep Dive's banks with the points
 // flipped, and still do (for "Yesterday's Shoal").
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261227i";
-import { getState, save } from "./storage.js?v=20261227i";
-import * as sound from "./sound.js?v=20261227i";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261227i";
-import { EVERYDAY, NUMS, NUMBERY, POP, SPECIAL } from "./shoalbank.js?v=20261227i";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261227i";
-import { markDailyDone, renderNextUp, dayNumber, dailyDone } from "./dailies.js?v=20261227i";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261227i";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261227i";
-import { DIVE_CORE } from "./deepdive.js?v=20261227i";
-import { ico, badge, lockedBadge } from "./art.js?v=20261227i";
-import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261227i";
-import { pictureButton } from "./resultpic.js?v=20261227i";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261228a";
+import { getState, save } from "./storage.js?v=20261228a";
+import * as sound from "./sound.js?v=20261228a";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261228a";
+import { EVERYDAY, NUMS, NUMBERY, POP } from "./shoalbank.js?v=20261228a";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261228a";
+import { markDailyDone, renderNextUp, dayNumber, dailyDone } from "./dailies.js?v=20261228a";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261228a";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261228a";
+import { DIVE_CORE } from "./deepdive.js?v=20261228a";
+import { ico, badge, lockedBadge } from "./art.js?v=20261228a";
+import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261228a";
+import { pictureButton } from "./resultpic.js?v=20261228a";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, nextKeys } from "./seascene.js?v=20261227i";
-import { track, shareLink } from "./track.js?v=20261227i";
-import { renderYesterday } from "./yesterday.js?v=20261227i";
-import { ifCrowd } from "./busy.js?v=20261227i";
-import { renderReminder } from "./remind.js?v=20261227i";
+import { createSeaScene, seaStage, nextKeys } from "./seascene.js?v=20261228a";
+import { track, shareLink } from "./track.js?v=20261228a";
+import { renderYesterday } from "./yesterday.js?v=20261228a";
+import { ifCrowd } from "./busy.js?v=20261228a";
+import { renderReminder } from "./remind.js?v=20261228a";
 
 const { keysFor, hasList, listsFor, listsIn, whenLists, ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS, numify, gkMatcher } = DIVE_CORE;
 const GAME = "shoal";
@@ -113,7 +113,7 @@ function gkChosenFor(day) {
   }
   return gkMemo.get(day) || [];
 }
-// On the festive days a couple of Christmas or New Year prompts take the place
+// On the festive days a couple of Christmas prompts took the place
 // of general-knowledge ones (the rotation underneath carries on as before).
 const shoalDayPlan = (day) => withFestive(gkChosenFor(day), FEST_SHOAL.get(day));
 
@@ -207,9 +207,6 @@ function ownDayPlan(day) {
   if (ownMemo.has(day)) return ownMemo.get(day);
   const bank = OWN(), n = Math.max(0, day - OWN_FROM), used = { E: 0, N: 0, P: 0, M: 0 };
   const plan = SLOTS.map((k) => bank[k][(n * PER[k] + used[k]++) % bank[k].length]);
-  // New Year's Eve and New Year's Day have a couple of their own.
-  const taken = new Set();
-  if (SPECIAL[day]) SPECIAL[day].trim().split("\n").forEach((l) => { const f = ownFactory(l, / \[/.test(l.split(" | ")[0]) ? "N" : "E"), i = SLOTS.findIndex((k, j) => k === f.kind && !taken.has(j)); plan[i] = f; taken.add(i); });
   ownMemo.set(day, plan);
   return plan;
 }

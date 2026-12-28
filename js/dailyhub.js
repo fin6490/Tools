@@ -2,14 +2,14 @@
 // the dailies you've finished today, shows today's progress, and (on /daily/)
 // draws the combined Daily Champion leaderboard, syncing ticks from the server
 // so games played in their own app (Lobster Pots) count too.
-import { DAILIES, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, festiveNote, uiLabel } from "./dailies.js?v=20261227i";
-import { renderCabinet } from "./trophies.js?v=20261227i";
-import { renderReminder } from "./remind.js?v=20261227i";
-import { myClass, classUrl } from "./classes.js?v=20261227i";
-import { myLeagues, leagueUrl } from "./leagues.js?v=20261227i";
-import { renderResultLine } from "./diveresult.js?v=20261227i";
-import { getState } from "./storage.js?v=20261227i";
-import { currentPal, readT, palSvg } from "./pals.js?v=20261227i";
+import { DAILIES, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, uiLabel } from "./dailies.js?v=20261228a";
+import { renderCabinet } from "./trophies.js?v=20261228a";
+import { renderReminder } from "./remind.js?v=20261228a";
+import { myClass, classUrl } from "./classes.js?v=20261228a";
+import { myLeagues, leagueUrl } from "./leagues.js?v=20261228a";
+import { renderResultLine } from "./diveresult.js?v=20261228a";
+import { getState } from "./storage.js?v=20261228a";
+import { currentPal, readT, palSvg } from "./pals.js?v=20261228a";
 
 function paintTicks() {
   const done = dailyDone();
@@ -45,11 +45,6 @@ document.addEventListener("spindeck:daily-done", () => { paintTicks(); paintHubD
 renderResultLine(document.getElementById("dailyResult"), getState().deepdive);
 renderSetCard(document.getElementById("dailySetCard"));
 renderReminder(document.getElementById("dailyReminder"), { source: "daily-page", result: Object.keys(dailyDone()).length > 0 });
-// Through December and the first week of January: one line for the Christmas Quiz.
-{
-  const fm = document.getElementById("dailyFestive"), fn = festiveNote();
-  if (fm && fn) fm.innerHTML = `<a class="dl-festive" href="/christmas-quiz/">🎄 <span>Take the Christmas Quiz →</span></a>`;
-}
 const mount = document.getElementById("dailyComboBoard");
 if (mount) renderComboBoard(mount).then(({ me }) => { syncDoneFromBoard(me); paintTicks(); }).catch(() => {});
 renderCabinet(document.getElementById("dailyTrophies"));

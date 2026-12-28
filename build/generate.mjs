@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261227i" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261228a" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -110,12 +110,16 @@ ${ld}`;
 // something) and "Score & time" (keep score or run a clock). Order within each
 // group is the display order; the TOOLS array order still drives page/sitemap
 // generation. Slugs must match content.mjs.
+// The Christmas games are in the menus and on the home page from November to
+// Boxing Day: set this to true, then back. Their pages, the footer and the sitemap
+// have them all year.
+const SEASONAL = false;
 const TAB_GROUPS = [
   { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, { href: "/league/", nav: "Friend leagues" }, { href: "/class-leaderboard/", nav: "Class leaderboard" }, "deep-dive", "maths-1-percent-quiz", "daily-angle", "maths-connections", "maths-grid", "maths-daily-quiz", "maths-pips", "chess-puzzle", "emoji-algebra", "maths-hivemind"] },
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", short: "Score", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
-  { label: "Quiz games", short: "Quiz", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
-  { label: "Games", slugs: ["chess", "countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion", "new-year-maths-quiz"] },
+  { label: "Quiz games", short: "Quiz", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "class-quiz", ...(SEASONAL ? ["christmas-quiz"] : []), { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
+  { label: "Games", slugs: ["chess", "countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "lobster-pots", ...(SEASONAL ? ["christmas-treasure", "great-elf-game"] : []), "quiz-dash", "axiom", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion", "new-year-maths-quiz"] },
   { label: "Premium", slugs: [{ href: "/the-meridian/", nav: "The Meridian", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
@@ -1179,7 +1183,7 @@ function hubPage() {
         </div>
       </section>`;
   // The picture at the top is Deep Dive, so the first section lists the other four.
-  const cats = HUB_CATS.map((c) => (c.label === "Daily puzzles" ? { ...c, name: "Today's other four", slugs: c.slugs.slice(1) } : c));
+  const cats = HUB_CATS.filter((c) => SEASONAL || c.label !== "Seasonal").map((c) => (c.label === "Daily puzzles" ? { ...c, name: "Today's other four", slugs: c.slugs.slice(1) } : c));
   const cards = cats.map((c) => `      <section class="hub-cat${c.label === "Daily puzzles" ? " hub-daily" : ""}">
         <h2 class="hub-cat-ttl">${c.name || c.label}${c.label === "Daily puzzles" ? ` <a class="hub-cat-link" href="/daily/">🏆 Champion board →</a>` : ""}</h2>${c.label === "Daily puzzles" ? `
         <p class="hub-daily-prog" data-daily-progress></p>` : ""}
@@ -1264,7 +1268,6 @@ ${simpleHeader()}
   <h1>Daily puzzles</h1>
   <div id="dailyResult"></div>
   <div id="dailySetCard" class="dl-setcard"></div>
-  <div id="dailyFestive" class="dl-festive-mount"></div>
   <h2 class="dl-grid-ttl dl-section-ttl">The daily five</h2>
   <div class="hub-grid dl-grid dl-rows dl-five">
 ${five}
@@ -1283,9 +1286,7 @@ ${more}
   <section id="dailyTrophies" class="dl-trophies-mount" aria-label="Trophies and pals"></section>
 ${fold("How it works", `  <p>New puzzles arrive at midnight UK time and they're the same for everyone. Play any three for the day: ${DAILY_PAGE.slice(0, 5).map(([, , href, name]) => `<a href="${href}">${name}</a>`).join(", ")}, or any of the others.</p>
   <h2>Daily Champion points</h2>
-  <p>Every daily is worth up to 100 points: 10 for playing, plus up to 90 for how close you got to the day's best. The Lobster Pots Daily Catch adds a bonus of up to 50. The week's table adds up every day's points and starts again on Monday at midnight UK time.</p>
-  <h2>Festive days</h2>
-  <p>On Christmas Eve, Christmas Day, Boxing Day, New Year's Eve and New Year's Day, Deep Dive, Shoal, Connections and Percentile get festive prompts.</p>`)}
+  <p>Every daily is worth up to 100 points: 10 for playing, plus up to 90 for how close you got to the day's best. The Lobster Pots Daily Catch adds a bonus of up to 50. The week's table adds up every day's points and starts again on Monday at midnight UK time.</p>`)}
 </main>
 ${footer()}
 ${SITE_JS}
