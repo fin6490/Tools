@@ -9,7 +9,7 @@
 //   answer  — a number (typed answers) or the correct option's text
 //   options — when present, the player taps one instead of typing
 //   svg, pics — a picture to go with it, or pictures to choose from
-import puzzles from "./percentile-puzzles.js?v=20261228e";
+import puzzles from "./percentile-puzzles.js?v=20261228f";
 
 export const RUNGS = [90, 80, 70, 60, 50, 40, 30, 20, 10, 5, 1];
 // Seconds per rung: harder questions get longer, as they deserve.
@@ -47,6 +47,7 @@ const withDecoys = (rng, right, decoys) => shuffle(rng, [right, ...decoys.filter
 const Q = (text, answer, explain, options, say) => ({ text, answer, explain, ...(options ? { options } : {}), ...(say ? { say } : {}) });
 // Every question maker carries a topic, so one day's ladder never asks two of a kind.
 const T = (topic, make) => Object.assign(make, { topic });
+const deg = (n) => `${n < 0 ? "−" : ""}${Math.abs(n)}°C`; // tapped, not typed: a phone's number pad may have no minus
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const aAn = (w) => (/^[aeiou]/i.test(w) ? "an" : "a");
 const ROMAN = [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
@@ -92,7 +93,7 @@ const BASE = [
   // ---------- 70% ----------
   [
     T("calendar", (r) => { const i = rint(r, 0, 6); let n = rint(r, 9, 20); if (n % 7 === 0) n += 1; const ans = DAYS[(i + n) % 7]; return Q(`If today is ${DAYS[i]}, what day will it be in ${n} days?`, ans, `${n} days is ${Math.floor(n / 7)} week${n >= 14 ? "s" : ""} and ${n % 7} day${n % 7 === 1 ? "" : "s"}, so count on ${n % 7} from ${DAYS[i]}: ${ans}.`, DAYS.slice()); }),
-    T("pct", (r) => { const n = 4 * rint(r, 10, 100); return Q(`What is 25% of ${n}?`, n / 4, `25% is a quarter: ${n} ÷ 4 = ${n / 4}.`); }),
+    T("pct", (r) => { const n = 4 * rint(r, 5, 30); return Q(`What is 25% of ${n}?`, n / 4, `25% is a quarter: ${n} ÷ 4 = ${n / 4}.`); }),
     T("frac", (r) => { const [k, right, decoys] = pick(r, [[2, "3/4", ["1/4", "2/3", "1/3"]], [4, "1/2", ["1/4", "1/3", "1/8"]], [6, "1/4", ["3/4", "1/6", "1/3"]]]); return Q(`A pizza is cut into 8 equal slices and you eat ${k}. What fraction of the pizza is left?`, right, `${8 - k} of 8 slices are left: ${8 - k}/8 = ${right}.`, withDecoys(r, right, decoys)); }),
     T("square", (r) => { const n = rint(r, 6, 12); return Q(`What is ${n} squared?`, n * n, `${n} × ${n} = ${n * n}.`); }),
   ],
@@ -183,7 +184,7 @@ const NEW = [
   ],
   // ---------- 70% ----------
   [
-    T("neg", (r) => { const t = rint(r, 2, 9), d = rint(r, t + 2, t + 9); return Q(`It's ${t}°C outside, and the temperature falls by ${d} degrees. What is the temperature now, in °C?`, t - d, `${t} − ${d} = ${t - d}, which is ${d - t} degrees below zero.`); }),
+    T("neg", (r) => { const t = rint(r, 2, 9), d = rint(r, t + 2, t + 9); return Q(`It's ${t}°C outside, and the temperature falls by ${d} degrees. What is the temperature now?`, deg(t - d), `${t} − ${d} = ${deg(t - d)}, which is ${d - t} degree${d - t === 1 ? "" : "s"} below zero.`, shuffle(r, [t - d, d - t, t - d - 1, -(t + d)].map(deg))); }),
     T("frac", (r) => { const n = 4 * rint(r, 5, 30); return Q(`What is three quarters of ${n}?`, (3 * n) / 4, `A quarter of ${n} is ${n / 4}, so three quarters is 3 × ${n / 4} = ${(3 * n) / 4}.`); }),
     T("time", (r) => { const k = rint(r, 2, 7); return Q(`How many hours are there in ${k} days?`, 24 * k, `${k} × 24 = ${24 * k} hours.`); }),
     T("geom", (r) => { const l = rint(r, 5, 15), w = rint(r, 2, 9); return Q(`What is the perimeter of a rectangle ${l} cm long and ${w} cm wide, in cm?`, 2 * (l + w), `Add all four sides: ${l} + ${w} + ${l} + ${w} = ${2 * (l + w)} cm.`); }),
@@ -269,6 +270,8 @@ const mix = (...xs) => { let h = 0x2545f491; for (const x of xs) { h = Math.imul
 // types have had a turn, a topic rests for a few days on each rung, and one
 // day's ladder doesn't ask two questions on the same topic (no two sequences, say).
 export const START = 360;
+// From this day a first wrong answer costs points, and it takes two to be out.
+export const CHANCE = 363;
 const REST = 3;
 const plans = new Map();
 export function planFor(day) {
@@ -310,6 +313,7 @@ export function planFor(day) {
 // which year is prime?), pitched for that rung. Answers are still worked out in code.
 const isPrimeN = (n) => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
 const FESTIVE = {
+  362: [0, () => Q("How many legs do 4 ducks and 2 ants have altogether?", 20, "4 × 2 = 8, and 2 × 6 = 12: 20 legs.")], // as it was asked, before the easy rungs got easier
   360: [3, (r) => { const price = pick(r, [48, 64, 72, 84]); const sale = price * 0.75; return Q(`🎄 A £${price} jumper is 25% off in the Boxing Day sale. What is the sale price in pounds?`, sale, `25% of £${price} is £${price / 4}, so it costs £${price} − £${price / 4} = £${sale}.`); }],
   366: [7, (r) => { const years = [2025, 2026, 2027, 2028]; const right = String(years.find(isPrimeN)); return Q("Which of these years is a prime number?", right, "2025 = 45², 2026 = 2 × 1013 and 2028 = 4 × 507. 2027 has no factors except 1 and itself.", shuffle(r, years.map(String))); }],
 };
@@ -354,5 +358,7 @@ export function isRight(q, raw) {
   let s = String(raw).toLowerCase().replace(/[−–]/g, "-").replace(/[\s,£%°]/g, "");
   s = s.replace(/^(-?[\d.]+)[a-z²³]*$/, "$1");
   if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(s)) return false;
-  return Math.abs(Number(s) - Number(q.answer)) < 1e-9;
+  const same = (n) => Math.abs(n - Number(q.answer)) < 1e-9;
+  // "In pence?" and they typed £4.50: the right amount is right.
+  return same(Number(s)) || (/in pence\?/.test(q.text) && /[£.]/.test(String(raw)) && same(Number(s) * 100));
 }
