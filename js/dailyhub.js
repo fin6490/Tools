@@ -2,14 +2,14 @@
 // the dailies you've finished today, shows today's progress, and (on /daily/)
 // draws the combined Daily Champion leaderboard, syncing ticks from the server
 // so games played in their own app (Lobster Pots) count too.
-import { DAILIES, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, uiLabel } from "./dailies.js?v=20261229b";
-import { renderCabinet } from "./trophies.js?v=20261229b";
-import { renderReminder } from "./remind.js?v=20261229b";
-import { myClass, classUrl } from "./classes.js?v=20261229b";
-import { myLeagues, leagueUrl } from "./leagues.js?v=20261229b";
-import { renderResultLine } from "./diveresult.js?v=20261229b";
-import { getState } from "./storage.js?v=20261229b";
-import { currentPal, readT, palSvg } from "./pals.js?v=20261229b";
+import { DAILIES, BONUS, DAILY_SET, dayGoal, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, uiLabel } from "./dailies.js?v=20261229c";
+import { renderCabinet } from "./trophies.js?v=20261229c";
+import { renderReminder } from "./remind.js?v=20261229c";
+import { myClass, classUrl } from "./classes.js?v=20261229c";
+import { myLeagues, leagueUrl } from "./leagues.js?v=20261229c";
+import { renderResultLine } from "./diveresult.js?v=20261229c";
+import { getState } from "./storage.js?v=20261229c";
+import { currentPal, readT, palSvg } from "./pals.js?v=20261229c";
 
 function paintTicks() {
   const done = dailyDone();
@@ -23,7 +23,7 @@ function paintTicks() {
     if (!on && tick) tick.remove();
   });
   document.querySelectorAll("[data-daily-progress]").forEach((p) => {
-    p.textContent = n ? `${n}/${DAILIES.length} done today${n === DAILIES.length ? " — all done! 🎉" : ""}` : "";
+    p.textContent = !n ? "" : n < DAILY_SET ? `${n} of ${DAILY_SET} done today` : n === DAILIES.length ? "All ten done today 🎉" : `${n} done today ✓`;
   });
 }
 
@@ -32,26 +32,29 @@ function paintHubDive() {
   const a = document.querySelector("[data-hub-dive]"); if (!a) return;
   const set = (k, t) => { const e = a.querySelector(`[data-hub-${k}]`); if (e) e.textContent = t; };
   const port = a.querySelector("[data-hub-pal]"); if (port && !port.firstChild) { let id = "lobster"; try { id = currentPal(readT()) || id; } catch {} port.innerHTML = palSvg(id); }
-  const day = dayNumber(), done = dailyDone(), me = done["deep-dive"], next = nextDaily("deep-dive", done);
+  const day = dayNumber(), done = dailyDone(), me = done["deep-dive"];
+  // Three puzzles, then the fishing trip, the same as after a game.
+  const next = dayGoal().met && !done[BONUS.id] ? { ...BONUS, go: "Now go fishing →" } : nextDaily("deep-dive", done);
   a.dataset.dlTo = me && next ? next.id : "deep-dive"; a.dataset.dlFrom = "home"; a.dataset.dlWhere = "picture";
   if (!me) { set("kick", `Today's Deep Dive · #${day}`); return; }
   set("kick", `Dive #${day} · done ✓`);
   set("ttl", me.score > 0 ? `You reached ${Number(me.score).toLocaleString("en-GB")}\u00a0m` : "Today's dive is done");
-  if (next) { a.href = next.href; set("go", `Next: ${next.short} →`); } else { a.href = "/daily/"; set("go", "See today's board →"); }
+  if (next) { a.href = next.href; set("go", next.go || `Next: ${next.short} →`); } else { a.href = "/daily/"; set("go", "See today's board →"); }
 }
 
 paintTicks(); paintHubDive();
 document.addEventListener("spindeck:daily-done", () => { paintTicks(); paintHubDive(); });
 renderResultLine(document.getElementById("dailyResult"), getState().deepdive);
 renderSetCard(document.getElementById("dailySetCard"));
-renderReminder(document.getElementById("dailyReminder"), { source: "daily-page", result: Object.keys(dailyDone()).length > 0 });
+// The reminder is worth offering once there's a result to hear about.
+if (Object.keys(dailyDone()).length) renderReminder(document.getElementById("dailyReminder"), { source: "daily-page" });
 const mount = document.getElementById("dailyComboBoard");
 if (mount) renderComboBoard(mount).then(({ me }) => { syncDoneFromBoard(me); paintTicks(); }).catch(() => {});
 renderCabinet(document.getElementById("dailyTrophies"));
-// Players in a class get a link to their class board in place of the teachers' link.
+// Players in a class get a link to their class board.
 {
   const a = document.getElementById("dailyClass"), c = myClass();
-  if (a && c) { a.href = classUrl(c.code); a.textContent = `Your class board: ${c.name}`; }
+  if (a && c) { a.hidden = false; a.href = classUrl(c.code); a.textContent = `Your class board: ${c.name}`; }
 }
 // Players in a league get a link to it in place of "make a league".
 {

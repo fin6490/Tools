@@ -2,10 +2,10 @@
 // button. Under it: what's next today, a row of small links, the top five, and a
 // single "More" that holds everything else. Nothing here explains itself at length;
 // if a start screen needs a paragraph, it belongs in "How to play".
-import { el, escapeHtml } from "./quizkit.js?v=20261229b";
-import { ico, gameIcon } from "./art.js?v=20261229b";
-import { DAILIES, DAILY_SET, dailyDone, nextDaily, dayGoal, tagNext } from "./dailies.js?v=20261229b";
-import { howToPlay } from "./howto.js?v=20261229b";
+import { el, escapeHtml } from "./quizkit.js?v=20261229c";
+import { ico, gameIcon } from "./art.js?v=20261229c";
+import { DAILIES, BONUS, DAILY_SET, dailyDone, nextDaily, dayGoal, tagNext } from "./dailies.js?v=20261229c";
+import { howToPlay } from "./howto.js?v=20261229c";
 
 const FLAME = ico("flame", "ico-flame");
 
@@ -23,7 +23,15 @@ export function lobbyStatus({ done = "", streak = 0 } = {}) {
 export function lobbyNext(go, currentId, { keep = false } = {}) {
   const done = dailyDone(), next = nextDaily(currentId, done), goal = dayGoal(done);
   const box = el("div", "lob-play");
-  const big = !!(done[currentId] && next && !(keep && goal.met));
+  // Three puzzles, then the fishing trip, the same as after a game.
+  const fish = !!(done[currentId] && goal.met && !done[BONUS.id]);
+  const big = !fish && !!(done[currentId] && next && !(keep && goal.met));
+  if (fish) {
+    const a = el("a", "btn primary lob-next", "Now go fishing →");
+    a.href = BONUS.href; tagNext(a, BONUS.id, currentId, "lobby");
+    box.appendChild(a);
+    go.classList.remove("primary"); go.classList.add("ghost");
+  }
   if (big) {
     const a = el("a", "btn primary lob-next", `Next: ${gameIcon(next.id)} ${escapeHtml(next.short)} →`);
     a.href = next.href; tagNext(a, next.id, currentId, "next");

@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261229b" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261229c" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -115,7 +115,7 @@ ${ld}`;
 // have them all year.
 const SEASONAL = false;
 const TAB_GROUPS = [
-  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, { href: "/league/", nav: "Friend leagues" }, { href: "/class-leaderboard/", nav: "Class leaderboard" }, "deep-dive", "maths-1-percent-quiz", "daily-angle", "maths-connections", "maths-grid", "maths-daily-quiz", "maths-pips", "chess-puzzle", "emoji-algebra", "maths-hivemind"] },
+  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, { href: "/lobster-pots/", nav: "Lobster Pots" }, { href: "/league/", nav: "Friend leagues" }, "deep-dive", "maths-1-percent-quiz", "daily-angle", "maths-connections", "maths-grid", "maths-daily-quiz", "maths-pips", "chess-puzzle", "emoji-algebra", "maths-hivemind"] },
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", short: "Score", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Quiz games", short: "Quiz", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "class-quiz", ...(SEASONAL ? ["christmas-quiz"] : []), { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
@@ -275,25 +275,17 @@ function footer() {
   const toolLinks = TOOLS.filter((t) => !t.hidden).map((t) => `<a href="/${t.slug}/">${footerLabels[t.slug] || t.nav}</a>`).join("\n        ");
   return `<footer class="site-footer">
     <div class="footer-cols">
-      <div class="footer-col">
-        <p class="footer-brand">SpinDecks</p>
-        <p class="muted">Free, no account needed, works offline.</p>
-      </div>
       <nav class="footer-col footer-more" aria-label="More">
-        <p class="footer-head">More</p>
         <a href="/teachers/">For teachers</a>
-        <a href="/maths-quiz-questions/">Maths quiz questions</a>
-        <a href="/emoji-maths-puzzles/">Emoji maths puzzles</a>
-        <a href="/games-like-pointless/">Games like Pointless</a>
-        <a href="/family-fortunes-game-online/">Family Fortunes-style game</a>
         <a href="${TRIP_MATHS}" target="_blank" rel="noopener">Trip Maths: AI maths tutor</a>
         <a href="/about/">About</a>
         <a href="/privacy/">Privacy</a>
         <a href="/terms/">Terms</a>
         <a href="https://ko-fi.com/spindecks" target="_blank" rel="noopener">Support / tip</a>
       </nav>
-      <div class="footer-col footer-suggest">
-        <p class="footer-head">Ideas</p>
+    </div>
+    <details class="footer-all footer-suggest">
+      <summary>Suggest an idea</summary>
         <form id="suggestForm" class="suggest-form" action="https://formspree.io/f/xzdnlkjp" method="POST">
           <label for="suggestText" class="muted suggest-label">What else would you like to see?</label>
           <input type="hidden" name="_subject" value="SpinDecks suggestion" />
@@ -304,12 +296,15 @@ function footer() {
           </div>
         </form>
         <p id="suggestNote" class="muted suggest-note" hidden></p>
-      </div>
-    </div>
+    </details>
     <details class="footer-all">
       <summary>All games and tools</summary>
       <nav aria-label="All games and tools">
         ${toolLinks}
+        <a href="/maths-quiz-questions/">Maths quiz questions</a>
+        <a href="/emoji-maths-puzzles/">Emoji maths puzzles</a>
+        <a href="/games-like-pointless/">Games like Pointless</a>
+        <a href="/family-fortunes-game-online/">Family Fortunes-style game</a>
       </nav>
     </details>
     <p class="footer-legal muted">© ${new Date().getFullYear()} SpinDecks · free · no account needed</p>
@@ -934,18 +929,22 @@ function toolCopy(t) {
           </div>
         </div>
       </details>
-      <nav class="tool-related" aria-label="More games and tools">
-        <h2>More tools to try</h2>
+      ${DAILY_TOOLS.has(t.slug) ? `<nav class="tool-related is-daily" aria-label="More to play">
+        ${lpBanner("game", "Fish, spend, build your village")}
+        <p class="related-all"><a href="/daily/">All ten daily puzzles →</a></p>
+      </nav>` : `<nav class="tool-related" aria-label="More games and tools">
+        <h2>${t.slug === "lobster-pots" ? "Today's puzzles" : "More tools to try"}</h2>
         <div class="related-grid">
           ${related}
         </div>
-      </nav>
+      </nav>`}
     </section>`;
 }
 
 // Internal links to related tools — same hub category first (padded with other
 // maths games). Keeps every tool page linked into the site rather than a dead end.
 function relatedFor(slug) {
+  if (slug === "lobster-pots") return ["deep-dive", "maths-1-percent-quiz", "daily-angle", "maths-connections"];
   const grp = HUB_CATS.find((c) => c.slugs.includes(slug));
   let sl = grp ? grp.slugs.filter((s) => s !== slug) : [];
   // Dailies link to the rest of the daily five first, then the more dailies.
@@ -1069,8 +1068,8 @@ ${SW_REG}
 // each (kept here so the cards stay tight without touching every tool's content).
 const HUB_CATS = [
   { label: "Daily puzzles", short: "Dailies", slugs: ["deep-dive", "maths-1-percent-quiz", "daily-angle", "maths-connections", "maths-grid"] },
-  { label: "More daily puzzles", slugs: ["maths-daily-quiz", "maths-grid", "emoji-algebra", "maths-pips", "chess-puzzle"] },
-  { label: "Maths games", slugs: ["new-year-maths-quiz", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion", "numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "axiom"] },
+  { label: "More daily puzzles", slugs: ["maths-daily-quiz", "maths-pips", "chess-puzzle", "emoji-algebra", "maths-hivemind"] },
+  { label: "Maths games", slugs: ["new-year-maths-quiz", "axiom", "numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion"] },
   { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
   { label: "Word & puzzle games", slugs: ["chess", "lexicon", "hangman", "countdown", "noughts-and-crosses"] },
   { label: "Classroom pickers", slugs: ["wheel-of-names", "random-team-generator", "first-player-picker", "slot-machine", "dice-roller", "random-number-generator", "tournament-bracket"] },
@@ -1093,6 +1092,12 @@ const DAILY_PAGE = [
   ["emoji-algebra", "emoji-algebra", "/emoji-algebra/", "Emoji Algebra", "Work out what each picture is worth."],
   ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal (maths Noillirk)", "Seven questions where the most common answer wins."],
 ];
+const DAILY_TOOLS = new Set(DAILY_PAGE.map((d) => d[1]));
+// Lobster Pots' picture and button: the home page, /daily/ and under every daily.
+const lpBanner = (from, line, attrs = "") => `<a class="hub-dive lp-banner" href="/lobster-pots/play/"${attrs} data-dl-to="lobster-pots" data-dl-from="${from}" data-dl-where="banner">
+    <img class="hub-dive-bg" src="/assets/art/village.webp?v=1" width="1320" height="600" alt="" loading="lazy" />
+    <span class="hub-dive-txt"><img class="lp-logo" src="/assets/art/lp-logo.webp?v=1" width="560" height="262" alt="Lobster Pots" loading="lazy" /><span class="hub-dive-ttl">${line}</span><span class="btn primary hub-dive-go">Go fishing →</span></span>
+  </a>`;
 const HUB_BLURB = {
   "maths-1-percent-quiz": "11 questions, from the 90% one to the 1% one.",
   "daily-angle": "Guess it, draw it, compare it, spot it.",
@@ -1156,19 +1161,13 @@ function hubPage() {
           <span class="hub-card-desc">${desc}</span></span>
         </a>`;
   };
-  // Deep Dive's group game, right under the dailies.
-  const PARTY_INVITE = `
-      <a class="pp-invite" href="/deep-dive/?room=1">${ico("phone")}<div><b>Play live with friends</b><span>A phone each, or pass one round.</span></div></a>`;
   // The big game gets its own picture; it isn't in the list of maths games as well.
-  const FISHING = `
-      <a class="hub-dive lp-banner" href="/lobster-pots/play/" data-dl-to="lobster-pots" data-dl-from="home" data-dl-where="banner">
-        <img class="hub-dive-bg" src="/assets/art/village.webp?v=1" width="1320" height="600" alt="" loading="lazy" />
-        <span class="hub-dive-txt"><img class="lp-logo" src="/assets/art/lp-logo.webp?v=1" width="560" height="262" alt="Lobster Pots" loading="lazy" /><span class="hub-dive-ttl">Outfish your rivals, then build up your village</span><span class="btn primary hub-dive-go">Go fishing →</span></span>
-      </a>`;
+  const FISHING = "\n      " + lpBanner("home", "Outfish your rivals, then build up your village") + `
+      <p class="related-all"><a href="/daily/">All ten daily puzzles →</a></p>`;
   // The school tools sit below the puzzles and games, just above the pickers and timers.
   const TEACH = `
-      <section class="hub-cat">
-        <h2 class="hub-cat-ttl">For the classroom</h2>
+      <details class="hub-cat hub-fold">
+        <summary><h2 class="hub-cat-ttl">For the classroom</h2></summary>
         <div class="hub-grid">
           <a class="hub-card hr-feature starter-feature" href="/reveal-cards/?starter=1">
             <span class="hr-badge starter-badge">Starter</span>
@@ -1181,16 +1180,22 @@ function hubPage() {
             <span class="hub-card-desc">Your class joins on their own phones with a PIN.</span>
           </a>
         </div>
-      </section>`;
+      </details>`;
   // The picture at the top is Deep Dive, so the first section lists the other four.
-  const cats = HUB_CATS.filter((c) => SEASONAL || c.label !== "Seasonal").map((c) => (c.label === "Daily puzzles" ? { ...c, name: "Today's other four", slugs: c.slugs.slice(1) } : c));
-  const cards = cats.map((c) => `      <section class="hub-cat${c.label === "Daily puzzles" ? " hub-daily" : ""}">
-        <h2 class="hub-cat-ttl">${c.name || c.label}${c.label === "Daily puzzles" ? ` <a class="hub-cat-link" href="/daily/">🏆 Champion board →</a>` : ""}</h2>${c.label === "Daily puzzles" ? `
-        <p class="hub-daily-prog" data-daily-progress></p>` : ""}
-        <div class="hub-grid">
+  // Everything else is one tap away in folds, so the page is the puzzles and the game.
+  const cats = HUB_CATS.filter((c) => (SEASONAL || c.label !== "Seasonal") && c.label !== "More daily puzzles").map((c) => (c.label === "Daily puzzles" ? { ...c, name: "Today's other four", slugs: c.slugs.slice(1) } : c));
+  const grid = (c) => `        <div class="hub-grid">
 ${c.slugs.filter((s) => s !== "lobster-pots").map(hubCard).filter(Boolean).join("\n")}
-        </div>
-      </section>${c.label === "Daily puzzles" ? PARTY_INVITE + FISHING : c.label === "Word & puzzle games" ? TEACH : ""}`).join("\n");
+        </div>`;
+  const cards = cats.map((c) => (c.label === "Daily puzzles" ? `      <section class="hub-cat hub-daily">
+        <h2 class="hub-cat-ttl">${c.name} <a class="hub-cat-link" href="/daily/#dailyComboBoard">🏆 Champion board →</a></h2>
+        <p class="hub-daily-prog" data-daily-progress></p>
+${grid(c)}
+      </section>${FISHING}
+      <h2 class="hub-more-ttl">Games and tools</h2>` : `      <details class="hub-cat hub-fold">
+        <summary><h2 class="hub-cat-ttl">${c.label}</h2></summary>
+${grid(c)}
+      </details>${c.label === "Word & puzzle games" ? TEACH : ""}`)).join("\n");
   const ld = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -1272,13 +1277,10 @@ ${simpleHeader()}
   <div class="hub-grid dl-grid dl-rows dl-five">
 ${five}
   </div>
-  <a class="hub-dive lp-banner" href="/lobster-pots/play/" data-daily-id="lobster-pots" data-dl-to="lobster-pots" data-dl-from="daily" data-dl-where="banner">
-    <img class="hub-dive-bg" src="/assets/art/village.webp?v=1" width="1320" height="600" alt="" loading="lazy" />
-    <span class="hub-dive-txt"><img class="lp-logo" src="/assets/art/lp-logo.webp?v=1" width="560" height="262" alt="Lobster Pots" loading="lazy" /><span class="hub-dive-ttl">Today's Daily Catch: up to 50 bonus points</span><span class="btn primary hub-dive-go">Go fishing →</span></span>
-  </a>
+  ${lpBanner("daily", "Today's Daily Catch: up to 50 bonus points", ' data-daily-id="lobster-pots"')}
   <div id="dailyComboBoard" class="dl-board-mount"></div>
   <div id="dailyReminder" class="rm-mount"></div>
-  <p class="dl-class-mount dl-groups"><a id="dailyLeague" class="btn ghost" href="/league/?new=1">Make a league with friends</a><a id="dailyClass" class="btn ghost" href="/class-leaderboard/">Teachers: class leaderboard</a></p>
+  <p class="dl-class-mount dl-groups"><a id="dailyLeague" class="btn ghost" href="/league/?new=1">Make a league with friends</a><a id="dailyClass" class="btn ghost" href="/class-leaderboard/" hidden>Class leaderboard</a></p>
   <h2 class="dl-grid-ttl dl-section-ttl">More dailies</h2>
   <div class="hub-grid dl-grid dl-rows">
 ${more}
