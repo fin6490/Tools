@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261229c";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261229d";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -306,10 +306,11 @@ const DIVE_BOARDS = {
   newyear: { daily: null, random: "newyear-random", all: ["newyear-random"] },
 };
 const boardOf = (b) => DIVE_BOARDS[b] || DIVE_BOARDS.ks3;
-// Deep Dive's all-time board starts again on 1 January 2027: from then on it only
-// counts dives made since. (Nothing is deleted.)
+// The all-time boards (Deep Dive, Endless, KS3, GCSE and A-level) start again on
+// 1 January 2027: from then on they only count dives made since. (Nothing is
+// deleted.) The New Year dive's own board carries on.
 const DIVE_RESET = "2027-01-01T00:00:00.000Z";
-export const diveBoardSince = (board) => (boardOf(board) === DIVE_BOARDS.ks3 && Date.now() >= Date.parse(DIVE_RESET) ? DIVE_RESET : "");
+export const diveBoardSince = (board) => (boardOf(board) !== DIVE_BOARDS.newyear && Date.now() >= Date.parse(DIVE_RESET) ? DIVE_RESET : "");
 export async function topDiveScores({ limit = 12, scope = "all", board = "ks3" } = {}) {
   try {
     const n = Math.max(1, Math.min(50, limit | 0));
