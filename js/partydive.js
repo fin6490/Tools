@@ -8,16 +8,16 @@
 // Loaded by js/deepdive.js when someone opens it (or by /deep-dive/?party=1).
 // The live rooms (js/diveroom.js), where everyone has their own phone, share its
 // questions, scoring and screens.
-import { US } from "./locale.js?v=20261229e";
-import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261229e";
-import { DIVE_CORE } from "./deepdive.js?v=20261229e";
-import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261229e";
-import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261229e";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261229e";
-import { dayNumber } from "./dailies.js?v=20261229e";
-import { PALS, palUrl } from "./pals.js?v=20261229e";
-import { ico, medal } from "./art.js?v=20261229e";
-import { track } from "./track.js?v=20261229e";
+import { US } from "./locale.js?v=20261229f";
+import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261229f";
+import { DIVE_CORE } from "./deepdive.js?v=20261229f";
+import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261229f";
+import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261229f";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261229f";
+import { dayNumber } from "./dailies.js?v=20261229f";
+import { PALS, palUrl } from "./pals.js?v=20261229f";
+import { ico, medal } from "./art.js?v=20261229f";
+import { track } from "./track.js?v=20261229f";
 
 const { whenLists, TIERS, GK, POP, gkFactory, crowdTier, canonAnswer, judgedScore, pkOf, diveDayPlan } = DIVE_CORE;
 const MIN = 2, MAX = 6, KEY = "spindeck.party", KEEP_MS = 6 * 3600e3;
@@ -216,7 +216,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null, 
 
   async function toRoom() {
     clear(); fx(sound.tick); S.tab = "room"; store(S);
-    try { (await import("./diveroom.js?v=20261229e")).startRoom(panel, { fx, sound, from, onExit, daily, together }); } catch { setup(); }
+    try { (await import("./diveroom.js?v=20261229f")).startRoom(panel, { fx, sound, from, onExit, daily, together }); } catch { setup(); }
   }
 
   /* ---------- who's playing ---------- */
@@ -443,7 +443,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null, 
     w.appendChild(own);
     w.appendChild(btn("ghost pp-out", "Back to Deep Dive", () => { clear(); onExit(); }));
     fx(sound.fanfare);
-    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261229e").then((m) => m.burst(150)).catch(() => {});
+    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261229f").then((m) => m.burst(150)).catch(() => {});
   }
 
   setup();

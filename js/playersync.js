@@ -14,10 +14,10 @@
 // Kept in this browser: "spindeck.sync" = { user, rev, sum, base, at, moves, ask }:
 // whose record this device holds and the last copy both sides agreed on.
 // "spindeck.sync.stash" = records put aside when someone else signs in here.
-import { getState, flush } from "./storage.js?v=20261229e";
-import { getSession, isSignedIn, myDeviceId, playerSync, playerSyncNow } from "./supa.js?v=20261229e";
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261229e";
-import { GAMES, merge, mergeGame, mergePals, mergeLobster, baseOf, moves, stable, daysPlayed } from "./playermerge.js?v=20261229e";
+import { getState, flush } from "./storage.js?v=20261229f";
+import { getSession, isSignedIn, myDeviceId, playerSync, playerSyncNow } from "./supa.js?v=20261229f";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261229f";
+import { GAMES, merge, mergeGame, mergePals, mergeLobster, baseOf, moves, stable, daysPlayed } from "./playermerge.js?v=20261229f";
 
 const META = "spindeck.sync", STASH = "spindeck.sync.stash";
 const K = { id: "spindeck.device", name: "spindeck.name", ls: "spindeck.leagueSecret", cs: "spindeck.classSecret" };   // plain text
@@ -141,7 +141,7 @@ async function run(fresh) {
     }
     put(META, { user: uid, rev, base: baseOf(m), sum: out.sum, at: Date.now(), moves: meta.moves && meta.moves.length ? meta.moves : undefined });
     makeMoves();
-    if (idMoved) import("./remind.js?v=20261229e").then((x) => x.movePush()).catch(() => {});
+    if (idMoved) import("./remind.js?v=20261229f").then((x) => x.movePush()).catch(() => {});
     return { ok: true, changed };
   }
   return { ok: false, changed };

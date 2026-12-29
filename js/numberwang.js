@@ -8,9 +8,9 @@
 // board! Diagonal! Base 12! Wangernumb!). An optional Maths mode makes players
 // solve a real question — auto arithmetic or one of your Dojo sets — to unlock
 // their pick. Zero deps. All original code; no assets or scripts are copied.
-import { el, mathHtml, allSets, isCorrect, answersOf, shuffle } from "./quizkit.js?v=20261229e";
-import { getState, save } from "./storage.js?v=20261229e";
-import * as sound from "./sound.js?v=20261229e";
+import { el, mathHtml, allSets, isCorrect, answersOf, shuffle } from "./quizkit.js?v=20261229f";
+import { getState, save } from "./storage.js?v=20261229f";
+import * as sound from "./sound.js?v=20261229f";
 
 const YES = ["That's NUMBERWANG!", "NUMBERWANG!", "Ooh — NUMBERWANG!", "Why, that's NUMBERWANG!", "Stone me, it's NUMBERWANG!", "Get in — NUMBERWANG!"];
 const DOUBLE = ["DOUBLE NUMBERWANG!", "It's a DOUBLE NUMBERWANG!!", "Twice the wang — DOUBLE NUMBERWANG!"];
