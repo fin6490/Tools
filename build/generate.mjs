@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261229a" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261229b" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -1535,6 +1535,8 @@ const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you 
   <p>In a Deep Dive <strong>live room</strong>, the name you type, your answers and a random key kept in your browser are stored so the people in the room can play together. Only people in that room can see them, and they're deleted within a day, so a first name or nickname is all you need. If the room plays today's dive, your depth goes on the daily leaderboard, just as it does when you play alone.</p>
   <h2>Friend leagues</h2>
   <p>If you make or join a <strong>friend league</strong>, we store the league name and, for each member, the name they joined with, the same random browser ID the daily boards use, and a scrambled (hashed) copy of a random key kept in their browser, so only that browser can rename itself or leave. Anyone with the league link or code can see its names and scores, so please use first names or nicknames. Once you've done the day's Deep Dive you can nudge friends in your league who haven't: we store who nudged whom, the day and your depth for about a week, show it to that friend, and send them a notification if they've turned those on. The browser that made the league keeps a key that lets it remove names or delete the league, which deletes its members too.</p>
+  <h2>Rivals</h2>
+  <p>When you send a friend your Deep Dive result as a challenge, the link carries the name you play under, your depth and a random tag. If your friend dives from that link, we pair the two of you, and you each see the other's name, today's depth and how many days each of you has won. To do that we store your name, the same random browser ID the daily boards use, the tag, a scrambled (hashed) copy of a random key kept in your browser, and who your rivals are. You can remove a rival at any time under More on the Deep Dive start screen, and that ends it for both of you.</p>
   <h2>Class leaderboards</h2>
   <p>If you make or join a <strong>class leaderboard</strong>, we store the class name and, for each member, the name they joined with, the same random browser ID the daily boards use, and a scrambled (hashed) copy of a random key kept in their browser, so only that browser can rename itself or leave. Anyone with the class code can see the class's names and scores, so please use a first name and initial or a nickname. The teacher's browser keeps a key that lets it remove names or delete the class; deleting the class deletes its list of names. Scores themselves stay on the public daily boards as described above.</p>
   <h2>Third-party links</h2>

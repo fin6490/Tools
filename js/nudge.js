@@ -4,10 +4,11 @@
 // with a message ready (or copies it), because that's what reaches them. Either
 // way they see it on their Deep Dive start screen that day. The rules (your league
 // only, once a day each, not at night) are kept by the server: supabase/league_nudges.sql.
-import { el, escapeHtml } from "./quizkit.js?v=20261226r";
-import { ico } from "./art.js?v=20261226r";
-import { track } from "./track.js?v=20261226r";
-import { myLeagues, leagueToNudge, leagueNudge, myNudges } from "./leagues.js?v=20261226r";
+import { el, escapeHtml } from "./quizkit.js?v=20261229b";
+import { ico } from "./art.js?v=20261229b";
+import { track } from "./track.js?v=20261229b";
+import { rivalParam } from "./rivals.js?v=20261229b";
+import { myLeagues, leagueToNudge, leagueNudge, myNudges } from "./leagues.js?v=20261229b";
 
 const fmtM = (n) => (n | 0).toLocaleString("en-GB") + " m";
 const list = (a) => (a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]);
@@ -15,7 +16,7 @@ const today = () => Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 86400000) +
 
 export function nudgeText(people, depth, me) {
   const who = people.length <= 3 ? list(people.map((p) => p.name)) + ", your turn!" : "Your turn!";
-  return `${who} I got to ${fmtM(depth)} on today's Deep Dive. Can you go deeper?\nhttps://spindecks.app/deep-dive/?c=${depth | 0}&n=${encodeURIComponent(me || "A friend")}&d=${today()}`;
+  return `${who} I got to ${fmtM(depth)} on today's Deep Dive. Can you go deeper?\nhttps://spindecks.app/deep-dive/?c=${depth | 0}&n=${encodeURIComponent(me || "A friend")}&d=${today()}${rivalParam(me)}`;
 }
 // true once it's on its way, "copied" when there's no share sheet, false if they changed their mind.
 async function send(text) {
