@@ -5,16 +5,16 @@
 // got it right (from the results posted with each score), and the results show the
 // whole ladder. Once you're out you can play the rest for fun.
 // Questions: percentile-data.js and percentile-puzzles.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261228f";
-import { getState, save } from "./storage.js?v=20261228f";
-import * as sound from "./sound.js?v=20261228f";
-import { seaMat, mood, creature } from "./playmat.js?v=20261228f";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261228f";
-import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261228f";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261228f";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261228f";
-import { RUNGS, SECS, CHANCE, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261228f";
-import { track, shareLink } from "./track.js?v=20261228f";
+import { el, escapeHtml } from "./quizkit.js?v=20261229a";
+import { getState, save } from "./storage.js?v=20261229a";
+import * as sound from "./sound.js?v=20261229a";
+import { seaMat, mood, creature } from "./playmat.js?v=20261229a";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261229a";
+import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261229a";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261229a";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261229a";
+import { RUNGS, SECS, CHANCE, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261229a";
+import { track, shareLink } from "./track.js?v=20261229a";
 
 const GAME = "percentile";
 const N = RUNGS.length;

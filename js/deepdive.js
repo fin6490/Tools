@@ -9,35 +9,35 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261228f";
-import { US, us } from "./locale.js?v=20261228f";
-import { getState, save } from "./storage.js?v=20261228f";
-import * as sound from "./sound.js?v=20261228f";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261228f";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, myDeviceId } from "./supa.js?v=20261228f";
-import { saveOffer } from "./account.js?v=20261228f";
-import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261228f";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261228f";
-import { markDailyDone, renderNextUp, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261228f";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261228f";
-import { myLeagues, leagueUrl, friendTag, nameFriends } from "./leagues.js?v=20261228f";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261228f";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261228f";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261228f";
-import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261228f";
-import { pictureButton } from "./resultpic.js?v=20261228f";
-import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261228f";
-import { GK_BANK, GK_FILES } from "./divebank.js?v=20261228f";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261228f";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261228f";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261229a";
+import { US, us } from "./locale.js?v=20261229a";
+import { getState, save } from "./storage.js?v=20261229a";
+import * as sound from "./sound.js?v=20261229a";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261229a";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, myDeviceId } from "./supa.js?v=20261229a";
+import { saveOffer } from "./account.js?v=20261229a";
+import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261229a";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261229a";
+import { markDailyDone, renderNextUp, renderChampionMini, renderDailyGrid, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261229a";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261229a";
+import { myLeagues, leagueUrl, friendTag, nameFriends } from "./leagues.js?v=20261229a";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261229a";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261229a";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261229a";
+import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261229a";
+import { pictureButton } from "./resultpic.js?v=20261229a";
+import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261229a";
+import { GK_BANK, GK_FILES } from "./divebank.js?v=20261229a";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261229a";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261229a";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261228f";
-import { track, shareLink } from "./track.js?v=20261228f";
-import { renderYesterday } from "./yesterday.js?v=20261228f";
-import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261228f";
-import { QUIET, crowded, ifCrowd } from "./busy.js?v=20261228f";
-import { renderReminder } from "./remind.js?v=20261228f";
-import { renderNudges, nudgedBy } from "./nudge.js?v=20261228f";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261229a";
+import { track, shareLink } from "./track.js?v=20261229a";
+import { renderYesterday } from "./yesterday.js?v=20261229a";
+import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261229a";
+import { QUIET, crowded, ifCrowd } from "./busy.js?v=20261229a";
+import { renderReminder } from "./remind.js?v=20261229a";
+import { renderNudges, nudgedBy } from "./nudge.js?v=20261229a";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -1126,7 +1126,7 @@ const hasList = (p) => !p || !p.k || p.k in GK_LISTS;
 function fetchList(k) {
   const n = parseInt(k, 36) % GK_FILES;
   if (!gkFiles.has(n)) {
-    const get = (again) => import(`./gk/${n}.js?v=20261228f${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
+    const get = (again) => import(`./gk/${n}.js?v=20261229a${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
     gkFiles.set(n, get("").catch(() => new Promise((r) => setTimeout(r, 1000)).then(() => get("&again"))).catch(() => { gkFiles.delete(n); }));
   }
   return gkFiles.get(n);
@@ -1196,6 +1196,8 @@ function topicsOf(plan, day) {
 // a step up. Matched by prompt wording (some prompts pick their own numbers).
 const MATHS_EASY = ["Name a 2D shape", "Name a 3D shape", "Name a unit of length", "Name a unit of time", "Name a unit of mass", "Name a unit of volume", "Name a type of triangle", "Name a type of quadrilateral", "Name a type of graph or chart", "Name a square number", "Name a multiple of 9", "Name a multiple of 7", "Name a famous mathematician", "Name a maths symbol", "Name a type of angle", "Name a part of a circle", "Name a polygon with more than four sides", "Name a factor of", "Make ", "Name a two-digit prime", "Name a word for the result", "Name a money maths word", "Name a button on a scientific calculator", "Name a cube number"];
 const MATHS_MED = ["Name a type of number", "Name a famous maths constant", "Name a metric prefix", "Name a Greek letter", "Name a branch of maths", "Name a triangular number", "Name a power of 2", "Name a Fibonacci number", "Name a word used in probability", "Name a word used in algebra", "Name a type of fraction", "Name an average", "Name a geometric transformation", "Name a type of symmetry", "Name a named large number", "Name a famous female mathematician", "Name a famous British mathematician", "Name a prime number less than 50", "Name a prime number between 50", "Name a number that is a multiple of both 3 and 4", "Name a 2-digit number whose digits multiply", "Name a two-digit number whose digits add", "Name a three-digit palindromic", "Name a unit of area", "Name an imperial unit", "Name a curve", "Name a type of line", "Name a mathematical or measuring instrument", "Name a number that is both square and even", "Name a common multiple of 6 and 8"];
+const RETIRED_MATHS = ["Name a unit of volume", "Name a unit of area", "Name a metric prefix", "Name a type of symmetry", "Name a geometric transformation", "Name an average", "Name a type of line", "Name a curve", "Name a famous female mathematician",
+  "Name a three-digit palindromic", "Name a common multiple of 6 and 8"]; // one in five ran out of time on these two
 let mathsPools = null;
 function getMathsPools() {
   if (mathsPools) return mathsPools;
@@ -1206,7 +1208,10 @@ function getMathsPools() {
   // Retired like the bank's `until` prompts: still dealt for the days that had them.
   mathsPools.med.forEach((f) => { if (textOf(f) === "Name a famous British mathematician") f.until = 357; });
   // "Make 24" beat 18 of its 33 new divers: too much to type against a clock.
-  mathsPools.easy.forEach((f) => { if (textOf(f).startsWith("Make ")) f.until = 383; });
+  mathsPools.easy.forEach((f) => { if (textOf(f).startsWith("Make ")) f.until = 363; });
+  // Half the answers people gave to most of these were refused: they need a school
+  // term that many have forgotten. They stay in the GCSE and KS3 dives.
+  [...mathsPools.easy, ...mathsPools.med].forEach((f) => { if (RETIRED_MATHS.some((t) => textOf(f).startsWith(t))) f.until = 363; });
   return mathsPools;
 }
 // GCSE maths dive (the /gcse-maths-krillion/ page): seven maths prompts from the
@@ -1438,13 +1443,17 @@ const NY_FACTS = [
 // its pool has had a turn, and two of one family (two "shaped like…", two
 // "there are N of…") never share a day. Practice dives just pick at random.
 const SLOTS = [["gk", 1], ["gk", 1], ["m", "easy"], ["gk", 2], ["m", "med"], ["gk", 2], ["gk", 3]];
+// The number rhymes all joined at once: from #364 they come round one at a time.
+// (A later `from` would have changed the dives already dealt with them.)
+const REST = new Map([["two", 373], ["ten", 380], ["six", 387], ["three", 394], ["four", 401]].map(([w, d]) => [`Name a word that rhymes with ${w}`, d]));
+const resting = (f, day) => day > 363 && day < (REST.get(f.text) || 0);
 // One of the two medium prompts is always popular culture (the one a dive ends on).
 const POP = new Set("title film music tv game sport group history people tech brand kids".split(" "));
 function pickSlots(rng, day, last, exclude) {
   const mp = getMathsPools(), fams = new Set(), used = new Set(), out = [];
   const nums = day == null || day >= NUM_DAY; // numbers, shapes, dates and maths only
   for (const [kind, lv] of SLOTS) {
-    let pool = kind === "gk" ? GK.filter((f) => f.lvl === lv && (day == null ? !f.until && !f.gen : f.from <= day && (!f.until || day <= f.until))) : mp[lv].filter((f) => !f.until || (day != null && day <= f.until));
+    let pool = kind === "gk" ? GK.filter((f) => f.lvl === lv && (day == null ? !f.until && !f.gen : f.from <= day && (!f.until || day <= f.until) && !resting(f, day))) : mp[lv].filter((f) => !f.until || (day != null && day <= f.until));
     pool = pool.filter((f) => !used.has(f) && !(exclude && exclude.has(f)));
     // The first two are the easy ones: an opener, then one that isn't.
     if (nums && kind === "gk") pool = pool.filter((f) => !f.gen && (lv === 1 ? f.start === !out.length : lv !== 2 || POP.has(f.fam) === (out.length === 5)));
@@ -2101,7 +2110,7 @@ function createDive(root, CFG) {
     panel.innerHTML = `<p class="muted dd-boardload">Loading…</p>`;
     try {
       const o = { fx, sound, from, code: room || "", onExit: () => renderLobby(), daily: divedToday() ? null : () => startDaily(), together };
-      if (room != null) (await import("./diveroom.js?v=20261228f")).startRoom(panel, o); else (await import("./partydive.js?v=20261228f")).startParty(panel, o);
+      if (room != null) (await import("./diveroom.js?v=20261229a")).startRoom(panel, o); else (await import("./partydive.js?v=20261229a")).startParty(panel, o);
     } catch { renderLobby("Couldn't load that. Check your connection and try again."); }
   }
   const partyLink = () => (PARTY_ON ? { icon: "phone", label: "Friends", cls: "dd-partyentry", go: () => { fx(sound.beep); openParty("lobby", ""); } } : null);
