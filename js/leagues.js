@@ -9,10 +9,10 @@
 // browser's random device id and a hash of a random per-browser secret (so only
 // that browser can rename itself or leave). The maker's browser keeps the key
 // that manages the league; the server only has its hash.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261229a";
-import { myDeviceId } from "./supa.js?v=20261229a";
-import { CODE_RE, normCode, classDives, weekStartIso } from "./classes.js?v=20261229a";
-import { ico } from "./art.js?v=20261229a";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261229b";
+import { myDeviceId } from "./supa.js?v=20261229b";
+import { CODE_RE, normCode, classDives, weekStartIso } from "./classes.js?v=20261229b";
+import { ico } from "./art.js?v=20261229b";
 
 export { CODE_RE, normCode };
 export const enabled = SUPABASE_ENABLED;
@@ -27,13 +27,13 @@ const SECRET_KEY = "spindeck.leagueSecret";
 const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch { return d; } };
 const write = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 const randHex = (n) => { const b = new Uint8Array(n); crypto.getRandomValues(b); return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join(""); };
-function secret() {
+export function secret() {
   let s = "";
   try { s = localStorage.getItem(SECRET_KEY) || ""; if (!/^[0-9a-f]{32,}$/.test(s)) { s = randHex(16); localStorage.setItem(SECRET_KEY, s); } } catch { s = s || randHex(16); }
   return s;
 }
 
-async function rpc(fn, body) {
+export async function rpc(fn, body) {
   if (!SUPABASE_ENABLED) throw new Error("Leagues need an internet connection.");
   let res;
   try {
