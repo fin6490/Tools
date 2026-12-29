@@ -2,10 +2,10 @@
 // button. Under it: what's next today, a row of small links, the top five, and a
 // single "More" that holds everything else. Nothing here explains itself at length;
 // if a start screen needs a paragraph, it belongs in "How to play".
-import { el, escapeHtml } from "./quizkit.js?v=20261229c";
-import { ico, gameIcon } from "./art.js?v=20261229c";
-import { DAILIES, BONUS, DAILY_SET, dailyDone, nextDaily, dayGoal, tagNext } from "./dailies.js?v=20261229c";
-import { howToPlay } from "./howto.js?v=20261229c";
+import { el, escapeHtml } from "./quizkit.js?v=20261229d";
+import { ico, gameIcon } from "./art.js?v=20261229d";
+import { DAILIES, BONUS, DAILY_SET, dailyDone, nextDaily, dayGoal, tagNext } from "./dailies.js?v=20261229d";
+import { howToPlay } from "./howto.js?v=20261229d";
 
 const FLAME = ico("flame", "ico-flame");
 
