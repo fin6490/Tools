@@ -9,17 +9,17 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml, mathHtml, shortList } from "./quizkit.js?v=20261229b";
-import { ico, medal, gameIcon } from "./art.js?v=20261229b";
-import { ifCrowd } from "./busy.js?v=20261229b";
+import { el, escapeHtml, mathHtml, shortList } from "./quizkit.js?v=20261229c";
+import { ico, medal, gameIcon } from "./art.js?v=20261229c";
+import { ifCrowd } from "./busy.js?v=20261229c";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 export const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, logDiveStep, myDeviceId } from "./supa.js?v=20261229b";
-import { myClass, classRoster, rosterMap } from "./classes.js?v=20261229b";
-import { myLeagues, leagueUrl, leagueRoster, forgetLeague, friendTag, nameFriends } from "./leagues.js?v=20261229b";
-import { track, shareLink } from "./track.js?v=20261229b";
-import { readT, palSvg, dayNum } from "./pals.js?v=20261229b";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, logDiveStep, myDeviceId } from "./supa.js?v=20261229c";
+import { myClass, classRoster, rosterMap } from "./classes.js?v=20261229c";
+import { myLeagues, leagueUrl, leagueRoster, forgetLeague, friendTag, nameFriends } from "./leagues.js?v=20261229c";
+import { track, shareLink } from "./track.js?v=20261229c";
+import { readT, palSvg, dayNum } from "./pals.js?v=20261229c";
 
 // The daily line-up. The first five ("the daily five") are the main games,
 // in play order: each one's results point to the first of them still to play, so
@@ -98,7 +98,7 @@ let justDone = "";
 // more rounds to play, so it only counts down once all four are finished.
 function moveOn(mount, next, currentId, count = justDone === currentId) {
   if (!next || !count || document.querySelector(".dd-classmode")) return;
-  import("./autonext.js?v=20261229b").then((m) => m.autoNext(mount, next, currentId)).catch(() => {});
+  import("./autonext.js?v=20261229c").then((m) => m.autoNext(mount, next, currentId)).catch(() => {});
 }
 
 // Record that today's daily `id` is finished. `score` is optional; `label` is a
@@ -234,6 +234,15 @@ export function renderSetCard(mount) {
       a.href = next.href;
       tagNext(a, next.id, "daily", "today");
       card.appendChild(a);
+    } else if (!done[BONUS.id] && !all) {
+      const a = el("a", "btn primary dl-today-share", "Now go fishing →");
+      a.href = BONUS.href;
+      tagNext(a, BONUS.id, "daily", "today"); logCatch(a);
+      card.appendChild(a);
+      const idle = "Share today's results", b = el("button", "dd-textbtn", idle);
+      b.type = "button";
+      b.addEventListener("click", () => shareOrCopy(b, dailySetShareText(), idle));
+      card.appendChild(b);
     } else {
       const idle = "Share today's results";
       const b = el("button", "btn primary dl-today-share", idle);
@@ -254,14 +263,20 @@ export function renderSetCard(mount) {
 // `reminder` adds the "tell me where I finished" offer to the third's card, for
 // pages that don't already have it. `count` is for moveOn. Taps after a dive are logged as a "next" step
 // (NEXT_STEP says which game).
-const NEXT_STEP = { shoal: 1, angle: 2, percentile: 6, connections: 7 }; // 3 to 5 are challenge links
+const NEXT_STEP = { shoal: 1, angle: 2, percentile: 6, connections: 7, "lobster-pots": 9 }; // 3 to 5 are challenge links
 export async function renderNextUp(mount, currentId, { reminder = false, count } = {}) {
   if (!mount) return;
   const done = dailyDone(), g = dayGoal(done), next = nextDaily(currentId, done);
   const box = el("section", "nx");
   box.setAttribute("aria-label", "Today's puzzles");
   mount.appendChild(box);
-  if (g.n === DAILY_SET && done[currentId]) { threeDone(box, done, next, currentId, reminder); catchRow(box, currentId, done); moveOn(box, next, currentId, count); return; }
+  if (g.n === DAILY_SET && done[currentId]) {
+    threeDone(box, done, next, currentId, reminder);
+    // Three puzzles, then the fishing trip: the count goes to the game's own page
+    // (it's a big download, so nothing loads until they tap Play).
+    moveOn(box, done[BONUS.id] ? next : { ...BONUS, href: "/lobster-pots/" }, currentId, count);
+    return;
+  }
   if (g.n) {
     const { streak, doneToday } = dailySet();
     const pips = `<span class="dl-set-pips" aria-hidden="true">${pipsHtml(g.at, g.of)}</span>`;
@@ -285,13 +300,15 @@ export async function renderNextUp(mount, currentId, { reminder = false, count }
 // Gone once today's trip is done.
 function catchRow(box, currentId, done) {
   if (done[BONUS.id]) return;
-  const a = el("a", "nx-catch", `<img src="/assets/shots/lobster-pots.webp?v=20261229b" alt="" width="720" height="394" loading="lazy" decoding="async"><span class="nx-catch-txt"><b>Or go fishing</b><span>Today's Lobster Pots, for up to ${BONUS_MAX} bonus points</span></span><span class="nx-catch-go" aria-hidden="true">→</span>`);
+  const a = el("a", "nx-catch", `<img src="/assets/shots/lobster-pots.webp?v=20261229c" alt="" width="720" height="394" loading="lazy" decoding="async"><span class="nx-catch-txt"><b>Or go fishing</b><span>Today's Lobster Pots, for up to ${BONUS_MAX} bonus points</span></span><span class="nx-catch-go" aria-hidden="true">→</span>`);
   a.href = BONUS.href;
-  tagNext(a, BONUS.id, currentId, "catch");
+  tagNext(a, BONUS.id, currentId, "catch"); logCatch(a);
   box.appendChild(a);
 }
+const logCatch = (a) => a.addEventListener("click", () => logDiveStep({ day: dayNumber(), mode: "daily", step: NEXT_STEP[BONUS.id], outcome: "next" }));
 
-// The third daily of the day.
+// The third daily of the day: the pal it hatches, then the fishing trip (sharing
+// the three takes its place once that's done), and a way to keep all of it.
 function threeDone(box, done, next, currentId, reminder) {
   let hatched = false;
   try { const t = readT(); hatched = t.palOn !== false && t.got[THREE_PAL] === dayNum(); } catch { /* no storage */ }
@@ -301,8 +318,15 @@ function threeDone(box, done, next, currentId, reminder) {
     + `<p class="nx-done-ttl">That's your three for today!</p>`
     + `<p class="nx-done-sub">${hatched ? "<b>Puff the Pufferfish</b> hatched. " : ""}${streak >= 2 ? `${FLAME} <b>${streak} days in a row.</b> Back tomorrow for ${streak + 1}?` : "Come back tomorrow for three new ones."}</p>`
     + `<ul class="nx-done-list">${DAILIES.filter((d) => done[d.id]).map((d) => `<li>${gameIcon(d.id)} <span>${escapeHtml(d.short)}</span> <b>${escapeHtml(uiLabel(done[d.id], d))}</b></li>`).join("")}</ul>`;
+  const fish = !done[BONUS.id];
+  if (fish) {
+    const a = el("a", "nx-fish", `<img src="/assets/art/village.webp?v=1" alt="" width="1320" height="600" decoding="async"><span class="nx-fish-txt"><b>Now go fishing</b><span>One trip a day. Spend your catch in the village.</span><span class="btn primary">Play Lobster Pots →</span></span>`);
+    a.href = BONUS.href;
+    tagNext(a, BONUS.id, currentId, "after_three"); logCatch(a);
+    card.appendChild(a);
+  }
   const btns = el("div", "nx-done-btns");
-  const idle = "Share my three", b = el("button", "btn primary", idle);
+  const idle = "Share my three", b = el("button", "btn " + (fish ? "ghost" : "primary"), idle);
   b.type = "button";
   b.addEventListener("click", () => shareOrCopy(b, dailySetShareText(), idle));
   btns.appendChild(b);
@@ -314,19 +338,20 @@ function threeDone(box, done, next, currentId, reminder) {
   }
   card.appendChild(btns);
   box.appendChild(card);
+  import("./account.js?v=20261229c").then((m) => { const o = m.saveOffer("Keep your streak, pals and village on any device"); if (o) card.after(o); }).catch(() => {});
   if (reminder) {
     const rm = el("div", "rm-mount"); box.appendChild(rm);
-    import("./remind.js?v=20261229b").then((m) => m.renderReminder(rm, { source: "three" })).catch(() => {});
+    import("./remind.js?v=20261229c").then((m) => m.renderReminder(rm, { source: "three" })).catch(() => {});
   }
 }
 
 // The daily's picture from /daily/: each one is named after the puzzle's address.
-const teaserPic = (d) => `<span class="dl-teaser-pic" aria-hidden="true"><img src="/assets/shots/${d.href.split("/")[1]}.webp?v=20261229b" alt="" width="720" height="381" decoding="async"></span>`;
+const teaserPic = (d) => `<span class="dl-teaser-pic" aria-hidden="true"><img src="/assets/shots/${d.href.split("/")[1]}.webp?v=20261229c" alt="" width="720" height="381" decoding="async"></span>`;
 async function nextCard(box, next, currentId) {
   const kicker = (name) => `<span class="dl-teaser-kicker">${gameIcon(next.id)} Next up · ${escapeHtml(name || next.short)}</span>`;
   if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261229b");
+      const { anglePuzzle, ANGLE_TEST } = await import("./angle.js?v=20261229c");
       const d = new Date();
       const pz = anglePuzzle(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate());
       const a = el("a", "dl-teaser");
@@ -340,7 +365,7 @@ async function nextCard(box, next, currentId) {
   // Percentile's first question; the link opens the ladder on it.
   if (next.id === "percentile") {
     try {
-      const { ladderForDay } = await import("./percentile-data.js?v=20261229b");
+      const { ladderForDay } = await import("./percentile-data.js?v=20261229c");
       const q = ladderForDay(dayNumber())[0];
       const a = el("a", "dl-teaser" + (q.svg ? "" : " has-pic"));
       a.href = "/maths-1-percent-quiz/?go=1";
@@ -353,7 +378,7 @@ async function nextCard(box, next, currentId) {
   // Shoal's first question, right here: type an answer and the game opens on it.
   if (next.id === "shoal") {
     try {
-      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261229b");
+      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261229c");
       const day = dayNumber(), p = firstPrompt(day);
       if (p) {
         const f = el("form", "dl-teaser dl-first");
@@ -386,63 +411,6 @@ const PAIRS = {
 };
 // { id: { score } } for the dailies finished today on this device.
 export const dailyDone = () => readDone().done;
-
-/* ---------- today's dailies, after a game ---------- */
-// Under the "Next up" card: the daily five as a compact row (ticks for the ones
-// done), and the more dailies tucked behind a toggle. Re-draws itself when
-// another daily is marked done.
-const MORE_OPEN_KEY = "spindeck.dlMoreOpen";
-export function renderDailyGrid(mount, currentId) {
-  if (!mount) return;
-  const draw = () => {
-    const done = dailyDone();
-    const n = DAILIES.filter((d) => done[d.id]).length;
-    const k = CORE.filter((d) => done[d.id]).length, goal = dayGoal(done);
-    mount.innerHTML = "";
-    const box = el("section", "dl-grid");
-    box.setAttribute("aria-label", "Today's daily puzzles");
-    box.innerHTML = `<div class="dl-grid-head"><h3 class="dl-grid-ttl">${k === CORE.length ? `Daily five done ${ico("sparkle", "ico-sparkle")}` : "Today's puzzles"}</h3>`
-      + `<span class="dl-grid-prog">${goal.met ? `${goal.at}/${goal.of}` : `${n} of ${DAILY_SET}`}</span></div>`;
-    const card = (d, bonus, i) => {
-      const e = done[d.id];
-      const a = el("a", "dl-gcard" + (e ? " done" : "") + (bonus ? " bonus" : "") + (d.id === currentId ? " cur" : ""));
-      a.href = d.href;
-      tagNext(a, d.id, currentId, "grid");
-      a.innerHTML = `<span class="dl-gcard-ico" aria-hidden="true">${gameIcon(d.id)}</span>`
-        + `<span class="dl-gcard-body"><span class="dl-gcard-name">${i ? `<span class="dl-gcard-n">${i}</span>` : ""}${bonus ? "Bonus: " : ""}${escapeHtml(d.short)}</span>`
-        + `<span class="dl-gcard-blurb">${escapeHtml(d.blurb)}</span></span>`
-        + `<span class="dl-gcard-go">${e ? "✓ " + escapeHtml(uiLabel(e, d)) : "Play →"}</span>`;
-      return a;
-    };
-    const five = el("div", "dl-grid-cards dl-five");
-    CORE.forEach((d, i) => five.appendChild(card(d, false, i + 1)));
-    box.appendChild(five);
-    // More dailies: open by default once the daily five are done.
-    let open = k === CORE.length;
-    try { const v = localStorage.getItem(MORE_OPEN_KEY); if (v) open = v === "1" || open; } catch {}
-    const det = document.createElement("details");
-    det.className = "dl-more";
-    det.open = open;
-    const leftMore = MORE.filter((d) => !done[d.id]).length;
-    det.innerHTML = `<summary class="dl-more-sum">More dailies <span class="muted">${leftMore ? `${leftMore} to play` : "all done"}</span></summary>`;
-    const cards = el("div", "dl-grid-cards");
-    MORE.forEach((d) => cards.appendChild(card(d, false, 0)));
-    cards.appendChild(card(BONUS, true, 0));
-    det.appendChild(cards);
-    det.addEventListener("toggle", () => { try { localStorage.setItem(MORE_OPEN_KEY, det.open ? "1" : "0"); } catch {} });
-    box.appendChild(det);
-    box.appendChild(setLine(n));
-    const board = el("a", "dl-grid-board", `${TROPHY} Today's Daily Champion board →`);
-    board.href = BOARD_HREF;
-    box.appendChild(board);
-    mount.appendChild(box);
-  };
-  draw();
-  if (!mount._dlGridListen) {
-    mount._dlGridListen = true;
-    document.addEventListener("spindeck:daily-done", () => { if (mount.isConnected) draw(); });
-  }
-}
 
 /* ---------- cross-link strip ---------- */
 

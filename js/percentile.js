@@ -5,16 +5,16 @@
 // got it right (from the results posted with each score), and the results show the
 // whole ladder. Once you're out you can play the rest for fun.
 // Questions: percentile-data.js and percentile-puzzles.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261229b";
-import { getState, save } from "./storage.js?v=20261229b";
-import * as sound from "./sound.js?v=20261229b";
-import { seaMat, mood, creature } from "./playmat.js?v=20261229b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261229b";
-import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261229b";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261229b";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261229b";
-import { RUNGS, SECS, CHANCE, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261229b";
-import { track, shareLink } from "./track.js?v=20261229b";
+import { el, escapeHtml } from "./quizkit.js?v=20261229c";
+import { getState, save } from "./storage.js?v=20261229c";
+import * as sound from "./sound.js?v=20261229c";
+import { seaMat, mood, creature } from "./playmat.js?v=20261229c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261229c";
+import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261229c";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261229c";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261229c";
+import { RUNGS, SECS, CHANCE, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261229c";
+import { track, shareLink } from "./track.js?v=20261229c";
 
 const GAME = "percentile";
 const N = RUNGS.length;
@@ -99,8 +99,9 @@ export function initPercentile(root) {
     ]));
     // Started or finished today: the rungs you've climbed.
     if (sd) { const wrap = el("div", "pc-lobby-row"); wrap.innerHTML = ladderHtml(sd.results, -1); card.appendChild(wrap); }
-    // Yesterday's 1% question, answer folded away: something to come back for.
-    try {
+    // Yesterday's 1% question, answer folded away: something to come back for, so
+    // it's for people who've been before. A first visit is just the Start button.
+    if (cfg().last || cfg().best || cfg().daily) try {
       const yq = ladderForDay(dayNumber() - 1)[N - 1];
       const y = el("details", "pc-yest");
       y.innerHTML = `<summary><span class="pc-yest-ttl">Yesterday's 1% question</span> <span class="pc-yest-q">${escapeHtml(yq.text)}</span></summary>${figHtml(yq)}${yq.pics ? `<div class="pc-fig is-small">${yq.pics[yq.answer]}</div>` : ""}`
@@ -319,8 +320,9 @@ export function initPercentile(root) {
       });
     };
     paintRecap();
-    wrap.appendChild(el("p", "pc-recap-ttl", "The whole ladder: tap a question for its answer"));
-    wrap.appendChild(recap);
+    // After the daily it folds away, under the board: eleven questions is a long way to scroll.
+    const ladder = el("details", "dd-fold pc-recapfold", "<summary>All 11 questions and answers</summary>");
+    ladder.open = g.mode !== "daily" || !!fun; ladder.appendChild(recap);
 
     const btns = el("div", "conn-res-btns");
     const share = el("button", g.mode === "daily" ? "btn" : "btn primary", "Share result");
@@ -329,11 +331,15 @@ export function initPercentile(root) {
       track("share", { game: "percentile" }); try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
       try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
     });
-    const again = el("button", "btn ghost", "Random practice ladder");
-    again.addEventListener("click", () => startPractice());
-    const back = el("button", "btn ghost", "Back");
+    const back = el("button", g.mode === "daily" ? "dd-textbtn" : "btn ghost", "Back");
     back.addEventListener("click", () => renderLobby());
-    btns.append(share, again, back);
+    btns.append(share);
+    if (g.mode !== "daily") {   // after the daily, Practice is on the start screen
+      const again = el("button", "btn ghost", "Random practice ladder");
+      again.addEventListener("click", () => startPractice());
+      btns.append(again);
+    }
+    btns.append(back);
     wrap.appendChild(btns);
 
     if (g.mode === "daily") {
@@ -342,6 +348,7 @@ export function initPercentile(root) {
     } else {
       wrap.appendChild(el("p", "muted pc-note", "Practice ladders aren't posted. Play today's ladder to get on the board."));
     }
+    wrap.appendChild(ladder);
     panel.appendChild(wrap);
     toTop(wrap);
     fx(c >= 6 ? sound.fanfare : sound.beep);

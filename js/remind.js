@@ -10,12 +10,12 @@
 // (Android, desktop, iPhone Home Screen app), the Calendar app on iPhone Safari,
 // Google Calendar on Android and Chromebooks. Other options sit one tap behind.
 // Nothing is sent or stored until the player chooses one.
-import { el, escapeHtml } from "./quizkit.js?v=20261229b";
-import { QUIET } from "./busy.js?v=20261229b";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261229b";
-import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261229b";
-import { ico } from "./art.js?v=20261229b";
-import { track } from "./track.js?v=20261229b";
+import { el, escapeHtml } from "./quizkit.js?v=20261229c";
+import { QUIET } from "./busy.js?v=20261229c";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261229c";
+import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261229c";
+import { ico } from "./art.js?v=20261229c";
+import { track } from "./track.js?v=20261229c";
 
 export const VAPID_PUBLIC = "BFPov7zfGERfUY9JyaRXsFZuaRigfgguSEiQ3SnW02Je2YHOmagr-9Ot6xaQ3HctMNQWmQzeio5v6SMbKLbJ4RA";
 const KEY = "spindeck.reminder";
@@ -136,8 +136,8 @@ export function renderReminder(mount, { source = "", result = true, friends = fa
       return;
     }
     if (!open) {
-      // One big button, the best way for this browser, with the time, the other way
-      // and nothing else on a quiet line under it.
+      // One big button, the best way for this browser, and one other way under it.
+      // The time can be changed once it's on (or in their calendar).
       box.classList.add("rm-quick");
       const how = canPush() ? "push" : isIOS() ? "ios" : googleFirst() ? "google" : "ics";
       const sel = hourSelect((st && st.hour) ?? defaultHour());
@@ -145,7 +145,7 @@ export function renderReminder(mount, { source = "", result = true, friends = fa
       const picked = (method) => () => { write({ on: "calendar", hour: +sel.value, t: Date.now() }); track("reminder_on", { method, hour: +sel.value, source, quick: 1 }); setTimeout(draw, 400); };
       const calA = (cls, label) => { const a = el("a", cls + " rm-cal", label); calLink(a, +sel.value); a.addEventListener("click", picked("calendar")); return a; };
       const gcalA = (cls, label) => { const a = el("a", cls + " rm-gcal", label); a.href = gcalHref(+sel.value); a.target = "_blank"; a.rel = "noopener"; a.addEventListener("click", picked("google")); return a; };
-      const BIG = `btn ${source === "daily-page" ? "ghost" : "primary"} rm-push`, cal = ico("calendar", "rm-ico");
+      const BIG = `btn ${source === "daily-page" || mount.closest(".nx") ? "ghost" : "primary"} rm-push`, cal = ico("calendar", "rm-ico");
       let main, alt;
       if (how === "push") {
         main = el("button", BIG, `${ico("bell", "rm-ico")} ${ask}`);
@@ -166,13 +166,12 @@ export function renderReminder(mount, { source = "", result = true, friends = fa
       else { main = calA(BIG, `${cal} ${how === "ios" ? "Add to Calendar" : "Add to my calendar"}`); alt = gcalA("rm-alt", "Google Calendar"); }
       sel.addEventListener("change", () => [main, alt].forEach((a) => { if (a.classList.contains("rm-gcal")) a.href = gcalHref(+sel.value); else if (a.classList.contains("rm-cal")) calLink(a, +sel.value); }));
       if (friends) {
-        const line = el("p", "rm-quickline", "You'll also hear where you finished, at ");
-        line.append(sel, document.createTextNode(" each day."));
+        const line = el("p", "rm-quickline", "You'll also hear where you finished each day.");
         main.classList.replace("primary", "ghost"); box.append(main, line, note); mount.appendChild(box);
         return;
       }
-      const line = el("p", "rm-quickline", how === "push" ? "A message at " : "A daily alert at ");
-      line.append(sel, document.createTextNode(how === "push" ? (result ? " once places are final, or " : " each day, or ") : result && !QUIET ? " to see where you finished, or use " : ", or use "), alt, document.createTextNode("."));
+      const line = el("p", "rm-quickline", "or ");
+      line.append(alt);
       box.append(main, line, note);
       mount.appendChild(box);
       return;
