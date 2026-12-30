@@ -7,7 +7,7 @@
 //
 // Things that can be undone (a name, a chosen pal, being in a league) need the
 // copy both sides last agreed on, `base`: whichever side moved away from it wins.
-import { isAutoName } from "./myname.js?v=20261230c";
+import { isAutoName } from "./myname.js?v=20261230d";
 
 const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -148,7 +148,7 @@ function mergeSet(a, b, today) {
 // The game packs what should follow a player (scripts/core/shared_save.gd in its own
 // repository says what each part is). The purse is one line per device, each of them
 // only ever counting up, so joining the same record twice never adds a coin.
-const LOB_MOST = ["best_ten", "best_quick", "best_daily", "best_streak"], LOB_LISTS = ["prizes", "rooms", "paid_codes"], LOB_DATES = ["bottle", "tree", "rolled", "present", "bargain", "fired", "swapped"];
+const LOB_MOST = ["best_ten", "best_quick", "best_daily", "best_streak", "best_shift"], LOB_LISTS = ["prizes", "rooms", "paid_codes"], LOB_DATES = ["bottle", "tree", "rolled", "present", "bargain", "fired", "swapped", "shift"];
 const each = (x, y, f) => { x = obj(x); y = obj(y); const v = {}; Object.keys({ ...x, ...y }).sort().forEach((k) => { const r = f(x[k], y[k], k); if (r !== undefined && r !== null) v[k] = r; }); return v; };
 const top = (x, y) => Math.max(num(x), num(y));
 const words = (x, y) => [...new Set([...arr(x), ...arr(y)])].filter((s) => typeof s === "string").sort();

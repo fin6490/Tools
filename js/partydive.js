@@ -8,15 +8,15 @@
 // Loaded by js/deepdive.js when someone opens it (or by /deep-dive/?party=1).
 // The live rooms (js/diveroom.js), where everyone has their own phone, share its
 // questions, scoring and screens.
-import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261230c";
-import { DIVE_CORE } from "./deepdive.js?v=20261230c";
-import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261230c";
-import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261230c";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261230c";
-import { dayNumber } from "./dailies.js?v=20261230c";
-import { PALS, palUrl } from "./pals.js?v=20261230c";
-import { ico, medal } from "./art.js?v=20261230c";
-import { track } from "./track.js?v=20261230c";
+import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261230d";
+import { DIVE_CORE } from "./deepdive.js?v=20261230d";
+import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261230d";
+import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261230d";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261230d";
+import { dayNumber } from "./dailies.js?v=20261230d";
+import { PALS, palUrl } from "./pals.js?v=20261230d";
+import { ico, medal } from "./art.js?v=20261230d";
+import { track } from "./track.js?v=20261230d";
 
 const { whenLists, TIERS, GK, POP, gkFactory, crowdTier, canonAnswer, judgedScore, pkOf, diveDayPlan } = DIVE_CORE;
 const MIN = 2, MAX = 6, KEY = "spindeck.party", KEEP_MS = 6 * 3600e3;
@@ -214,7 +214,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null, 
 
   async function toRoom() {
     clear(); fx(sound.tick); S.tab = "room"; store(S);
-    try { (await import("./diveroom.js?v=20261230c")).startRoom(panel, { fx, sound, from, onExit, daily, together }); } catch { setup(); }
+    try { (await import("./diveroom.js?v=20261230d")).startRoom(panel, { fx, sound, from, onExit, daily, together }); } catch { setup(); }
   }
 
   /* ---------- who's playing ---------- */
@@ -435,7 +435,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null, 
     w.appendChild(own);
     w.appendChild(btn("ghost pp-out", "Back to Deep Dive", () => { clear(); onExit(); }));
     fx(sound.fanfare);
-    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261230c").then((m) => m.burst(150)).catch(() => {});
+    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261230d").then((m) => m.burst(150)).catch(() => {});
   }
 
   setup();
