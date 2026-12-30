@@ -3,15 +3,15 @@
 // (all picture sums before day 362), three tries each. The boxes
 // under a puzzle are for working: only the final answer is marked.
 
-import { el, escapeHtml } from "./quizkit.js?v=20261230a";
-import { getState, save } from "./storage.js?v=20261230a";
-import * as sound from "./sound.js?v=20261230a";
-import { seaMat, mood } from "./playmat.js?v=20261230a";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230a";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261230a";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261230a";
-import { track, shareLink } from "./track.js?v=20261230a";
-import { PICS, LEVELS, TRIES, KIND_TEXT, puzzlesForDay, setFor, pointsFor } from "./emojialgebra-data.js?v=20261230a";
+import { el, escapeHtml } from "./quizkit.js?v=20261230b";
+import { getState, save } from "./storage.js?v=20261230b";
+import * as sound from "./sound.js?v=20261230b";
+import { seaMat, mood } from "./playmat.js?v=20261230b";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230b";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261230b";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261230b";
+import { track } from "./track.js?v=20261230b";
+import { PICS, LEVELS, TRIES, KIND_TEXT, puzzlesForDay, setFor, pointsFor } from "./emojialgebra-data.js?v=20261230b";
 
 const GAME = "emoji-algebra";
 // Two sheets of nine pictures, in PICS order: the fruit (build/art/pieces.py), then
@@ -290,29 +290,17 @@ export function initEmojiAlgebra(root) {
     renderGame();
   }
 
-  function shareText() {
-    const title = g.mode === "daily" ? `Emoji Algebra #${g.day}` : "Emoji Algebra (practice)";
-    const rows = g.puzzles[0].old ? g.puzzles.map((p) => `${resultEmoji(p)} ${LEVELS[p.level].name}`).join("\n") : g.puzzles.map((p) => (p.solvedOn == null ? "🟥" : ["🟩", "🟨", "🟧"][p.solvedOn])).join("");
-    return `${title} · ${g.score}/1000\n${rows}\n${shareLink(GAME)}`;
-  }
-
   function renderResults(box) {
     box.innerHTML = "";
     const all = g.puzzles.length, solved = g.puzzles.filter((p) => p.solvedOn != null).length;
     const firsts = g.puzzles.filter((p) => p.solvedOn === 0).length;
     box.appendChild(el("p", "conn-res-score", `${solved}/${all} solved · ${g.score} points`));
     box.appendChild(el("p", "muted ea-res-sub", firsts === all ? "🌟 Every one first time." : solved === all ? "All solved." : `${all - solved} got away. Tap ${all - solved === 1 ? "it" : "one"} above to see how it works.`));
-    const btns = el("div", "conn-res-btns");
-    const share = el("button", "btn primary", "Share result");
-    share.addEventListener("click", async () => {
-      const text = shareText();
-      track("share", { game: GAME }); try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
-    });
-    const again = el("button", "btn ghost", "Random practice set");
-    again.addEventListener("click", () => startPractice());
-    btns.append(share, again);
-    box.appendChild(btns);
+    if (g.mode !== "daily") {   // after the daily, Practice is on the start screen
+      const btns = el("div", "conn-res-btns"), again = el("button", "btn primary", "Random practice set");
+      again.addEventListener("click", () => startPractice());
+      btns.append(again); box.appendChild(btns);
+    }
     if (g.mode === "daily") {
       markDailyDone(GAME, g.score, `${solved}/${all}`);
       const strip = el("div", "dl-strip-mount"); box.appendChild(strip); renderDailyStrip(strip, GAME);

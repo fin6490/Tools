@@ -3,13 +3,12 @@
 // amber (in the word, wrong spot) or grey (not in the word). A daily word the
 // same for everyone, a practice mode, or a custom word a teacher sets for the
 // class. Zero deps.
-import { el } from "./quizkit.js?v=20261230a";
-import { getState, save } from "./storage.js?v=20261230a";
-import * as sound from "./sound.js?v=20261230a";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230a";
-import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261230a";
-import { ANSWERS, MATHS, DAILY_MATHS, VALID } from "./lexiconwords.js?v=20261230a";
-import { track, shareLink } from "./track.js?v=20261230a";
+import { el } from "./quizkit.js?v=20261230b";
+import { getState, save } from "./storage.js?v=20261230b";
+import * as sound from "./sound.js?v=20261230b";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230b";
+import { renderDailyStrip, markDailyDone, dayNumber } from "./dailies.js?v=20261230b";
+import { ANSWERS, MATHS, DAILY_MATHS, VALID } from "./lexiconwords.js?v=20261230b";
 
 // Points for today's word: 1000 for a first-guess solve, −120 per extra guess, a
 // small time penalty (−1 per 3s, capped at 300), never below 200 for a solve. A
@@ -249,8 +248,6 @@ export function initLexicon(root) {
     if (!host) return;
     const old = host.querySelector(".lexicon-results"); if (old) old.remove();
     const res = el("div", "lexicon-results");
-    const sq = (r) => (r === "correct" ? "🟩" : r === "present" ? "🟨" : "⬜");
-    const grid = guesses.map((g) => score(g).map(sq).join("")).join("\n");
     const daily = mode === "daily";
     const sd = daily ? savedDaily() : null;
     if (daily && sd && typeof sd.score === "number") res.appendChild(el("p", "conn-res-score", `${sd.score} points`));
@@ -259,17 +256,10 @@ export function initLexicon(root) {
       mw.innerHTML = `<span class="lexicon-meaning-k">📐 Maths word</span><b>${answer}</b> — ${MATHS[answer]}`;
       res.appendChild(mw);
     }
-    const title = daily ? `Lexicon #${dayNumber()}` : mode === "maths" ? "Lexicon (maths word)" : "Lexicon (practice)";
-    const shareText = `${title} ${won ? guesses.length : "X"}/${ROWS}\n${grid}\n${shareLink("lexicon")}`;
     const btns = el("div", "conn-res-btns");
-    const share = el("button", "btn primary", "Share result");
-    share.addEventListener("click", async () => {
-      track("share", { game: "lexicon" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
-    });
     const again = el("button", "btn ghost", mode === "maths" ? "Another maths word" : "Practice word");
     again.addEventListener("click", () => { if (mode === "maths") startGame(mathsWord()); else { mode = "practice"; startGame(randWord()); } });
-    btns.append(share, again);
+    btns.append(again);
     res.appendChild(btns);
     if (daily) {
       markDailyDone("lexicon", (sd && sd.score) || 0, `${won ? guesses.length : "X"}/${ROWS}`);

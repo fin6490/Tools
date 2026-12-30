@@ -7,25 +7,24 @@
 // they were worth come up. The daily is the same for everyone and posts to the
 // puzzle board. Days before that dealt from Deep Dive's banks with the points
 // flipped, and still do (for "Yesterday's Shoal").
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261230a";
-import { getState, save } from "./storage.js?v=20261230a";
-import * as sound from "./sound.js?v=20261230a";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230a";
-import { LOGIC, NUMS, NUMBERY, POP, FIRST_DAY } from "./shoalbank.js?v=20261230a";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261230a";
-import { markDailyDone, renderNextUp, dayNumber, dailyDone } from "./dailies.js?v=20261230a";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261230a";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261230a";
-import { DIVE_CORE } from "./deepdive.js?v=20261230a";
-import { ico, badge, lockedBadge } from "./art.js?v=20261230a";
-import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261230a";
-import { pictureButton } from "./resultpic.js?v=20261230a";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261230b";
+import { getState, save } from "./storage.js?v=20261230b";
+import * as sound from "./sound.js?v=20261230b";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230b";
+import { LOGIC, NUMS, NUMBERY, POP, FIRST_DAY } from "./shoalbank.js?v=20261230b";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261230b";
+import { markDailyDone, renderNextUp, dayNumber, dailyDone } from "./dailies.js?v=20261230b";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261230b";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261230b";
+import { DIVE_CORE } from "./deepdive.js?v=20261230b";
+import { ico, badge, lockedBadge } from "./art.js?v=20261230b";
+import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261230b";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, nextKeys } from "./seascene.js?v=20261230a";
-import { track, shareLink } from "./track.js?v=20261230a";
-import { renderYesterday } from "./yesterday.js?v=20261230a";
-import { ifCrowd } from "./busy.js?v=20261230a";
-import { renderReminder } from "./remind.js?v=20261230a";
+import { createSeaScene, seaStage, nextKeys } from "./seascene.js?v=20261230b";
+import { track } from "./track.js?v=20261230b";
+import { renderYesterday } from "./yesterday.js?v=20261230b";
+import { ifCrowd } from "./busy.js?v=20261230b";
+import { renderReminder } from "./remind.js?v=20261230b";
 
 const { keysFor, hasList, listsFor, listsIn, whenLists, ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS, numify, gkMatcher } = DIVE_CORE;
 const GAME = "shoal";
@@ -56,7 +55,6 @@ const SIZES = [
 ];
 const sizeAt = (name) => SIZES.find((z) => z.name === name).n;
 const sizeFor = (n, scale = 1) => SIZES.reduce((z, x) => (n / scale >= x.n ? x : z), SIZES[0]);
-const fishEmoji = (t) => (t < 0 ? "🫧" : t <= 1 ? "🐟" : t <= 3 ? "🐠" : "🦐");
 
 // A little fish, shaded and tinted by `color` (faces left).
 const FISH = REEF_FISH;
@@ -867,28 +865,16 @@ export function initShoal(root) {
     const again = el("button", "btn " + (g.daily ? "ghost" : "primary"), g.daily ? "Random shoal" : "Play again");
     const goAgain = () => { game = newGame(false); fx(sound.beep); renderIntro(renderPrompt); };
     again.addEventListener("click", () => { if (g.daily) track("again_click", { game: "shoal", from: "row" }); goAgain(); });
-    const nudge = null;
-    const share = el("button", "btn ghost", "Share");
-    const shareText = `${g.daily ? "Shoal #" + g.day : "Shoal"} — ${fmt(n)} fish 🐟\n${tiers.map(fishEmoji).join("")}\nCan you think like the crowd? ${shareLink("maths-hivemind")}`;
-    share.addEventListener("click", async () => {
-      track("share", { game: "shoal" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share"), 1600); } catch { share.textContent = "Copy failed"; }
-    });
     const back = el("button", "btn ghost", "Back");
     back.addEventListener("click", () => renderLobby());
-    const PICS = ["#3d8bff", "#3d8bff", "#ff9a3d", "#ff9a3d", "#ff7d7d", "#ff7d7d"];
-    const picture = pictureButton({
-      row, game: "shoal", name: "shoal-result.jpg", text: () => shareText,
-      draw: () => ({ game: "shoal", kick: g.daily ? "Shoal #" + g.day : "Shoal", big: `${fmt(n)} fish`, sub: sizeFor(n, g.scale).name, squares: tiers.map((t) => (t < 0 ? "rgba(255,255,255,.22)" : PICS[t])), line: null, fish: Math.round(n / (MAXFISH * g.scale) * 17), ask: "Can you think like the crowd?", url: "spindecks.app/maths-hivemind" }),
-    });
-    if (g.daily) { share.className = "btn primary"; row.append(share, picture, again, back); } else row.append(again, share, picture, back);
+    row.append(again, back);
     wrap.appendChild(row);
 
     // The daily's results lead with what to do next, as Deep Dive's do: the
-    // next daily, Share, another shoal, then tomorrow's first question and reminder.
+    // next daily, another shoal, then tomorrow's first question and reminder.
     if (g.daily) {
       const anchor = wrap.querySelector(".dd-streakline") || wrap.querySelector(".dd-zone");
-      const lift = [teaser, row, nudge, tmBox].filter(Boolean);
+      const lift = [teaser, row, tmBox].filter(Boolean);
       if (anchor && lift.length) anchor.after(...lift);
     }
     panel.appendChild(wrap);

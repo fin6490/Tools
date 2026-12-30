@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261230a" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261230b" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -115,7 +115,7 @@ ${ld}`;
 // have them all year.
 const SEASONAL = false;
 const TAB_GROUPS = [
-  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, { href: "/lobster-pots/", nav: "Lobster Pots" }, { href: "/league/", nav: "Friend leagues" }, "deep-dive", "maths-1-percent-quiz", "daily-angle", "maths-connections", "maths-grid", "maths-daily-quiz", "maths-pips", "chess-puzzle", "emoji-algebra", "maths-hivemind"] },
+  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, { href: "/lobster-pots/", nav: "Lobster Pots" }, { href: "/league/", nav: "Friend leagues" }, "deep-dive", "daily-angle", "maths-1-percent-quiz", "maths-connections", "maths-grid", "maths-daily-quiz", "maths-pips", "chess-puzzle", "emoji-algebra", "maths-hivemind"] },
   { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
   { label: "Score & time", short: "Score", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Quiz games", short: "Quiz", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "class-quiz", ...(SEASONAL ? ["christmas-quiz"] : []), { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
@@ -944,7 +944,7 @@ function toolCopy(t) {
 // Internal links to related tools — same hub category first (padded with other
 // maths games). Keeps every tool page linked into the site rather than a dead end.
 function relatedFor(slug) {
-  if (slug === "lobster-pots") return ["deep-dive", "maths-1-percent-quiz", "daily-angle", "maths-connections"];
+  if (slug === "lobster-pots") return ["deep-dive", "daily-angle", "maths-1-percent-quiz", "maths-connections"];
   const grp = HUB_CATS.find((c) => c.slugs.includes(slug));
   let sl = grp ? grp.slugs.filter((s) => s !== slug) : [];
   // Dailies link to the rest of the daily five first, then the more dailies.
@@ -1067,7 +1067,7 @@ ${SW_REG}
 // Hub layout: tools grouped into clear categories with a short one-line blurb
 // each (kept here so the cards stay tight without touching every tool's content).
 const HUB_CATS = [
-  { label: "Daily puzzles", short: "Dailies", slugs: ["deep-dive", "maths-1-percent-quiz", "daily-angle", "maths-connections", "maths-grid"] },
+  { label: "Daily puzzles", short: "Dailies", slugs: ["deep-dive", "daily-angle", "maths-1-percent-quiz", "maths-connections", "maths-grid"] },
   { label: "More daily puzzles", slugs: ["maths-daily-quiz", "maths-pips", "chess-puzzle", "emoji-algebra", "maths-hivemind"] },
   { label: "Maths games", slugs: ["new-year-maths-quiz", "axiom", "numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion"] },
   { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
@@ -1082,8 +1082,8 @@ const HUB_HREF = { "lobster-pots": "/lobster-pots/play/" };
 // The first five are the daily five (the main games, in play order).
 const DAILY_PAGE = [
   ["deep-dive", "deep-dive", "/deep-dive/", "Deep Dive (maths Krillion)", "Seven prompts where the rarest answer wins."],
-  ["percentile", "maths-1-percent-quiz", "/maths-1-percent-quiz/", "Percentile (maths 1% Club)", "11 questions, from the 90% one to the 1% one."],
   ["angle", "daily-angle", "/daily-angle/", "Daily Angle", "Four rounds: guess, draw, compare, spot it."],
+  ["percentile", "maths-1-percent-quiz", "/maths-1-percent-quiz/", "Percentile (maths 1% Club)", "11 questions, from the 90% one to the 1% one."],
   ["connections", "maths-connections", "/maths-connections/", "Maths Connections", "Sort 16 tiles into 4 hidden groups."],
   ["maths-grid", "maths-grid", "/maths-grid/", "Maths Grid", "Every number fits its row and its column."],
   ["axiom-daily", "maths-daily-quiz", "/maths-daily-quiz/", "Axiom Daily (maths daily quiz)", "A crossword made of sums."],
@@ -1250,7 +1250,7 @@ ${SW_REG}
 // combined "Daily Champion" leaderboard (js/dailyhub.js fills both in).
 function dailyPage() {
   const title = "Daily Puzzles — Free Daily Maths & Word Games | SpinDecks";
-  const description = "Free daily puzzles, new every day and the same for everyone. The daily five: Deep Dive (maths Krillion), Percentile (maths 1% Club), Daily Angle, Maths Connections and Maths Grid. Plus Axiom Daily, Maths Pips, a chess puzzle, Emoji Algebra, Shoal (maths Noillirk) and a Lobster Pots bonus, and a combined Daily Champion leaderboard.";
+  const description = "Free daily puzzles, new every day and the same for everyone. The daily five: Deep Dive (maths Krillion), Daily Angle, Percentile (maths 1% Club), Maths Connections and Maths Grid. Plus Axiom Daily, Maths Pips, a chess puzzle, Emoji Algebra, Shoal (maths Noillirk) and a Lobster Pots bonus, and a combined Daily Champion leaderboard.";
   const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: "SpinDecks daily puzzles", url: SITE.origin + "/daily/", description };
   const h = head({ title, description, canonicalPath: "/daily/", jsonld: [ld] });
   const card = ([id, slug, href, name, blurb], n) => {
@@ -1304,7 +1304,7 @@ ${SW_REG}
 const CLASS_FAQ = [
   ["Do pupils need an account or an email address?", "No. Pupils type the class code and a first name or nickname, and that's it. Their scores post from their own browser, like everyone else's on the daily boards."],
   ["Do I need to sign up to make a class?", "No. Type a class name and you get a code straight away. The browser you made it on keeps the key that lets you remove names or delete the class, so make it on the computer you teach from."],
-  ["What counts on the class board?", "Every daily puzzle: Deep Dive, Percentile, Daily Angle, Maths Connections, Maths Grid and the five more dailies. Each is worth up to 100 Champion points a day (10 for playing, plus up to 90 for how close you got to the day's best in the world). There's also a board of each pupil's deepest KS3, GCSE and A-level practice dive this week."],
+  ["What counts on the class board?", "Every daily puzzle: Deep Dive, Daily Angle, Percentile, Maths Connections, Maths Grid and the five more dailies. Each is worth up to 100 Champion points a day (10 for playing, plus up to 90 for how close you got to the day's best in the world). There's also a board of each pupil's deepest KS3, GCSE and A-level practice dive this week."],
   ["Who can see the class board?", "Anyone with the class code or link. Ask pupils to use a first name and initial or a nickname, never a full name, and remove any name you don't want on the board."],
   ["Can a pupil be in two classes?", "Each browser is in one class at a time. Joining a new class leaves the old one, and scores on the main boards aren't affected."],
   ["When does the board reset?", "Today's board starts again at midnight UK time and the weekly board on Monday. Last week's final table is kept under the weekly board."],
@@ -1333,7 +1333,7 @@ ${simpleHeader()}
 ${fold("How it works", `    <ol>
       <li><b>Make the class.</b> Type a class name, like “8X3 maths”, and you get a 6-character code.</li>
       <li><b>Pupils join.</b> They go to spindecks.app/class-leaderboard on a phone, tablet or laptop and enter the code and a first name or nickname. Or show the code on the board.</li>
-      <li><b>Play the dailies.</b> <a href="/deep-dive/">Deep Dive</a>, <a href="/maths-1-percent-quiz/">Percentile</a>, <a href="/daily-angle/">Daily Angle</a>, <a href="/maths-connections/">Maths Connections</a> and <a href="/maths-grid/">Maths Grid</a> are new every day, about fifteen minutes in all. Every daily earns Champion points.</li>
+      <li><b>Play the dailies.</b> <a href="/deep-dive/">Deep Dive</a>, <a href="/daily-angle/">Daily Angle</a>, <a href="/maths-1-percent-quiz/">Percentile</a>, <a href="/maths-connections/">Maths Connections</a> and <a href="/maths-grid/">Maths Grid</a> are new every day, about fifteen minutes in all. Every daily earns Champion points.</li>
       <li><b>Check the board.</b> Today's and this week's class tables, plus each pupil's deepest <a href="/ks3-maths-krillion/">KS3</a>, <a href="/gcse-maths-krillion/">GCSE</a> and <a href="/a-level-maths-krillion/">A-level</a> practice dive this week.</li>
     </ol>
     <p>It works well as a homework habit (one daily a night) or a Monday-morning “who won the week?” starter. For a whole-class game on the board, try <a href="/deep-dive/">Deep Dive in class mode</a> or the ideas on the <a href="/teachers/">maths starters for teachers</a> page.</p>
@@ -1525,7 +1525,7 @@ const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you 
   <h2>If you sign in</h2>
   <p>Signing in is optional and free. We store your <strong>email address</strong>, only to send you a sign-in code and to know the account is yours. So your scores can follow you from device to device, we also store one record with it: your daily puzzle results, best scores, streaks and badges, your most recent accepted Deep Dive and Shoal answers, the pals you've unlocked, your nickname, the friend leagues and classes you're in (with the keys that let you manage them), your Lobster Pots progress (coins, village, medals, looks and any half-played season), and the random player ID the public boards use. That means that, for signed-in players only, we could tell which board entries belong to which email address. We don't use it for that, we never show your email address to anyone, and nobody else can read your record. If you have Premium, your wheels, quiz sets, settings and branding are saved too, and payments are handled by Stripe, so we never see your card. It's all stored with Supabase (in London, UK). Signing out leaves your scores on that device. To delete your account and everything saved with it, email <a href="mailto:hello@spindecks.app">hello@spindecks.app</a> from that address.</p>
   <h2>Save and share buttons (Grow)</h2>
-  <p>The heart and share buttons in the corner of the screen come from Grow, run by Mediavine. Grow loads on every page so the buttons work. It checks roughly where you are to apply the right privacy rules, and it records basic visit and button use. If you use it to save pages, you can create a Grow account; that account and the data Grow collects are covered by <a href="https://www.mediavine.com/legal-and-privacy-center/" target="_blank" rel="noopener">Mediavine's privacy policy</a>, not this one.</p>
+  <p>The heart and share buttons in the corner of the home page and the text pages come from Grow, run by Mediavine. Grow loads on every page. It checks roughly where you are to apply the right privacy rules, and it records basic visit and button use. If you use it to save pages, you can create a Grow account; that account and the data Grow collects are covered by <a href="https://www.mediavine.com/legal-and-privacy-center/" target="_blank" rel="noopener">Mediavine's privacy policy</a>, not this one.</p>
   <h2>The one thing we do collect</h2>
   <p>If you choose to join the <strong>Pro waitlist</strong>, you give us your email address. That address is sent to a third-party form provider (Formspree) purely so we can email you when the Pro tier launches. We do not sell it, share it, or use it for anything else, and you can ask us to delete it at any time.</p>
   <h2>The Meridian (premium game)</h2>

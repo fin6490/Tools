@@ -12,17 +12,17 @@
 // today's daily dive together: it's scored as it is alone (a chain bonus, nothing
 // shared), and each player's dive counts as their own daily, on the leaderboard
 // and all, if they haven't had today's and were there from the first question.
-import { US } from "./locale.js?v=20261230a";
-import { el, escapeHtml } from "./quizkit.js?v=20261230a";
-import { DIVE_CORE } from "./deepdive.js?v=20261230a";
-import { PARTY, startParty } from "./partydive.js?v=20261230a";
-import { diveRoom, diveStats, logDiveStep } from "./supa.js?v=20261230a";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261230a";
-import { dayNumber } from "./dailies.js?v=20261230a";
-import { qrSvg } from "./qr.js?v=20261230a";
-import { siteName, isAutoName } from "./myname.js?v=20261230a";
-import { ico } from "./art.js?v=20261230a";
-import { track } from "./track.js?v=20261230a";
+import { US } from "./locale.js?v=20261230b";
+import { el, escapeHtml } from "./quizkit.js?v=20261230b";
+import { DIVE_CORE } from "./deepdive.js?v=20261230b";
+import { PARTY, startParty } from "./partydive.js?v=20261230b";
+import { diveRoom, diveStats, logDiveStep } from "./supa.js?v=20261230b";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261230b";
+import { dayNumber } from "./dailies.js?v=20261230b";
+import { qrSvg } from "./qr.js?v=20261230b";
+import { siteName, isAutoName } from "./myname.js?v=20261230b";
+import { ico } from "./art.js?v=20261230b";
+import { track } from "./track.js?v=20261230b";
 
 const { whenLists, listsFor, pkOf, TIERS, canonAnswer, chainMult, N_PROMPTS } = DIVE_CORE;
 const { load, store, LENGTHS, FIRST_PALS, PAL_IDS, ALL_Q, reduced, xmasSeason, comingUp, pickQuestions, gainsOf, keyOf, fmtM,
@@ -525,13 +525,7 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
     const wait = el("p", "pp-kick pr-wait"); wait.setAttribute("role", "status"); w.appendChild(wait);
     const acts = el("div", "dojo-editbtns pp-acts");
     const again = btn(st.day ? "ghost" : "primary", "Play again ▸", () => start(again, false));
-    const share = btn("ghost", "Share", async () => {
-      const text = `Deep Dive with friends 🤿\n${st.day ? W.lines.replace(/^Best answer:.*\n/m, "") : W.lines}Play with yours: spindecks.app/${PAGE}/?room=1&s=1`;
-      track("share", { game: "deep-dive", kind: "room_result" });
-      try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => { share.textContent = "Share"; }, 1600); } catch { share.textContent = "Copy failed"; }
-    });
-    acts.append(again, share, btn("ghost", "Leave", leave)); w.appendChild(acts);
+    acts.append(again, btn("ghost", "Leave", leave)); w.appendChild(acts);
     if (daily && canDay() && !st.day) {
       const own = el("section", "pp-own", `<div><p class="pp-own-ttl">Now take today's daily dive</p><p>Seven new questions, the same for everyone. Who goes deepest?</p></div>`);
       const go = btn("ghost pp-daily", "", () => { if (isHost() && roster().length > 1) start(go, true); else off(daily); });
@@ -540,7 +534,7 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
       w.appendChild(own);
     }
     fx(sound.fanfare);
-    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261230a").then((m) => m.burst(150)).catch(() => {});
+    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261230b").then((m) => m.burst(150)).catch(() => {});
     const update = () => {
       const here = roster(), few = here.length < 2;
       again.hidden = !isHost() || few;

@@ -4,17 +4,16 @@
 // (all nine, no wrong guesses). After a daily, the grid shows how rare each answer
 // was among today's players (from the answers posted with each score) and the
 // crowd's favourite for every square. Rules and the daily grid: mathsgrid-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261230a";
-import { getState, save } from "./storage.js?v=20261230a";
-import * as sound from "./sound.js?v=20261230a";
-import { seaMat, mood } from "./playmat.js?v=20261230a";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230a";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261230a";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261230a";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261230a";
-import { ifCrowd } from "./busy.js?v=20261230a";
-import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261230a";
-import { track, shareLink } from "./track.js?v=20261230a";
+import { el, escapeHtml } from "./quizkit.js?v=20261230b";
+import { getState, save } from "./storage.js?v=20261230b";
+import * as sound from "./sound.js?v=20261230b";
+import { seaMat, mood } from "./playmat.js?v=20261230b";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230b";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261230b";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261230b";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261230b";
+import { ifCrowd } from "./busy.js?v=20261230b";
+import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261230b";
 
 const GAME = "maths-grid";
 const GUESSES = 12;
@@ -46,7 +45,6 @@ function originality(crowd, picks) {
   picks.forEach((p, i) => { if (!p) return; const pc = pctSame(crowd, i, p); sum += pc == null ? 100 : 100 - pc; });
   return Math.round(sum / 9);
 }
-const rarityEmoji = (pc) => (pc == null ? "🟩" : pc === 0 ? "🟪" : pc < 10 ? "🟦" : pc < 35 ? "🟩" : "🟨");
 
 export function initMathsGrid(root) {
   const panel = root.querySelector(".mathsgrid-panel");
@@ -289,14 +287,6 @@ export function initMathsGrid(root) {
       (fav ? ` <span class="mg-favline">Crowd favourite: <b>${fav.n}</b> (${fav.pct}% of players).</span>` : "");
   }
 
-  function shareText() {
-    const filled = g.picks.filter(Boolean).length;
-    const rows = [0, 1, 2].map((r) => [0, 1, 2].map((c) => { const i = r * 3 + c, n = g.picks[i]; return n ? (crowd ? rarityEmoji(pctSame(crowd, i, n)) : "🟩") : "⬛"; }).join("")).join("\n");
-    const og = originality(crowd, g.picks);
-    const title = g.mode === "daily" ? `Maths Grid #${g.day}` : "Maths Grid (practice)";
-    return `${title} · ${filled}/9 · ${g.score} pts\n${rows}${og != null && crowd.players >= 3 ? `\nOriginality ${og}/100` : ""}\n${shareLink("maths-grid")}`;
-  }
-
   function renderResults() {
     const box = q(".mg-results"); if (!box) return;
     box.innerHTML = "";
@@ -309,17 +299,11 @@ export function initMathsGrid(root) {
     if (g.mode === "daily") crowdBox.innerHTML = supaEnabled ? `<p class="muted">Checking how rare your answers were…</p>` : "";
     else crowdBox.innerHTML = `<p class="muted">Practice grids aren't shared, so there's no crowd to compare with. Tap any square to see its answers.</p>`;
 
-    const btns = el("div", "conn-res-btns");
-    const share = el("button", "btn primary", "Share result");
-    share.addEventListener("click", async () => {
-      const text = shareText();
-      track("share", { game: "maths-grid" }); try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
-    });
-    const again = el("button", "btn ghost", "Random practice grid");
-    again.addEventListener("click", () => startPractice());
-    btns.append(share, again);
-    box.appendChild(btns);
+    if (g.mode !== "daily") {   // after the daily, Practice is on the start screen
+      const btns = el("div", "conn-res-btns"), again = el("button", "btn primary", "Random practice grid");
+      again.addEventListener("click", () => startPractice());
+      btns.append(again); box.appendChild(btns);
+    }
 
     if (g.mode === "daily") {
       markDailyDone(GAME, g.score, `${filled}/9`);

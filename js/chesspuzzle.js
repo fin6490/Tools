@@ -7,16 +7,15 @@
 // so an in-progress game from those days still resumes. A wrong move costs a
 // point but you can try again. Spoiler-free share and a daily leaderboard
 // (fewest wrong tries + fastest wins). Resumes on refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261230a";
-import { getState, save } from "./storage.js?v=20261230a";
-import * as sound from "./sound.js?v=20261230a";
-import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261230a";
-import { PUZZLES } from "./chesspuzzles.js?v=20261230a";
-import { WEEK } from "./chesspuzzles2.js?v=20261230a";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230a";
-import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261230a";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261230a";
-import { track, shareLink } from "./track.js?v=20261230a";
+import { el, escapeHtml } from "./quizkit.js?v=20261230b";
+import { getState, save } from "./storage.js?v=20261230b";
+import * as sound from "./sound.js?v=20261230b";
+import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261230b";
+import { PUZZLES } from "./chesspuzzles.js?v=20261230b";
+import { WEEK } from "./chesspuzzles2.js?v=20261230b";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230b";
+import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261230b";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261230b";
 
 // Flat pieces, the same on every phone: the solid chess shapes from DejaVu Sans, a free font.
 const SHAPE = {
@@ -34,7 +33,6 @@ const uci = (m) => SQ(m.from) + SQ(m.to) + (m.promo || "");
 const dayNumber = () => Math.max(1, Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 86400000) + 1);
 // Day 354 = 20 Dec 2026: the switch to the Lichess bank (one list per weekday).
 export const GEN2_DAY = 354;
-const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const weekdayOf = (d) => new Date(Date.UTC(2026, 0, d)).getUTCDay();
 const unpack = ([id, fen, mv, r, th], extra) => ({ gen: 2, id, fen, moves: mv.split(" "), rating: r, themes: th ? th.split(" ") : [], ...extra });
 function puzzle2ForDay(d) {
@@ -297,17 +295,9 @@ export function initChessPuzzle(root) {
         : "Come back tomorrow for a new one."));
       if (won) res.appendChild(el("p", "conn-res-score", `${score} points`));
 
-      const emo = won ? (wrong === 0 ? "✅ clean" : "✅") : "❌";
-      const title = "Daily Chess Puzzle #" + dayNumber();
-      const shareText = `${title}\n♟ Mate in ${puz.mate} ${emo}${won ? ` · ${wrong} wrong` : ""}\n${shareLink("chess-puzzle")}`;
       const btns = el("div", "conn-res-btns");
-      const share = el("button", "btn primary", "Share result");
-      share.addEventListener("click", async () => {
-        track("share", { game: "chess-puzzle" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
-        try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
-      });
       const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
-      btns.append(share, back); res.appendChild(btns);
+      btns.append(back); res.appendChild(btns);
       markDailyDone("chess-puzzle", score || 0, won && score > 0 ? `${score.toLocaleString("en-GB")} pts` : won ? "✅" : "❌");
       const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "chess-puzzle");
 
@@ -479,22 +469,12 @@ export function initChessPuzzle(root) {
       const info = el("p", "cpz-themes");
       info.innerHTML = `${th.length ? `<b>${escapeHtml(th.join(" · "))}</b><br>` : ""}Solution: <span class="cpz-line">${escapeHtml(solutionSAN())}</span><br><span class="muted">Rated ${p2.rating} · <a href="https://lichess.org/training/${encodeURIComponent(p2.id)}" target="_blank" rel="noopener">puzzle ${escapeHtml(p2.id)} from the Lichess open database ↗</a></span>`;
       res.appendChild(info);
-      const btns = el("div", "conn-res-btns");
-      const emo = won ? (wrong === 0 ? "✅ clean" : "✅") : "❌";
-      if (!g2.practice) {
-        const shareText = `Daily Chess Puzzle #${g2.day}\n♟ ${DAY_NAMES[weekdayOf(g2.day)]} · rated ${p2.rating} ${emo}${won ? ` · ${wrong} wrong` : ""}\n${shareLink("chess-puzzle")}`;
-        const share = el("button", "btn primary", "Share result");
-        share.addEventListener("click", async () => {
-          track("share", { game: "chess-puzzle" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
-          try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
-        });
-        btns.appendChild(share);
-      }
-      const more = el("button", g2.practice ? "btn primary" : "btn ghost", "Practice puzzle");
-      more.addEventListener("click", () => { fx(sound.beep); startGame2(practicePuzzle()); });
-      btns.append(more); res.appendChild(btns);
-      if (!g2.practice) {
-        markDailyDone("chess-puzzle", g2.score || 0, g2.score > 0 ? `${g2.score.toLocaleString("en-GB")} pts` : emo);
+      if (g2.practice) {   // after the daily, Practice is on the start screen
+        const btns = el("div", "conn-res-btns"), more = el("button", "btn primary", "Practice puzzle");
+        more.addEventListener("click", () => { fx(sound.beep); startGame2(practicePuzzle()); });
+        btns.append(more); res.appendChild(btns);
+      } else {
+        markDailyDone("chess-puzzle", g2.score || 0, g2.score > 0 ? `${g2.score.toLocaleString("en-GB")} pts` : won ? "✅" : "❌");
         const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "chess-puzzle");
       }
       const lb = el("div", "cpz-lb"); res.appendChild(lb);
