@@ -1,9 +1,9 @@
 // hatch.js — the egg from yesterday's Deep Dive opens (pal.js loads this on the day).
 // It wobbles, cracks, and there's your new pal. One window, once a day, and one
 // button: today's dive, with them at the porthole.
-import { readT, writeT, eggReady, hatchEgg, palUrl, PAL_BY_ID, dayNum } from "./pals.js?v=20261230d";
-import { logDiveStep } from "./supa.js?v=20261230d";
-import { track } from "./track.js?v=20261230d";
+import { readT, writeT, eggReady, hatchEgg, palUrl, PAL_BY_ID, dayNum } from "./pals.js?v=20261230e";
+import { logDiveStep } from "./supa.js?v=20261230e";
+import { track } from "./track.js?v=20261230e";
 
 const WOBBLE = 1500;
 const log = (step) => logDiveStep({ day: dayNum(), mode: "daily", step, outcome: "next" });   // 12: it hatched, 13: they dived with it

@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261230d" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261230e" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -36,8 +36,12 @@ const FAVICON =
 const GROW = `<script data-grow-initializer="">!(function(){window.growMe||((window.growMe=function(e){window.growMe._.push(e);}),(window.growMe._=[]));var go=function(){var e=document.createElement("script");(e.type="text/javascript"),(e.src="https://faves.grow.me/main.js"),(e.defer=!0),e.setAttribute("data-grow-faves-site-id","U2l0ZToxNTUxYWFjNi1jZWUwLTQ0YjYtOTc3OC03YTMyYjhhMzk1MDE=");document.head.appendChild(e);};var later=function(){"requestIdleCallback" in window?requestIdleCallback(go,{timeout:4000}):setTimeout(go,1500);};document.readyState==="complete"?later():window.addEventListener("load",later,{once:true});})();</script>`;
 // Google Analytics 4: js/consent.js asks once and loads it only after Allow.
 const CONSENT = `<script src="/js/consent.js?v=${SITE.token}" defer></script>`;
+// Never finished a daily puzzle: <html class="is-new">. Anything marked .not-new
+// (leagues, boards, trophies) waits until they have, so a first visit is just the
+// puzzles. Set here, before the page draws, so nothing jumps.
+const FIRST_VISIT = `try{var j=function(k){return JSON.parse(localStorage.getItem("spindeck."+k)||"null")||{}},d=j("trophies").days,f=j("dailies").done;if(!(d&&d.length)&&!(f&&Object.keys(f).length)&&!j("dailyset").last)document.documentElement.classList.add("is-new")}catch(e){}`;
 const THEME_INIT =
-  `<script>try{var s=JSON.parse(localStorage.getItem("spindeck.v1"));if(s&&s.theme)document.documentElement.dataset.theme=s.theme;}catch(e){}</script>`;
+  `<script>try{var s=JSON.parse(localStorage.getItem("spindeck.v1"));if(s&&s.theme)document.documentElement.dataset.theme=s.theme;}catch(e){}${FIRST_VISIT}</script>`;
 
 // SW registration (absolute path; works from any route).
 const SW_REG =
@@ -105,24 +109,72 @@ ${CONSENT}
 ${ld}`;
 }
 
-// Nav tabs (real links). `active` = the view for the current page, or null.
-// The tabs are clustered into two labelled groups: "Pick" (choose or randomise
-// something) and "Score & time" (keep score or run a clock). Order within each
-// group is the display order; the TOOLS array order still drives page/sitemap
-// generation. Slugs must match content.mjs.
+// The header's menus, and the home page's folded lists: four plain names, each a
+// short list. `also`: pages that belong to a menu without being listed in it.
 // The Christmas games are in the menus and on the home page from November to
-// Boxing Day: set this to true, then back. Their pages, the footer and the sitemap
-// have them all year.
+// Boxing Day: set SEASONAL to true, then back. Their pages, the footer and the
+// sitemap have them all year.
 const SEASONAL = false;
 const TAB_GROUPS = [
-  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, { href: "/lobster-pots/", nav: "Lobster Pots" }, { href: "/league/", nav: "Friend leagues" }, "deep-dive", "maths-hivemind", "daily-angle", "maths-1-percent-quiz", "maths-connections", "maths-grid", "maths-daily-quiz", "maths-pips", "chess-puzzle", "emoji-algebra"] },
-  { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
-  { label: "Score & time", short: "Score", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
-  { label: "Quiz games", short: "Quiz", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "class-quiz", ...(SEASONAL ? ["christmas-quiz"] : []), { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
-  { label: "Games", slugs: ["chess", "countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "lobster-pots", ...(SEASONAL ? ["christmas-treasure", "great-elf-game"] : []), "quiz-dash", "axiom", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion", "new-year-maths-quiz"] },
-  { label: "Premium", slugs: [{ href: "/the-meridian/", nav: "The Meridian", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
+  { label: "Daily puzzles", short: "Daily", slugs: [{ href: "/daily/", nav: "Today's puzzles" }, "deep-dive", "maths-hivemind", "daily-angle", "maths-1-percent-quiz", "maths-connections", { href: "/lobster-pots/", nav: "Lobster Pots" }, { href: "/league/", nav: "Friend leagues" }],
+    also: ["maths-grid", "maths-daily-quiz", "maths-pips", "chess-puzzle", "emoji-algebra", "lobster-pots"] },
+  { label: "Games", hint: "Chess, hangman, Numberwang…", slugs: [...(SEASONAL ? ["christmas-treasure", "great-elf-game"] : []), "new-year-maths-quiz", "axiom", "numberwang", "maths-pirates", "quiz-dash", "chess", "countdown", "hangman", "noughts-and-crosses", "lexicon"] },
+  { label: "Quizzes", hint: "For a class or a quiz night", slugs: [...(SEASONAL ? ["christmas-quiz"] : []), { href: "/class-live/", nav: "SpinDecks Live" }, "class-quiz", "bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "grid-claim", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion"] },
+  { label: "Tools", hint: "Wheel of names, dice, timers, scores", slugs: ["wheel-of-names", "random-team-generator", "first-player-picker", "slot-machine", "dice-roller", "random-number-generator", "scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter", "tournament-bracket"] },
+  // Only there for people who have it: an empty menu helps nobody.
+  { label: "Premium", premium: true, slugs: [{ href: "/the-meridian/", nav: "The Meridian" }, { href: "/hadal/", nav: "HADAL" }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
+// What each game and tool is called in the menus and the footer. The bit in brackets
+// (what people search for) is only for the footer.
+const LABELS = {
+  "wheel-of-names": "Wheel of names",
+  "random-team-generator": "Team generator",
+  "darts-scoreboard": "Darts scoreboard",
+  "random-number-generator": "Random numbers",
+  "countdown-timer": "Countdown timer",
+  "tally-counter": "Tally counter",
+  "slot-machine": "Slot reels",
+  "dice-roller": "Dice roller",
+  "first-player-picker": "First player",
+  "scorepad": "Score pad",
+  "chess-clock": "Chess clock",
+  "tournament-bracket": "Tournament bracket",
+  "bt-dojo": "The BT Dojo",
+  "reveal-cards": "Reveal cards",
+  "deep-dive": "Deep Dive (maths Krillion)",
+  "ks3-maths-krillion": "KS3 Deep Dive",
+  "gcse-maths-krillion": "GCSE Deep Dive",
+  "a-level-maths-krillion": "A-level Deep Dive",
+  "new-year-maths-quiz": "New Year Dive 2027",
+  "maths-connections": "Maths Connections",
+  "maths-pips": "Maths Pips",
+  "chess": "Chess",
+  "codebreaker": "Codebreaker",
+  "pairs": "Pairs",
+  "bingo": "Bingo",
+  "class-quiz": "Class quiz",
+  "grid-claim": "Grid claim",
+  "countdown": "Countdown game",
+  "hangman": "Hangman",
+  "noughts-and-crosses": "Noughts & crosses",
+  "lexicon": "Lexicon",
+  "emoji-algebra": "Emoji Algebra",
+  "maths-grid": "Maths Grid",
+  "maths-1-percent-quiz": "Percentile (maths 1% Club)",
+  "maths-daily-quiz": "Axiom Daily (maths daily quiz)",
+  "maths-hivemind": "Shoal (maths Noillirk)",
+  "numberwang": "Numberwang",
+  "maths-pirates": "Maths Pirates",
+  "christmas-treasure": "Christmas Treasure",
+  "christmas-quiz": "Christmas Quiz",
+  "lobster-pots": "Lobster Pots",
+  "great-elf-game": "The Great Elf Game",
+  "quiz-dash": "Quiz Dash",
+  "class-clash": "Reef Rivals",
+  "axiom": "Axiom",
+};
+const plainName = (slug) => (LABELS[slug] || TOOL_BY_SLUG[slug].nav).replace(/ \([^)]*\)$/, "");
 
 // Render the grouped nav as compact dropdown menus — one button per group that
 // opens a menu of tools. This keeps the header small even with many tools,
@@ -133,26 +185,23 @@ const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
 const CHEVRON = `<svg class="navgroup-chev" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function tabGroups(active, interactive) {
   const groups = TAB_GROUPS.map((g) => {
-    let groupActive = false;
+    const views = [...g.slugs, ...(g.also || [])].filter((s) => TOOL_BY_SLUG[s]).map((s) => TOOL_BY_SLUG[s].view);
+    const groupActive = interactive && views.includes(active);
     const items = g.slugs.map((slug) => {
-      // A standalone page (not an SPA view): plain link, optionally premium-gated.
-      if (typeof slug === "object") {
-        const cls = "tab navlink" + (slug.premium ? " navitem-premium" : "");
-        const badge = slug.premium ? ` <span class="nav-prem">Premium</span>` : "";
-        return `          <a class="${cls}" href="${slug.href}">${esc(slug.nav)}${badge}</a>`;
-      }
+      // A standalone page (not an SPA view): plain link.
+      if (typeof slug === "object") return `          <a class="tab navlink" href="${slug.href}">${esc(slug.nav)}</a>`;
       const t = TOOL_BY_SLUG[slug];
       if (!t) return "";
       const on = interactive && t.view === active;
-      if (on) groupActive = true;
       const attrs = interactive
         ? ` data-view-btn="${t.view}"${on ? ' aria-current="page"' : ""}`
         : "";
-      return `          <a class="tab${on ? " is-active" : ""}"${attrs} href="/${t.slug}/">${esc(t.nav)}</a>`;
+      return `          <a class="tab${on ? " is-active" : ""}"${attrs} href="/${t.slug}/">${esc(plainName(slug))}</a>`;
     }).join("\n");
-    return `      <details class="navgroup${groupActive ? " is-active" : ""}">
+    // The shared name means opening one shuts the one before, at once and without a script.
+    return `      <details name="menus" class="navgroup${groupActive ? " is-active" : ""}${g.premium ? " navgroup-premium" : ""}"${interactive && views.length ? ` data-views="${views.join(" ")}"` : ""}>
         <summary class="navgroup-btn">${g.short ? `<span class="ng-full">${esc(g.label)}</span><span class="ng-short">${esc(g.short)}</span>` : esc(g.label)}${CHEVRON}</summary>
-        <div class="navgroup-menu">
+        <div class="navgroup-menu${g.slugs.length > 8 ? " is-long" : ""}">
 ${items}
         </div>
       </details>`;
@@ -176,9 +225,6 @@ function topbar(active) {
     ${BRAND}
     ${tabs(active)}
     <div class="topbar-actions">
-      <a id="tipTopBtn" class="tip-top" hidden target="_blank" rel="noopener" title="Support SpinDecks with a tip">
-        <svg class="tip-top-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h12v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z"/><path d="M16 9h2.2a2 2 0 0 1 0 4H16"/><path d="M7 2.6c.5.8.2 1.4-.1 2.1M11 2.6c.5.8.2 1.4-.1 2.1"/></svg><span class="tip-top-label">Buy me a coffee</span>
-      </a>
       <button id="themeToggle" class="icon-btn" title="Toggle theme" aria-label="Toggle light/dark theme">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>
       </button>
@@ -191,12 +237,13 @@ function topbar(active) {
           <button id="installBtn" data-action="install" hidden>Install app</button>
           <button class="menu-phone" data-action="theme">Light / dark theme</button>
           <button class="menu-phone" data-action="focus">Fullscreen</button>
-          <button id="greenBtn" data-action="greenscreen" title="Solid green background for OBS chroma key — best with fullscreen (G)">Green screen (chroma key)</button>
+          <button id="greenBtn" class="menu-tools" data-action="greenscreen" title="Solid green background for OBS chroma key — best with fullscreen (G)">Green screen (chroma key)</button>
+          <button class="menu-tools" data-action="export">Export all (JSON)</button>
+          <button class="menu-tools" data-action="import">Import (JSON)</button>
+          <button class="menu-tools" data-action="share">Copy share link (this wheel)</button>
+          <button class="menu-tools" data-action="reset">Reset everything</button>
           <button data-action="support">SpinDecks Pro &amp; support</button>
-          <button data-action="export">Export all (JSON)</button>
-          <button data-action="import">Import (JSON)</button>
-          <button data-action="share">Copy share link (this wheel)</button>
-          <button data-action="reset">Reset everything</button>
+          <a href="https://ko-fi.com/spindecks" target="_blank" rel="noopener">Buy me a coffee</a>
           <a href="/about/">About / help</a>
         </div>
       </div>
@@ -225,54 +272,7 @@ const TRIP_MATHS = "https://www.tripmaths.com/";
 const tripMathsLine = (level) => `<p class="trip-line">Want help with the maths? <a href="${TRIP_MATHS}" target="_blank" rel="noopener">Trip Maths</a> is our AI tutor for ${level}.</p>`;
 
 function footer() {
-  const footerLabels = {
-    "wheel-of-names": "Wheel of names",
-    "random-team-generator": "Team generator",
-    "darts-scoreboard": "Darts scoreboard",
-    "random-number-generator": "Random numbers",
-    "countdown-timer": "Countdown timer",
-    "tally-counter": "Tally counter",
-    "slot-machine": "Slot reels",
-    "dice-roller": "Dice roller",
-    "first-player-picker": "First player",
-    "scorepad": "Score pad",
-    "chess-clock": "Chess clock",
-    "tournament-bracket": "Tournament bracket",
-    "bt-dojo": "The BT Dojo",
-    "reveal-cards": "Reveal cards",
-    "deep-dive": "Deep Dive (maths Krillion)",
-    "ks3-maths-krillion": "KS3 Deep Dive",
-    "gcse-maths-krillion": "GCSE Deep Dive",
-    "a-level-maths-krillion": "A-level Deep Dive",
-    "new-year-maths-quiz": "New Year Dive 2027",
-    "maths-connections": "Maths Connections",
-    "maths-pips": "Maths Pips",
-    "chess": "Chess",
-    "codebreaker": "Codebreaker",
-    "pairs": "Pairs",
-    "bingo": "Bingo",
-    "class-quiz": "Class quiz",
-    "grid-claim": "Grid claim",
-    "countdown": "Countdown game",
-    "hangman": "Hangman",
-    "noughts-and-crosses": "Noughts & crosses",
-    "lexicon": "Lexicon",
-    "emoji-algebra": "Emoji Algebra",
-    "maths-grid": "Maths Grid",
-    "maths-1-percent-quiz": "Percentile (maths 1% Club)",
-    "maths-daily-quiz": "Axiom Daily (maths daily quiz)",
-    "maths-hivemind": "Shoal (maths Noillirk)",
-    "numberwang": "Numberwang",
-    "maths-pirates": "Maths Pirates",
-    "christmas-treasure": "Christmas Treasure",
-    "christmas-quiz": "Christmas Quiz",
-    "lobster-pots": "Lobster Pots",
-    "great-elf-game": "The Great Elf Game",
-    "quiz-dash": "Quiz Dash",
-    "class-clash": "Reef Rivals",
-    "axiom": "Axiom",
-  };
-  const toolLinks = TOOLS.filter((t) => !t.hidden).map((t) => `<a href="/${t.slug}/">${footerLabels[t.slug] || t.nav}</a>`).join("\n        ");
+  const toolLinks = TOOLS.filter((t) => !t.hidden).map((t) => `<a href="/${t.slug}/">${LABELS[t.slug] || t.nav}</a>`).join("\n        ");
   return `<footer class="site-footer">
     <div class="footer-cols">
       <nav class="footer-col footer-more" aria-label="More">
@@ -947,7 +947,7 @@ function relatedFor(slug) {
   if (slug === "lobster-pots") return ["deep-dive", "maths-hivemind", "daily-angle", "maths-1-percent-quiz"];
   const grp = HUB_CATS.find((c) => c.slugs.includes(slug));
   let sl = grp ? grp.slugs.filter((s) => s !== slug) : [];
-  // Dailies link to the rest of the daily five first, then the more dailies.
+  // Dailies link to the rest of the main five first, then the others.
   if (grp && /daily puzzles/i.test(grp.label)) sl = HUB_CATS.filter((c) => /daily puzzles/i.test(c.label)).flatMap((c) => c.slugs).filter((s) => s !== slug);
   if (sl.length < 4) sl = sl.concat(HUB_CATS[0].slugs.filter((s) => s !== slug && !sl.includes(s)));
   return sl.filter((s) => TOOL_BY_SLUG[s] && !TOOL_BY_SLUG[s].hidden).slice(0, 6);
@@ -1067,7 +1067,7 @@ ${SW_REG}
 // Hub layout: tools grouped into clear categories with a short one-line blurb
 // each (kept here so the cards stay tight without touching every tool's content).
 const HUB_CATS = [
-  { label: "Daily puzzles", short: "Dailies", slugs: ["deep-dive", "maths-hivemind", "daily-angle", "maths-1-percent-quiz", "maths-connections"] },
+  { label: "Daily puzzles", slugs: ["deep-dive", "maths-hivemind", "daily-angle", "maths-1-percent-quiz", "maths-connections"] },
   { label: "More daily puzzles", slugs: ["maths-grid", "maths-daily-quiz", "maths-pips", "chess-puzzle", "emoji-algebra"] },
   { label: "Maths games", slugs: ["new-year-maths-quiz", "axiom", "numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion"] },
   { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
@@ -1076,21 +1076,19 @@ const HUB_CATS = [
   { label: "Scoreboards & timers", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Seasonal", slugs: ["christmas-quiz", "christmas-treasure", "great-elf-game"] },
 ];
-// Daily-section cards that should open somewhere other than the tool page.
-const HUB_HREF = { "lobster-pots": "/lobster-pots/play/" };
 // The daily line-up for the /daily/ page (keep in sync with DAILIES in js/dailies.js).
-// The first five are the daily five (the main games, in play order).
+// The first five are today's puzzles (the main games, in play order).
 const DAILY_PAGE = [
-  ["deep-dive", "deep-dive", "/deep-dive/", "Deep Dive (maths Krillion)", "Seven prompts where the rarest answer wins."],
-  ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal (maths Noillirk)", "Seven questions where the most common answer wins."],
-  ["angle", "daily-angle", "/daily-angle/", "Daily Angle", "Four rounds: guess, draw, compare, spot it."],
-  ["percentile", "maths-1-percent-quiz", "/maths-1-percent-quiz/", "Percentile (maths 1% Club)", "11 questions, from the 90% one to the 1% one."],
-  ["connections", "maths-connections", "/maths-connections/", "Maths Connections", "Sort 16 tiles into 4 hidden groups."],
-  ["maths-grid", "maths-grid", "/maths-grid/", "Maths Grid", "Every number fits its row and its column."],
-  ["axiom-daily", "maths-daily-quiz", "/maths-daily-quiz/", "Axiom Daily (maths daily quiz)", "A crossword made of sums."],
-  ["pips", "maths-pips", "/maths-pips/", "Maths Pips", "Place the dominoes so every region's rule holds."],
-  ["chess-puzzle", "chess-puzzle", "/chess-puzzle/", "Daily Chess Puzzle", "A real tactic every day: easy Monday, tough Saturday."],
-  ["emoji-algebra", "emoji-algebra", "/emoji-algebra/", "Emoji Algebra", "Work out what each picture is worth."],
+  ["deep-dive", "deep-dive"],
+  ["shoal", "maths-hivemind"],
+  ["angle", "daily-angle"],
+  ["percentile", "maths-1-percent-quiz"],
+  ["connections", "maths-connections"],
+  ["maths-grid", "maths-grid"],
+  ["axiom-daily", "maths-daily-quiz"],
+  ["pips", "maths-pips"],
+  ["chess-puzzle", "chess-puzzle"],
+  ["emoji-algebra", "emoji-algebra"],
 ];
 const DAILY_TOOLS = new Set(DAILY_PAGE.map((d) => d[1]));
 // Lobster Pots' picture and button: the home page, /daily/ and under every daily.
@@ -1099,12 +1097,12 @@ const lpBanner = (from, line, attrs = "") => `<a class="hub-dive lp-banner" href
     <span class="hub-dive-txt"><img class="lp-logo" src="/assets/art/lp-logo.webp?v=1" width="560" height="262" alt="Lobster Pots" loading="lazy" /><span class="hub-dive-ttl">${line}</span><span class="btn primary hub-dive-go">Go fishing →</span></span>
   </a>`;
 const HUB_BLURB = {
-  "maths-1-percent-quiz": "11 questions, from the 90% one to the 1% one.",
-  "daily-angle": "Guess it, draw it, compare it, spot it.",
-  "maths-hivemind": "The most common answer wins.",
+  "maths-1-percent-quiz": "Eleven questions, each harder than the last.",
+  "daily-angle": "How good is your eye for angles?",
+  "maths-hivemind": "Say what most people would say.",
   "maths-daily-quiz": "A crossword made of sums.",
   "maths-grid": "Every number fits its row and column.",
-  "deep-dive": "The rarest answer wins.",
+  "deep-dive": "Think of an answer nobody else will.",
   "ks3-maths-krillion": "Years 7–9. Rarer answers dive deeper.",
   "gcse-maths-krillion": "GCSE prompts. Rarer answers dive deeper.",
   "a-level-maths-krillion": "A-level prompts. Rarer answers dive deeper.",
@@ -1151,51 +1149,46 @@ function hubPage() {
   const hubCard = (slug) => {
     const t = bySlug[slug];
     if (!t || t.hidden) return "";
-    const title = t.h1.replace(/ —.*/, "");
+    const title = plainName(slug);
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
     const shot = shotImg(slug);
     const dailyId = (DAILY_PAGE.find((d) => d[1] === slug) || [])[0];
-    const href = HUB_HREF[slug] || `/${t.slug}/`;
-    return `        <a class="hub-card${shot ? " has-shot" : ""}" href="${href}"${dailyId ? ` data-daily-id="${dailyId}"` : ""}>
+    return `        <a class="hub-card${shot ? " has-shot" : ""}" href="/${t.slug}/"${dailyId ? ` data-daily-id="${dailyId}"` : ""}>
           ${shot}<span class="hub-card-body"><span class="hub-card-title">${title}</span>
           <span class="hub-card-desc">${desc}</span></span>
         </a>`;
   };
   // The big game gets its own picture; it isn't in the list of maths games as well.
-  const FISHING = "\n      " + lpBanner("home", "Outfish your rivals, then build up your village") + `
-      <p class="related-all"><a href="/daily/">All ten daily puzzles →</a></p>`;
-  // The school tools sit below the puzzles and games, just above the pickers and timers.
-  const TEACH = `
-      <details class="hub-cat hub-fold">
-        <summary><h2 class="hub-cat-ttl">For the classroom</h2></summary>
-        <div class="hub-grid">
-          <a class="hub-card hr-feature starter-feature" href="/reveal-cards/?starter=1">
+  const FISHING = lpBanner("home", "Outfish your rivals, then build up your village");
+  // The quizzes lead with the two made for a whole class.
+  const TEACH = `          <a class="hub-card hr-feature starter-feature" href="/reveal-cards/?starter=1">
             <span class="hr-badge starter-badge">Starter</span>
-            <span class="hub-card-title">Lesson starter — questions on the board</span>
+            <span class="hub-card-title">Lesson starter</span>
             <span class="hub-card-desc">Questions on one board, answers revealed together.</span>
           </a>
           <a class="hub-card hr-feature cl-feature" href="/class-live/">
-            <span class="hr-badge cl-badge">Live · classroom</span>
-            <span class="hub-card-title">SpinDecks Live — whole-class quiz</span>
+            <span class="hr-badge cl-badge">Live</span>
+            <span class="hub-card-title">SpinDecks Live</span>
             <span class="hub-card-desc">Your class joins on their own phones with a PIN.</span>
           </a>
-        </div>
-      </details>`;
-  // The picture at the top is Deep Dive, so the first section lists the other four.
-  // Everything else is one tap away in folds, so the page is the puzzles and the game.
-  const cats = HUB_CATS.filter((c) => (SEASONAL || c.label !== "Seasonal") && c.label !== "More daily puzzles").map((c) => (c.label === "Daily puzzles" ? { ...c, name: "Today's other four", slugs: c.slugs.slice(1) } : c));
-  const grid = (c) => `        <div class="hub-grid">
-${c.slugs.filter((s) => s !== "lobster-pots").map(hubCard).filter(Boolean).join("\n")}
-        </div>`;
-  const cards = cats.map((c) => (c.label === "Daily puzzles" ? `      <section class="hub-cat hub-daily">
-        <h2 class="hub-cat-ttl">${c.name} <a class="hub-cat-link" href="/daily/#dailyComboBoard">🏆 Champion board →</a></h2>
+`;
+  // The picture at the top is Deep Dive, so the cards are the other four. Then the
+  // big game, and everything else in the same three lists as the menus.
+  const cards = `      <section class="hub-cat hub-daily">
+        <h2 class="hub-cat-ttl">Then try <a class="hub-cat-link not-new" href="/daily/#dailyComboBoard">🏆 Leaderboard →</a></h2>
         <p class="hub-daily-prog" data-daily-progress></p>
-${grid(c)}
-      </section>${FISHING}
-      <h2 class="hub-more-ttl">Games and tools</h2>` : `      <details class="hub-cat hub-fold">
-        <summary><h2 class="hub-cat-ttl">${c.label}</h2></summary>
-${grid(c)}
-      </details>${c.label === "Word & puzzle games" ? TEACH : ""}`)).join("\n");
+        <div class="hub-grid">
+${DAILY_PAGE.slice(1, 5).map((d) => hubCard(d[1])).join("\n")}
+        </div>
+        <p class="related-all"><a href="/daily/">All ten daily puzzles →</a></p>
+      </section>
+      ${FISHING}
+${TAB_GROUPS.filter((g) => g.hint).map((g) => `      <details class="hub-cat hub-fold">
+        <summary><h2 class="hub-cat-ttl">${g.label}</h2><span class="hub-fold-hint">${g.hint}</span></summary>
+        <div class="hub-grid">
+${g.label === "Quizzes" ? TEACH : ""}${g.slugs.filter((s) => typeof s === "string").map(hubCard).filter(Boolean).join("\n")}
+        </div>
+      </details>`).join("\n")}`;
   const ld = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -1213,12 +1206,12 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main">
   <h1>${HUB.h1}</h1>
+  <p class="lede">${HUB.intro}</p>
   <a class="hub-dive" href="/deep-dive/" data-hub-dive>
     <img class="hub-dive-bg" src="/assets/art/dive.webp?v=1" width="1320" height="600" alt="" fetchpriority="high" />
     <span class="hub-dive-sub" aria-hidden="true"><img src="/assets/art/sub.webp?v=1" width="520" height="400" alt="" /><span class="hub-dive-pal" data-hub-pal></span></span>
     <span class="hub-dive-txt"><span class="hub-dive-kick" data-hub-kick>Today's Deep Dive</span><span class="hub-dive-ttl" data-hub-ttl>Think of an answer nobody else will</span><span class="btn primary hub-dive-go" data-hub-go>Play free →</span></span>
   </a>
-  <p class="lede">${HUB.intro}</p>
   <div class="hub-cats">
 ${cards}
       <section class="hub-cat hub-premium" data-premium-section hidden>
@@ -1250,18 +1243,15 @@ ${SW_REG}
 // combined "Daily Champion" leaderboard (js/dailyhub.js fills both in).
 function dailyPage() {
   const title = "Daily Puzzles — Free Daily Maths & Word Games | SpinDecks";
-  const description = "Free daily puzzles, new every day and the same for everyone. The daily five: Deep Dive (maths Krillion), Shoal (maths Noillirk), Daily Angle, Percentile (maths 1% Club) and Maths Connections. Plus Maths Grid, Axiom Daily, Maths Pips, a chess puzzle, Emoji Algebra and a Lobster Pots bonus, and a combined Daily Champion leaderboard.";
+  const description = "Free daily puzzles, new every day and the same for everyone. Start with Deep Dive (maths Krillion), Shoal (maths Noillirk), Daily Angle, Percentile (maths 1% Club) and Maths Connections. Plus Maths Grid, Axiom Daily, Maths Pips, a chess puzzle, Emoji Algebra and a Lobster Pots bonus, and a combined Daily Champion leaderboard.";
   const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: "SpinDecks daily puzzles", url: SITE.origin + "/daily/", description };
   const h = head({ title, description, canonicalPath: "/daily/", jsonld: [ld] });
-  const card = ([id, slug, href, name, blurb], n) => {
-    const shot = shotImg(slug);
-    return `      <a class="hub-card dl-card${shot ? " has-shot" : ""}" href="${href}" data-daily-id="${id}">
-        ${n ? `<span class="dl-card-n" aria-label="Number ${n}">${n}</span>` : ""}${shot}<span class="hub-card-body"><span class="hub-card-title">${esc(name).replace(/ (\([^)]*\))/, ' <span class="dl-paren">$1</span>')}</span>
-        <span class="hub-card-desc">${esc(blurb)}</span></span>
+  const card = ([id, slug]) => `      <a class="hub-card dl-card has-shot" href="/${slug}/" data-daily-id="${id}">
+        ${shotImg(slug)}<span class="hub-card-body"><span class="hub-card-title">${esc(plainName(slug))}</span>
+        <span class="hub-card-desc">${esc(HUB_BLURB[slug])}</span></span>
       </a>`;
-  };
-  const five = DAILY_PAGE.slice(0, 5).map((d, i) => card(d, i + 1)).join("\n");
-  const more = DAILY_PAGE.slice(5).map((d) => card(d, 0)).join("\n");
+  const five = DAILY_PAGE.slice(0, 5).map(card).join("\n");
+  const more = DAILY_PAGE.slice(5).map(card).join("\n");
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -1273,20 +1263,20 @@ ${simpleHeader()}
   <h1>Daily puzzles</h1>
   <div id="dailyResult"></div>
   <div id="dailySetCard" class="dl-setcard"></div>
-  <h2 class="dl-grid-ttl dl-section-ttl">The daily five</h2>
+  <h2 class="dl-grid-ttl dl-section-ttl">Today's puzzles</h2>
   <div class="hub-grid dl-grid dl-rows dl-five">
 ${five}
   </div>
   ${lpBanner("daily", "Today's Daily Catch: up to 50 bonus points", ' data-daily-id="lobster-pots"')}
-  <div id="dailyComboBoard" class="dl-board-mount"></div>
-  <div id="dailyReminder" class="rm-mount"></div>
-  <p class="dl-class-mount dl-groups"><a id="dailyLeague" class="btn ghost" href="/league/?new=1">Make a league with friends</a><a id="dailyClass" class="btn ghost" href="/class-leaderboard/" hidden>Class leaderboard</a></p>
-  <h2 class="dl-grid-ttl dl-section-ttl">More dailies</h2>
+  <div id="dailyComboBoard" class="dl-board-mount not-new"></div>
+  <div id="dailyReminder" class="rm-mount not-new"></div>
+  <p class="dl-class-mount dl-groups not-new"><a id="dailyLeague" class="btn ghost" href="/league/?new=1">Make a league with friends</a><a id="dailyClass" class="btn ghost" href="/class-leaderboard/" hidden>Class leaderboard</a></p>
+  <h2 class="dl-grid-ttl dl-section-ttl">More puzzles</h2>
   <div class="hub-grid dl-grid dl-rows">
 ${more}
   </div>
-  <section id="dailyTrophies" class="dl-trophies-mount" aria-label="Trophies and pals"></section>
-${fold("How it works", `  <p>New puzzles arrive at midnight UK time and they're the same for everyone. Play any three for the day: ${DAILY_PAGE.slice(0, 5).map(([, , href, name]) => `<a href="${href}">${name}</a>`).join(", ")}, or any of the others.</p>
+  <section id="dailyTrophies" class="dl-trophies-mount not-new" aria-label="Trophies and pals"></section>
+${fold("How it works", `  <p>New puzzles arrive at midnight UK time and they're the same for everyone. Play any three for the day: ${DAILY_PAGE.slice(0, 5).map(([, slug]) => `<a href="/${slug}/">${LABELS[slug] || TOOL_BY_SLUG[slug].nav}</a>`).join(", ")}, or any of the others.</p>
   <h2>Daily Champion points</h2>
   <p>Every daily is worth up to 100 points: 10 for playing, plus up to 90 for how close you got to the day's best. The Lobster Pots Daily Catch adds a bonus of up to 50. The week's table adds up every day's points and starts again on Monday at midnight UK time.</p>`)}
 </main>

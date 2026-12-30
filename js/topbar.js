@@ -20,7 +20,7 @@ if (bar) {
   bar.addEventListener("focusin", () => set(false));
 }
 
-// The header's dropdown menus (Pick, Score, Quiz, Games…): one open at a time,
+// The header's dropdown menus (Daily, Games, Quizzes, Tools): one open at a time,
 // a tap or click anywhere else closes them, and Escape closes the open one.
 // This runs on every page; app.js (game pages) only adds closing on soft
 // navigation. Without it, content pages left every menu open, stacked on top

@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261230d",
+  token: "20261230e",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -1455,10 +1455,10 @@ slug: "maths-hivemind",
 export const HUB = {
   title: "SpinDecks: Free Daily Puzzles, Games & Quizzes",
   description:
-    "Five free daily puzzles, new every day and the same for everyone: Deep Dive, Shoal, Angle, Percentile and Connections. Plus games, quizzes, wheels and timers.",
-  h1: "Five free puzzles, new every day",
+    "Free daily puzzles, new every day and the same for everyone: Deep Dive, Shoal, Angle, Percentile and Connections. Plus games, quizzes, wheels and timers.",
+  h1: "Free daily puzzles",
   intro:
-    "The same for everyone. No sign-up.",
+    "New every day. Play any three. No\u00a0sign\u2011up.",
 };
 
 // Legal / info pages. Sole trader; contact via hello@spindecks.app.

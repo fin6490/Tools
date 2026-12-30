@@ -2,11 +2,11 @@
 // closed Daily Champion boards. A placing counts once that day's board has
 // closed (midnight UK time); the check reads the last two weeks of boards, so
 // recent results count straight away. Rules and art live in pals.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261230d";
-import { PALS, EGG_PALS, TIERS, METAL_COLOR, T_VERSION, readT, writeT, award, statsOf, currentPal, nextTrophy, palImg, palMini, dayNum } from "./pals.js?v=20261230d";
-import { DAILIES, dailyDone, computeCombo, computeWeek, weekStartDay } from "./dailies.js?v=20261230d";
-import { saveOffer } from "./account.js?v=20261230d";
-import { enabled as supaEnabled, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261230d";
+import { el, escapeHtml } from "./quizkit.js?v=20261230e";
+import { PALS, EGG_PALS, TIERS, METAL_COLOR, T_VERSION, readT, writeT, award, statsOf, currentPal, nextTrophy, palImg, palMini, dayNum } from "./pals.js?v=20261230e";
+import { DAILIES, dailyDone, computeCombo, computeWeek, weekStartDay } from "./dailies.js?v=20261230e";
+import { saveOffer } from "./account.js?v=20261230e";
+import { enabled as supaEnabled, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261230e";
 
 const fmtDay = (d) => new Date(Date.UTC(2026, 0, 1) + (d - 1) * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const OPEN_KEY = "spindeck.trophyCabOpen";
@@ -121,7 +121,7 @@ export function renderCabinet(mount) {
     const opt = (key, label, disabled) => {
       const lab = el("label", "tr-opt" + (disabled ? " off" : ""));
       lab.innerHTML = `<input type="checkbox"${t[key] ? " checked" : ""}${disabled ? " disabled" : ""}/> <span>${label}</span>`;
-      lab.querySelector("input").addEventListener("change", (e) => { const tt = readT(); tt[key] = e.target.checked; if (key === "palOn" && e.target.checked) tt.eggHidden = false; writeT(tt); tell(); });
+      lab.querySelector("input").addEventListener("change", (e) => { const tt = readT(); tt[key] = e.target.checked; writeT(tt); tell(); });
       return lab;
     };
     opts.append(opt("palOn", "Show my pal in the corner of every page"), opt("cursor", "Use my pal as my mouse cursor (on a computer)", !mine));
