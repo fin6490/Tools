@@ -45,9 +45,9 @@ export function message(day, dive, other) {
   }
   if (other) {
     return { tag, url: "/daily/?r=1", title: `You finished ${ord(other.place)}${of(other.total)} in yesterday's ${GAMES[other.game]}`,
-      body: `Today's puzzles are ready: Dive #${day}, Angle and Percentile.` };
+      body: `Today's puzzles are ready, starting with Dive #${day}.` };
   }
-  return { tag, url: "/deep-dive/?r=1", title: "Today's dive is ready", body: `Dive #${day}, Angle and Percentile: three quick puzzles, the same for everyone.` };
+  return { tag, url: "/deep-dive/?r=1", title: "Today's dive is ready", body: `Dive #${day} and two more quick puzzles, the same for everyone.` };
 }
 // A friend in your league has dived and you haven't. Opens on their depth to beat.
 export function nudgeMessage({ name, depth, day }) {

@@ -3,15 +3,15 @@
 // (all picture sums before day 362), three tries each. The boxes
 // under a puzzle are for working: only the final answer is marked.
 
-import { el, escapeHtml } from "./quizkit.js?v=20261230b";
-import { getState, save } from "./storage.js?v=20261230b";
-import * as sound from "./sound.js?v=20261230b";
-import { seaMat, mood } from "./playmat.js?v=20261230b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230b";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261230b";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261230b";
-import { track } from "./track.js?v=20261230b";
-import { PICS, LEVELS, TRIES, KIND_TEXT, puzzlesForDay, setFor, pointsFor } from "./emojialgebra-data.js?v=20261230b";
+import { el, escapeHtml } from "./quizkit.js?v=20261230c";
+import { getState, save } from "./storage.js?v=20261230c";
+import * as sound from "./sound.js?v=20261230c";
+import { seaMat, mood } from "./playmat.js?v=20261230c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230c";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261230c";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261230c";
+import { track } from "./track.js?v=20261230c";
+import { PICS, LEVELS, TRIES, KIND_TEXT, puzzlesForDay, setFor, pointsFor } from "./emojialgebra-data.js?v=20261230c";
 
 const GAME = "emoji-algebra";
 // Two sheets of nine pictures, in PICS order: the fruit (build/art/pieces.py), then

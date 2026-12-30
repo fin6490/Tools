@@ -2,14 +2,14 @@
 // the dailies you've finished today, shows today's progress, and (on /daily/)
 // draws the combined Daily Champion leaderboard, syncing ticks from the server
 // so games played in their own app (Lobster Pots) count too.
-import { DAILIES, BONUS, DAILY_SET, dayGoal, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, uiLabel } from "./dailies.js?v=20261230b";
-import { renderCabinet } from "./trophies.js?v=20261230b";
-import { renderReminder } from "./remind.js?v=20261230b";
-import { myClass, classUrl } from "./classes.js?v=20261230b";
-import { myLeagues, leagueUrl } from "./leagues.js?v=20261230b";
-import { renderResultLine } from "./diveresult.js?v=20261230b";
-import { getState } from "./storage.js?v=20261230b";
-import { currentPal, readT, palSvg } from "./pals.js?v=20261230b";
+import { DAILIES, BONUS, DAILY_SET, dayGoal, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, uiLabel } from "./dailies.js?v=20261230c";
+import { renderCabinet } from "./trophies.js?v=20261230c";
+import { renderReminder } from "./remind.js?v=20261230c";
+import { myClass, classUrl } from "./classes.js?v=20261230c";
+import { myLeagues, leagueUrl } from "./leagues.js?v=20261230c";
+import { renderResultLine } from "./diveresult.js?v=20261230c";
+import { getState } from "./storage.js?v=20261230c";
+import { currentPal, readT, palSvg } from "./pals.js?v=20261230c";
 
 function paintTicks() {
   const done = dailyDone();
@@ -45,12 +45,11 @@ function paintHubDive() {
 // The cards follow the line-up's order (and its numbers).
 function orderCards() {
   const at = (c) => DAILIES.findIndex((d) => d.id === c.dataset.dailyId);
-  document.querySelectorAll(".hub-grid").forEach((grid) => {
-    const now = [...grid.children].filter((c) => c.dataset.dailyId && at(c) >= 0), want = [...now].sort((a, b) => at(a) - at(b));
-    if (want.every((c, i) => c === now[i])) return;
-    const spots = now.map((c) => { const s = document.createComment(""); c.replaceWith(s); return s; });
-    want.forEach((c, i) => { spots[i].replaceWith(c); const n = c.querySelector(".dl-card-n"); if (n) { n.textContent = i + 1; n.setAttribute("aria-label", `Number ${i + 1}`); } });
-  });
+  const now = [...document.querySelectorAll(".hub-grid > [data-daily-id]")].filter((c) => at(c) >= 0), want = [...now].sort((a, b) => at(a) - at(b));
+  if (want.every((c, i) => c === now[i])) return;
+  const nums = now.map((c) => c.querySelector(".dl-card-n")), spots = now.map((c) => { const s = document.createComment(""); c.replaceWith(s); return s; });
+  nums.forEach((n) => { if (n) n.remove(); });
+  want.forEach((c, i) => { spots[i].replaceWith(c); if (nums[i]) c.prepend(nums[i]); });   // the numbers stay where they were
 }
 
 orderCards(); paintTicks(); paintHubDive();
