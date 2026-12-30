@@ -7,15 +7,15 @@
 // so an in-progress game from those days still resumes. A wrong move costs a
 // point but you can try again. Spoiler-free share and a daily leaderboard
 // (fewest wrong tries + fastest wins). Resumes on refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261230e";
-import { getState, save } from "./storage.js?v=20261230e";
-import * as sound from "./sound.js?v=20261230e";
-import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261230e";
-import { PUZZLES } from "./chesspuzzles.js?v=20261230e";
-import { WEEK } from "./chesspuzzles2.js?v=20261230e";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230e";
-import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261230e";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261230e";
+import { el, escapeHtml } from "./quizkit.js?v=20261230f";
+import { getState, save } from "./storage.js?v=20261230f";
+import * as sound from "./sound.js?v=20261230f";
+import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261230f";
+import { PUZZLES } from "./chesspuzzles.js?v=20261230f";
+import { WEEK } from "./chesspuzzles2.js?v=20261230f";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230f";
+import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261230f";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261230f";
 
 // Flat pieces, the same on every phone: the solid chess shapes from DejaVu Sans, a free font.
 const SHAPE = {

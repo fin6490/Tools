@@ -1,5 +1,5 @@
 // counter.js — multiple named tally counters (spins, score, deaths, slot pulls…).
-import { getState, save } from "./storage.js?v=20261230e";
+import { getState, save } from "./storage.js?v=20261230f";
 
 export function initCounters(root) {
   const grid = root.querySelector("#counterGrid");
