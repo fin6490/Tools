@@ -7,24 +7,24 @@
 // they were worth come up. The daily is the same for everyone and posts to the
 // puzzle board. Days before that dealt from Deep Dive's banks with the points
 // flipped, and still do (for "Yesterday's Shoal").
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261230d";
-import { getState, save } from "./storage.js?v=20261230d";
-import * as sound from "./sound.js?v=20261230d";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230d";
-import { LOGIC, NUMS, NUMBERY, POP, FIRST_DAY } from "./shoalbank.js?v=20261230d";
-import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261230d";
-import { markDailyDone, renderNextUp, dayNumber, dailyDone } from "./dailies.js?v=20261230d";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261230d";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261230d";
-import { DIVE_CORE } from "./deepdive.js?v=20261230d";
-import { ico, badge, lockedBadge } from "./art.js?v=20261230d";
-import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261230d";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261230e";
+import { getState, save } from "./storage.js?v=20261230e";
+import * as sound from "./sound.js?v=20261230e";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230e";
+import { LOGIC, NUMS, NUMBERY, POP, FIRST_DAY } from "./shoalbank.js?v=20261230e";
+import { puzzleDayPicks, myDeviceId, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261230e";
+import { markDailyDone, renderNextUp, dayNumber, dailyDone } from "./dailies.js?v=20261230e";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261230e";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261230e";
+import { DIVE_CORE } from "./deepdive.js?v=20261230e";
+import { ico, badge, lockedBadge } from "./art.js?v=20261230e";
+import { REEF_FISH, DS, reefHtml, raysHtml, causticsHtml, reefHeroHtml } from "./deepsea-art.js?v=20261230e";
 const FISHI = ico("fish", "ico-fish"), FLAMEI = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, nextKeys } from "./seascene.js?v=20261230d";
-import { track } from "./track.js?v=20261230d";
-import { renderYesterday } from "./yesterday.js?v=20261230d";
-import { ifCrowd } from "./busy.js?v=20261230d";
-import { renderReminder } from "./remind.js?v=20261230d";
+import { createSeaScene, seaStage, nextKeys } from "./seascene.js?v=20261230e";
+import { track } from "./track.js?v=20261230e";
+import { renderYesterday } from "./yesterday.js?v=20261230e";
+import { ifCrowd } from "./busy.js?v=20261230e";
+import { renderReminder } from "./remind.js?v=20261230e";
 
 const { keysFor, hasList, listsFor, listsIn, whenLists, ALL_FACTORIES, factoriesForDay, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, pkOf, canonAnswer, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS, numify, gkMatcher } = DIVE_CORE;
 const GAME = "shoal";
@@ -535,8 +535,8 @@ export function initShoal(root) {
         "After each one you see the top answers and what they were worth.",
         "Scoring answers in a row multiply your catch, up to ×2.2.",
         ], [leg]),
-        done ? null : { icon: "dice", label: "Practice", cls: "conn-practice", go: random },
-        dailyDone()["deep-dive"] ? null : { icon: "mask", label: "Deep Dive", cls: "sh-flip", href: "/deep-dive/" },
+        done || !s.games ? null : { icon: "dice", label: "Practice", cls: "conn-practice", go: random },
+        dailyDone()["deep-dive"] || !s.games ? null : { icon: "mask", label: "Deep Dive", cls: "sh-flip", href: "/deep-dive/" },
       ]));
     }
     const pb = el("div", "sh-board"); card.appendChild(pb);
@@ -569,7 +569,7 @@ export function initShoal(root) {
     });
     ach.appendChild(achRow);
     more.push(ach, statRow);
-    card.appendChild(lobbyMore(...more));
+    if (s.games) card.appendChild(lobbyMore(...more)); // nothing of theirs in it on a first visit
     panel.appendChild(card);
   }
 

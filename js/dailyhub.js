@@ -2,14 +2,14 @@
 // the dailies you've finished today, shows today's progress, and (on /daily/)
 // draws the combined Daily Champion leaderboard, syncing ticks from the server
 // so games played in their own app (Lobster Pots) count too.
-import { DAILIES, BONUS, DAILY_SET, dayGoal, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, uiLabel } from "./dailies.js?v=20261230d";
-import { renderCabinet } from "./trophies.js?v=20261230d";
-import { renderReminder } from "./remind.js?v=20261230d";
-import { myClass, classUrl } from "./classes.js?v=20261230d";
-import { myLeagues, leagueUrl } from "./leagues.js?v=20261230d";
-import { renderResultLine } from "./diveresult.js?v=20261230d";
-import { getState } from "./storage.js?v=20261230d";
-import { currentPal, readT, palSvg } from "./pals.js?v=20261230d";
+import { DAILIES, BONUS, DAILY_SET, dayGoal, dailyDone, nextDaily, dayNumber, renderComboBoard, syncDoneFromBoard, renderSetCard, uiLabel } from "./dailies.js?v=20261230e";
+import { renderCabinet } from "./trophies.js?v=20261230e";
+import { renderReminder } from "./remind.js?v=20261230e";
+import { myClass, classUrl } from "./classes.js?v=20261230e";
+import { myLeagues, leagueUrl } from "./leagues.js?v=20261230e";
+import { renderResultLine } from "./diveresult.js?v=20261230e";
+import { getState } from "./storage.js?v=20261230e";
+import { currentPal, readT, palSvg } from "./pals.js?v=20261230e";
 
 function paintTicks() {
   const done = dailyDone();
@@ -42,16 +42,18 @@ function paintHubDive() {
   if (next) { a.href = next.href; set("go", next.go || `Next: ${next.short} →`); } else { a.href = "/daily/"; set("go", "See today's board →"); }
 }
 
-// The cards follow the line-up's order (and its numbers).
+// The cards follow the line-up's order.
 function orderCards() {
   const at = (c) => DAILIES.findIndex((d) => d.id === c.dataset.dailyId);
   const now = [...document.querySelectorAll(".hub-grid > [data-daily-id]")].filter((c) => at(c) >= 0), want = [...now].sort((a, b) => at(a) - at(b));
   if (want.every((c, i) => c === now[i])) return;
-  const nums = now.map((c) => c.querySelector(".dl-card-n")), spots = now.map((c) => { const s = document.createComment(""); c.replaceWith(s); return s; });
-  nums.forEach((n) => { if (n) n.remove(); });
-  want.forEach((c, i) => { spots[i].replaceWith(c); if (nums[i]) c.prepend(nums[i]); });   // the numbers stay where they were
+  const spots = now.map((c) => { const s = document.createComment(""); c.replaceWith(s); return s; });
+  want.forEach((c, i) => spots[i].replaceWith(c));
 }
 
+// In a league or a class already (a friend's link, a code from a teacher)? Then the
+// boards and the way back to it show from the start.
+if (myLeagues().length || myClass()) document.documentElement.classList.remove("is-new");
 orderCards(); paintTicks(); paintHubDive();
 document.addEventListener("spindeck:daily-done", () => { paintTicks(); paintHubDive(); });
 renderResultLine(document.getElementById("dailyResult"), getState().deepdive);

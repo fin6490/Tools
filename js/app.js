@@ -1,16 +1,16 @@
 // app.js — wires the UI to storage, wheel, timer and counters.
-import * as store from "./storage.js?v=20261230d";
-import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261230d";
-import * as sound from "./sound.js?v=20261230d";
-import { burst } from "./confetti.js?v=20261230d";
-import { initCounters } from "./counter.js?v=20261230d";
-import { initImages } from "./images.js?v=20261230d";
-import { initSupport } from "./support.js?v=20261230d";
-import { initAccount, isPremium, upsell } from "./account.js?v=20261230d";
-import { ROUTES } from "./routes.js?v=20261230d";
-import { localise } from "./locale.js?v=20261230d";
-import { VIEW_FILES } from "./views.js?v=20261230d";
-import { track } from "./track.js?v=20261230d";
+import * as store from "./storage.js?v=20261230e";
+import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20261230e";
+import * as sound from "./sound.js?v=20261230e";
+import { burst } from "./confetti.js?v=20261230e";
+import { initCounters } from "./counter.js?v=20261230e";
+import { initImages } from "./images.js?v=20261230e";
+import { initSupport } from "./support.js?v=20261230e";
+import { initAccount, isPremium, upsell } from "./account.js?v=20261230e";
+import { ROUTES } from "./routes.js?v=20261230e";
+import { localise } from "./locale.js?v=20261230e";
+import { VIEW_FILES } from "./views.js?v=20261230e";
+import { track } from "./track.js?v=20261230e";
 
 const $ = (sel) => document.querySelector(sel);
 const app = $("#app");
@@ -55,7 +55,7 @@ function applyHead(view) {
    A tool's code is fetched the first time its view is shown, so a page only
    downloads the game being played (plus any tool you soft-navigate to). The
    generator preloads the page's own module so there's no extra round trip. */
-const MOD_TOKEN = "?v=20261230d";
+const MOD_TOKEN = "?v=20261230e";
 const groupsOpts = () => ({
   getWheelText: () => store.activeWheel().text,
   onSendTeams: (teams) => {
@@ -150,8 +150,11 @@ function ensureView(view) {
   return p;
 }
 
+// The daily puzzles (the first of the menus): their ⋯ menu leaves out what only the tools use.
+const DAILY_VIEWS = new Set((document.querySelector(".navgroup") || { dataset: {} }).dataset.views?.split(" ") || []);
 function showView(view) {
   app.dataset.view = view;
+  app.classList.toggle("is-daily", DAILY_VIEWS.has(view));
   if (typeof syncNavGroups === "function") syncNavGroups(view);
   document.querySelectorAll("[data-view-btn]").forEach((b) => {
     const on = b.dataset.viewBtn === view;
@@ -199,8 +202,7 @@ function closeNavGroups(except) { navGroups.forEach((d) => { if (d !== except) d
 // Mark the group that holds the current tool.
 function syncNavGroups(view) {
   navGroups.forEach((d) => {
-    const has = !!d.querySelector(`[data-view-btn="${view}"]`);
-    d.classList.toggle("is-active", has);
+    d.classList.toggle("is-active", (d.dataset.views || "").split(" ").includes(view));
   });
 }
 window.addEventListener("popstate", () => {

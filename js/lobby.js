@@ -2,10 +2,10 @@
 // button. Under it: what's next today, a row of small links, the top five, and a
 // single "More" that holds everything else. Nothing here explains itself at length;
 // if a start screen needs a paragraph, it belongs in "How to play".
-import { el, escapeHtml } from "./quizkit.js?v=20261230d";
-import { ico, gameIcon } from "./art.js?v=20261230d";
-import { DAILIES, BONUS, DAILY_SET, dailyDone, nextDaily, dayGoal, tagNext } from "./dailies.js?v=20261230d";
-import { howToPlay } from "./howto.js?v=20261230d";
+import { el, escapeHtml } from "./quizkit.js?v=20261230e";
+import { ico, gameIcon } from "./art.js?v=20261230e";
+import { DAILIES, BONUS, DAILY_SET, dailyDone, nextDaily, dayGoal, goalText, tagNext } from "./dailies.js?v=20261230e";
+import { howToPlay } from "./howto.js?v=20261230e";
 
 const FLAME = ico("flame", "ico-flame");
 
@@ -42,8 +42,7 @@ export function lobbyNext(go, currentId, { keep = false } = {}) {
   const n = DAILIES.filter((d) => done[d.id]).length;
   if (n) {
     const line = el("p", "lob-today");
-    const at = goal.met ? goal.at : n, of = goal.met ? goal.of : DAILY_SET;
-    line.innerHTML = `<a href="/daily/" class="lob-count"><span class="dl-set-pips" aria-hidden="true">${Array.from({ length: of }, (_, i) => `<span class="dl-set-pip${i < at ? " on" : ""}"></span>`).join("")}</span> ${at} of ${of} today</a>`;
+    line.innerHTML = `<a href="/daily/" class="lob-count"><span class="dl-set-pips" aria-hidden="true">${Array.from({ length: DAILY_SET }, (_, i) => `<span class="dl-set-pip${i < n ? " on" : ""}"></span>`).join("")}</span> ${goalText(goal)}</a>`;
     if (next && !big && done[currentId]) {
       const a = el("a", "lob-then", `Next: ${escapeHtml(next.short)} →`);
       a.href = next.href; tagNext(a, next.id, currentId, "strip");
