@@ -10,12 +10,12 @@
 // (Android, desktop, iPhone Home Screen app), the Calendar app on iPhone Safari,
 // Google Calendar on Android and Chromebooks. Other options sit one tap behind.
 // Nothing is sent or stored until the player chooses one.
-import { el, escapeHtml } from "./quizkit.js?v=20261229f";
-import { QUIET } from "./busy.js?v=20261229f";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261229f";
-import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261229f";
-import { ico } from "./art.js?v=20261229f";
-import { track } from "./track.js?v=20261229f";
+import { el, escapeHtml } from "./quizkit.js?v=20261230a";
+import { QUIET } from "./busy.js?v=20261230a";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261230a";
+import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261230a";
+import { ico } from "./art.js?v=20261230a";
+import { track } from "./track.js?v=20261230a";
 
 export const VAPID_PUBLIC = "BFPov7zfGERfUY9JyaRXsFZuaRigfgguSEiQ3SnW02Je2YHOmagr-9Ot6xaQ3HctMNQWmQzeio5v6SMbKLbJ4RA";
 const KEY = "spindeck.reminder";
@@ -102,9 +102,10 @@ async function turnOff() {
 // `source` names where it sits (for the analytics event); `result: false` is for
 // someone who hasn't played yet, so there's no place to tell them about.
 // `friends` is the league page's: only where notifications work and aren't on yet.
-export function renderReminder(mount, { source = "", result = true, friends = false } = {}) {
+// `egg`: there's one waiting (sw.js puts it at the top of the message).
+export function renderReminder(mount, { source = "", result = true, friends = false, egg = false } = {}) {
   if (friends && (!canPush() || read() || Notification.permission === "denied")) return;
-  const ask = friends ? "Let friends nudge me" : result ? "Tell me where I finished" : "Tell me when it's ready";
+  const ask = friends ? "Let friends nudge me" : egg ? "Tell me when it hatches" : result ? "Tell me where I finished" : "Tell me when it's ready";
   if (!mount) return;
   let open = false, msg = "";
   const draw = () => {
@@ -115,7 +116,7 @@ export function renderReminder(mount, { source = "", result = true, friends = fa
     if (st && !open) {
       box.innerHTML = st.on === "push"
         ? friends ? `<p class="rm-line">${ico("bell", "rm-ico")} <b>Friends can nudge you.</b> We'll also tell you where you finished, at ${pad(st.hour)}:00.</p>`
-        : `<p class="rm-line">${ico("bell", "rm-ico")} <b>We'll tell you where you finished</b> at ${pad(st.hour)}:00. Skipped if you've already been back.</p>`
+        : `<p class="rm-line">${ico("bell", "rm-ico")} <b>We'll tell you ${egg ? "when it hatches" : "where you finished"}</b> at ${pad(st.hour)}:00. Skipped if you've already been back.</p>`
         : `<p class="rm-line">${ico("calendar", "rm-ico")} <b>Calendar reminder</b> at ${pad(st.hour)}:00 each day. Delete it in your calendar to stop it.</p>`;
       const row = el("div", "rm-btns");
       const ch = el("button", "btn ghost rm-small", "Change time");
@@ -177,7 +178,7 @@ export function renderReminder(mount, { source = "", result = true, friends = fa
       return;
     }
     box.classList.add("open");
-    box.appendChild(el("p", "rm-ttl", `${ico("bell", "rm-ico")} Tell me where I finished`));
+    box.appendChild(el("p", "rm-ttl", `${ico("bell", "rm-ico")} ${egg ? ask : "Tell me where I finished"}`));
     const lab = el("label", "rm-when", "At ");
     const cur = (st && st.hour) ?? defaultHour();
     const sel = hourSelect(cur);

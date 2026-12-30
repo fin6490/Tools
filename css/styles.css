@@ -3003,6 +3003,34 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .dd-palnews { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 0; margin: 0; }
 .dd-palnews:empty { display: none; }
 .dd-palnews svg, .dd-palnews img { flex: none; width: 38px; height: 38px; }
+/* the egg today's dive leaves, and tomorrow's card with it (or a pal) on top */
+.dd-egg { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 2px 0 0; }
+.dd-egg .pal-svg { flex: none; width: 34px; height: 34px; }
+:is(.dd-egg, .dd-tm-pal) .pal-egg { transform-origin: 50% 90%; animation: pal-wobble 2.6s ease-in-out infinite; }
+.dd-tm-pal .pal-svg { display: block; width: 76px; height: 76px; margin: 0 auto 4px; }
+.dd-tm-small b { color: #fff; }
+/* yesterday's egg opens (js/hatch.js) */
+.hatch { width: min(340px, calc(100vw - 32px)); box-sizing: border-box; padding: 20px 20px 14px; border: 1px solid #2c4fa8; border-radius: 20px; text-align: center; color: #eaf4ff; background: radial-gradient(circle at 50% 38%, #2f62c8 0%, #17317a 48%, #0a1238 100%); box-shadow: 0 24px 60px rgba(3, 8, 30, .55); }
+.hatch:focus { outline: 0; }
+.hatch::backdrop { background: rgba(4, 10, 32, .62); }
+.hatch-kick { margin: 0; font-size: 17px; font-weight: 800; }
+.hatch-pic { position: relative; width: 180px; height: 180px; margin: 8px auto 0; }
+.hatch-pic img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hatch-pal { opacity: 0; transform: scale(.3); }
+/* cut along the crack that's drawn on the egg */
+.hatch-top { clip-path: polygon(0 45%, 14% 45%, 18% 39.5%, 21.5% 47.2%, 27.7% 41%, 34% 48.5%, 42% 41.7%, 50% 49%, 57.7% 41.4%, 66% 48.5%, 72% 40.6%, 77.5% 47%, 82% 40%, 86% 46%, 100% 46%, 100% 0, 0 0); }
+.hatch-btm { clip-path: polygon(0 44%, 14% 45%, 18% 39.5%, 21.5% 47.2%, 27.7% 41%, 34% 48.5%, 42% 41.7%, 50% 49%, 57.7% 41.4%, 66% 48.5%, 72% 40.6%, 77.5% 47%, 82% 40%, 86% 46%, 100% 46%, 100% 100%, 0 100%); }
+.hatch:not(.is-open) .hatch-top { clip-path: none; }
+.hatch:not(.is-open) .hatch-pic { transform-origin: 50% 90%; animation: hatch-shake .5s ease-in-out infinite; cursor: pointer; }
+.hatch.is-open .hatch-top { transform: translate(34px, -86px) rotate(38deg); opacity: 0; transition: transform .6s cubic-bezier(.2, .7, .3, 1), opacity .35s ease .25s; }
+.hatch.is-open .hatch-btm { transform: translateY(40px) scale(.9); opacity: 0; transition: transform .5s ease, opacity .35s ease .15s; }
+.hatch.is-open .hatch-pal { opacity: 1; transform: none; transition: transform .6s cubic-bezier(.2, 1.7, .4, 1) .08s, opacity .15s ease .08s; }
+.hatch-end { min-height: 132px; }
+.hatch h2 { margin: 4px 0 12px; font-size: 23px; line-height: 1.2; color: #fff; }
+.hatch-go { width: 100%; font-size: 17px; padding: 13px 16px; }
+.hatch .dd-textbtn { color: #b9cdf2; }
+@keyframes hatch-shake { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .dd-egg .pal-egg, .dd-tm-pal .pal-egg, .hatch:not(.is-open) .hatch-pic { animation: none; } .hatch.is-open img { transition: none; } }
 .dd-unlocked { max-width: 460px; margin: 16px auto 0; background: var(--card-2, #241a2e); border: 1px solid var(--gold, #ffcf4d); border-radius: 12px; padding: 10px 14px; }
 .dd-unlocked-ttl { font-weight: 900; margin: 0 0 7px; color: var(--gold, #ffcf4d); }
 .dd-unlocked-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
@@ -3724,6 +3752,7 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .pc-form { display: flex; gap: 8px; }
 .pc-input { flex: 1 1 auto; min-width: 0; font-size: 20px; }
 .pc-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pc-opts.short { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
 .pc-opts.many { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
 .pc-opt { font-size: 16px; font-weight: 800; padding: 12px 8px; }
 .pc-fig { margin: 0 0 14px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); text-align: center; color: var(--ink); }
@@ -4127,7 +4156,7 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .dd-dare-sub { max-width: 420px; margin: 12px auto 0; color: var(--ink-dim); font-size: 15px; }
 [data-theme="light"] .dd-dare-depth { color: #0f6fa8; }
 [data-theme="light"] .dd-challenge-kick { color: #a34a08; }
-@media (max-width: 480px) { .dd-sharerow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .dd-sharerow > :first-child { grid-column: 1 / -1; } }
+@media (max-width: 480px) { .dd-sharerow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .dd-sharerow > .btn { grid-column: 1 / -1; } }
 /* After it: the two depths side by side, and send it back. */
 .dd-duel { max-width: 460px; margin: 12px auto 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid color-mix(in srgb, #ffb039 45%, var(--line)); background: color-mix(in srgb, #ffb039 9%, var(--panel)); text-align: left; }
 .dd-duel.won { border-color: color-mix(in srgb, var(--good) 55%, var(--line)); background: color-mix(in srgb, var(--good) 12%, var(--panel)); }
@@ -4835,6 +4864,13 @@ body:has(#app[data-present="true"]) #grow-me-root { display: none !important; }
 .dl-first-row { display: flex; gap: 8px; margin-top: 10px; }
 .dl-first-row .dojo-input { flex: 1 1 auto; min-width: 0; }
 .dl-first-row .btn { flex: 0 0 auto; padding: 8px 14px; font-size: 14px; white-space: nowrap; }
+/* Percentile's: the same card with the ladder's picture, figure and answer buttons */
+.dl-first.is-pc .dl-first-art { background: url("/assets/art/ladder.webp?v=1") 50% 40% / cover; }
+.dl-first.is-pc .dl-first-q { margin: 6px 0 10px; }
+.dl-first.is-pc .pc-fig { margin: 0 0 10px; }
+.dl-first.is-pc .pc-fig svg { max-height: 130px; }
+.dl-first.is-pc .dl-first-row { margin-top: 0; }
+.dl-first.is-pc .dl-first-tip { margin-top: 10px; }
 @media (max-width: 420px) { .dl-first-row { flex-direction: column; } }
 
 /* your result as a picture */
@@ -5424,3 +5460,5 @@ body.an-on #grow-me-root { display: none !important; }
 .conn-clue-btn .ico, .conn-clue-txt .ico { width: 18px; height: 18px; color: #ffd95e; }
 .conn-clue-txt { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 8px 14px; border-radius: 12px; background: rgba(255,255,255,.12); font-size: .95rem; }
 .conn-group-items u { font-weight: 900; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* the three tabs drop below the title on the narrowest phones */
+@media (max-width: 345px) { .dd-boardhead { flex-wrap: wrap; justify-content: center; } }

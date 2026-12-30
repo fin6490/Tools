@@ -7,7 +7,7 @@
 //
 // Things that can be undone (a name, a chosen pal, being in a league) need the
 // copy both sides last agreed on, `base`: whichever side moved away from it wins.
-import { isAutoName } from "./myname.js?v=20261229f";
+import { isAutoName } from "./myname.js?v=20261230a";
 
 const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -107,6 +107,7 @@ export function mergePals(a, b) {
     if (on) out[d] = on;
   });
   out.total = Math.max(num(a.total), num(b.total)) || 10;
+  ["egg", "hatched"].forEach((k) => { const v = Math.max(num(a[k]), num(b[k])); if (v) out[k] = v; });   // an egg opened on one is opened on both
   return trimPals(out);
 }
 // A day's finished puzzles, written into the pals' record of days played.

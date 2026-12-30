@@ -5,16 +5,16 @@
 // got it right (from the results posted with each score), and the results show the
 // whole ladder. Once you're out you can play the rest for fun.
 // Questions: percentile-data.js and percentile-puzzles.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261229f";
-import { getState, save } from "./storage.js?v=20261229f";
-import * as sound from "./sound.js?v=20261229f";
-import { seaMat, mood, creature } from "./playmat.js?v=20261229f";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261229f";
-import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261229f";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261229f";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261229f";
-import { RUNGS, SECS, CHANCE, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261229f";
-import { track, shareLink } from "./track.js?v=20261229f";
+import { el, escapeHtml } from "./quizkit.js?v=20261230a";
+import { getState, save } from "./storage.js?v=20261230a";
+import * as sound from "./sound.js?v=20261230a";
+import { seaMat, mood, creature } from "./playmat.js?v=20261230a";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230a";
+import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261230a";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261230a";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261230a";
+import { RUNGS, SECS, CHANCE, FIRST_KEY, optsClass, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261230a";
+import { track, shareLink } from "./track.js?v=20261230a";
 
 const GAME = "percentile";
 const N = RUNGS.length;
@@ -135,7 +135,12 @@ export function initPercentile(root) {
       }
       if (g.over) { renderResults(); return; }
     }
-    renderQuestion();
+    renderQuestion("", sd ? "" : takeFirst(g.day));
+  }
+  // The first question's answer, if it was given on the results of the daily before
+  // this one (js/dailies.js). Used once, and only on the day it was asked.
+  function takeFirst(day) {
+    try { const v = JSON.parse(sessionStorage.getItem(FIRST_KEY) || "null"); sessionStorage.removeItem(FIRST_KEY); return v && v.day === day && typeof v.a === "string" ? v.a.trim().slice(0, 60) : ""; } catch { return ""; }
   }
   function startPractice() { stats = null; g = newGame("practice"); renderQuestion(); }
   // Out, but curious: the questions you didn't reach, with nothing to lose. The day's result stays as it is.
@@ -155,7 +160,7 @@ export function initPercentile(root) {
     const left = g.lives - missesOf(g.results);
     return `<span class="pc-lives" role="img" aria-label="${left === 2 ? "One wrong answer won't put you out" : "The next wrong answer puts you out"}">♥<i${left < 2 ? ' class="gone"' : ""}>♥</i></span>`;
   }
-  function renderQuestion(note) {
+  function renderQuestion(note, given = "") {
     stopTimer();
     if (g.i >= N) { finish(); return; }
     const q = g.qs[g.i], i = g.i, secs = SECS[i];
@@ -173,7 +178,7 @@ export function initPercentile(root) {
     main.appendChild(el("p", "pc-q", escapeHtml(q.text)));
     if (q.svg) main.appendChild(el("div", "pc-fig", q.svg));
     const fb = el("div", "pc-fb"); fb.setAttribute("aria-live", "polite");
-    let done = false;
+    let done = false, give = null;   // give: answer with something they've already said
     let passBtn = null;
     const lock = (raw) => {
       if (done) return; done = true; stopTimer();
@@ -182,18 +187,20 @@ export function initPercentile(root) {
       answer(ok, raw, fb, main);
     };
     if (q.options) {
-      const opts = el("div", "pc-opts" + (q.pics ? " pics" : q.options.length > 4 ? " many" : ""));
+      const opts = el("div", optsClass(q));
       q.options.forEach((o) => {
         const b = el("button", "btn ghost pc-opt", q.pics ? `<b>${o}</b>${q.pics[o]}` : escapeHtml(o)); b.type = "button";
         b.addEventListener("click", () => { if (done) return; b.classList.add("picked"); opts.querySelectorAll("button").forEach((x) => { x.disabled = true; }); lock(o); });
         opts.appendChild(b);
       });
+      give = (v) => { const b = opts.children[q.options.indexOf(v)]; if (b) b.click(); };
       main.appendChild(opts);
     } else {
       const form = el("form", "pc-form");
       form.innerHTML = `<input class="dojo-input pc-input" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Your answer" placeholder="Your answer" /><button class="btn primary pc-lock" type="submit">Lock it in</button>`;
       const input = form.querySelector("input");
       form.addEventListener("submit", (e) => { e.preventDefault(); const v = input.value.trim(); if (!v) { input.focus(); return; } input.disabled = true; form.querySelector("button").disabled = true; lock(v); });
+      give = (v) => { input.value = v; form.requestSubmit(); };
       main.appendChild(form);
       setTimeout(() => { try { input.focus({ preventScroll: true }); } catch { /* old browsers */ } }, 60);
     }
@@ -221,6 +228,7 @@ export function initPercentile(root) {
       fill.classList.toggle("low", left < 8000);
       if (left <= 0) { fx(sound.buzz); lock(null); }
     }, 100);
+    if (given) give(given);
   }
 
   function answer(ok, raw, fb, main) {
@@ -246,7 +254,7 @@ export function initPercentile(root) {
       fb.innerHTML = `${yours} The answer is <b>${escapeHtml(String(q.say ?? q.answer))}</b>. ${escapeHtml(q.explain)}${!over && !fun ? `<span class="pc-still">You lose ${MISS} points, but you're still in. One more miss and you're out.</span>` : ""}${crowd}`;
       const h = !fun && panel.querySelector(".pc-lives i"); if (h) h.className = "gone";
     }
-    const nx = el("button", "btn primary pc-next", !over ? `Next: the ${RUNGS[g.i]}% question →` : ok && !fun ? "💯 See your result" : "See your result");
+    const nx = el("button", "btn primary pc-next", !over ? `The ${RUNGS[g.i]}% question →` : ok && !fun ? "💯 See your result" : "See your result");
     nx.type = "button";
     nx.addEventListener("click", () => (over ? finish() : renderQuestion()));
     main.appendChild(nx);

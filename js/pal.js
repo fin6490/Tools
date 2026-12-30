@@ -3,7 +3,7 @@
 // today's progress and your next trophy. Before your first daily, the daily
 // pages show an egg to hatch instead. Optional: your pal as the mouse cursor.
 // Records each finished daily for the trophies (pals.js holds the rules).
-import { readT, writeT, award, currentPal, nextTrophy, statsOf, palSvg, cursorUrl, PAL_BY_ID, METAL_COLOR, dayNum, T_VERSION } from "./pals.js?v=20261229f";
+import { readT, writeT, award, currentPal, nextTrophy, statsOf, palSvg, cursorUrl, PAL_BY_ID, METAL_COLOR, dayNum, T_VERSION, hasEgg, eggReady, layEgg, hatchEgg } from "./pals.js?v=20261230a";
 
 const DAILY_PATHS = ["/daily/", "/daily-angle/", "/maths-1-percent-quiz/", "/maths-daily-quiz/", "/maths-grid/", "/maths-hivemind/", "/maths-connections/", "/maths-pips/", "/chess-puzzle/", "/lexicon/", "/deep-dive/", "/math-krillion/", "/emoji-algebra/"];
 const onDailyPage = DAILY_PATHS.includes(location.pathname);
@@ -79,7 +79,7 @@ function bubbleHtml(msg, fresh) {
     return `${close}<div class="pal-b-new"><span class="pal-b-fig">${palSvg(np.id)}</span><div>
       <p class="pal-b-ttl">🎉 New pal unlocked!</p>
       <p><span class="pal-metal" style="--metal:${METAL_COLOR[np.metal]}">${np.metal}</span> <b>${esc(np.name)}</b></p></div></div>
-      <p>${esc(np.metal)} trophy: ${esc(np.req.charAt(0).toLowerCase() + np.req.slice(1))}.${more ? ` <span class="pal-b-more">+${more} more ${more === 1 ? "pal" : "pals"} in your trophies.</span>` : ""}</p>
+      <p>${np.test(s) ? `${esc(np.metal)} trophy: ${esc(np.req.charAt(0).toLowerCase() + np.req.slice(1))}.` : "Hatched from your egg."}${more ? ` <span class="pal-b-more">+${more} more ${more === 1 ? "pal" : "pals"} in your trophies.</span>` : ""}</p>
       <p class="pal-b-links"><a href="/daily/#dailyTrophies">See your trophies →</a></p>`;
   }
   const p = PAL_BY_ID[id];
@@ -159,6 +159,12 @@ function announce(fresh) {
   setTimeout(() => { if (ids.length > 1 || ids[0] !== "puffer" || !document.querySelector(".nx-done")) say(); }, 80);   // once the results are up
 }
 
+// A note for the service worker (it can't read this page's records), so that the daily
+// reminder can say there's an egg waiting: the day it was found.
+function eggNote(t) {
+  try { caches.open("keep-egg").then((c) => (hasEgg(t) ? c.put("/egg", new Response(String(t.egg))) : c.delete("/egg"))).catch(() => {}); } catch { /* no caches here */ }
+}
+
 // A daily just finished: log it, award anything new, and cheer.
 document.addEventListener("spindeck:daily-done", (e) => {
   const t = readT(), d = dayNum();
@@ -168,6 +174,11 @@ document.addEventListener("spindeck:daily-done", (e) => {
   t.days.push(d);
   t.counts[d] = Math.max(before, count);
   const fresh = award(t);
+  // Deep Dive leaves an egg for tomorrow. (One still waiting from before opens first.)
+  if (e.detail && e.detail.id === "deep-dive") {
+    if (eggReady(t)) { const id = hatchEgg(t); if (id) fresh.push(id); }
+    layEgg(t); eggNote(t);
+  }
   writeT(t);
   render();
   if (fresh.length) { announce(fresh); return; }
@@ -188,7 +199,12 @@ render();
   if (unseen.length) { const order = Object.keys(PAL_BY_ID); announce(unseen.sort((a, b) => order.indexOf(b) - order.indexOf(a))); }
   else if (fresh.length) announce(fresh);
 }
+// Yesterday's egg opens on the pages a day starts from, but not over a game that's
+// begun, a class or a live room.
+if (["/", "/daily/", "/deep-dive/", "/math-krillion/"].includes(location.pathname) && !/[?&](class|room|go|endless|day|c)=/.test(location.search) && eggReady(readT())) {
+  import("./hatch.js?v=20261230a").then((m) => m.hatch((t) => { eggNote(t); window.dispatchEvent(new CustomEvent("spindeck:trophies")); })).catch(() => {});
+}
 // On the daily pages, check the closed Champion boards once a day (placings).
 if (onDailyPage && location.pathname !== "/daily/" && (readT().checked !== dayNum() || readT().v !== T_VERSION)) {
-  setTimeout(() => { import("./trophies.js?v=20261229f").then((m) => m.checkBoards()).catch(() => {}); }, 4000);
+  setTimeout(() => { import("./trophies.js?v=20261230a").then((m) => m.checkBoards()).catch(() => {}); }, 4000);
 }

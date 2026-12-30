@@ -2,10 +2,10 @@
 // button. Under it: what's next today, a row of small links, the top five, and a
 // single "More" that holds everything else. Nothing here explains itself at length;
 // if a start screen needs a paragraph, it belongs in "How to play".
-import { el, escapeHtml } from "./quizkit.js?v=20261229f";
-import { ico, gameIcon } from "./art.js?v=20261229f";
-import { DAILIES, BONUS, DAILY_SET, dailyDone, nextDaily, dayGoal, tagNext } from "./dailies.js?v=20261229f";
-import { howToPlay } from "./howto.js?v=20261229f";
+import { el, escapeHtml } from "./quizkit.js?v=20261230a";
+import { ico, gameIcon } from "./art.js?v=20261230a";
+import { DAILIES, BONUS, DAILY_SET, dailyDone, nextDaily, dayGoal, tagNext } from "./dailies.js?v=20261230a";
+import { howToPlay } from "./howto.js?v=20261230a";
 
 const FLAME = ico("flame", "ico-flame");
 
@@ -19,7 +19,7 @@ export function lobbyStatus({ done = "", streak = 0 } = {}) {
 
 // The next daily. Once this one's done it's the big button and the page's own
 // button steps back to a quiet one; `keep` leaves the page's button in charge
-// once the day's three are in (Deep Dive, where Endless is a game of its own).
+// once the day's three are in (Deep Dive, where there's always another dive).
 export function lobbyNext(go, currentId, { keep = false } = {}) {
   const done = dailyDone(), next = nextDaily(currentId, done), goal = dayGoal(done);
   const box = el("div", "lob-play");

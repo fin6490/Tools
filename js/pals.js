@@ -134,6 +134,30 @@ export function nextTrophy(t) {
   return best;
 }
 
+/* ---------- the egg ---------- */
+// Finish today's Deep Dive and you find an egg. It hatches the next day into one of
+// these, so in a first week there's somebody new most days. (The others are for keeping
+// a run going, or for doing really well.) `egg` is the day it was found and `hatched`
+// the day of the last one opened: both only ever go up, so two devices can't disagree.
+export const EGG_PALS = ["starfish", "octopus", "clownfish", "dolphin", "lobster"];
+const inEggs = (t) => EGG_PALS.filter((id) => !t.got[id]);
+export const hasEgg = (t) => t.palOn !== false && (t.egg || 0) > (t.hatched || 0);
+export const eggReady = (t) => hasEgg(t) && t.egg < dayNum();
+export function layEgg(t) { if (t.palOn !== false && inEggs(t).length && !((t.egg || 0) >= dayNum())) t.egg = dayNum(); }
+// Opens the egg and returns who was in it. (Somebody else, if they've all been won since.)
+export function hatchEgg(t) {
+  const all = inEggs(t), left = all.length ? all : PALS.filter((p) => !t.got[p.id]).slice(0, 1).map((p) => p.id);
+  const id = left[Math.floor(Math.random() * left.length)];
+  t.hatched = t.egg;
+  if (id) t.got[id] = dayNum();
+  return id || null;
+}
+// With no egg to wait for: the pal that playing tomorrow would earn, if there is one.
+export function tomorrowPal(t) {
+  const now = statsOf(t), then = statsOf({ ...t, days: [...t.days, dayNum() + 1] });
+  return PALS.find((p) => !t.got[p.id] && !p.test(now) && p.test(then)) || null;
+}
+
 /* ---------- the art ---------- */
 // Glossy little figures rendered in Blender (build/art/pals.py), each with its
 // eyes open and shut so it can blink. mini.webp holds them all, 64px each.
