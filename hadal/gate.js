@@ -2,10 +2,10 @@
 // subscribers (and the site owner) get the Play button; everyone else is invited
 // to sign in or go Premium, so the page doubles as the upsell. Owner status is
 // decided server-side, so no owner email ships in the browser.
-import { isSiteOwner } from "/js/supa.js?v=20261230b";
-import { openAccount } from "/js/account.js?v=20261230b";
-import { promoActive, PROMO_LABEL } from "/js/supa-config.js?v=20261230b";
-import { mountPromo } from "/js/promo.js?v=20261230b";
+import { isSiteOwner } from "/js/supa.js?v=20261230c";
+import { openAccount } from "/js/account.js?v=20261230c";
+import { promoActive, PROMO_LABEL } from "/js/supa-config.js?v=20261230c";
+import { mountPromo } from "/js/promo.js?v=20261230c";
 
 const cta = document.querySelector("#hdCta");
 const note = document.querySelector("#hdNote");
