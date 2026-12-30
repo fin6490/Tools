@@ -12,17 +12,17 @@
 // today's daily dive together: it's scored as it is alone (a chain bonus, nothing
 // shared), and each player's dive counts as their own daily, on the leaderboard
 // and all, if they haven't had today's and were there from the first question.
-import { US } from "./locale.js?v=20261229f";
-import { el, escapeHtml } from "./quizkit.js?v=20261229f";
-import { DIVE_CORE } from "./deepdive.js?v=20261229f";
-import { PARTY, startParty } from "./partydive.js?v=20261229f";
-import { diveRoom, diveStats, logDiveStep } from "./supa.js?v=20261229f";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261229f";
-import { dayNumber } from "./dailies.js?v=20261229f";
-import { qrSvg } from "./qr.js?v=20261229f";
-import { siteName, isAutoName } from "./myname.js?v=20261229f";
-import { ico } from "./art.js?v=20261229f";
-import { track } from "./track.js?v=20261229f";
+import { US } from "./locale.js?v=20261230a";
+import { el, escapeHtml } from "./quizkit.js?v=20261230a";
+import { DIVE_CORE } from "./deepdive.js?v=20261230a";
+import { PARTY, startParty } from "./partydive.js?v=20261230a";
+import { diveRoom, diveStats, logDiveStep } from "./supa.js?v=20261230a";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261230a";
+import { dayNumber } from "./dailies.js?v=20261230a";
+import { qrSvg } from "./qr.js?v=20261230a";
+import { siteName, isAutoName } from "./myname.js?v=20261230a";
+import { ico } from "./art.js?v=20261230a";
+import { track } from "./track.js?v=20261230a";
 
 const { whenLists, listsFor, pkOf, TIERS, canonAnswer, chainMult, N_PROMPTS } = DIVE_CORE;
 const { load, store, LENGTHS, FIRST_PALS, PAL_IDS, ALL_Q, reduced, xmasSeason, comingUp, pickQuestions, gainsOf, keyOf, fmtM,
@@ -540,7 +540,7 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
       w.appendChild(own);
     }
     fx(sound.fanfare);
-    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261229f").then((m) => m.burst(150)).catch(() => {});
+    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261230a").then((m) => m.burst(150)).catch(() => {});
     const update = () => {
       const here = roster(), few = here.length < 2;
       again.hidden = !isHost() || few;

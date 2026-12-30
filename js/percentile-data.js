@@ -9,7 +9,7 @@
 //   answer  — a number (typed answers) or the correct option's text
 //   options — when present, the player taps one instead of typing
 //   svg, pics — a picture to go with it, or pictures to choose from
-import puzzles from "./percentile-puzzles.js?v=20261229f";
+import puzzles from "./percentile-puzzles.js?v=20261230a";
 
 export const RUNGS = [90, 80, 70, 60, 50, 40, 30, 20, 10, 5, 1];
 // Seconds per rung: harder questions get longer, as they deserve.
@@ -272,6 +272,10 @@ const mix = (...xs) => { let h = 0x2545f491; for (const x of xs) { h = Math.imul
 export const START = 360;
 // From this day a first wrong answer costs points, and it takes two to be out.
 export const CHANCE = 363;
+// The first question, answered on another daily's results, comes along under this key.
+export const FIRST_KEY = "spindeck.percentileFirst";
+// How a question's answer buttons are laid out: pictures, a row of short ones, or a grid.
+export const optsClass = (q) => "pc-opts" + (q.pics ? " pics" : q.options.every((o) => String(o).length <= 2) ? " short" : q.options.length > 4 ? " many" : "");
 const REST = 3;
 const plans = new Map();
 export function planFor(day) {

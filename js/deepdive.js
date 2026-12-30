@@ -9,36 +9,36 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261229f";
-import { US, us } from "./locale.js?v=20261229f";
-import { getState, save } from "./storage.js?v=20261229f";
-import * as sound from "./sound.js?v=20261229f";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261229f";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, myDeviceId } from "./supa.js?v=20261229f";
-import { saveOffer } from "./account.js?v=20261229f";
-import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261229f";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261229f";
-import { markDailyDone, renderNextUp, dayGoal, DAILY_SET, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261229f";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261229f";
-import { myLeagues, leagueUrl, friendTag, nameFriends } from "./leagues.js?v=20261229f";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261229f";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261229f";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261229f";
-import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261229f";
-import { pictureButton } from "./resultpic.js?v=20261229f";
-import { readT, currentPal, palSvg, palUrl } from "./pals.js?v=20261229f";
-import { GK_BANK, GK_FILES } from "./divebank.js?v=20261229f";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261229f";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261229f";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261230a";
+import { US, us } from "./locale.js?v=20261230a";
+import { getState, save } from "./storage.js?v=20261230a";
+import * as sound from "./sound.js?v=20261230a";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261230a";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, myDeviceId } from "./supa.js?v=20261230a";
+import { saveOffer } from "./account.js?v=20261230a";
+import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261230a";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261230a";
+import { markDailyDone, renderNextUp, dayGoal, DAILY_SET, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261230a";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261230a";
+import { myLeagues, leagueUrl, friendTag, nameFriends } from "./leagues.js?v=20261230a";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261230a";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261230a";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261230a";
+import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261230a";
+import { pictureButton } from "./resultpic.js?v=20261230a";
+import { readT, currentPal, palSvg, palUrl, hasEgg, tomorrowPal } from "./pals.js?v=20261230a";
+import { GK_BANK, GK_FILES } from "./divebank.js?v=20261230a";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261230a";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261230a";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261229f";
-import { track, shareLink } from "./track.js?v=20261229f";
-import { renderYesterday } from "./yesterday.js?v=20261229f";
-import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261229f";
-import { QUIET, crowded, ifCrowd } from "./busy.js?v=20261229f";
-import { renderReminder } from "./remind.js?v=20261229f";
-import { renderNudges, nudgedBy } from "./nudge.js?v=20261229f";
-import { rivals, hasRivals, meetRival, isMine, rivalParam, renderRivals, rivalLine, rivalsFold, scoreHtml as rivalScore } from "./rivals.js?v=20261229f";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261230a";
+import { track, shareLink } from "./track.js?v=20261230a";
+import { renderYesterday } from "./yesterday.js?v=20261230a";
+import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261230a";
+import { QUIET, crowded, ifCrowd } from "./busy.js?v=20261230a";
+import { renderReminder } from "./remind.js?v=20261230a";
+import { renderNudges, nudgedBy } from "./nudge.js?v=20261230a";
+import { rivals, hasRivals, meetRival, isMine, rivalParam, renderRivals, rivalLine, rivalsFold, scoreHtml as rivalScore } from "./rivals.js?v=20261230a";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -46,6 +46,7 @@ const DEPTH_CAP = 15000; // leaderboard clamp (matches the dive_scores migration
 
 // The diver: a little submersible with your pal at the porthole (Pinch the
 // Lobster until you've earned one), drawn fresh each time for unique ids.
+const eggWaiting = () => { try { return hasEgg(readT()); } catch { return false; } };
 const myPalId = () => { try { return currentPal(readT()) || "lobster"; } catch { return "lobster"; } };
 const myPal = () => palSvg(myPalId());
 const SUB = (cls = "") => subSvg(myPal(), cls);
@@ -1127,7 +1128,7 @@ const hasList = (p) => !p || !p.k || p.k in GK_LISTS;
 function fetchList(k) {
   const n = parseInt(k, 36) % GK_FILES;
   if (!gkFiles.has(n)) {
-    const get = (again) => import(`./gk/${n}.js?v=20261229f${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
+    const get = (again) => import(`./gk/${n}.js?v=20261230a${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
     gkFiles.set(n, get("").catch(() => new Promise((r) => setTimeout(r, 1000)).then(() => get("&again"))).catch(() => { gkFiles.delete(n); }));
   }
   return gkFiles.get(n);
@@ -1442,7 +1443,8 @@ const NY_FACTS = [
 // A day's line-up: [easy, easy, easy maths, medium, medium maths, medium, hard].
 // Dailies rotate least-recently-used, so a prompt doesn't come back until most of
 // its pool has had a turn, and two of one family (two "shaped like…", two
-// "there are N of…") never share a day. Practice dives just pick at random.
+// "there are N of…") never share a day. Practice dives pick at random, steering
+// round `skip`: a list of sets to leave out, each only while there's enough left.
 const SLOTS = [["gk", 1], ["gk", 1], ["m", "easy"], ["gk", 2], ["m", "med"], ["gk", 2], ["gk", 3]];
 // The number rhymes all joined at once: from #364 they come round one at a time.
 // (A later `from` would have changed the dives already dealt with them.)
@@ -1450,7 +1452,7 @@ const REST = new Map([["two", 373], ["ten", 380], ["six", 387], ["three", 394], 
 const resting = (f, day) => day > 363 && day < (REST.get(f.text) || 0);
 // One of the two medium prompts is always popular culture (the one a dive ends on).
 const POP = new Set("title film music tv game sport group history people tech brand kids".split(" "));
-function pickSlots(rng, day, last, exclude) {
+function pickSlots(rng, day, last, exclude, skip = []) {
   const mp = getMathsPools(), fams = new Set(), used = new Set(), out = [];
   const nums = day == null || day >= NUM_DAY; // numbers, shapes, dates and maths only
   for (const [kind, lv] of SLOTS) {
@@ -1458,6 +1460,7 @@ function pickSlots(rng, day, last, exclude) {
     pool = pool.filter((f) => !used.has(f) && !(exclude && exclude.has(f)));
     // The first two are the easy ones: an opener, then one that isn't.
     if (nums && kind === "gk") pool = pool.filter((f) => !f.gen && (lv === 1 ? f.start === !out.length : lv !== 2 || POP.has(f.fam) === (out.length === 5)));
+    for (const s of skip) { const left = pool.filter((f) => !s.has(f)); if (left.length) pool = left; }
     const keyed = pool.map((f) => ({ f, r: rng(), u: last ? (last.has(f) ? last.get(f) : -1e9) : 0 }));
     keyed.sort((a, b) => a.u - b.u || a.r - b.r);
     const win = keyed.slice(0, last ? Math.min(keyed.length, 3) : keyed.length);
@@ -1483,11 +1486,13 @@ function gkPlanForDay(day) {
 }
 // Deep Dive's dealer: the GK line-up for a daily from GK_DAY, or a random one for
 // practice; null means "use the old maths-only deal" (earlier dailies).
-function dealGkDive(rng, day) {
+function dealGkDive(rng, day, skip) {
   if (day != null && day < GK_DAY) return null;
-  const fs = day == null ? endFriendly(pickSlots(rng, null, null)) : diveDayPlan(day);
-  return fs.map((f) => f.make(rng));
+  const fs = day == null ? endFriendly(pickSlots(rng, null, null, null, skip)) : diveDayPlan(day);
+  return fs.map((f) => { const p = f.make(rng); p.ek = endKey(f); return p; });
 }
+// The factories behind the questions a device has seen lately (their endKeys).
+const factoriesOf = (keys) => { const k = new Set(keys); return new Set([...GK, ...ALL_FACTORIES].filter((f) => k.has(endKey(f)))); };
 
 /* ---------- Endless Dive: the deal ----------
    Questions keep coming until three misses (three tanks of air), starting easy
@@ -1764,13 +1769,13 @@ function createDive(root, CFG) {
     const r = ENDLESS_ON ? cfg().endRun : null;
     return r && Array.isArray(r.results) && r.results.length && r.tanks > 0 && Date.now() - r.at < 86400000 ? r : null;
   };
-  // This week's dailies stay out of it. (Shoal has questions of its own.)
+  // This week's dailies stay out of it, and out of "Dive again". (Shoal has questions of its own.)
   let endSkip = null;
-  async function endlessSkip() {
+  function weekSkip() {
     const day = puzzleDay();
     if (endSkip && endSkip.day === day) return endSkip.set;
     const set = new Set();
-    for (let d = day; d <= day + 5; d++) diveDayPlan(d).forEach((f) => set.add(f));
+    for (let d = Math.max(GK_DAY, day - 2); d <= day + 5; d++) diveDayPlan(d).forEach((f) => set.add(f));
     endSkip = { day, set };
     return set;
   }
@@ -1789,7 +1794,7 @@ function createDive(root, CFG) {
   async function startEndless(btn, from, intro = true) {
     const r = savedEnd();
     if (btn) { btn.disabled = true; btn.dataset.idle = btn.innerHTML; btn.textContent = "Filling the tanks…"; }
-    const skip = await endlessSkip();
+    const skip = weekSkip();
     if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.idle; }
     fx(sound.beep);
     const g = game = { endless: true, daily: false, seed: 0, skip, used: new Set(), fams: [], prompts: [], stats: {}, prepped: true, replay: false, firstDive: !cfg().dives, i: 0, results: [], depth: 0, chain: 0, bestChain: 0, tanks: END_TANKS };
@@ -1915,7 +1920,7 @@ function createDive(root, CFG) {
   function tomorrowCard(g) {
     const c = cfg();
     const doneToday = c.dailyDone === dateSeed();
-    let loop = false;
+    let loop = false, egg = false;
     const box = el("section", "dd-tomorrow");
     box.setAttribute("aria-label", "Tomorrow's dive");
     if (!g.daily && !doneToday) {
@@ -1932,8 +1937,13 @@ function createDive(root, CFG) {
       const at = resetLocal();
       // A posted daily leaves a question open until tomorrow: where it finishes.
       loop = SUPABASE_ENABLED && g.daily && !g.replay && !!c.ydAns && c.ydAns.seed === dateSeed() && c.ydAns.m > 0;
-      box.innerHTML = `<p class="dd-tm-kick">Next daily dive in</p><p class="dd-tm-clock dd-tm-big"></p>`
-        + (loop ? `<p class="dd-tm-loop">${tomorrowLoop(null, c.ydAns.r)}</p>` : `<p class="dd-tm-small">New prompts at ${at ? at + " your time" : "midnight UTC"}, the same for everyone.</p>`);
+      // Better than either: an egg that opens tomorrow, or the pal another day in a row earns.
+      egg = doneToday && eggWaiting();
+      const t = readT(), pal = !egg && doneToday && t.palOn !== false ? tomorrowPal(t) : null;
+      if (egg || pal) { loop = false; box.classList.add("has-pal"); }
+      box.innerHTML = (egg || pal ? `<span class="dd-tm-pal" aria-hidden="true">${palSvg(egg ? "egg" : pal.id)}</span>` : "")
+        + `<p class="dd-tm-kick">${egg ? "Your egg hatches in" : "Next daily dive in"}</p><p class="dd-tm-clock dd-tm-big"></p>`
+        + (egg || pal ? `<p class="dd-tm-small">${egg ? "Come back to meet your new pal." : `Dive tomorrow and <b>${escapeHtml(pal.name)}</b> joins you.`}</p>` : loop ? `<p class="dd-tm-loop">${tomorrowLoop(null, c.ydAns.r)}</p>` : `<p class="dd-tm-small">New prompts at ${at ? at + " your time" : "midnight UTC"}, the same for everyone.</p>`);
     }
     const clk = box.querySelector(".dd-tm-clock");
     tickInto(clk, () => {
@@ -1942,7 +1952,7 @@ function createDive(root, CFG) {
       box.appendChild(p);
     });
     // The offer sits right under the open question ("come back to see where you finish").
-    { const rm = el("div", "rm-mount"), under = box.querySelector(".dd-tm-loop") || box.querySelector(".dd-tm-small"); if (under && loop) under.after(rm); else box.appendChild(rm); renderReminder(rm, { source: "deep-dive", result: loop || doneToday }); }
+    { const rm = el("div", "rm-mount"), under = box.querySelector(".dd-tm-loop") || box.querySelector(".dd-tm-small"); if (under && (loop || box.classList.contains("has-pal"))) under.after(rm); else box.appendChild(rm); renderReminder(rm, { source: "deep-dive", result: loop || doneToday, egg }); }
     box.appendChild(installRow());
     return box;
   }
@@ -2003,7 +2013,8 @@ function createDive(root, CFG) {
   function buildDive(daily) {
     const seed = daily ? dateSeed() : (Math.floor(Math.random() * 2 ** 32) >>> 0) || 1;
     const rng = mulberry32(seed), day = daily ? dayOfSeed(seed) : null;
-    const prompts = (CFG.deal && CFG.deal(rng, day)) || buildPrompts(rng, CFG.factoriesFor(day));
+    const skip = !daily && CFG.deal === dealGkDive ? [weekSkip(), factoriesOf((cfg().endSeen || []).slice(-49))] : undefined;   // the last seven dives' worth
+    const prompts = (CFG.deal && CFG.deal(rng, day, skip)) || buildPrompts(rng, CFG.factoriesFor(day));
     return { daily, seed, prompts, i: 0, results: [], depth: 0, chain: 0, bestChain: 0 };
   }
 
@@ -2100,7 +2111,7 @@ function createDive(root, CFG) {
     panel.innerHTML = `<p class="muted dd-boardload">Loading…</p>`;
     try {
       const o = { fx, sound, from, code: room || "", onExit: () => renderLobby(), daily: divedToday() ? null : () => startDaily(), together };
-      if (room != null) (await import("./diveroom.js?v=20261229f")).startRoom(panel, o); else (await import("./partydive.js?v=20261229f")).startParty(panel, o);
+      if (room != null) (await import("./diveroom.js?v=20261230a")).startRoom(panel, o); else (await import("./partydive.js?v=20261230a")).startParty(panel, o);
     } catch { renderLobby("Couldn't load that. Check your connection and try again."); }
   }
   const partyLink = () => (PARTY_ON ? { icon: "phone", label: "Friends", cls: "dd-partyentry", go: () => { fx(sound.beep); openParty("lobby", ""); } } : null);
@@ -2233,11 +2244,12 @@ function createDive(root, CFG) {
     stopTimer(); game = null; panel.classList.remove("dd-classmode");
     if (challenge && !dareSkipped && !flash && !divedToday()) { renderDare(); return; }
     panel.innerHTML = "";
-    // The big button is today's dive until that's done, then Endless. A practice-only
-    // dive (the GCSE page) has no daily: every dive is fresh.
+    // The big button is today's dive until that's done, then a fresh one (or the Endless
+    // dive that's still going). A practice-only dive (the GCSE page) has no daily: every
+    // dive is fresh.
     const c = cfg(), done = !CFG.practiceOnly && c.dailyDone === dateSeed();
-    const endless = ENDLESS_ON && (done || wantEndless); wantEndless = false;
-    if (CFG.practiceOnly) { if (c.daily) { c.daily = false; save(); } } else c.daily = !endless;
+    const endless = ENDLESS_ON && (wantEndless || (done && !!savedEnd())); wantEndless = false;
+    if (CFG.practiceOnly) { if (c.daily) { c.daily = false; save(); } } else c.daily = !endless && !done;
     const run = c.daily ? savedRun() : null, er = endless ? savedEnd() : null;
     const newHere = !c.dives && !run;
 
@@ -2278,18 +2290,19 @@ function createDive(root, CFG) {
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
 
     // Play.
-    const go = el("button", "btn primary dojo-begin", endless ? (er ? "Carry on your Endless dive" : "▼ Endless dive ▼") : run ? "▼ Carry on today's dive ▼" : "▼ Begin descent ▼");
+    const go = el("button", "btn primary dojo-begin", endless ? (er ? "Carry on your Endless dive" : "▼ Endless dive ▼") : run ? "▼ Carry on today's dive ▼" : done ? "▼ Dive again ▼" : "▼ Begin descent ▼");
     go.addEventListener("click", async () => {
       if (go.disabled) return;
       if (endless) { fx(sound.beep); startEndless(go, "lobby"); return; }
       if (cfg().daily) { startDaily(go); return; }
+      if (done) track("again_click", { game: "deep-dive", from: "lobby" });
       fx(sound.beep); game = buildDive(false); renderIntro(renderPrompt);
     });
     if (c.daily && CFG.deal === dealGkDive) listsFor(diveDayPlan(puzzleDay())); // ready before the first question
     const play = KS3 ? lobbyNext(go, "deep-dive", { keep: true }) : el("div", "lob-play"); if (!KS3) play.appendChild(go);
     const line = run ? `<b>${run.results.length} of ${N_PROMPTS}</b> done, <b>${fmtM(run.depth | 0)}</b> so far.`
       : er ? `<b>${fmtM(er.depth | 0)}</b> so far, ${er.tanks} ${er.tanks === 1 ? "tank" : "tanks"} of air left.`
-      : endless && done ? (c.endBest ? `Your best: <b>${fmtM(c.endBest)}</b>` : "Keep going until you've missed three.") : "";
+      : endless && done ? (c.endBest ? `Your best: <b>${fmtM(c.endBest)}</b>` : "Keep going until you've missed three.") : done ? "Seven new questions." : "";
     if (line) go.after(el("p", "dd-resumeline", line));
     if (endless && !done) { const b = el("button", "dd-textbtn", "Play today's dive"); b.type = "button"; b.addEventListener("click", () => startDaily(b)); go.after(b); }
     card.appendChild(play);
@@ -2471,7 +2484,8 @@ function createDive(root, CFG) {
     // One sea per dive: the stage stays put between prompts so the lobster's
     // position (and its idle animation) carries on; only the card is rebuilt.
     const secs = g.endless ? endSecs(g.i) : SECS;
-    if (g.endless) { topUpEndless(g); const c = cfg(); c.endSeen = (c.endSeen || []).filter((k) => k !== p.ek).concat(p.ek).slice(-400); }
+    if (g.endless) topUpEndless(g);
+    if (p.ek) { const c = cfg(); c.endSeen = (c.endSeen || []).filter((k) => k !== p.ek).concat(p.ek).slice(-400); }   // Endless and "Dive again" deal what hasn't been seen lately
     if (!g.scene) { g.scene = diveScene(g.endless); const s = seaStage(g.scene, "dd-stage"); g.stage = s.stage; g.slot = s.content; if (g.depth) g.scene.set(g.depth); }
     if (g.i === 0 && !g.results.length && !g.started) { g.started = true; logStep(g, 0, "start"); }
     // A new diver's very first prompt has no clock: they're still working out how
@@ -3077,10 +3091,14 @@ function createDive(root, CFG) {
     // Coming back: tomorrow's countdown + streak + install, then today's other
     // dailies (the Angle teaser first), so nobody leaves without seeing them.
     let tomorrow = null, nextUp = null, others = null;
+    if (KS3 && g.daily && !g.ai && !dailyReplay && eggWaiting()) {   // just found (js/pal.js)
+      wrap.querySelector(".dd-palnews").after(el("p", "dd-egg", `${palSvg("egg")}<span><b>An egg!</b> It hatches tomorrow.</span>`));
+      const s = wrap.querySelector(".dd-streakline"); if (s) s.innerHTML = `${FLAME} ${c.streak}-day streak`;
+    }
     if (KS3 && !g.ai && !g.archive) {
       tomorrow = tomorrowCard(g);
       nextUp = el("div", "dd-nextup");
-      const tz = el("div", "dl-teaser-mount"); nextUp.appendChild(tz); renderNextUp(tz, "deep-dive");
+      const tz = el("div", "dl-teaser-mount"); nextUp.appendChild(tz); renderNextUp(tz, "deep-dive", g.daily ? {} : { count: false });   // no hurrying on from a dive they chose
       // The rest of today's dailies and the Champion board are on /daily/: the Next
       // up card above already points at the next one.
       const cl = myClass();
@@ -3090,18 +3108,11 @@ function createDive(root, CFG) {
       const offer = g.daily && subEl && dayGoal().n !== DAILY_SET && saveOffer("Keep your scores and streak on any device");
       if (offer) subEl.appendChild(offer);
     }
-    // After the next daily and the share buttons: keep going with Endless.
-    let keep = null;
-    if (ENDLESS_ON && g.daily && !g.ai) {
-      keep = el("div", "dd-keep");
-      const kb = el("button", "btn dd-keep-go", savedEnd() ? "Carry on your Endless dive ▼" : "Keep diving until you miss three ▼");
-      kb.addEventListener("click", () => startEndless(kb, "results"));
-      keep.append(kb); if (c.endBest) keep.appendChild(el("p", "dd-keep-sub", `Your best: ${fmtM(c.endBest)}`));
-    }
     const row = el("div", "dojo-editbtns");
-    const again = el("button", "btn " + (KS3 && g.daily && !g.ai ? "ghost" : "primary"), g.ai ? "Dive this theme again" : g.archive ? "More past dives" : g.daily ? "Random dive" : "Dive again");
+    // A fresh seven, straight away: one tap from the daily's results, and from its own.
+    const again = el("button", "btn " + (KS3 && g.daily && !g.ai ? "" : "primary"), g.ai ? "Dive this theme again" : g.archive ? "More past dives" : "Dive again");
     const goAgain = () => { game = g.ai && g.pack ? buildAiDive(g.pack, g.theme) : buildDive(false); fx(sound.beep); renderIntro(renderPrompt); };
-    again.addEventListener("click", g.archive ? () => renderArchive() : () => { if (KS3 && g.daily) track("again_click", { game: "deep-dive", from: "row" }); goAgain(); });
+    again.addEventListener("click", g.archive ? () => renderArchive() : () => { if (KS3 && !g.ai) track("again_click", { game: "deep-dive", from: g.daily ? "row" : "random" }); goAgain(); });
     // After an archive dive: the next unplayed past day, or today's daily.
     if (g.archive) {
       nextUp = el("div", "dd-archnext");
@@ -3123,7 +3134,7 @@ function createDive(root, CFG) {
     const shareIdle = isChallenge ? `${ico("flag")} Challenge a friend` : "Share";
     // A replay of the daily is practice (answers seen), so challenge with the real score.
     const chDepth = dailyReplay ? (todaysDepth() ?? m) : m;
-    const share = el("button", "btn " + (isChallenge && !keep ? "primary" : keep ? "" : "ghost"), shareIdle);
+    const share = el("button", "btn " + (isChallenge ? "" : "ghost"), shareIdle);
     const sq = (t) => (t < 0 ? "⬜" : ["🟩", "🟦", "🟦", "🟪", "🟪", "🟨"][t]);
     const shareLabel = g.ai ? `${CFG.shareName} · ${g.theme}` : g.archive ? `${CFG.shareName} #${g.archive} (archive)` : g.daily ? (g.theme ? `${CFG.shareName} · ${g.theme}` : `${CFG.shareName} #` + dayOfSeed(g.seed)) : CFG.shareName;
     // The hook: your rarest answer's prompt and how few said it, never the answer itself.
@@ -3145,18 +3156,20 @@ function createDive(root, CFG) {
         ask: "Can you go deeper?", url: CFG.shareUrl.replace(/^https?:\/\//, ""), pal: palUrl(myPalId()),
       }),
     });
-    if (keep) { row.classList.add("dd-sharerow"); [picture, back].forEach((b) => { b.className = "dd-textbtn"; }); row.append(share, picture, back); } else if (isChallenge) row.append(share, picture, again, back); else row.append(again, share, picture, back);
+    // Two buttons, and the quieter two as links.
+    if (KS3 && !g.archive) { row.classList.add("dd-sharerow"); [picture, back].forEach((b) => { b.className = "dd-textbtn"; }); }
+    if (isChallenge) row.append(share, again, picture, back); else row.append(again, share, picture, back);
     if (isChallenge && SUPABASE_ENABLED && !hasRivals()) share.after(el("p", "dd-rivalhint", "If they dive, you're rivals: the deeper dive each day takes a point."));
     wrap.appendChild(row);
 
     // Order under the depth, chosen from play data: when the board sat first,
     // far fewer divers went on to a second daily. So: league friends to nudge (two
     // short lines, only for people in a league), the next daily, the
-    // buttons, tomorrow's countdown and reminder, then the board. The review,
-    // badges and Endless follow, with a link to the day's other puzzles last.
+    // buttons, tomorrow's countdown and reminder, then the board. The review and
+    // badges follow, with a link to the day's other puzzles last.
     {
-      const anchor = wrap.querySelector(".dd-rarest") || wrap.querySelector(".dd-streakline") || wrap.querySelector(".dd-zone");
-      const lift = [chLine, rvBox, ngBox, nextUp, row, tomorrow, subEl, wrap.querySelector(".dd-breakfold"), wrap.querySelector(".dd-unlocked-fold"), keep].filter(Boolean);
+      const anchor = wrap.querySelector(".dd-rarest") || wrap.querySelector(".dd-streakline") || wrap.querySelector(".dd-egg") || wrap.querySelector(".dd-palnews");
+      const lift = [chLine, rvBox, ngBox, nextUp, row, tomorrow, subEl, wrap.querySelector(".dd-breakfold"), wrap.querySelector(".dd-unlocked-fold")].filter(Boolean);
       if (anchor && lift.length) anchor.after(...lift);
       if (others) wrap.appendChild(others);
     }
@@ -3212,7 +3225,7 @@ function createDive(root, CFG) {
     if (!divedToday()) {
       const td = el("button", "btn ghost dd-end-daily", savedRun() ? "Carry on today's daily dive ▼" : "Play today's daily dive ▼");
       td.addEventListener("click", () => startDaily(td)); nextUp.appendChild(td);
-    } else { const tz = el("div", "dl-teaser-mount"); nextUp.appendChild(tz); renderNextUp(tz, "deep-dive"); }
+    } else { const tz = el("div", "dl-teaser-mount"); nextUp.appendChild(tz); renderNextUp(tz, "deep-dive", { count: false }); }
     const row = el("div", "dojo-editbtns");
     const share = el("button", "btn", "Share");
     const rareLine = rr && rs ? `🤿 My rarest answer to “${plainPrompt(rr.prompt)}”: ${rs}.\n` : "";

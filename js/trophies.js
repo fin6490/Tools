@@ -2,11 +2,11 @@
 // closed Daily Champion boards. A placing counts once that day's board has
 // closed (midnight UK time); the check reads the last two weeks of boards, so
 // recent results count straight away. Rules and art live in pals.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261229f";
-import { PALS, TIERS, METAL_COLOR, T_VERSION, readT, writeT, award, statsOf, currentPal, nextTrophy, palImg, palMini, dayNum } from "./pals.js?v=20261229f";
-import { DAILIES, dailyDone, computeCombo, computeWeek, weekStartDay } from "./dailies.js?v=20261229f";
-import { saveOffer } from "./account.js?v=20261229f";
-import { enabled as supaEnabled, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261229f";
+import { el, escapeHtml } from "./quizkit.js?v=20261230a";
+import { PALS, EGG_PALS, TIERS, METAL_COLOR, T_VERSION, readT, writeT, award, statsOf, currentPal, nextTrophy, palImg, palMini, dayNum } from "./pals.js?v=20261230a";
+import { DAILIES, dailyDone, computeCombo, computeWeek, weekStartDay } from "./dailies.js?v=20261230a";
+import { saveOffer } from "./account.js?v=20261230a";
+import { enabled as supaEnabled, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261230a";
 
 const fmtDay = (d) => new Date(Date.UTC(2026, 0, 1) + (d - 1) * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const OPEN_KEY = "spindeck.trophyCabOpen";
@@ -97,7 +97,7 @@ export function renderCabinet(mount) {
         card.style.setProperty("--metal", METAL_COLOR[p.metal]);
         card.innerHTML = `<div class="tr-fig">${palImg(p.id)}</div>
           <p class="tr-name">${escapeHtml(p.name)}</p>
-          <p class="tr-req">${escapeHtml(p.req)}</p>
+          <p class="tr-req">${has && EGG_PALS.includes(p.id) && !p.test(s) ? "Hatched from an egg" : escapeHtml(p.req)}</p>
           ${has ? `<p class="tr-prog got">✓ Unlocked ${fmtDay(t.got[p.id])}</p>` : `<div class="tr-bar"><span style="width:${Math.round(100 * have / need)}%"></span></div>${txt ? `<p class="tr-prog">${escapeHtml(txt)}</p>` : ""}`}`;
         if (has) {
           const pick = el("button", "btn ghost tr-pick" + (p.id === mine ? " is-mine" : ""), p.id === mine ? "✓ Your pal" : "Make my pal");

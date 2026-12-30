@@ -2,7 +2,7 @@
 // Strategy: network-first for navigations and same-origin GETs, falling back
 // to the cache when offline; the app shell is pre-cached on install so a cold
 // offline load still works. Bump CACHE when shipping new assets.
-const CACHE = "spindeck-v20261229f";
+const CACHE = "spindeck-v20261230a";
 
 // Core shell — enough to boot the app offline. Tool-page HTML and JS modules
 // are cached lazily on first visit (JS carries ?v= tokens, so a bump re-fetches).
@@ -64,14 +64,17 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = {}; }
-  const title = d.title || "Today's dive is ready";
-  event.waitUntil(self.registration.showNotification(title, {
-    body: d.body || "Deep Dive, then Percentile and Shoal: new puzzles, the same for everyone.",
-    icon: "/assets/icon-192.png",
-    badge: "/assets/icon-192.png",
-    tag: d.tag || "daily",
-    data: { url: d.url || "/daily/" },
-  }));
+  let title = d.title || "Today's dive is ready", body = d.body || "Deep Dive, then Percentile and Angle: new puzzles, the same for everyone.";
+  const tag = d.tag || "daily";
+  event.waitUntil((async () => {
+    // An egg from an earlier day's dive (js/pal.js leaves the note)? That's the news.
+    if (tag.startsWith("daily")) try {
+      const note = await caches.match("/egg", { cacheName: "keep-egg" });
+      const today = Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 86400000) + 1;
+      if (note && Number(await note.text()) < today) { body = `Come and meet your new pal. ${title}.`; title = "Your egg is ready to hatch"; }
+    } catch (e) { /* the usual message, then */ }
+    await self.registration.showNotification(title, { body, tag, icon: "/assets/icon-192.png", badge: "/assets/icon-192.png", data: { url: d.url || "/daily/" } });
+  })());
 });
 
 self.addEventListener("notificationclick", (event) => {

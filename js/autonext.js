@@ -6,16 +6,17 @@
 // Tapping anything on the page starts it again from ten; typing, sharing or setting
 // a reminder gets half a minute first. Only ✕ or Escape stops it. It lands on the
 // next puzzle's start screen, not in the puzzle: they're all against the clock.
-import { el, escapeHtml } from "./quizkit.js?v=20261229f";
-import { gameIcon } from "./art.js?v=20261229f";
-import { track } from "./track.js?v=20261229f";
+import { el, escapeHtml } from "./quizkit.js?v=20261230a";
+import { gameIcon } from "./art.js?v=20261230a";
+import { track } from "./track.js?v=20261230a";
 
 const SECONDS = 10, PAUSE = 1200, LONGER = 30000;
 const USES = "a, button, input, textarea, select, summary, label, [role=button]";
 let bar = null, stop = () => {}, stayed = false;
 
 // `mount` is the results' "next up" card: when it goes (another game, a tab), so does this.
-export function autoNext(mount, next, from) {
+// `log` hears when the bar takes them on: "auto" at zero, "auto_now" for a tap on it.
+export function autoNext(mount, next, from, log) {
   stop();
   if (stayed || !next) return;
   let left = SECONDS * 1000, last = Date.now(), moved = 0, until = 0;
@@ -31,10 +32,10 @@ export function autoNext(mount, next, from) {
   const stay = (how) => { track("auto_next_stay", { from, how }); stop(); };
   const go = (where) => {
     stop();
-    // Shoal's first question, answered on the card but not sent: take it along.
+    // The next one's first question, answered on the card but not sent: take it along.
     const f = mount.querySelector("form.dl-first"), typed = f && f.querySelector("input");
     if (typed && typed.value.trim()) { f.requestSubmit(); return; }
-    track("next_game", { to: next.id, from, where }); location.href = next.href;
+    track("next_game", { to: next.id, from, where }); if (log) log(where); location.href = next.href;
   };
   const onMove = () => { moved = Date.now(); };
   const onUse = (e) => {
