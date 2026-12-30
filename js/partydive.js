@@ -8,23 +8,21 @@
 // Loaded by js/deepdive.js when someone opens it (or by /deep-dive/?party=1).
 // The live rooms (js/diveroom.js), where everyone has their own phone, share its
 // questions, scoring and screens.
-import { US } from "./locale.js?v=20261230a";
-import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261230a";
-import { DIVE_CORE } from "./deepdive.js?v=20261230a";
-import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261230a";
-import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261230a";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261230a";
-import { dayNumber } from "./dailies.js?v=20261230a";
-import { PALS, palUrl } from "./pals.js?v=20261230a";
-import { ico, medal } from "./art.js?v=20261230a";
-import { track } from "./track.js?v=20261230a";
+import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261230b";
+import { DIVE_CORE } from "./deepdive.js?v=20261230b";
+import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261230b";
+import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261230b";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261230b";
+import { dayNumber } from "./dailies.js?v=20261230b";
+import { PALS, palUrl } from "./pals.js?v=20261230b";
+import { ico, medal } from "./art.js?v=20261230b";
+import { track } from "./track.js?v=20261230b";
 
 const { whenLists, TIERS, GK, POP, gkFactory, crowdTier, canonAnswer, judgedScore, pkOf, diveDayPlan } = DIVE_CORE;
 const MIN = 2, MAX = 6, KEY = "spindeck.party", KEEP_MS = 6 * 3600e3;
 const FIRST_PALS = ["penguin", "octopus", "turtle", "lobster", "seal", "whale"];
 const PAL_IDS = PALS.map((p) => p.id);
 const LENGTHS = [5, 7, 10];
-const SHARE_URL = `spindecks.app/${US ? "math-krillion" : "deep-dive"}/?party=1&s=1`;
 const fmtM = (n) => (n | 0).toLocaleString("en-GB") + " m";
 const reduced = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
 
@@ -216,7 +214,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null, 
 
   async function toRoom() {
     clear(); fx(sound.tick); S.tab = "room"; store(S);
-    try { (await import("./diveroom.js?v=20261230a")).startRoom(panel, { fx, sound, from, onExit, daily, together }); } catch { setup(); }
+    try { (await import("./diveroom.js?v=20261230b")).startRoom(panel, { fx, sound, from, onExit, daily, together }); } catch { setup(); }
   }
 
   /* ---------- who's playing ---------- */
@@ -430,20 +428,14 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null, 
     podium(w, G.players, W, nq, "Pass the phone", later);
     const acts = el("div", "dojo-editbtns pp-acts");
     acts.appendChild(btn("primary", "Play again ▸", async () => { fx(sound.beep); skip = await comingUp(); begin(G.players, S.len, G.xmas); }));
-    const share = btn("ghost", "Share", async () => {
-      const text = `Pass the phone on Deep Dive 🤿\n${W.lines}One phone, 2 to 6 players: ${SHARE_URL}`;
-      track("share", { game: "deep-dive", kind: "party" });
-      try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => { share.textContent = "Share"; }, 1600); } catch { share.textContent = "Copy failed"; }
-    });
-    acts.append(share, btn("ghost", "Change players", () => setup())); w.appendChild(acts);
+    acts.append(btn("ghost", "Change players", () => setup())); w.appendChild(acts);
     // Everyone round the table can take today's daily on their own phone.
     const own = el("section", "pp-own", `<img src="/assets/art/qr-dive.svg?v=1" width="116" height="116" alt="QR code for spindecks.app/deep-dive"><div><p class="pp-own-ttl">Now on your own phones</p><p>Scan this to take today's daily dive: seven new questions, the same for everyone. Who goes deepest?</p></div>`);
     if (daily) own.querySelector("div").appendChild(btn("ghost pp-daily", "Play it here ▸", () => { clear(); daily(); }));
     w.appendChild(own);
     w.appendChild(btn("ghost pp-out", "Back to Deep Dive", () => { clear(); onExit(); }));
     fx(sound.fanfare);
-    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261230a").then((m) => m.burst(150)).catch(() => {});
+    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261230b").then((m) => m.burst(150)).catch(() => {});
   }
 
   setup();

@@ -5,16 +5,16 @@
 // (and practice, once the hand-made ones run out) come from the generators below,
 // correct by construction: every tile fits exactly ONE of the four categories.
 // Zero deps; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261230a";
-import { getState, save } from "./storage.js?v=20261230a";
-import * as sound from "./sound.js?v=20261230a";
-import { seaMat, mood } from "./playmat.js?v=20261230a";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230a";
-import { renderNextUp, markDailyDone, lobbyHero } from "./dailies.js?v=20261230a";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261230a";
-import { track, shareLink } from "./track.js?v=20261230a";
-import { ico } from "./art.js?v=20261230a";
-import { GRIDS, SPARES, SPECIAL } from "./connbank.js?v=20261230a";
+import { el, escapeHtml } from "./quizkit.js?v=20261230b";
+import { getState, save } from "./storage.js?v=20261230b";
+import * as sound from "./sound.js?v=20261230b";
+import { seaMat, mood } from "./playmat.js?v=20261230b";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230b";
+import { renderNextUp, markDailyDone, lobbyHero } from "./dailies.js?v=20261230b";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261230b";
+import { track } from "./track.js?v=20261230b";
+import { ico } from "./art.js?v=20261230b";
+import { GRIDS, SPARES, SPECIAL } from "./connbank.js?v=20261230b";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, −100 for the clue, and a small time penalty (−1 per 2s,
@@ -723,31 +723,14 @@ export function initConnections(root) {
     // Today's dailies: tick this one off and point at the next.
     if (!state.practice) {
       markDailyDone("connections", state.score || 0, state.score > 0 ? `${state.score.toLocaleString("en-GB")} pts` : "❌");
-      const nx = el("div", "dl-teaser-mount"); res.appendChild(nx); renderNextUp(nx, "connections", { reminder: true });
+      const nx = el("div", "dl-teaser-mount"); res.appendChild(nx); renderNextUp(nx, "connections");
     }
 
-    // Spoiler-free share grid: a square per tile in each guess, coloured by its
-    // true group — no numbers or category names revealed.
-    const EMO = { yellow: "🟨", green: "🟩", blue: "🟦", purple: "🟪" };
-    const grid = state.history.map((guess) => guess.map((gi) => EMO[puzzle.groups[gi].color]).join("")).join("\n");
-    const title = state.practice ? "Maths Connections (practice)" : "Maths Connections #" + dayNumber();
-    const shareText = `${title}\n${won ? (state.mistakes === 0 ? "Flawless! " : "") + "✅" : "❌"}${state.clue != null ? " 💡" : ""}\n${grid}\n${shareLink("maths-connections")}`;
-
-    const btns = el("div", "conn-res-btns");
-    const share = el("button", state.practice ? "btn primary" : "btn", "Share result");
-    share.addEventListener("click", async () => {
-      track("share", { game: "connections" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
-    });
-    const practice = el("button", "btn ghost", "Practice puzzle");
-    practice.addEventListener("click", () => startGame(true));
-    btns.append(share, practice);
-    res.appendChild(btns);
-
-
-    // Preview of the share grid.
-    const prev = el("pre", "conn-sharegrid", grid || "—");
-    res.appendChild(prev);
+    if (state.practice) {   // after the daily, Practice is on the start screen
+      const btns = el("div", "conn-res-btns"), practice = el("button", "btn primary", "Another practice puzzle");
+      practice.addEventListener("click", () => startGame(true));
+      btns.append(practice); res.appendChild(btns);
+    }
 
     // Daily leaderboard (auto-posts your score; practice runs show it read-only).
     const lbMount = el("div", "conn-board-lb");

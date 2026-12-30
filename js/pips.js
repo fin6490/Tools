@@ -6,14 +6,13 @@
 // every region's rule is read off that solution — so the dominoes you're given
 // always have at least one valid placement. Seeded by the date (same for all),
 // resumes on refresh, spoiler-free shareable result. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261230a";
-import { getState, save } from "./storage.js?v=20261230a";
-import * as sound from "./sound.js?v=20261230a";
-import { seaMat, mood } from "./playmat.js?v=20261230a";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230a";
-import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261230a";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261230a";
-import { track, shareLink } from "./track.js?v=20261230a";
+import { el, escapeHtml } from "./quizkit.js?v=20261230b";
+import { getState, save } from "./storage.js?v=20261230b";
+import * as sound from "./sound.js?v=20261230b";
+import { seaMat, mood } from "./playmat.js?v=20261230b";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230b";
+import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261230b";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261230b";
 
 // Points for a solved board: 1000 base, −40 per move spent beyond the minimum
 // (one placement per domino), and a small time penalty (−1 per 2s, capped).
@@ -625,20 +624,11 @@ export function initPips(root) {
     res.appendChild(el("p", "pips-res-sub muted", `Every region satisfied in ${moves} placement${moves === 1 ? "" : "s"}.`));
     if (typeof state.score === "number") res.appendChild(el("p", "pips-res-score", `${state.score} points`));
 
-    // Spoiler-free share: a green square per solved region + the move count.
-    const squares = puzzle.regions.map(() => "🟩").join("");
-    const title = state.practice ? "Maths Pips (practice)" : "Maths Pips #" + dayNumber();
-    const shareText = `${title}${puzzle.gen === 2 ? " · " + puzzle.board : ""}\n✅ ${puzzle.regions.length} regions · ${moves} moves\n${squares}\n${shareLink("maths-pips")}`;
-    const btns = el("div", "pips-res-btns");
-    const share = el("button", "btn primary", "Share result");
-    share.addEventListener("click", async () => {
-      track("share", { game: "pips" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
-    });
-    const practice = el("button", "btn ghost", "Practice puzzle");
-    practice.addEventListener("click", () => startGame(true, puzzle.level != null ? puzzle.level : 3));
-    btns.append(share, practice); res.appendChild(btns);
-    if (!state.practice) markDailyDone("pips", state.score || 0, state.score > 0 ? `${state.score.toLocaleString("en-GB")} pts` : "✅");
+    if (state.practice) {   // after the daily, Practice is on the start screen
+      const btns = el("div", "pips-res-btns"), again = el("button", "btn primary", "Practice puzzle");
+      again.addEventListener("click", () => startGame(true, puzzle.level != null ? puzzle.level : 3));
+      btns.append(again); res.appendChild(btns);
+    } else markDailyDone("pips", state.score || 0, state.score > 0 ? `${state.score.toLocaleString("en-GB")} pts` : "✅");
     const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "pips");
 
     const lbMount = el("div", "pips-board-lb");

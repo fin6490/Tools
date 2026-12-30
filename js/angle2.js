@@ -11,9 +11,9 @@
 // so it's the same for everyone. State is saved after every action, so a
 // refresh resumes mid-round. Helpers from angle.js are passed in (no import
 // cycle): { anglePuzzle, angleSvg, bandFor, angleType }.
-import { el, escapeHtml } from "./quizkit.js?v=20261230a";
-import * as sound from "./sound.js?v=20261230a";
-import { seaMat } from "./playmat.js?v=20261230a";
+import { el, escapeHtml } from "./quizkit.js?v=20261230b";
+import * as sound from "./sound.js?v=20261230b";
+import { seaMat } from "./playmat.js?v=20261230b";
 
 export const ANGLE2_DAY = 354;
 export const ANGLE_SPOT_DAY = 356;
@@ -166,7 +166,7 @@ function factWorking(f) {
 }
 
 /* ---------- the game ---------- */
-// ctx: { panel, state, persist, fx, helpers:{anglePuzzle, angleSvg, bandFor, angleType}, title, onBack, onRound1(result, more), onFinish(body, share, fresh) }
+// ctx: { panel, state, persist, fx, helpers:{anglePuzzle, angleSvg, bandFor, angleType}, title, onBack, onRound1(result, more, go), onFinish(body, rounds, names, fresh) }
 export function renderAngle2(ctx) {
   const { panel, state, persist, fx, helpers } = ctx;
   const { anglePuzzle, angleSvg, bandFor, angleType } = helpers;
@@ -233,6 +233,7 @@ export function renderAngle2(ctx) {
       list.innerHTML = "";
       for (let i = 0; i < MAX_GUESSES; i++) {
         const g = state.guesses[i];
+        if (g == null && state.r1Over) break;   // no empty rows once it's over
         const li = el("li", "ang-row" + (g == null ? " empty" : ""));
         if (g == null) li.innerHTML = `<span class="ang-n">${i + 1}</span><span class="ang-g muted">—</span>`;
         else {
@@ -259,8 +260,9 @@ export function renderAngle2(ctx) {
       after.appendChild(el("p", "a2-pts", `+${state.p1} points${state.practice ? "" : " · done ✓"}`));
       // The daily counts from here: the other rounds only add to the score. So the
       // next puzzle comes first and the rest of this one sits under it.
-      if (!state.practice && ctx.onRound1) { const more = el("div", "a2-more"); list.after(more); ctx.onRound1(after, more); }
-      { const b = nextBtn(state.practice ? "Next: Draw it →" : "Go for 1000: three more rounds →", advance); if (!state.practice) b.classList.replace("primary", "ghost"); after.appendChild(b); }
+      const go = nextBtn(state.practice ? "Next: Draw it →" : "Go for 1000 points →", advance);
+      if (!state.practice && ctx.onRound1) { const more = el("div", "a2-more"); list.after(more); go.classList.replace("primary", "ghost"); ctx.onRound1(after, more, go); }
+      else after.appendChild(go);
       toTop();
     }
     form.querySelectorAll(".ang-nudge").forEach((b) => b.addEventListener("click", () => {
@@ -494,15 +496,7 @@ export function renderAngle2(ctx) {
     }
     drawSteps();
     body.innerHTML = "";
-    ctx.onFinish(body, shareLines(), fresh);
-  }
-
-  function shareLines() {
-    const r1 = `📐 ${state.won ? state.guesses.length : "X"}/${MAX_GUESSES}`;
-    const r2 = "✏️ " + R.draws.map((d) => drawEmo(d.err)).join("");
-    const r3 = "⚖️ " + R.picks.map((x) => (x.ok ? "🟩" : "🟥")).join("");
-    const r4 = SPOT ? "🔍 " + R.spots.map((x) => (x.ok ? "🎯" : "❌")).join("") : "🧮 " + R.facts.map((f) => (f.ok === 1 ? "✅" : f.ok === 2 ? "☑️" : "❌")).join("");
-    return { line1: `${r1} · ${r2}`, line2: `${r3} · ${r4}`, rounds: pts(), names: ROUNDS };
+    ctx.onFinish(body, pts(), ROUNDS, fresh);
   }
 
   function show() {

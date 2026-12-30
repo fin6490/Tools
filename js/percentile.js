@@ -5,16 +5,16 @@
 // got it right (from the results posted with each score), and the results show the
 // whole ladder. Once you're out you can play the rest for fun.
 // Questions: percentile-data.js and percentile-puzzles.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261230a";
-import { getState, save } from "./storage.js?v=20261230a";
-import * as sound from "./sound.js?v=20261230a";
-import { seaMat, mood, creature } from "./playmat.js?v=20261230a";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230a";
-import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261230a";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261230a";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261230a";
-import { RUNGS, SECS, CHANCE, FIRST_KEY, optsClass, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261230a";
-import { track, shareLink } from "./track.js?v=20261230a";
+import { el, escapeHtml } from "./quizkit.js?v=20261230b";
+import { getState, save } from "./storage.js?v=20261230b";
+import * as sound from "./sound.js?v=20261230b";
+import { seaMat, mood, creature } from "./playmat.js?v=20261230b";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261230b";
+import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261230b";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261230b";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261230b";
+import { RUNGS, SECS, CHANCE, FIRST_KEY, optsClass, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261230b";
+import { track } from "./track.js?v=20261230b";
 
 const GAME = "percentile";
 const N = RUNGS.length;
@@ -282,12 +282,6 @@ export function initPercentile(root) {
   const lostOf = () => (g.lives > 1 && missesOf(g.results) ? MISS : 0);
   function finish(note) { stopTimer(); settle(); renderResults(note); }
 
-  function shareText() {
-    const c = clearedOf(g.results), club = clubOf(g.results);
-    const sq = RUNGS.map((_, i) => ["🟥", "🟩", "🟦"][g.results[i]] || "⬛").join("");
-    return `${g.mode === "daily" ? `Percentile #${g.day}` : "Percentile (practice)"} · ${c}/${N}${club ? ` · ${club} club` : ""}\n${sq}\n${shareLink("maths-1-percent-quiz")}`;
-  }
-
   function renderResults(note) {
     stopTimer();
     panel.innerHTML = "";
@@ -313,7 +307,7 @@ export function initPercentile(root) {
 
     if (g.mode === "daily") {
       markDailyDone(GAME, g.score, `${c}/${N}`);
-      const nx = el("div", "dl-teaser-mount"); wrap.appendChild(nx); renderNextUp(nx, GAME, { reminder: true });
+      const nx = el("div", "dl-teaser-mount"); wrap.appendChild(nx); renderNextUp(nx, GAME);
     }
 
     const recap = el("div", "pc-recap");
@@ -333,15 +327,8 @@ export function initPercentile(root) {
     ladder.open = g.mode !== "daily" || !!fun; ladder.appendChild(recap);
 
     const btns = el("div", "conn-res-btns");
-    const share = el("button", g.mode === "daily" ? "btn" : "btn primary", "Share result");
-    share.addEventListener("click", async () => {
-      const text = shareText();
-      track("share", { game: "percentile" }); try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
-    });
     const back = el("button", g.mode === "daily" ? "dd-textbtn" : "btn ghost", "Back");
     back.addEventListener("click", () => renderLobby());
-    btns.append(share);
     if (g.mode !== "daily") {   // after the daily, Practice is on the start screen
       const again = el("button", "btn ghost", "Random practice ladder");
       again.addEventListener("click", () => startPractice());
