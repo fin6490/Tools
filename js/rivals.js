@@ -4,12 +4,12 @@
 // paired, and every day you both dive the deeper one takes a point. No codes, no
 // set-up, and nobody who hasn't sent or opened a link ever calls the server.
 // The points are counted there from the daily board: supabase/rivals.sql.
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261231g";
-import { myDeviceId } from "./supa.js?v=20261231g";
-import { rpc, secret } from "./leagues.js?v=20261231g";
-import { el, escapeHtml } from "./quizkit.js?v=20261231g";
-import { ico } from "./art.js?v=20261231g";
-import { track } from "./track.js?v=20261231g";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261231h";
+import { myDeviceId } from "./supa.js?v=20261231h";
+import { rpc, secret } from "./leagues.js?v=20261231h";
+import { el, escapeHtml } from "./quizkit.js?v=20261231h";
+import { ico } from "./art.js?v=20261231h";
+import { track } from "./track.js?v=20261231h";
 
 const KEY = "spindeck.rival";   // { t: my tag, on: 1 once the server has it, meet: [[tag, day]], known: [tags I've been shown] }
 const TAG = /^[a-z0-9]{10}$/, KEEP_DAYS = 14, SHOW = 3, LIVELY = 7;

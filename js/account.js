@@ -2,13 +2,13 @@
 // browser. Signed in (free, an email code, no password) your scores, streaks,
 // pals, name and leagues follow you to any device (playersync.js). Premium adds
 // the wheels and quiz sets on every device, branding, export and no limits.
-import { el } from "./quizkit.js?v=20261231g";
-import { exportAll, importAll, getState } from "./storage.js?v=20261231g";
-import { GAMES } from "./playermerge.js?v=20261231g";
-import { startSync, sync, syncInfo, answerAsk, beforeSignOut, afterSignOut } from "./playersync.js?v=20261231g";
-import { track } from "./track.js?v=20261231g";
-import * as supa from "./supa.js?v=20261231g";
-import { PAYMENTS_ENABLED, PRICE_LABELS, GOOGLE_ENABLED, promoActive } from "./supa-config.js?v=20261231g";
+import { el } from "./quizkit.js?v=20261231h";
+import { exportAll, importAll, getState } from "./storage.js?v=20261231h";
+import { GAMES } from "./playermerge.js?v=20261231h";
+import { startSync, sync, syncInfo, answerAsk, beforeSignOut, afterSignOut } from "./playersync.js?v=20261231h";
+import { track } from "./track.js?v=20261231h";
+import * as supa from "./supa.js?v=20261231h";
+import { PAYMENTS_ENABLED, PRICE_LABELS, GOOGLE_ENABLED, promoActive } from "./supa-config.js?v=20261231h";
 
 const AUTOSYNC_KEY = "spindeck.supa.autosync";
 const BRAND_KEY = "spindeck.brand";
