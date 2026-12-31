@@ -3,13 +3,15 @@
 // round of short question/answer pairs, so the quiz's topical rounds can be kept
 // current each year without hand-editing. Generated once per (year, topic) and
 // cached in quiz_rounds. Anonymous (verify_jwt off): topic length + year are
-// bounded and each call is cheap (haiku, low effort); repeats are served from cache.
+// bounded, each call is cheap (haiku, low effort), repeats are served from cache, and
+// only NEW_A_DAY new rounds are made a day.
 //
 // POST { topic, year, count } -> { questions: [{ q: string, a: string }] }
 import Anthropic from "npm:@anthropic-ai/sdk@0.132.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2?target=deno";
 
 const MODEL = "claude-haiku-5-5";
+const NEW_A_DAY = 30;
 const cors = () => ({
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -17,6 +19,14 @@ const cors = () => ({
 });
 const json = (body: unknown, status: number) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(), "Content-Type": "application/json", "Cache-Control": "no-store" } });
+
+// Notes what a call really used (ai_use in the database), after the player has their answer.
+// deno-lint-ignore no-explicit-any
+const spent = (admin: any, what: string, u: any) => {
+  const p = Promise.resolve(admin.rpc("ai_spent", { p_what: what, p_in: (u?.input_tokens || 0) + (u?.cache_read_input_tokens || 0) + (u?.cache_creation_input_tokens || 0), p_out: u?.output_tokens || 0 })).catch(() => {});
+  // deno-lint-ignore no-explicit-any
+  try { (globalThis as any).EdgeRuntime.waitUntil(p); } catch { /* it still runs */ }
+};
 
 function clean(raw: string): { q: string; a: string }[] {
   const m = raw.match(/\[[\s\S]*\]/); if (!m) return [];
@@ -53,6 +63,8 @@ Deno.serve(async (req) => {
 
     const apiKey = (Deno.env.get("ANTHROPIC_API_KEY") || "").trim();
     if (!apiKey) return json({ questions: null, why: "no-key" }, 200);
+    const { data: left } = await admin.rpc("ai_take", { p_what: "quiz-round", p_cap: NEW_A_DAY });
+    if (left !== true) return json({ questions: null, why: "daily limit" }, 200);
 
     const system = "You write fun questions for a family and classroom Christmas pub quiz. Each question is one or two sentences with a SINGLE short, unambiguous, factually-correct answer. Keep it suitable for ages 10+ — nothing adult, graphic or offensive, and no gambling or alcohol focus. Mix easy and medium difficulty. Prefer well-established facts you are confident are correct; if unsure of a very recent fact, choose a safer question. Respond with ONLY a JSON array like [{\"q\":\"...\",\"a\":\"...\"}], no prose, no markdown.";
     const user = `Topic: ${normTopic}\nYear: ${year}\nWrite ${count} quiz questions about this topic, pitched to the year ${year} (recent and relevant where it makes sense, but only facts you're sure of). Return a JSON array of {q, a}.`;
@@ -61,6 +73,7 @@ Deno.serve(async (req) => {
     try {
       const client = new Anthropic({ apiKey });
       const msg = await client.messages.create({ model: MODEL, max_tokens: 1600, system, messages: [{ role: "user", content: user }], output_config: { effort: "low" } });
+      spent(admin, "quiz-round", msg.usage);
       if (msg.stop_reason !== "refusal") {
         const text = (msg.content || []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("");
         questions = clean(text);

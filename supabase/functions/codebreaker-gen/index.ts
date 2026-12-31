@@ -5,13 +5,15 @@
 // questions (counts, years, quantities, "how many letters in X", …) and we retry
 // once with a firmer nudge if the first pass is thin. Generated once per
 // (difficulty, normalized-topic) and cached in cb_sets, so a popular topic costs
-// about one model call no matter how many classes use it. Anonymous (verify_jwt off).
+// about one model call no matter how many classes use it, and only NEW_A_DAY new
+// topics are made a day. Anonymous (verify_jwt off).
 //
 // POST { topic, difficulty, count } -> { questions: [{ q: string, a: number }] }
 import Anthropic from "npm:@anthropic-ai/sdk@0.132.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2?target=deno";
 
 const MODEL = "claude-haiku-5-5";
+const NEW_A_DAY = 50;
 const cors = () => ({
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -19,6 +21,14 @@ const cors = () => ({
 });
 const json = (body: unknown, status: number) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(), "Content-Type": "application/json", "Cache-Control": "no-store" } });
+
+// Notes what a call really used (ai_use in the database), after the player has their answer.
+// deno-lint-ignore no-explicit-any
+const spent = (admin: any, what: string, u: any) => {
+  const p = Promise.resolve(admin.rpc("ai_spent", { p_what: what, p_in: (u?.input_tokens || 0) + (u?.cache_read_input_tokens || 0) + (u?.cache_creation_input_tokens || 0), p_out: u?.output_tokens || 0 })).catch(() => {});
+  // deno-lint-ignore no-explicit-any
+  try { (globalThis as any).EdgeRuntime.waitUntil(p); } catch { /* it still runs */ }
+};
 
 const DIFFS: Record<string, string> = { easy: "ages 9-11", medium: "ages 11-14", hard: "ages 14-16" };
 
@@ -43,12 +53,12 @@ const distinct = (qs: { a: number }[]) => new Set(qs.map((x) => x.a)).size;
 
 const SYSTEM = "You turn ANY topic into short quiz questions that EACH have a single, correct, non-negative WHOLE-NUMBER answer, for a classroom codebreaker puzzle. The topic may not be mathematical: reframe it into number-answer questions using techniques that always work: counts; the NUMBER OF LETTERS in a key word (How many letters are in RAINBOW? -> 7) - use this a lot; years and dates; quantities, sizes, positions or rankings; simple maths about the topic. Rules: every answer is a whole number; keep each question under 14 words; be factually correct and classroom-appropriate; make answers as VARIED as you can. Respond with ONLY a JSON array like [{\"q\":\"...\",\"a\":12}], no prose, no markdown, no code fences.";
 
-async function gen(client: Anthropic, topic: string, diff: string, count: number, firm: boolean): Promise<{ qs: { q: string; a: number }[]; raw: string }> {
+async function gen(client: Anthropic, topic: string, diff: string, count: number, firm: boolean): Promise<{ qs: { q: string; a: number }[]; raw: string; usage: unknown }> {
   const user = `Topic: ${topic}\nAge: ${DIFFS[diff]}\nGive ${count} questions as a JSON array. Every answer must be a whole number; use many DIFFERENT values.${firm ? " You MUST return at least " + count + " items; lean on 'how many letters in WORD' questions to reach the count." : ""}`;
   const msg = await client.messages.create({ model: MODEL, max_tokens: 2200, system: SYSTEM, messages: [{ role: "user", content: user }], output_config: { effort: "low" } });
-  if (msg.stop_reason === "refusal") return { qs: [], raw: "[refusal]" };
+  if (msg.stop_reason === "refusal") return { qs: [], raw: "[refusal]", usage: msg.usage };
   const raw = (msg.content || []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("");
-  return { qs: clean(raw), raw };
+  return { qs: clean(raw), raw, usage: msg.usage };
 }
 
 Deno.serve(async (req) => {
@@ -70,12 +80,15 @@ Deno.serve(async (req) => {
 
     const apiKey = (Deno.env.get("ANTHROPIC_API_KEY") || "").trim();
     if (!apiKey) return json({ questions: null, why: "no-key" }, 200);
+    const { data: left } = await admin.rpc("ai_take", { p_what: "codebreaker-gen", p_cap: NEW_A_DAY });
+    if (left !== true) return json({ questions: null, why: "daily limit" }, 200);
     const client = new Anthropic({ apiKey });
     const good = (qs: { a: number }[]) => qs.length >= 12 && distinct(qs) >= 8;
-    let r = { qs: [] as { q: string; a: number }[], raw: "" };
+    let r = { qs: [] as { q: string; a: number }[], raw: "", usage: null as unknown };
     try {
       r = await gen(client, normTopic, difficulty, count, false);
-      if (!good(r.qs)) { const r2 = await gen(client, normTopic, difficulty, count, true); if (distinct(r2.qs) > distinct(r.qs)) r = r2; }
+      spent(admin, "codebreaker-gen", r.usage);
+      if (!good(r.qs)) { const r2 = await gen(client, normTopic, difficulty, count, true); spent(admin, "codebreaker-gen", r2.usage); if (distinct(r2.qs) > distinct(r.qs)) r = r2; }
     } catch (e) { return json({ questions: null, why: "ai-error", error: String((e as Error)?.message || e) }, 200); }
     if (!good(r.qs)) return json({ questions: null, why: "too-few", ...(debug ? { parsed: r.qs.length, distinct: distinct(r.qs), raw: r.raw.slice(0, 600) } : {}) }, 200);
     const questions = r.qs.slice(0, count);
