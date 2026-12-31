@@ -2994,7 +2994,12 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .dd-palnews:empty { display: none; }
 .dd-palnews svg, .dd-palnews img { flex: none; width: 38px; height: 38px; }
 /* the egg today's dive leaves, and tomorrow's card with it (or a pal) on top */
-.dd-egg { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 2px 0 0; }
+.dd-egg { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 2px 0 0; }
+.dd-egg .rm-mount { flex: none; width: auto; margin: 0 0 0 4px; }
+.dd-egg .rm-mount:empty { display: none; }
+.btn.rm-mini { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 6px 11px; font-size: 13px; letter-spacing: 0; text-decoration: none; }
+.rm-mini .ico, .rm-mini-on .ico { width: 15px; height: 15px; vertical-align: -3px; }
+.rm-mini-on { font-weight: 700; color: var(--good); }
 .dd-egg .pal-svg { flex: none; width: 34px; height: 34px; }
 :is(.dd-egg, .dd-tm-pal) .pal-egg { transform-origin: 50% 90%; animation: pal-wobble 2.6s ease-in-out infinite; }
 .dd-tm-pal .pal-svg { display: block; width: 76px; height: 76px; margin: 0 auto 4px; }
@@ -3941,7 +3946,7 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .sh-top li.off { margin-top: 5px; }
 .sh-play .dojo-set { white-space: nowrap; }
 @media (max-width: 350px) { .sh-play .dojo-set { display: none; } }
-@media (max-width: 480px) { .sh-play .dojo-toprow:has(.dd-chain) .dojo-set { display: none; } .sh-play .dojo-topbtns { margin-left: auto; } }
+@media (max-width: 480px) { .dd-stage .dojo-toprow:has(.dd-chain) .dojo-set, .sh-play .dojo-toprow:has(.dd-chain) .dojo-set { display: none; } :is(.dd-stage, .sh-play) .dojo-topbtns { margin-left: auto; } }
 .sh-said { font-size: 1.05rem; margin: 4px 0 6px; }
 .sh-tm-q { margin: 6px 0 0; font-size: 1.12rem; font-weight: 800; line-height: 1.35; }
 @keyframes sh-turn { from { opacity: 0; transform: rotateX(-80deg); } }

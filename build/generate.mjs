@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261231b" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261231c" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -1583,11 +1583,26 @@ function joinPage() {
 `;
 }
 
+// The names people know the games by, for anyone who types one as an address:
+// /shoal, /percentile/ and /Deep_Dive all find their page. (404.html is what GitHub
+// Pages serves for them.) Compared as lower-case letters only.
+const NICKNAMES = {
+  "maths-hivemind": ["shoal", "hivemind"], "maths-1-percent-quiz": ["percentile", "percent", "onepercent"], "maths-connections": ["connections"],
+  "daily-angle": ["angle", "angles"], "maths-daily-quiz": ["axiomdaily"], "maths-pips": ["pips"], "maths-grid": ["grid"], "emoji-algebra": ["emoji", "algebra"],
+  "chess-puzzle": ["dailychess"], "deep-dive": ["dive", "deepdive", "krillion"], "lobster-pots": ["lobster", "lobsterpot", "lobsterpots"], daily: ["dailies", "puzzles", "today", "leaderboard", "leaderboards"],
+  league: ["leagues", "friends"], "wheel-of-names": ["wheel", "spinner"],
+};
+const nickScript = () => {
+  const map = Object.fromEntries(Object.entries(NICKNAMES).flatMap(([slug, names]) => [...names, slug.replace(/[^a-z]/g, "")].map((n) => [n, slug])));
+  return `<script>(function(){var m=${JSON.stringify(map)},k=location.pathname.toLowerCase().replace(/index\.html$/,"").replace(/[^a-z]/g,"");if(Object.prototype.hasOwnProperty.call(m,k))location.replace("/"+m[k]+"/"+location.search+location.hash);})();</script>`;
+};
+
 function notFoundPage() {
   const h = head({ title: "Page not found | SpinDecks", description: "That page doesn’t exist. Head back to the SpinDecks tools.", canonicalPath: "/404" });
   return `<!doctype html>
 <html lang="en">
 <head>
+${nickScript()}
 ${h}
 </head>
 <body class="page-static">

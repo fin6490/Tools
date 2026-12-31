@@ -5,16 +5,16 @@
 // got it right (from the results posted with each score), and the results show the
 // whole ladder. Once you're out you can play the rest for fun.
 // Questions: percentile-data.js and percentile-puzzles.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261231b";
-import { getState, save } from "./storage.js?v=20261231b";
-import * as sound from "./sound.js?v=20261231b";
-import { seaMat, mood, creature } from "./playmat.js?v=20261231b";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261231b";
-import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261231b";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261231b";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261231b";
-import { RUNGS, SECS, CHANCE, FIRST_KEY, optsClass, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261231b";
-import { track } from "./track.js?v=20261231b";
+import { el, escapeHtml, playTop } from "./quizkit.js?v=20261231c";
+import { getState, save } from "./storage.js?v=20261231c";
+import * as sound from "./sound.js?v=20261231c";
+import { seaMat, mood, creature } from "./playmat.js?v=20261231c";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261231c";
+import { renderNextUp, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261231c";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261231c";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261231c";
+import { RUNGS, SECS, CHANCE, FIRST_KEY, optsClass, ladderForDay, randomLadder, isRight } from "./percentile-data.js?v=20261231c";
+import { track } from "./track.js?v=20261231c";
 
 const GAME = "percentile";
 const N = RUNGS.length;
@@ -219,7 +219,7 @@ export function initPercentile(root) {
     card.appendChild(side);
     seaMat(card, "ladder", { who: false });
     panel.appendChild(card);
-    toTop(card);
+    if (!playTop(card)) toTop(card);
     const t0 = Date.now();
     g.qStart = t0;
     timer = setInterval(() => {
