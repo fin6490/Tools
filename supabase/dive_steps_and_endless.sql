@@ -35,6 +35,7 @@ alter table public.dive_steps add constraint dive_steps_outcome_check
 
 -- 27 Dec 2026 (migration dive_steps_allow_shoal): the daily Shoal logs its steps
 -- too, as mode 'shoal' ('try' = an answer that was turned down).
+-- And Angle, as mode 'angle': 'start', a 'hit' as each round ends, 'finish' after the fourth.
 alter table public.dive_steps drop constraint if exists dive_steps_mode_check;
 alter table public.dive_steps add constraint dive_steps_mode_check
-  check (mode in ('daily', 'random', 'party', 'endless', 'room', 'shoal'));
+  check (mode in ('daily', 'random', 'party', 'endless', 'room', 'shoal', 'angle'));
