@@ -10,12 +10,12 @@
 // (Android, desktop, iPhone Home Screen app), the Calendar app on iPhone Safari,
 // Google Calendar on Android and Chromebooks. Other options sit one tap behind.
 // Nothing is sent or stored until the player chooses one.
-import { el, escapeHtml } from "./quizkit.js?v=20261231b";
-import { QUIET } from "./busy.js?v=20261231b";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261231b";
-import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261231b";
-import { ico } from "./art.js?v=20261231b";
-import { track } from "./track.js?v=20261231b";
+import { el, escapeHtml } from "./quizkit.js?v=20261231c";
+import { QUIET } from "./busy.js?v=20261231c";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261231c";
+import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261231c";
+import { ico } from "./art.js?v=20261231c";
+import { track } from "./track.js?v=20261231c";
 
 export const VAPID_PUBLIC = "BFPov7zfGERfUY9JyaRXsFZuaRigfgguSEiQ3SnW02Je2YHOmagr-9Ot6xaQ3HctMNQWmQzeio5v6SMbKLbJ4RA";
 const KEY = "spindeck.reminder";
@@ -98,12 +98,43 @@ async function turnOff() {
   write(null);
 }
 
+// One small button beside the egg a dive leaves: the best way for this browser, in
+// one tap. The card with the other ways is further down, under tomorrow's countdown,
+// and most people have moved on to the next puzzle before they get to it.
+function renderMini(mount, source) {
+  const push = canPush();
+  if (read() || (push && Notification.permission === "denied")) return;
+  const hour = defaultHour(), how = push ? "push" : googleFirst() ? "google" : "calendar";
+  const b = el(push ? "button" : "a", "btn ghost rm-mini", `${ico(push ? "bell" : "calendar", "rm-ico")} Tell me`);
+  b.setAttribute("aria-label", push ? "Tell me when it hatches" : "Put it in my calendar");
+  const on = () => {
+    track("reminder_on", { method: how, hour, source, quick: 1 });
+    mount.innerHTML = `<small class="rm-mini-on" role="status">${ico(push ? "bell" : "calendar", "rm-ico")} ${pad(hour)}:00<span class="sr-only"> reminder set</span></small>`;
+    window.dispatchEvent(new Event("sd:reminder"));
+  };
+  if (push) {
+    b.type = "button";
+    b.addEventListener("click", async () => {
+      b.disabled = true; track("reminder_open", { source, quick: 1 });
+      const r = await turnOnPush(hour);
+      if (r.ok) on(); else mount.remove();
+    });
+  } else {
+    if (how === "google") { b.href = gcalHref(hour); b.target = "_blank"; b.rel = "noopener"; } else calLink(b, hour);
+    // The link has to be there still when the browser follows it.
+    b.addEventListener("click", () => { write({ on: "calendar", hour, t: Date.now() }); setTimeout(on, 400); });
+  }
+  mount.appendChild(b);
+}
+
 // The reminder card, worded as what players want from it: where they finished.
 // `source` names where it sits (for the analytics event); `result: false` is for
 // someone who hasn't played yet, so there's no place to tell them about.
 // `friends` is the league page's: only where notifications work and aren't on yet.
-// `egg`: there's one waiting (sw.js puts it at the top of the message).
-export function renderReminder(mount, { source = "", result = true, friends = false, egg = false } = {}) {
+// `egg`: there's one waiting (sw.js puts it at the top of the message). `mini`: just
+// the small button.
+export function renderReminder(mount, { source = "", result = true, friends = false, egg = false, mini = false } = {}) {
+  if (mini) { if (mount) renderMini(mount, source); return; }
   if (friends && (!canPush() || read() || Notification.permission === "denied")) return;
   const ask = friends ? "Let friends nudge me" : egg ? "Tell me when it hatches" : result ? "Tell me where I finished" : "Tell me when it's ready";
   if (!mount) return;
@@ -224,4 +255,5 @@ export function renderReminder(mount, { source = "", result = true, friends = fa
     mount.appendChild(box);
   };
   draw();
+  if (!read()) window.addEventListener("sd:reminder", () => { if (mount.isConnected) draw(); }, { once: true });
 }
