@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261231a";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261231b";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -499,14 +499,17 @@ export async function divePack(theme) {
 // Dive-Master couldn't be reached; and `as`, what the player meant ("issocles" is
 // "isosceles"), when that's not just what they typed. `pk`/`ans` (prompt key + normalised answer) let the server
 // reuse an earlier verdict on the same answer instead of asking again.
+// The checker has a daily limit. Once it's reached there's no use asking for a while.
+let judgeBack = 0;
 export async function gradeDiveAnswer({ theme, prompt, tiers, answer, pk, ans }) {
   const a = String(answer || "").trim();
   if (!a || !prompt) return { tier: -1, as: "" };
+  if (Date.now() < judgeBack) return { tier: -3, as: "" };
   try {
     const res = await fetch(`${SUPABASE_URL}/functions/v1/dive-grade`, {
       method: "POST",
       headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ theme: String(theme || "").slice(0, 80), prompt: String(prompt).slice(0, 160), tiers: Array.isArray(tiers) ? tiers.slice(0, 6) : [], answer: a.slice(0, 60), pk: String(pk || "").slice(0, 16), ans: String(ans || "").slice(0, 60) }),
+      body: JSON.stringify({ theme: String(theme || "").slice(0, 80), prompt: String(prompt).slice(0, 160), tiers: Array.isArray(tiers) ? tiers.slice(0, 6).map((t) => (typeof t === "string" ? t.slice(0, 700) : t)) : [], answer: a.slice(0, 60), pk: String(pk || "").slice(0, 16), ans: String(ans || "").slice(0, 60) }),
       // The player's clock is paused while this runs, so don't wait forever.
       // (Usually a second or two; a title the judge has to look up takes longer.)
       signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(14000) : undefined,
@@ -514,6 +517,7 @@ export async function gradeDiveAnswer({ theme, prompt, tiers, answer, pk, ans })
     if (!res.ok) return { tier: -3, as: "" };
     const d = await res.json();
     const t = Number(d && d.tier);
+    if (d && d.rest) judgeBack = Date.now() + 10 * 60000;
     if (d && d.error) return { tier: -3, as: "" };
     return Number.isFinite(t) && t >= 0 && t <= 5 ? { tier: Math.round(t), as: String(d.as || "").trim().slice(0, 60) } : { tier: -1, as: "" };
   } catch { return { tier: -3, as: "" }; }

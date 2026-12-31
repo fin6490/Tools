@@ -5,13 +5,14 @@
 // prompts, so rarity scoring stays consistent and nothing depends on the model at
 // play time. Generated once per normalized theme and cached in dive_packs.
 // Anonymous (verify_jwt off): theme length is bounded, each call is cheap (haiku,
-// low effort), and repeats are served from cache.
+// low effort), repeats are served from cache, and only NEW_A_DAY new themes are made a day.
 //
 // POST { theme } -> { prompts: [{ text, example, tiers: [csv x6], reveal? }] }
 import Anthropic from "npm:@anthropic-ai/sdk@0.132.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2?target=deno";
 
 const MODEL = "claude-haiku-5-5";
+const NEW_A_DAY = 50;
 const cors = () => ({
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -19,6 +20,14 @@ const cors = () => ({
 });
 const json = (body: unknown, status: number) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(), "Content-Type": "application/json", "Cache-Control": "no-store" } });
+
+// Notes what a call really used (ai_use in the database), after the player has their answer.
+// deno-lint-ignore no-explicit-any
+const spent = (admin: any, what: string, u: any) => {
+  const p = Promise.resolve(admin.rpc("ai_spent", { p_what: what, p_in: (u?.input_tokens || 0) + (u?.cache_read_input_tokens || 0) + (u?.cache_creation_input_tokens || 0), p_out: u?.output_tokens || 0 })).catch(() => {});
+  // deno-lint-ignore no-explicit-any
+  try { (globalThis as any).EdgeRuntime.waitUntil(p); } catch { /* it still runs */ }
+};
 
 type Prompt = { text: string; example: string; tiers: string[]; reveal?: string };
 
@@ -67,6 +76,8 @@ Deno.serve(async (req) => {
 
     const apiKey = (Deno.env.get("ANTHROPIC_API_KEY") || "").trim();
     if (!apiKey) return json({ prompts: null }, 200);
+    const { data: left } = await admin.rpc("ai_take", { p_what: "dive-pack", p_cap: NEW_A_DAY });
+    if (left !== true) return json({ prompts: null, why: "daily limit" }, 200);
 
     const system = "You build prompts for \"Deep Dive\", a classroom maths-and-knowledge game where players give rare, clever answers to score more (common answer = shallow, obscure-but-valid answer = deep). For a given theme, write 7 prompts, each asking the player to NAME one member of a category related to the theme. IMPORTANT: only use categories with a FINITE, fully-listable set of correct answers that you can enumerate across the six tiers (e.g. 'a prime number under 100', 'a type of triangle', 'a 2D shape', 'a Greek letter'). NEVER use infinite or uncountable categories where a player could give a correct answer you didn't list — do NOT write prompts like 'name an irrational number', 'name a real number', 'name an integer', 'name a surd', 'name a decimal', 'name an even number' (unbounded). Bound any number category with a range. Keep EVERYTHING at or below UK GCSE (ages 11-16, Higher tier at most): never use A-level or university topics - no calculus (differentiation, integration, limits), logarithms, radians, trig identities beyond basic sin/cos/tan, complex numbers or matrices; if a theme sounds advanced, stay with its most basic GCSE-friendly parts. Never use LaTeX or backslash commands in any text or answer (no int, frac, sqrt, sum; write a square root as 'root 6', 'pi' not a symbol, 'x squared' not 'x^2'). For EACH prompt give SIX tiers of accepted answers, tier 0 = the most obvious/common answers, tier 5 = the most obscure but still genuinely correct answers, and the tiers together should contain essentially ALL reasonable correct answers. Every answer you list MUST be a correct member of the category. Use short answers (a word or two, lowercase; write a square root as 'root 6', not a symbol), 2-6 per tier, comma-separated. Keep it classroom-appropriate for ages 11-16 and factually accurate. Respond with ONLY a JSON array like [{\"text\":\"Name a prime number under 100\",\"example\":\"e.g. 2, 7, 13\",\"tiers\":[\"2,3,5,7\",\"11,13,17\",\"23,29,31\",\"53,59,61\",\"83,89,97\",\"71,73,79\"],\"reveal\":\"one short fact\"}], no prose, no markdown.";
     const user = `Theme: ${normTheme}\nGive 7 prompts as described, as a JSON array.`;
@@ -82,6 +93,7 @@ Deno.serve(async (req) => {
         messages: [{ role: "user", content: user }],
         output_config: { effort: "low" },
       });
+      spent(admin, "dive-pack", msg.usage);
       if (msg.stop_reason !== "refusal") {
         const text = (msg.content || []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("");
         prompts = clean(text);

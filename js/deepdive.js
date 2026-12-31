@@ -9,35 +9,35 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261231a";
-import { US, us } from "./locale.js?v=20261231a";
-import { getState, save } from "./storage.js?v=20261231a";
-import * as sound from "./sound.js?v=20261231a";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261231a";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, myDeviceId } from "./supa.js?v=20261231a";
-import { saveOffer } from "./account.js?v=20261231a";
-import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261231a";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261231a";
-import { markDailyDone, renderNextUp, dayGoal, DAILY_SET, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261231a";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261231a";
-import { myLeagues, leagueUrl, friendTag, nameFriends } from "./leagues.js?v=20261231a";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261231a";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261231a";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261231a";
-import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261231a";
-import { readT, currentPal, palSvg, hasEgg, tomorrowPal } from "./pals.js?v=20261231a";
-import { GK_BANK, GK_FILES } from "./divebank.js?v=20261231a";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261231a";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261231a";
+import { el, escapeHtml, mathHtml } from "./quizkit.js?v=20261231b";
+import { US, us } from "./locale.js?v=20261231b";
+import { getState, save } from "./storage.js?v=20261231b";
+import * as sound from "./sound.js?v=20261231b";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261231b";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, myDeviceId } from "./supa.js?v=20261231b";
+import { saveOffer } from "./account.js?v=20261231b";
+import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261231b";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261231b";
+import { markDailyDone, renderNextUp, dayGoal, DAILY_SET, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261231b";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261231b";
+import { myLeagues, leagueUrl, friendTag, nameFriends } from "./leagues.js?v=20261231b";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261231b";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261231b";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261231b";
+import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261231b";
+import { readT, currentPal, palSvg, hasEgg, tomorrowPal } from "./pals.js?v=20261231b";
+import { GK_BANK, GK_FILES } from "./divebank.js?v=20261231b";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261231b";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261231b";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261231a";
-import { track } from "./track.js?v=20261231a";
-import { renderYesterday } from "./yesterday.js?v=20261231a";
-import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261231a";
-import { QUIET, ifCrowd } from "./busy.js?v=20261231a";
-import { renderReminder } from "./remind.js?v=20261231a";
-import { renderNudges, nudgedBy } from "./nudge.js?v=20261231a";
-import { rivals, hasRivals, meetRival, isMine, rivalParam, renderRivals, rivalLine, rivalsFold, scoreHtml as rivalScore } from "./rivals.js?v=20261231a";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261231b";
+import { track } from "./track.js?v=20261231b";
+import { renderYesterday } from "./yesterday.js?v=20261231b";
+import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261231b";
+import { QUIET, ifCrowd } from "./busy.js?v=20261231b";
+import { renderReminder } from "./remind.js?v=20261231b";
+import { renderNudges, nudgedBy } from "./nudge.js?v=20261231b";
+import { rivals, hasRivals, meetRival, isMine, rivalParam, renderRivals, rivalLine, rivalsFold, scoreHtml as rivalScore } from "./rivals.js?v=20261231b";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -182,20 +182,22 @@ function sameAnswer(a, b) {           // a, b already normA'd
   return !!ka && ka === kb;
 }
 
-// Bounded Levenshtein edit distance — bails out as soon as it exceeds `max`.
+// Bounded edit distance: a wrong, missing or extra letter counts one, and so do two
+// swapped ("freind"). Bails out as soon as it exceeds `max`.
 function editDistance(a, b, max) {
   const la = a.length, lb = b.length;
   if (Math.abs(la - lb) > max) return max + 1;
-  let prev = Array.from({ length: lb + 1 }, (_, i) => i);
+  let prev = Array.from({ length: lb + 1 }, (_, i) => i), before = null, bestWas = 0;
   for (let i = 1; i <= la; i++) {
     const cur = [i]; let best = i;
     for (let j = 1; j <= lb; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
       cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], before[j - 2] + 1);
       if (cur[j] < best) best = cur[j];
     }
-    if (best > max) return max + 1;
-    prev = cur;
+    if (best > max && bestWas > max - 1) return max + 1;
+    before = prev; prev = cur; bestWas = best;
   }
   return prev[lb];
 }
@@ -341,7 +343,43 @@ function judgedScore(p, raw, v, st) {
   return { tier: ct, canon, crowd: st.total };
 }
 // Answers are checked before they're saved, but keep the chart clean regardless.
-const RUDE = /\b(?:fuck|shit|cunt|bitch|wank|twat|bollock|bastard|nigg|fag|slut|whore|rape|porn|nazi|hitler)\w*|\b(?:sex|sexy|cock|piss|tits?|arse|ass|poo|poop|willy)\b/i;
+const RUDE = /\b(?:fuck|shit|cunt|bitch|wank|twat|bollock|bastard|nigg|fag|slut|whore|rape|porn|nazi|hitler|dildo|ballsack|sperm|negro)\w*|\b(?:sex|sexy|cum|cock|piss|tits?|arse|ass|poo|poop|willy)\b/i;
+// Unlisted answers that can't be right, so the checker needn't be asked: a rude word,
+// "idk", a run of keys, a bare number or a single letter where the list has none, a
+// name with no number in it where the prompt asks for one ("a film with a number in its
+// title"), the wrong count of letters ("a country with five letters in its name"), a
+// name without the word that has to be in it ("something with 'half' in its name"), and
+// anything unlisted when the list has every right answer (`full`). Anything that might
+// be right still gets checked.
+const SHRUG = /^(?:i )?(?:idk|dk|idc|dunno|dont know|do not know|no idea|not sure|no|nope|yes|help|help me|pass|skip|hi|hello|hey|nothing|something|anything|lol|haha+|what|test|testing|hint|ok|okay|bye|please|h+m+|u+m+|me|you|your mum|ur mum|your mom|blah|blah blah|whatever)$/;
+const MASH = /([a-z])\1{3}|asdf|sdfg|dfgh|fghj|ghjk|hjkl|qwert|wertyu|zxcv|xcvb|cvbn|^[^aeiouy\d\s]{6,}$/;
+const NUM_IN = /\bwith a number (?:in|after)\b/i;
+const NUM_WORDS = ["half", "double", "triple", "treble", "dozen", "once", "twice", "pair", "couple", "both", "trio", "quarter", "third", "billion", "million", "thousand", "hundred", "trillion", "zillion", "googol", "infinity", "infinite", "nought", "nil", "none", "solo", "single", "minus", "plus", "percent"];
+const NUM_START = /^(?:uni|mono|bi|di|tri|quad|quat|pent|quin|hex|sex|sept|hept|oct|non|deca|deci|duo|cent|kilo|milli|mega|giga|zero|pi$)/;
+function hasNumber(raw) {
+  const s = numify(raw); if (/\d/.test(s)) return true;
+  return s.split(" ").some((w) => NUM_START.test(w) || (w && ROMAN_RE.test(w)) || (w.length >= 3 && [...Object.keys(NW_ALL), ...NUM_WORDS].some((n) => editDistance(w, n, 1) <= (n.length > 3 ? 1 : 0))));
+}
+const RUDER = /\b(?:fuck|cunt|wank|twat|bollock|nigg|fag|slut|whore|rape|porn|dildo|ballsack|negro)\w*/i; // no title has these; "Sex Education" and "Free Willy" are fair
+const LETTERS = /\bwith (?:a )?(three|four|five|six)[- ]letters?\b/i, QUOTED = /\bwith ('[^']+'.*) in (?:it|its|the)\b/i;
+function lacksWord(t, raw) {
+  const q = QUOTED.exec(t); if (!q) return false;
+  const s = normA(raw), n = numify(raw), ws = [...s.split(" "), ...n.split(" ")];
+  return ![...q[1].matchAll(/'([^']+)'/g)].some(([, w]) => { const a = normA(w), b = numify(w); return s.includes(a) || n.includes(b) || (b === "100" && /\bcent/.test(s)) || (a.length > 3 && ws.some((x) => x.length > 2 && editDistance(x, a, 1) <= 1)); });
+}
+function cantBe(p, raw) {
+  const s = normA(raw), t = p.text || "";
+  if (!s || p.full || (RUDE.test(s) && (!s.includes(" ") || RUDER.test(s))) || SHRUG.test(s) || MASH.test(s)) return true;
+  const len = LETTERS.exec(t), abc = stripArticles(s).replace(/[^a-z]/g, "");
+  if (len && abc.length !== NW_UNIT[len[1].toLowerCase()]) return true;
+  if (/\bpalindrome\b/i.test(t) && [...abc].reverse().join("") !== abc) return true;
+  if (lacksWord(t, raw)) return true;
+  const words = (p.tiers || []).join(",").split(",").map((w) => normA(w)).filter(Boolean); if (!words.length) return false;
+  if (/^\d{1,6}$/.test(String(raw).trim()) && !/number|year|date|day|code|scor|time|measure|temperature|digit|button|fraction|angle|hundred|decimal|unit|song|film|show|book|album/i.test(t) && !words.some((w) => /^\d+$/.test(w))) return true;
+  if (p.themed && !/[a-z\d]/i.test(raw)) return true;
+  if (/^[a-z]$/.test(s) && !/letter|symbol|prefix|unit|button|numeral|constant|maths|algebra|formula|size/i.test(t) && !words.some((w) => w.length === 1)) return true;
+  return NUM_IN.test(t) && !hasNumber(raw);
+}
 // The counts with your own answer added (the snapshot was taken before you answered).
 function crowdRows(st, mine) {
   const rows = ((st && st.top) || []).map(([a, d, n]) => ({ a: String(a), d: String(d || a), n: +n || 0 }));
@@ -1095,8 +1133,17 @@ function numify(raw) {
   return s.replace(/\s+/g, " ").trim();
 }
 // Like bankMatcher, on number-aware spellings. A near-miss only counts when the
-// digits agree, so "Apollo 18" is never taken for "Apollo 13"; `exact` prompts
-// (hidden words, prefixes) take no near-misses at all.
+// digits agree, so "Apollo 18" is never taken for "Apollo 13", and when it starts with
+// the same sound: people slip in the middle of a word ("hexigon", "jiraffe"), and
+// "toaster" isn't a slip for "coaster". `exact` prompts (hidden words, prefixes) take
+// no near-misses at all.
+const startSound = (w) => { const s = w.replace(/^(?:kn|gn)/, "n").replace(/^wr/, "r").replace(/^ph/, "f").replace(/^ps/, "s").replace(/^wh/, "w"), c = s[0] || ""; return /^c[hz]/.test(s) ? "cs" : /^(?:c[eiy]|[szx])/.test(s) ? "s" : /[ckq]/.test(c) ? "c" : /[gj]/.test(c) ? "g" : /[aeiouhy]/.test(c) ? "a" : c; };
+// Word by word in a phrase, so "Black Monday" is never "Black Friday".
+const soundOut = (s) => s.replace(/ph/g, "f").replace(/ck/g, "k").replace(/([b-df-hj-np-tv-z])\1/g, "$1"); // "dolfin", "cofee"
+const slipFor = (len) => (len <= 6 ? 1 : len <= 10 ? 2 : 3);
+const wordsAgree = (a, b) => { const x = a.split(" "), y = b.split(" "); return x.length < 2 || x.length !== y.length || x.every((w, i) => { const n = Math.min(w.length, y[i].length), m = n === 6 ? 2 : slipFor(n); return editDistance(w, y[i], m) <= m; }); };
+const sameStart = (a, b) => { const y = startSound(b); return y ? [...startSound(a)].some((c) => y.includes(c)) : !startSound(a); };
+const nearStart = (a, b) => sameStart(a, b) || (a.length > 5 && (a.slice(1) === b || b.slice(1) === a || (a[0] === b[1] && a[1] === b[0])));
 function gkMatcher(groups, exact) {
   const map = new Map(), disp = new Map();
   groups.forEach(([tier, words]) => String(words).split(",").forEach((w) => { const k = numify(w); if (k && !map.has(k)) { map.set(k, tier); disp.set(k, w.trim()); } }));
@@ -1106,14 +1153,13 @@ function gkMatcher(groups, exact) {
     const s = numify(raw); if (!s) return { tier: -1, word: "" };
     if (map.has(s)) return hit(s);
     let best = "", bestDist = Infinity;
-    const sa = stripArticles(s), ds = digits(s);
+    const sa = soundOut(stripArticles(s)), ds = digits(s);
     for (const k of map.keys()) {
       if (sameAnswer(s, k)) { if (bestDist > 0) { bestDist = 0; best = k; } continue; }
       if (exact || k.length < 4 || digits(k) !== ds) continue;
-      const kb = stripArticles(k);
-      const budget = kb.length <= 6 ? 1 : kb.length <= 10 ? 2 : 3;
-      const d = editDistance(sa, kb, budget);
-      if (d <= budget && d < bestDist) { bestDist = d; best = k; }
+      const kb = soundOut(stripArticles(k)); if (!nearStart(sa, kb)) continue;
+      const budget = slipFor(Math.min(sa.length, kb.length)), d = editDistance(sa, kb, budget);
+      if (d <= budget && d < bestDist && wordsAgree(sa, kb)) { bestDist = d; best = k; }
     }
     return best ? hit(best) : { tier: -1, word: "" };
   };
@@ -1127,7 +1173,7 @@ const hasList = (p) => !p || !p.k || p.k in GK_LISTS;
 function fetchList(k) {
   const n = parseInt(k, 36) % GK_FILES;
   if (!gkFiles.has(n)) {
-    const get = (again) => import(`./gk/${n}.js?v=20261231a${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
+    const get = (again) => import(`./gk/${n}.js?v=20261231b${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
     gkFiles.set(n, get("").catch(() => new Promise((r) => setTimeout(r, 1000)).then(() => get("&again"))).catch(() => { gkFiles.delete(n); }));
   }
   return gkFiles.get(n);
@@ -1139,7 +1185,7 @@ const gkFactory = (e) => ({ cat: "gk", lvl: e.lvl, fam: e.fam, gen: !!e.gen, sta
   const groups = () => (e.g || GK_LISTS[e.k] || []).map((w, i) => [i, w]);
   let m = null;
   const match = (raw) => { if (!m) { const g = groups(); if (!g.length) return { tier: -1, word: "" }; m = gkMatcher(g, e.exact); } return m(raw); };
-  return { text: e.text, example: e.example, themed: true, tap: e.tap || "", k: e.g ? "" : e.k, score: (raw) => match(raw).tier, match, norm: numify,
+  return { text: e.text, example: e.example, themed: true, full: !!e.full, tap: e.tap || "", k: e.g ? "" : e.k, score: (raw) => match(raw).tier, match, norm: numify,
     get deep() { return deepFromGroups(groups()); }, get top() { return topFromGroups(groups()); }, get tiers() { return tiersOf(groups()); } };
 } });
 const GK = GK_BANK.map(gkFactory);
@@ -1516,7 +1562,7 @@ function pickEndless(i, used, fams, seen, skip) {
 }
 
 // Exposed for unit tests (scoring correctness).
-export const DD_TEST = { keysFor, listsFor, hasList, pickEndless, endSlot, endSecs, endKey, diveDayPlan, rarestOf, rareStat, dealNewYearDive, NY_POOLS, nyWaysScore, NUM_DAY, tapsOf, dealGcseDive, getGcsePools, dealKs3Dive, getKs3Pools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
+export const DD_TEST = { cantBe, keysFor, listsFor, hasList, pickEndless, endSlot, endSecs, endKey, diveDayPlan, rarestOf, rareStat, dealNewYearDive, NY_POOLS, nyWaysScore, NUM_DAY, tapsOf, dealGcseDive, getGcsePools, dealKs3Dive, getKs3Pools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
 
 // Build a dive of N open "name one — rarer answers score more" prompts. Only the
 // open rarity factories (know/num) are dealt: every prompt takes any valid answer
@@ -1545,7 +1591,7 @@ const dayLabel = (day) => new Date(Date.UTC(2026, 0, 1) + (day - 1) * 86400000).
 const diveDailyFactories = (day) => (day >= GK_DAY ? gkPlanForDay(day).filter((f) => f.cat !== "gk") : dealFactories(mulberry32(ymdOfDay(day)), factoriesForDay(day)));
 // Shoal deals the same general-knowledge line-up (most common answer wins),
 // skipping whatever Deep Dive has that day.
-export const DIVE_CORE = { keysFor, hasList, listsFor, listsIn, whenLists, FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, judgedScore, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS, numify, gkMatcher,
+export const DIVE_CORE = { cantBe, keysFor, hasList, listsFor, listsIn, whenLists, FACTORIES, ALL_FACTORIES, factoriesForDay, dealFactories, diveDailyFactories, GK_DAY, pickSlots, gkPlanForDay, withFestive, FEST_SHOAL, isFestiveDay, topicsOf, pkOf, canonAnswer, judgedScore, chainMult, mulberry32, shuffleR, normA, N_PROMPTS, SECS, numify, gkMatcher,
   // …and with the group games (js/partydive.js and js/diveroom.js).
   TIERS, GK, POP, gkFactory, crowdTier, diveDayPlan };
 
@@ -2110,7 +2156,7 @@ function createDive(root, CFG) {
     panel.innerHTML = `<p class="muted dd-boardload">Loading…</p>`;
     try {
       const o = { fx, sound, from, code: room || "", onExit: () => renderLobby(), daily: divedToday() ? null : () => startDaily(), together };
-      if (room != null) (await import("./diveroom.js?v=20261231a")).startRoom(panel, o); else (await import("./partydive.js?v=20261231a")).startParty(panel, o);
+      if (room != null) (await import("./diveroom.js?v=20261231b")).startRoom(panel, o); else (await import("./partydive.js?v=20261231b")).startParty(panel, o);
     } catch { renderLobby("Couldn't load that. Check your connection and try again."); }
   }
   const partyLink = () => (PARTY_ON ? { icon: "phone", label: "Friends", cls: "dd-partyentry", go: () => { fx(sound.beep); openParty("lobby", ""); } } : null);
@@ -2720,6 +2766,7 @@ function createDive(root, CFG) {
         if (p.tiers && p.tiers.length) {
           const cn = canonAnswer(p, raw), key = cn ? cn.ans : normA(raw);
           if (tried.has(key)) { nope("Already checked: that one doesn't count. Try another."); return; }
+          if (cantBe(p, raw)) { tried.add(key); nope(`That one doesn't count. ${again}`); return; }
           if (checks >= 3) { nope(`Not one we can count. ${again}`); return; }
           tried.add(key); checks++; grading = true; pauseClock();
           fb.className = "dd-feedback dd-checking"; fb.textContent = noClock ? "Checking that one…" : "Not in our list. Checking it, clock paused…";

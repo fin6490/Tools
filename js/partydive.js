@@ -8,17 +8,17 @@
 // Loaded by js/deepdive.js when someone opens it (or by /deep-dive/?party=1).
 // The live rooms (js/diveroom.js), where everyone has their own phone, share its
 // questions, scoring and screens.
-import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261231a";
-import { DIVE_CORE } from "./deepdive.js?v=20261231a";
-import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261231a";
-import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261231a";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261231a";
-import { dayNumber } from "./dailies.js?v=20261231a";
-import { PALS, palUrl } from "./pals.js?v=20261231a";
-import { ico, medal } from "./art.js?v=20261231a";
-import { track } from "./track.js?v=20261231a";
+import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261231b";
+import { DIVE_CORE } from "./deepdive.js?v=20261231b";
+import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261231b";
+import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261231b";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261231b";
+import { dayNumber } from "./dailies.js?v=20261231b";
+import { PALS, palUrl } from "./pals.js?v=20261231b";
+import { ico, medal } from "./art.js?v=20261231b";
+import { track } from "./track.js?v=20261231b";
 
-const { whenLists, TIERS, GK, POP, gkFactory, crowdTier, canonAnswer, judgedScore, pkOf, diveDayPlan } = DIVE_CORE;
+const { cantBe, whenLists, TIERS, GK, POP, gkFactory, crowdTier, canonAnswer, judgedScore, pkOf, diveDayPlan } = DIVE_CORE;
 const MIN = 2, MAX = 6, KEY = "spindeck.party", KEEP_MS = 6 * 3600e3;
 const FIRST_PALS = ["penguin", "octopus", "turtle", "lobster", "seal", "whale"];
 const PAL_IDS = PALS.map((p) => p.id);
@@ -131,7 +131,7 @@ function judgeAnswer(p, raw, stats) {
   const a = { raw: raw.slice(0, 60), tier: -1, key: keyOf(p, raw), st: "no" };
   let t = -1; try { t = p.score(raw); } catch {}
   if (t >= 0) { const cn = canonAnswer(p, raw), ct = p.kind === "N" && cn ? crowdTier(stats[p.pk], cn.ans) : null; a.tier = ct != null ? ct : t; a.st = "ok"; return a; }
-  if (!p.tiers || !p.tiers.length) return a; // a sum with its own rule: nothing to look up
+  if (!p.tiers || !p.tiers.length || cantBe(p, raw)) return a; // a sum with its own rule, or not an answer at all: nothing to look up
   a.st = "wait";
   a.wait = (SUPABASE_ENABLED ? gradeDiveAnswer({ theme: "", prompt: p.text, tiers: p.tiers, answer: a.raw, pk: p.pk, ans: a.key }) : Promise.resolve({ tier: -3 }))
     .then((v) => {
@@ -214,7 +214,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null, 
 
   async function toRoom() {
     clear(); fx(sound.tick); S.tab = "room"; store(S);
-    try { (await import("./diveroom.js?v=20261231a")).startRoom(panel, { fx, sound, from, onExit, daily, together }); } catch { setup(); }
+    try { (await import("./diveroom.js?v=20261231b")).startRoom(panel, { fx, sound, from, onExit, daily, together }); } catch { setup(); }
   }
 
   /* ---------- who's playing ---------- */
@@ -435,7 +435,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null, 
     w.appendChild(own);
     w.appendChild(btn("ghost pp-out", "Back to Deep Dive", () => { clear(); onExit(); }));
     fx(sound.fanfare);
-    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261231a").then((m) => m.burst(150)).catch(() => {});
+    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261231b").then((m) => m.burst(150)).catch(() => {});
   }
 
   setup();
