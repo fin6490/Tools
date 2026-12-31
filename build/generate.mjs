@@ -15,7 +15,7 @@ import { GK_BANK } from "./divebank.mjs";
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261230f" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261231a" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
@@ -1064,6 +1064,9 @@ ${SW_REG}
 </html>`;
 }
 
+// A New Year line on the home page. It takes itself down after 10 January 2027.
+const NY_UNTIL = Date.UTC(2027, 0, 11);
+const NEW_YEAR = Date.now() < NY_UNTIL ? `        <p class="related-all hub-ny"><a href="/new-year-maths-quiz/">Happy New Year! Dive into 2027 →</a></p><script>if(Date.now()>${NY_UNTIL})document.querySelector(".hub-ny").remove()</script>\n` : "";
 // Hub layout: tools grouped into clear categories with a short one-line blurb
 // each (kept here so the cards stay tight without touching every tool's content).
 const HUB_CATS = [
@@ -1181,7 +1184,7 @@ function hubPage() {
 ${DAILY_PAGE.slice(1, 5).map((d) => hubCard(d[1])).join("\n")}
         </div>
         <p class="related-all"><a href="/daily/">All ten daily puzzles →</a></p>
-      </section>
+${NEW_YEAR}      </section>
       ${FISHING}
 ${TAB_GROUPS.filter((g) => g.hint).map((g) => `      <details class="hub-cat hub-fold">
         <summary><h2 class="hub-cat-ttl">${g.label}</h2><span class="hub-fold-hint">${g.hint}</span></summary>

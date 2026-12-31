@@ -320,7 +320,7 @@ export function pointlessBody() {
     <li><a href="/maths-hivemind/">Shoal</a> turns it round: the <i>most common</i> answer wins, so you have to think like the crowd.</li>
     <li><a href="/maths-1-percent-quiz/">Percentile</a> is a daily ladder of eleven questions from the ones most people get to the ones almost nobody does.</li>
     <li><a href="/maths-connections/">Maths Connections</a> asks you to sort sixteen tiles into four hidden groups.</li>
-    <li><a href="/christmas-quiz/">The Christmas Quiz</a> is a ready-made round for the family or the classroom.</li>
+    <li><a href="/class-quiz/">Class Quiz</a> is a ready-made quiz for the family or the classroom.</li>
   </ul>
   <h2>Playing at home or in class</h2>
   <p>Deep Dive works well on a big screen. At home, take turns or shout answers and agree on the rarest one. In class, start it in class mode (no timer, bigger text) from the <b>For teachers</b> button, or put the daily on the board as a starter. More ideas on the <a href="/teachers/">teachers' page</a>.</p>
@@ -334,7 +334,7 @@ ${samples}
   </ol>
   <div class="lp-cta"><a class="btn primary" href="/deep-dive/">Play today's seven prompts</a></div>
   <h2>More like this</h2>
-${chips([["/maths-1-percent-quiz/", "Percentile"], ["/maths-hivemind/", "Shoal"], ["/maths-connections/", "Maths Connections"], ["/christmas-quiz/", "Christmas Quiz"], ["/family-fortunes-game-online/", "Family Fortunes-style game"], ["/maths-quiz-questions/", "1% Club-style questions"], ["/daily/", "All daily puzzles"]])}
+${chips([["/maths-1-percent-quiz/", "Percentile"], ["/maths-hivemind/", "Shoal"], ["/maths-connections/", "Maths Connections"], ["/class-quiz/", "Class Quiz"], ["/family-fortunes-game-online/", "Family Fortunes-style game"], ["/maths-quiz-questions/", "1% Club-style questions"], ["/daily/", "All daily puzzles"]])}
   <p class="muted lp-note">Pointless is a trademark of its owners. SpinDecks isn't affiliated with or endorsed by the show.</p>`;
 }
 
@@ -388,7 +388,7 @@ ${samples}
   </ol>
   <div class="lp-cta"><a class="btn primary" href="/maths-hivemind/">Play today's seven questions</a></div>
   <h2>More like this</h2>
-${chips([["/deep-dive/", "Deep Dive"], ["/christmas-quiz/", "Christmas Quiz"], ["/games-like-pointless/", "Games like Pointless"], ["/teachers/", "For the classroom"], ["/daily/", "All daily puzzles"]])}
+${chips([["/deep-dive/", "Deep Dive"], ["/class-quiz/", "Class Quiz"], ["/games-like-pointless/", "Games like Pointless"], ["/teachers/", "For the classroom"], ["/daily/", "All daily puzzles"]])}
   <p class="muted lp-note">Family Fortunes and Family Feud are trademarks of their owners. SpinDecks isn't affiliated with or endorsed by either show.</p>`;
 }
 
