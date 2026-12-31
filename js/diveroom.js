@@ -12,17 +12,17 @@
 // today's daily dive together: it's scored as it is alone (a chain bonus, nothing
 // shared), and each player's dive counts as their own daily, on the leaderboard
 // and all, if they haven't had today's and were there from the first question.
-import { US } from "./locale.js?v=20261231e";
-import { el, escapeHtml } from "./quizkit.js?v=20261231e";
-import { DIVE_CORE } from "./deepdive.js?v=20261231e";
-import { PARTY, startParty } from "./partydive.js?v=20261231e";
-import { diveRoom, diveStats, logDiveStep } from "./supa.js?v=20261231e";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261231e";
-import { dayNumber } from "./dailies.js?v=20261231e";
-import { qrSvg } from "./qr.js?v=20261231e";
-import { siteName, isAutoName } from "./myname.js?v=20261231e";
-import { ico } from "./art.js?v=20261231e";
-import { track } from "./track.js?v=20261231e";
+import { US } from "./locale.js?v=20261231f";
+import { el, escapeHtml } from "./quizkit.js?v=20261231f";
+import { DIVE_CORE } from "./deepdive.js?v=20261231f";
+import { PARTY, startParty } from "./partydive.js?v=20261231f";
+import { diveRoom, diveStats, logDiveStep } from "./supa.js?v=20261231f";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261231f";
+import { dayNumber } from "./dailies.js?v=20261231f";
+import { qrSvg } from "./qr.js?v=20261231f";
+import { siteName, isAutoName } from "./myname.js?v=20261231f";
+import { ico } from "./art.js?v=20261231f";
+import { track } from "./track.js?v=20261231f";
 
 const { whenLists, listsFor, pkOf, TIERS, canonAnswer, chainMult, N_PROMPTS } = DIVE_CORE;
 const { load, store, LENGTHS, FIRST_PALS, PAL_IDS, ALL_Q, reduced, xmasSeason, comingUp, pickQuestions, gainsOf, keyOf, fmtM,
@@ -386,6 +386,7 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
     if (st.day && WHY[D.why] && !D.told) { D.told = 1; w.appendChild(el("p", "pr-fun", WHY[D.why])); }
     const at = el("div", "pr-clock"); w.appendChild(at);
     w.appendChild(el("div", "dd-prompt pp-q", escapeHtml(text)));
+    if (p && p.tip) w.appendChild(el("p", "dd-tip", escapeHtml(p.tip)));
     const form = el("form", "pp-form"), inp = el("input", "dojo-input dd-input pp-in"), ok = el("button", "btn primary", "Lock it in"); ok.type = "submit";
     inp.maxLength = 60; inp.autocomplete = "off"; inp.spellcheck = false; inp.setAttribute("autocapitalize", "off"); inp.enterKeyHint = "done"; inp.placeholder = "Your answer"; inp.setAttribute("aria-label", "Your answer");
     if (p.numeric || (p.score && p.score.numeric)) inp.inputMode = "numeric";
@@ -534,7 +535,7 @@ export function startRoom(panel, { fx, sound, from = "", onExit, daily = null, c
       w.appendChild(own);
     }
     fx(sound.fanfare);
-    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261231e").then((m) => m.burst(150)).catch(() => {});
+    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261231f").then((m) => m.burst(150)).catch(() => {});
     const update = () => {
       const here = roster(), few = here.length < 2;
       again.hidden = !isHost() || few;

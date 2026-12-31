@@ -5,17 +5,18 @@ let pieces = [];
 let raf = null;
 const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// The canvas takes its size when there's something to throw, not on every page load.
 function resize() {
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
 }
-window.addEventListener("resize", resize);
-resize();
+window.addEventListener("resize", () => { if (raf) resize(); });
 
 const COLORS = ["#6c8bff", "#b06cff", "#37d9a0", "#ffca5c", "#ff6b7a", "#ffffff"];
 
 export function burst(count = 160) {
   if (reduce) return;
+  if (!raf) resize();
   for (let i = 0; i < count; i++) {
     pieces.push({
       x: canvas.width / 2 + (Math.random() - 0.5) * 240,
