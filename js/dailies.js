@@ -9,17 +9,17 @@
 //    worth up to 100 points — 10 for playing, plus up to 90 for how close you came
 //    to that day's top score — so playing ALL the dailies is how you win.
 // Safe offline: the strip works from local state; the board just hides.
-import { el, escapeHtml, mathHtml, shortList } from "./quizkit.js?v=20261231d";
-import { ico, medal, gameIcon } from "./art.js?v=20261231d";
-import { ifCrowd } from "./busy.js?v=20261231d";
+import { el, escapeHtml, mathHtml, shortList } from "./quizkit.js?v=20261231e";
+import { ico, medal, gameIcon } from "./art.js?v=20261231e";
+import { ifCrowd } from "./busy.js?v=20261231e";
 const TROPHY = ico("trophy", "ico-trophy"), FLAME = ico("flame", "ico-flame");
 // A result label for the page (the share card keeps its emoji).
 export const uiLabel = (e, d) => { const l = resultLabel(e, d); return l === "✅" ? "done" : l.replace(/✅/g, "✓"); };
-import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, logDiveStep, myDeviceId } from "./supa.js?v=20261231d";
-import { myClass, classRoster, rosterMap } from "./classes.js?v=20261231d";
-import { myLeagues, leagueUrl, leagueRoster, forgetLeague, friendTag, nameFriends } from "./leagues.js?v=20261231d";
-import { track } from "./track.js?v=20261231d";
-import { readT, palSvg, dayNum, hasEgg } from "./pals.js?v=20261231d";
+import { enabled as supaEnabled, dailyComboRows, dailyComboRowsRange, logDiveStep, myDeviceId } from "./supa.js?v=20261231e";
+import { myClass, classRoster, rosterMap } from "./classes.js?v=20261231e";
+import { myLeagues, leagueUrl, leagueRoster, forgetLeague, friendTag, nameFriends } from "./leagues.js?v=20261231e";
+import { track } from "./track.js?v=20261231e";
+import { readT, palSvg, dayNum, hasEgg } from "./pals.js?v=20261231e";
 
 // Puzzle number: days since 2026-01-01 (UTC) — the same `day` the boards use.
 export const dayNumber = () => Math.max(1, Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 86400000) + 1);
@@ -72,6 +72,16 @@ const firstVisit = () => document.documentElement.classList.contains("is-new");
 export const BONUS = { id: "lobster-pots", name: "Lobster Pots — Daily Catch", short: "Lobster Pots", href: "/lobster-pots/play/", icon: "🦞", blurb: "Bonus round: one fishing trip a day, and it counts." };
 export const BONUS_MAX = 50;
 const ANY_BY_ID = { ...BY_ID, [BONUS.id]: BONUS };
+// Fished yesterday: what today's trip adds for another day in a row, or "" (25 coins
+// more each day, for a week: Village.run_pay in the game).
+export function catchRun() {
+  try {
+    const s = JSON.parse(localStorage.getItem("spindeck.lobster")).save;
+    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10).replace(/-/g, "");
+    const days = s.last_daily === yesterday ? (s.streak | 0) + 1 : 0;
+    return days < 2 ? "" : `${days} days in a row: ${Math.min(days - 1, 6) * 25}\u00a0extra\u00a0coins`;
+  } catch { return ""; }
+}
 
 // Links from one daily to another carry data-dl-* so a tap can be counted
 // ("next_game": which game led to which, and from which bit of the page).
@@ -107,7 +117,7 @@ let justDone = "";
 function moveOn(mount, next, currentId, count = justDone === currentId) {
   if (!next || !count || document.querySelector(".dd-classmode")) return;
   const log = currentId === "deep-dive" ? (where) => logDiveStep({ day: dayNumber(), mode: "daily", step: where === "auto" ? 10 : 11, outcome: "next" }) : null;
-  import("./autonext.js?v=20261231d").then((m) => m.autoNext(mount, next, currentId, log)).catch(() => {});
+  import("./autonext.js?v=20261231e").then((m) => m.autoNext(mount, next, currentId, log)).catch(() => {});
 }
 
 // Record that today's daily `id` is finished. `score` is optional; `label` is a
@@ -281,7 +291,7 @@ export async function renderNextUp(mount, currentId, { count, extra } = {}) {
 // Gone once today's trip is done.
 function catchRow(box, currentId, done) {
   if (done[BONUS.id]) return;
-  const a = el("a", "nx-catch", `<img src="/assets/shots/lobster-pots.webp?v=20261231d" alt="" width="720" height="394" loading="lazy" decoding="async"><span class="nx-catch-txt"><b>Or go fishing</b><span>Today's Lobster Pots, for up to ${BONUS_MAX} bonus points</span></span><span class="nx-catch-go" aria-hidden="true">→</span>`);
+  const a = el("a", "nx-catch", `<img src="/assets/shots/lobster-pots.webp?v=20261231e" alt="" width="720" height="394" loading="lazy" decoding="async"><span class="nx-catch-txt"><b>Or go fishing</b><span>${catchRun() || `Today's Lobster Pots, for up to ${BONUS_MAX} bonus points`}</span></span><span class="nx-catch-go" aria-hidden="true">→</span>`);
   a.href = BONUS.href;
   tagNext(a, BONUS.id, currentId, "catch"); logCatch(a);
   box.appendChild(a);
@@ -300,7 +310,7 @@ function threeDone(box, done, next, currentId, extra) {
     + `<p class="nx-done-sub">${hatched ? "<b>Puff the Pufferfish</b> hatched. " : ""}${streak >= 2 ? `${FLAME} <b>${streak} days in a row.</b> ` : ""}${egg ? "Your egg hatches tomorrow." : streak >= 2 ? `Back tomorrow for ${streak + 1}?` : "Come back tomorrow for three new ones."}</p>`;
   const fish = !done[BONUS.id];
   if (fish) {
-    const a = el("a", "nx-fish", `<img src="/assets/art/village.webp?v=1" alt="" width="1320" height="600" decoding="async"><span class="nx-fish-txt"><b>Now go fishing</b><span>One trip a day. Spend your catch in the village.</span><span class="btn primary">Play Lobster Pots →</span></span>`);
+    const a = el("a", "nx-fish", `<img src="/assets/art/village.webp?v=1" alt="" width="1320" height="600" decoding="async"><span class="nx-fish-txt"><b>Now go fishing</b><span>${catchRun() || "One trip a day. Spend your catch in the village."}</span><span class="btn primary">Play Lobster Pots →</span></span>`);
     a.href = BONUS.href;
     tagNext(a, BONUS.id, currentId, "after_three"); logCatch(a);
     card.appendChild(a);
@@ -315,18 +325,18 @@ function threeDone(box, done, next, currentId, extra) {
   }
   if (btns.children.length) card.appendChild(btns);
   box.appendChild(card);
-  if (!extra) import("./account.js?v=20261231d").then((m) => { const o = m.saveOffer("Keep your streak, pals and village on any device"); if (o) card.after(o); }).catch(() => {});
+  if (!extra) import("./account.js?v=20261231e").then((m) => { const o = m.saveOffer("Keep your streak, pals and village on any device"); if (o) card.after(o); }).catch(() => {});
 }
 
 const angleBegun = (seed) => { try { return JSON.parse(localStorage.getItem("spindeck.v1")).angle.game.seed === seed; } catch { return false; } };
 const ladderBegun = () => { try { return JSON.parse(localStorage.getItem("spindeck.v1")).percentile.daily.day === dayNumber(); } catch { return false; } };
 // The daily's picture from /daily/: each one is named after the puzzle's address.
-const teaserPic = (d) => `<span class="dl-teaser-pic" aria-hidden="true"><img src="/assets/shots/${d.href.split("/")[1]}.webp?v=20261231d" alt="" width="720" height="381" decoding="async"></span>`;
+const teaserPic = (d) => `<span class="dl-teaser-pic" aria-hidden="true"><img src="/assets/shots/${d.href.split("/")[1]}.webp?v=20261231e" alt="" width="720" height="381" decoding="async"></span>`;
 async function nextCard(box, next, currentId) {
   const kicker = (name) => `<span class="dl-teaser-kicker">${gameIcon(next.id)} Next up · ${escapeHtml(name || next.short)}</span>`;
   if (next.id === "angle") {
     try {
-      const { anglePuzzle, ANGLE_TEST, ANGLE_FIRST } = await import("./angle.js?v=20261231d");
+      const { anglePuzzle, ANGLE_TEST, ANGLE_FIRST } = await import("./angle.js?v=20261231e");
       const d = new Date(), seed = d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
       const pz = anglePuzzle(seed);
       // The first guess, right here: the game opens with it made. (Once today's is
@@ -360,7 +370,7 @@ async function nextCard(box, next, currentId) {
   // marked. (Once today's ladder is under way it's the plain card.)
   if (next.id === "percentile" && !ladderBegun()) {
     try {
-      const { ladderForDay, FIRST_KEY, optsClass } = await import("./percentile-data.js?v=20261231d");
+      const { ladderForDay, FIRST_KEY, optsClass } = await import("./percentile-data.js?v=20261231e");
       const day = dayNumber(), q = ladderForDay(day)[0];
       const play = (v) => {
         try { sessionStorage.setItem(FIRST_KEY, JSON.stringify({ day, a: v })); } catch { /* they answer it there */ }
@@ -391,7 +401,7 @@ async function nextCard(box, next, currentId) {
   // Shoal's first question, right here: type an answer and the game opens on it.
   if (next.id === "shoal") {
     try {
-      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261231d");
+      const { firstPrompt, FIRST_KEY } = await import("./shoal.js?v=20261231e");
       const day = dayNumber(), p = firstPrompt(day);
       if (p) {
         const f = el("form", "dl-teaser dl-first");

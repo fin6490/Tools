@@ -8,12 +8,12 @@
 //    fire the timetabled event cards, and run the class Bank so anyone who
 //    goes bust can borrow — all tracked centrally on the board.
 // Zero deps. All original code.
-import { el } from "./quizkit.js?v=20261231d";
-import { howToPlay } from "./howto.js?v=20261231d";
-import { getState, save } from "./storage.js?v=20261231d";
-import { saveOffer } from "./account.js?v=20261231d";
-import { dailyDone, dayGoal, nextDaily, tagNext } from "./dailies.js?v=20261231d";
-import * as sound from "./sound.js?v=20261231d";
+import { el } from "./quizkit.js?v=20261231e";
+import { howToPlay } from "./howto.js?v=20261231e";
+import { getState, save } from "./storage.js?v=20261231e";
+import { saveOffer } from "./account.js?v=20261231e";
+import { catchRun, dailyDone, dayGoal, nextDaily, tagNext } from "./dailies.js?v=20261231e";
+import * as sound from "./sound.js?v=20261231e";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 const YT_LOVELY = "https://www.youtube.com/results?search_query=bill+withers+lovely+day";
@@ -63,6 +63,8 @@ export function initLobster(root) {
   let played = false; try { played = !!JSON.parse(localStorage.getItem("spindeck.lobster") || "{}").save; } catch {}
   const offer = played && saveOffer("Keep your village on any device"), hero = root.querySelector(".lp-hero");
   if (offer && hero) hero.after(offer);
+  const run = catchRun(), line = hero && hero.querySelector(".hub-dive-ttl");
+  if (run && line) line.textContent = run;
   // Here after today's three puzzles: the way on, for anyone who'd rather have another.
   const more = dayGoal().met && nextDaily("", dailyDone());
   if (more && hero) {
