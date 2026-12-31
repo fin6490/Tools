@@ -4,16 +4,16 @@
 // (all nine, no wrong guesses). After a daily, the grid shows how rare each answer
 // was among today's players (from the answers posted with each score) and the
 // crowd's favourite for every square. Rules and the daily grid: mathsgrid-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261231e";
-import { getState, save } from "./storage.js?v=20261231e";
-import * as sound from "./sound.js?v=20261231e";
-import { seaMat, mood } from "./playmat.js?v=20261231e";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261231e";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261231e";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261231e";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261231e";
-import { ifCrowd } from "./busy.js?v=20261231e";
-import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261231e";
+import { el, escapeHtml } from "./quizkit.js?v=20261231f";
+import { getState, save } from "./storage.js?v=20261231f";
+import * as sound from "./sound.js?v=20261231f";
+import { seaMat, mood } from "./playmat.js?v=20261231f";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261231f";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261231f";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261231f";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261231f";
+import { ifCrowd } from "./busy.js?v=20261231f";
+import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261231f";
 
 const GAME = "maths-grid";
 const GUESSES = 12;
@@ -128,7 +128,7 @@ export function initMathsGrid(root) {
         </span>
       </div>
       <p class="mg-left" aria-live="polite"></p>
-      <div class="mg-board" role="grid" aria-label="Maths Grid"></div>
+      <div class="mg-board" role="group" aria-label="Maths Grid"></div>
       <p class="mg-info" aria-live="polite"></p>
       <div class="mg-entry"></div>
       <p class="mg-status" aria-live="assertive"></p>

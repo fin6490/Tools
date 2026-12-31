@@ -2525,6 +2525,7 @@ b.dd-t0, b.dd-t1 { color: #06263a; }
 .dd-timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #4f96e6, #63c6e6); transition: width .1s linear; }
 .dd-timer-fill.low { background: linear-gradient(90deg, #e8b22a, #e2574c); }
 .dd-prompt { font-size: clamp(1.4rem, 4vw, 2.1rem); font-weight: 800; text-align: center; margin: 6px auto 4px; }
+.dd-tip { margin: 0 auto 6px; text-align: center; color: var(--ink-dim); font-size: 1rem; }
 .dd-example { text-align: center; margin: 0 0 16px; }
 .dd-inputrow { display: flex; flex-wrap: wrap; gap: 10px; max-width: 540px; margin: 0 auto; }
 .dd-input { flex: 1 1 160px; min-width: 0; font-size: 1.2rem; text-align: center; }

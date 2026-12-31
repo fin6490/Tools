@@ -3,7 +3,8 @@
 //   index.html (hub), <slug>/index.html per tool, privacy/terms/about pages,
 //   404.html, sitemap.xml, robots.txt. Commit the output — the Pages deploy
 //   uploads static files as-is, so there is no build step in CI.
-import { writeFileSync, mkdirSync, existsSync, readFileSync } from "node:fs";
+import { writeFileSync, mkdirSync, existsSync, readFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SITE, TOOLS, HUB, PAGES, US_DIVE } from "./content.mjs";
@@ -12,15 +13,24 @@ import { ico } from "../js/art.js";
 import { LANDING, fold } from "./landing.mjs";
 import { GK_BANK } from "./divebank.mjs";
 
+// A picture's version comes from the picture itself, so people who come back
+// only download the ones that changed.
+const picTag = (file) => createHash("sha1").update(readFileSync(file)).digest("hex").slice(0, 8);
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261231e" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=${picTag(`assets/shots/${slug}.webp`)}" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const T = SITE.token;
+// A script asking for another version's copy of a file makes everyone download
+// that file twice (and run it twice), so stop here rather than publish it.
+for (const f of [...readdirSync(resolve(ROOT, "js")).filter((x) => x.endsWith(".js")).map((x) => "js/" + x), "sw.js"]) {
+  const old = [...readFileSync(resolve(ROOT, f), "utf8").matchAll(/\.js\?v=(\d{8}[a-z])/g)].find((m) => m[1] !== T);
+  if (old) throw new Error(`${f} asks for version ${old[1]}, but the site is on ${T}`);
+}
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /* ---------- shared fragments ---------- */
@@ -101,7 +111,7 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow" />\n' : ""}<meta na
 <meta name="twitter:image" content="${img}" />
 
 <link rel="stylesheet" href="/css/styles.css?v=${T}" />
-${HERO_ART[canonicalPath] ? `<link rel="preload" as="image" href="/assets/art/${HERO_ART[canonicalPath]}.webp?v=${ART_V[HERO_ART[canonicalPath]] || 1}" />\n` : ""}${FAVICON}
+${HERO_ART[canonicalPath] ? `<link rel="preload" as="image" fetchpriority="high" href="/assets/art/${HERO_ART[canonicalPath]}.webp?v=${ART_V[HERO_ART[canonicalPath]] || 1}" />\n` : ""}${FAVICON}
 ${appHead(canonicalPath)}
 ${THEME_INIT}
 ${GROW}
@@ -880,8 +890,10 @@ const MODALS = String.raw`  <div id="winnerModal" class="modal" hidden>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>`;
 
 // Reveal the active panel by stripping its `hidden` attribute.
+// Every page holds every panel, so pictures in the hidden ones wait until they're shown.
 function activate(view) {
-  return PANELS.replace(`data-view-panel="${view}" hidden`, `data-view-panel="${view}"`);
+  const page = PANELS.replace(`data-view-panel="${view}" hidden`, `data-view-panel="${view}"`);
+  return page.replace(/<main [^>]*\shidden>[\s\S]*?<\/main>/g, (m) => m.replace(/<img (?![^>]*loading=)/g, '<img loading="lazy" '));
 }
 
 /* ---------- tool-page prose ---------- */

@@ -9,35 +9,35 @@
 // saved anonymously, and once a prompt has enough of them its rarity comes from
 // the share of players who gave each answer ("what divers said"). Daily &
 // all-time global leaderboards. Zero deps.
-import { el, escapeHtml, mathHtml, playTop } from "./quizkit.js?v=20261231e";
-import { US, us } from "./locale.js?v=20261231e";
-import { getState, save } from "./storage.js?v=20261231e";
-import * as sound from "./sound.js?v=20261231e";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261231e";
-import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, myDeviceId } from "./supa.js?v=20261231e";
-import { saveOffer } from "./account.js?v=20261231e";
-import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261231e";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261231e";
-import { markDailyDone, renderNextUp, dayGoal, DAILY_SET, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261231e";
-import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261231e";
-import { myLeagues, leagueUrl, friendTag, nameFriends } from "./leagues.js?v=20261231e";
-import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261231e";
-import { mathKeyboard } from "./mathkeyboard.js?v=20261231e";
-import { ico, badge, lockedBadge, medal } from "./art.js?v=20261231e";
-import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261231e";
-import { readT, currentPal, palSvg, hasEgg, tomorrowPal } from "./pals.js?v=20261231e";
-import { GK_BANK, GK_FILES } from "./divebank.js?v=20261231e";
-import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261231e";
-import { ALEVEL_BANK } from "./alevelbank.js?v=20261231e";
+import { el, escapeHtml, mathHtml, playTop } from "./quizkit.js?v=20261231f";
+import { US, us } from "./locale.js?v=20261231f";
+import { getState, save } from "./storage.js?v=20261231f";
+import * as sound from "./sound.js?v=20261231f";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261231f";
+import { topDiveScores, submitDiveScore, divePack, gradeDiveAnswer, logDiveAnswer, logDiveStep, diveStats, diveRankPct, divePlayPlace, diveDayBoard, myDeviceId } from "./supa.js?v=20261231f";
+import { saveOffer } from "./account.js?v=20261231f";
+import { randomDiverName, siteName, setSiteName, settleName, isAutoName } from "./myname.js?v=20261231f";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyMore } from "./lobby.js?v=20261231f";
+import { markDailyDone, renderNextUp, dayGoal, DAILY_SET, dailyDone, dayNumber as puzzleDay, renderLeagueLines } from "./dailies.js?v=20261231f";
+import { renderClassDiveLine, BOARD_MODE, myClass, ownedClasses, classInfo, classUrl, normCode, CODE_RE, PAGE as CLASS_PAGE } from "./classes.js?v=20261231f";
+import { myLeagues, leagueUrl, friendTag, nameFriends } from "./leagues.js?v=20261231f";
+import { installOffer, promptInstall, onInstallChange } from "./install.js?v=20261231f";
+import { mathKeyboard } from "./mathkeyboard.js?v=20261231f";
+import { ico, badge, lockedBadge, medal } from "./art.js?v=20261231f";
+import { subSvg, DS, wallHtml, raysHtml, heroHtml } from "./deepsea-art.js?v=20261231f";
+import { readT, currentPal, palSvg, hasEgg, tomorrowPal } from "./pals.js?v=20261231f";
+import { GK_BANK, GK_FILES } from "./divebank.js?v=20261231f";
+import { FESTIVE_DIVE, FESTIVE_SHOAL } from "./festivebank.js?v=20261231f";
+import { ALEVEL_BANK } from "./alevelbank.js?v=20261231f";
 const BULB = ico("bulb", "ico-bulb"), FLAME = ico("flame", "ico-flame");
-import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261231e";
-import { track } from "./track.js?v=20261231e";
-import { renderYesterday } from "./yesterday.js?v=20261231e";
-import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261231e";
-import { QUIET, ifCrowd } from "./busy.js?v=20261231e";
-import { renderReminder } from "./remind.js?v=20261231e";
-import { renderNudges, nudgedBy } from "./nudge.js?v=20261231e";
-import { rivals, hasRivals, meetRival, isMine, rivalParam, renderRivals, rivalLine, rivalsFold, scoreHtml as rivalScore } from "./rivals.js?v=20261231e";
+import { createSeaScene, seaStage, ladderHtml, nextKeys } from "./seascene.js?v=20261231f";
+import { track } from "./track.js?v=20261231f";
+import { renderYesterday } from "./yesterday.js?v=20261231f";
+import { pendingResult, resultCard, divePlaceOn, tomorrowLoop } from "./diveresult.js?v=20261231f";
+import { QUIET, ifCrowd } from "./busy.js?v=20261231f";
+import { renderReminder } from "./remind.js?v=20261231f";
+import { renderNudges, nudgedBy } from "./nudge.js?v=20261231f";
+import { rivals, hasRivals, meetRival, isMine, rivalParam, renderRivals, rivalLine, rivalsFold, scoreHtml as rivalScore } from "./rivals.js?v=20261231f";
 
 const N_PROMPTS = 7, SECS = 25;
 const MAPMAX = 10000; // metres the depth gauge spans (chains can take you deep)
@@ -220,10 +220,13 @@ function closeWord(input, target) {
 // Match a typed answer against a tiered bank: { tier, word } where word is the
 // bank entry it matched (Shoal records it to show the real crowd split).
 function bankMatcher(groups) {
-  const map = new Map();
-  groups.forEach(([tier, words]) => String(words).split(",").forEach((w) => { const k = normA(w); if (k) map.set(k, tier); }));
+  // Read on the first answer, not when the question is made: opening the page
+  // makes every question once just to see its wording.
+  let map = null;
+  const read = () => { map = new Map(); groups.forEach(([tier, words]) => String(words).split(",").forEach((w) => { const k = normA(w); if (k) map.set(k, tier); })); };
   return (raw) => {
     const s = normA(raw); if (!s) return { tier: -1, word: "" };
+    if (!map) read();
     if (map.has(s)) return { tier: map.get(s), word: s };
     let bestTier = -1, bestDist = Infinity, bestWord = "";
     const sa = stripArticles(s);
@@ -290,17 +293,20 @@ function topFromGroups(groups) {
 // answer against the same rarity examples the local matcher uses.
 const tiersOf = (groups) => { const a = ["", "", "", "", "", ""]; groups.forEach(([t, w]) => { if (t >= 0 && t < 6) a[t] = String(w); }); return a; };
 // The on-screen maths keys go with prompts you answer in numbers or symbols:
-// "open" there, "tucked" (a button to open them) on maths prompts answered in
+// "tucked" (a button to open them) on maths prompts answered in
 // words, and "none" on general knowledge and themed ones, unless their answers
 // are maths symbols (a famous constant).
 const KEYS_GK = /[π√²³^=×÷]/, KEYED = /[π√²³^=+×÷]|^[\d.,/ ]+$/;
 function keysFor(p) {
-  if (p.numeric || (p.score && p.score.numeric)) return "open";
+  if (p.numeric || (p.score && p.score.numeric)) return "none";   // a whole number: the ordinary keypad does
   const words = (p.tiers || []).join(",").split(",").map((w) => w.trim()).filter(Boolean), re = p.themed ? KEYS_GK : KEYED;
   const need = words.length ? words.filter((w) => re.test(w)).length > words.length / 20 : !p.worded && !p.themed;
   return need ? "open" : p.themed ? "none" : "tucked";
 }
-const L = (text, example, groups, extra = {}) => () => { const match = bankMatcher(groups); return { text, example, score: (raw) => match(raw).tier, match, deep: deepFromGroups(groups), top: topFromGroups(groups), tiers: tiersOf(groups), ...extra }; };
+// A line of help under the questions that could be read more than one way.
+const TIPS = { "Name a word for the result of a calculation": "Such as “sum”", "Name a word used in algebra": "Such as “equation”", "Name a word used in probability": "Such as “chance”",
+  "Name a type of number": "Such as even or prime" };
+const L = (text, example, groups, extra = {}) => () => { const match = bankMatcher(groups); return { text, example, score: (raw) => match(raw).tier, match, deep: deepFromGroups(groups), top: topFromGroups(groups), tiers: tiersOf(groups), tip: TIPS[text] || "", ...extra }; };
 
 /* ---------- crowd rarity: what everyone said ----------
    Every accepted answer is saved anonymously, so once a prompt has enough
@@ -427,7 +433,7 @@ function rarestOf(g) {
   let best = null;
   (g.results || []).forEach((r, i) => {
     const p = g.prompts[i];
-    if (!r || r.tier < 0 || !r.answer || r.tapped || !p || p.oneShot || p.noCrowd) return;
+    if (!r || r.tier < 0 || !r.answer || r.tapped || r.helped || !p || p.oneShot || p.noCrowd) return;
     const st = g.stats && g.stats[p.pk];
     let share = null, n = 0, total = 0;
     if (r.canon && st && (st.total || 0) >= CROWD_SHOW) {
@@ -672,7 +678,7 @@ const FACTORIES = [
   // ===== Insight-based numbers — the clever answer is NOT the biggest one =====
   F("num", (rng) => { const N = pick(rng, [16, 18, 20, 24, 28, 30, 36, 40, 42, 48, 60]); const facs = factorsOf(N);
     const dfac = facs.filter((f) => ![1, 2, 3, 5, 10, N, N / 2].includes(f)).sort((a, b) => Math.abs(a - Math.sqrt(N)) - Math.abs(b - Math.sqrt(N)))[0];
-    return { text: `Name a factor of ${N}`, example: `divides exactly into ${N} — the factors people forget run deepest`,
+    return { text: `Name a factor of ${N}`, example: `divides exactly into ${N} — the factors people forget run deepest`, numeric: true,
       deep: dfac ? `${BULB} You could've said <b>${dfac}</b> — a factor people forget` : "",
       score(raw) { const n = numOf(raw); if (!Number.isInteger(n) || n < 1 || N % n !== 0) return -1;
         if (n === 1 || n === 2) return 0;
@@ -699,11 +705,9 @@ const FACTORIES = [
     return { text: "Name a number that is a multiple of both 3 and 4 (under 100)", example: "e.g. 12, 24…", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[4, 0], [9, 1], [25, 2], [49, 3], [121, 4], [169, 5]]);
-    return { text: "Name a number with exactly three factors", example: "they're the squares of primes — e.g. 4, 9…", deep: deepFromMap(m), numeric: true,
-      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+    return { text: "Name a number with exactly three factors", example: "they're the squares of primes — e.g. 4, 9…", tip: "4 works: 1, 2 and 4", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => n < 1e12 && isPrime(Math.sqrt(n))) }; }),
   F("num", () => { const m = new Map([[1, 0], [3, 0], [6, 1], [10, 1], [15, 2], [21, 2], [28, 3], [36, 3], [45, 4], [55, 5], [66, 5]]);
-    return { text: "Name a triangular number", example: "1, 3, 6, 10… (dots that stack into a triangle)", deep: deepFromMap(m), numeric: true,
-      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+    return { text: "Name a triangular number", example: "1, 3, 6, 10… (dots that stack into a triangle)", tip: "Dots that stack in a triangle: 1, 3, 6…", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => n > 0 && n < 1e12 && Number.isInteger(Math.sqrt(8 * n + 1))) }; }),
   F("num", (rng) => { const K = pick(rng, [6, 8, 12, 18]); const vals = []; for (let n = 10; n <= 99; n++) { const t = Math.floor(n / 10), u = n % 10; if (t * u === K) vals.push(n); }
     const m = new Map(vals.map((v, i) => [v, Math.min(5, 1 + Math.round((i / Math.max(1, vals.length - 1)) * 4))]));
     return { text: `Name a 2-digit number whose digits multiply to ${K}`, example: `e.g. for 6: 16, 23, 32…`, deep: deepFromMap(m), numeric: true,
@@ -837,23 +841,18 @@ const FACTORIES = [
     return { text: "Name a square number (under 200)", example: "1, 4, 9, 16… the bigger ones go deeper", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
   F("num", () => { const m = new Map([[1, 0], [8, 0], [27, 1], [64, 2], [125, 3], [216, 3], [343, 4], [512, 4], [729, 5]]);
-    return { text: "Name a cube number (under 1000)", example: "1, 8, 27, 64…", deep: deepFromMap(m), numeric: true,
-      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
-  F("num", () => { const m = new Map([[2, 0], [4, 0], [8, 0], [16, 1], [32, 1], [64, 2], [128, 3], [256, 3], [512, 4], [1024, 5]]);
-    return { text: "Name a power of 2", example: "2, 4, 8, 16… doubling each time", deep: deepFromMap(m), numeric: true,
-      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+    return { text: "Name a cube number (under 1000)", example: "1, 8, 27, 64…", tip: "Like 8, which is 2 × 2 × 2", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => m.has(n)) }; }),
+  F("num", () => { const m = new Map([[2, 0], [4, 0], [8, 0], [16, 1], [32, 1], [64, 2], [1, 3], [128, 3], [256, 3], [512, 4], [1024, 5]]);
+    return { text: "Name a power of 2", example: "2, 4, 8, 16… doubling each time", tip: "Keep doubling: 2, 4, 8…", deep: deepFromMap(m), numeric: true, score: mapScore(m, isPow2) }; }),
   F("num", () => { const vals = [9, 18, 27, 36, 45, 54, 63, 72, 81, 90, 99]; const m = new Map(vals.map((v, i) => [v, Math.min(5, Math.round(i / (vals.length - 1) * 5))]));
     return { text: "Name a multiple of 9 (under 100)", example: "9, 18, 27…", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return n % 9 === 0 && n >= 9 && n < 100 ? (m.has(n) ? m.get(n) : 3) : -1; } }; }),
-  F("num", () => { const m = new Map([[1, 0], [2, 0], [3, 0], [5, 1], [8, 1], [13, 2], [21, 2], [34, 3], [55, 3], [89, 4], [144, 4], [233, 5], [377, 5]]);
-    return { text: "Name a Fibonacci number", example: "1, 2, 3, 5, 8, 13… add the last two", deep: deepFromMap(m), numeric: true,
-      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+  F("num", () => { const m = new Map([[1, 0], [2, 0], [3, 0], [5, 1], [8, 1], [13, 2], [21, 2], [0, 3], [34, 3], [55, 3], [89, 4], [144, 4], [233, 5], [377, 5]]);
+    return { text: "Name a Fibonacci number", example: "1, 2, 3, 5, 8, 13… add the last two", tip: "Add the last two: 1, 2, 3, 5…", deep: deepFromMap(m), numeric: true, score: mapScore(m, isFib) }; }),
   F("num", () => { const m = new Map([[6, 0], [28, 1], [496, 3], [8128, 5]]);
-    return { text: "Name a perfect number — it equals the sum of its factors", example: "6 = 1 + 2 + 3…", deep: deepFromMap(m), numeric: true,
-      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+    return { text: "Name a perfect number — it equals the sum of its factors", example: "6 = 1 + 2 + 3…", tip: "6 works: 1 + 2 + 3", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => m.has(n) || n === 33550336 || n === 8589869056 || n === 137438691328) }; }),
   F("num", () => { const m = new Map([[1, 0], [2, 0], [6, 1], [24, 2], [120, 3], [720, 4], [5040, 5]]);
-    return { text: "Name a factorial (1, 2, 6, 24…)", example: "1×2×3×… — 3! = 6", deep: deepFromMap(m), numeric: true,
-      score(raw) { const n = numOf(raw); return m.has(n) ? m.get(n) : -1; } }; }),
+    return { text: "Name a factorial (1, 2, 6, 24…)", example: "1×2×3×… — 3! = 6", tip: "Like 6, which is 1 × 2 × 3", deep: deepFromMap(m), numeric: true, score: mapScore(m, isFactorial) }; }),
   F("num", () => { const primes = [53, 59, 61, 67, 71, 73, 79, 83, 89, 97]; const m = new Map(primes.map((v, i) => [v, Math.min(5, 1 + Math.round(i / (primes.length - 1) * 4))]));
     return { text: "Name a prime number between 50 and 100", example: "53, 59, 61…", deep: deepFromMap(m), numeric: true,
       score(raw) { const n = numOf(raw); return isPrime(n) && n > 50 && n < 100 ? (m.has(n) ? m.get(n) : 3) : -1; } }; }),
@@ -918,6 +917,27 @@ const FACTORIES = [
 // never change; random (practice) dives use them straight away.
 const NEW_BANK_DAY = 354;
 // Tagged numeric so the answer box can ask phones for the number keypad.
+const isPow2 = (n) => { while (n > 1 && n % 2 === 0) n /= 2; return n === 1; };
+const isFib = (n) => { let a = 0, b = 1; while (b < n) [a, b] = [b, a + b]; return n >= 0 && (n === b || n === 0); };
+const isFactorial = (n) => { let f = 1; for (let k = 2; f < n; k++) f *= k; return n > 0 && f === n; };
+// Two answers most people would give, for someone who's stuck: the commonest in
+// the question's own list, or the easiest numbers that work.
+function easyTwo(p) {
+  if (p.tiers) {
+    // Two different ones: no word in common, and other names for a thing sit next to
+    // it in the lists ("PlayStation 5, PS5"), so look a little further along first.
+    const l = [0, 1].flatMap((t) => String(p.tiers[t] || "").split(",")).map((w) => w.trim()).filter((w) => /[a-z0-9]/i.test(w)), a = l[0];
+    const asked = normA(p.text).replace(/"/g, " ").split(" ");
+    const words = (w) => normA(w).replace(/\b(united states|america)\b/, "usa").split(" ").filter((k) => /\d|.{3}/.test(k) && !/^(the|and|for|with)$/.test(k) && !asked.includes(k)).map((k) => (/\d/.test(k) ? parseFloat(k) + "" : k.slice(0, 4)));
+    const apart = (w) => w !== a && !words(w).some((k) => words(a).includes(k));
+    const other = (w) => apart(w) && normA(w)[0] !== normA(a)[0];
+    const b = a && (l.slice(2, 8).find(other) || l.find(other) || l.find(apart) || l.find((w) => normA(w) !== normA(a)));
+    return b ? [a, b] : [];
+  }
+  if (!p.numeric && !(p.score && p.score.numeric)) return [];
+  const out = []; for (const t of [0, 1, 2]) for (let n = 1; n < 1000 && out.length < 2; n++) if (p.score(String(n)) === t) out.push(String(n));
+  return out.length > 1 ? out : [];
+}
 const mapScore = (m, ok = () => true) => Object.assign((raw) => { const n = numOf(raw); if (!Number.isInteger(n) || !ok(n)) return -1; return m.has(n) ? m.get(n) : 5; }, { numeric: true });
 const FACTORIES_V2 = [
   F("know", L("Name a unit of mass or weight", "e.g. gram, kilogram, pound…", [
@@ -1082,17 +1102,17 @@ const FACTORIES_V2 = [
     return { text: "Name the interior angle of a regular polygon, in degrees", example: "a square's is 90°; more sides, bigger angle", deep: deepFromMap(m), numeric: true,
       score: mapScore(m, (n) => n >= 60 && n < 180 && 360 % (180 - n) === 0) }; }),
   F("num", () => { const m = new Map([[12, 0], [18, 1], [20, 1], [28, 2], [32, 2], [44, 3], [45, 3], [50, 3], [52, 4], [63, 4], [68, 4], [75, 4]]);
-    return { text: "Name a number with exactly six factors (under 100)", example: "12 works: 1, 2, 3, 4, 6 and 12", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => n > 0 && n < 100 && factorsOf(n).length === 6) }; }),
+    return { text: "Name a number with exactly six factors (under 100)", example: "12 works: 1, 2, 3, 4, 6 and 12", tip: "12 works: 1, 2, 3, 4, 6 and 12", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => n > 0 && n < 100 && factorsOf(n).length === 6) }; }),
   F("num", () => { const m = new Map([[24, 0], [48, 1], [72, 2], [96, 2], [120, 3], [144, 3], [168, 4], [192, 5]]);
     return { text: "Name a common multiple of 6 and 8 (under 200)", example: "it's in both times tables", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => n > 0 && n < 200 && n % 24 === 0) }; }),
   F("num", () => { const m = new Map([[19, 0], [55, 0], [28, 1], [91, 1], [37, 2], [46, 2], [64, 3], [73, 3], [82, 4]]);
     return { text: "Name a two-digit number whose digits add up to 10", example: "e.g. 19, because 1 + 9 = 10", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => n >= 10 && n <= 99 && Math.floor(n / 10) + (n % 10) === 10) }; }),
   F("num", () => { const pal = (n) => String(n) === String(n).split("").reverse().join("");
     const tierOf = (n) => { const a = Math.floor(n / 100), b = Math.floor(n / 10) % 10; if (n === 101 || n === 111) return 0; if (n === 121 || n === 555 || n === 999) return 1; if (a === b || a === 1) return 2; if (b === 0) return 3; return a + b < 10 ? 4 : 5; };
-    return { text: "Name a three-digit palindromic number", example: "it reads the same both ways, like 101", deep: `${BULB} You could've said <b>868</b> — Sunken treasure`,
+    return { text: "Name a three-digit palindromic number", example: "it reads the same both ways, like 101", tip: "It reads the same both ways, like 101", deep: `${BULB} You could've said <b>868</b> — Sunken treasure`,
       score(raw) { const n = numOf(raw); if (!Number.isInteger(n) || n < 100 || n > 999 || !pal(n)) return -1; return tierOf(n); } }; }),
   F("num", () => { const m = new Map([[2, 0], [5, 0], [10, 1], [17, 2], [26, 2], [37, 3], [50, 3], [65, 4], [82, 5], [1, 5]]);
-    return { text: "Name a number that is one more than a square number (under 100)", example: "e.g. 5, because 4 + 1 = 5", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => n >= 1 && n < 100 && Number.isInteger(Math.sqrt(n - 1))) }; }),
+    return { text: "Name a number that is one more than a square number (under 100)", example: "e.g. 5, because 4 + 1 = 5", tip: "Like 5, because 4 + 1 = 5", deep: deepFromMap(m), numeric: true, score: mapScore(m, (n) => n >= 1 && n < 100 && Number.isInteger(Math.sqrt(n - 1))) }; }),
 ];
 const ALL_FACTORIES = [...FACTORIES, ...FACTORIES_V2];
 const factoriesForDay = (day) => (day >= NEW_BANK_DAY ? ALL_FACTORIES : FACTORIES);
@@ -1173,7 +1193,7 @@ const hasList = (p) => !p || !p.k || p.k in GK_LISTS;
 function fetchList(k) {
   const n = parseInt(k, 36) % GK_FILES;
   if (!gkFiles.has(n)) {
-    const get = (again) => import(`./gk/${n}.js?v=20261231e${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
+    const get = (again) => import(`./gk/${n}.js?v=20261231f${again}`).then((m) => { Object.assign(GK_LISTS, m.default); });
     gkFiles.set(n, get("").catch(() => new Promise((r) => setTimeout(r, 1000)).then(() => get("&again"))).catch(() => { gkFiles.delete(n); }));
   }
   return gkFiles.get(n);
@@ -1562,7 +1582,7 @@ function pickEndless(i, used, fams, seen, skip) {
 }
 
 // Exposed for unit tests (scoring correctness).
-export const DD_TEST = { cantBe, keysFor, listsFor, hasList, pickEndless, endSlot, endSecs, endKey, diveDayPlan, rarestOf, rareStat, dealNewYearDive, NY_POOLS, nyWaysScore, NUM_DAY, tapsOf, dealGcseDive, getGcsePools, dealKs3Dive, getKs3Pools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
+export const DD_TEST = { cantBe, easyTwo, keysFor, listsFor, hasList, pickEndless, endSlot, endSecs, endKey, diveDayPlan, rarestOf, rareStat, dealNewYearDive, NY_POOLS, nyWaysScore, NUM_DAY, tapsOf, dealGcseDive, getGcsePools, dealKs3Dive, getKs3Pools, dealAlevelDive, getAlevelPools, FACTORIES, FACTORIES_V2, ALL_FACTORIES, factoriesForDay, GK, GK_DAY, numify, gkMatcher, gkPlanForDay, dealGkDive, getMathsPools, ZONES, mapPos: (m) => mapPos(m), canonAnswer, TIERS, evalExpr, factorsOf, isPrime, mulberry32, gcdN, normA, chainMult, closeWord, tierScorer, sameAnswer, DAILY_THEMES, randomDiverName };
 
 // Build a dive of N open "name one — rarer answers score more" prompts. Only the
 // open rarity factories (know/num) are dealt: every prompt takes any valid answer
@@ -2156,7 +2176,7 @@ function createDive(root, CFG) {
     panel.innerHTML = `<p class="muted dd-boardload">Loading…</p>`;
     try {
       const o = { fx, sound, from, code: room || "", onExit: () => renderLobby(), daily: divedToday() ? null : () => startDaily(), together };
-      if (room != null) (await import("./diveroom.js?v=20261231e")).startRoom(panel, o); else (await import("./partydive.js?v=20261231e")).startParty(panel, o);
+      if (room != null) (await import("./diveroom.js?v=20261231f")).startRoom(panel, o); else (await import("./partydive.js?v=20261231f")).startParty(panel, o);
     } catch { renderLobby("Couldn't load that. Check your connection and try again."); }
   }
   const partyLink = () => (PARTY_ON ? { icon: "phone", label: "Friends", cls: "dd-partyentry", go: () => { fx(sound.beep); openParty("lobby", ""); } } : null);
@@ -2568,6 +2588,8 @@ function createDive(root, CFG) {
     if (g.firstDive && g.i === 1) logStep(g, 2, "show");
     if (p.svg) { const fig = el("div", "dd-figure"); fig.innerHTML = p.svg; wrap.appendChild(fig); }
     wrap.appendChild(el("div", "dd-prompt", mathHtml(p.text)));
+    // Only the questions that need a word of explaining have one.
+    if (p.tip) wrap.appendChild(el("p", "dd-tip", mathHtml(p.tip)));
 
     const form = el("div", "dd-inputrow");
     const input = el("input", "dojo-input dd-input"); input.type = "text"; input.autocomplete = "off"; input.placeholder = "Type your answer…"; input.setAttribute("autocapitalize", "off"); input.spellcheck = false;
@@ -2620,6 +2642,22 @@ function createDive(root, CFG) {
         + `<p class="dd-firstdemo" style="--w:14%"><span>Name a fruit: <b>apple</b></span><i></i><em>100 m</em></p>`
         + `<p class="dd-firstdemo deep" style="--w:85%"><span>Name a fruit: <b>lychee</b></span><i></i><em>850 m</em></p>`);
       form.after(tip); firstBits.push(tip);
+    } else if (!g.endless && !g.classMode && !p.oneShot) {
+      // Stuck on a later question: two answers turned down, or the clock nearly out
+      // with nothing typed. The easy answers score a plain 100 m, so finding your
+      // own always beats them, and they aren't counted in what divers say.
+      const easy = easyTwo(p);
+      if (easy.length) ideas = () => {
+        if (done || ideas.shown) return; ideas.shown = true;
+        const row = el("div", "dd-ideas", "<span>Stuck? Tap one for 100 m</span>");
+        easy.forEach((w) => { const b = el("button", "btn ghost dd-idea", escapeHtml(prettyAns(w))); b.type = "button"; b.addEventListener("click", () => {
+          if (done || grading) return;
+          logStep(g, g.i + 1, "hint"); breakChain();
+          finish({ answer: prettyAns(w), tier: 0, gain: TIERS[0].pts * 10, mult: 1, prompt: p.text, reveal: p.reveal, helped: true, canon: canonAnswer(p, w) }); fx(sound.beep);
+        }); row.appendChild(b); });
+        (fb.textContent ? fb : form).after(row); firstBits.push(row);
+        setTimeout(() => { try { row.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch {} }, 80);
+      };
     }
     g.slot.appendChild(wrap);
     // Reading the last result can leave the top of the dive under the header.
@@ -2639,6 +2677,7 @@ function createDive(root, CFG) {
 
     let done = false; // locked once this prompt is scored/passed
     let grading = false; // waiting for the answer checker
+    let nopes = 0, refused = null; // answers turned down on this prompt, and the last of them
     let checks = 0; const tried = new Set(); // unlisted answers sent to the checker on this prompt
     let pausedMs = 0, pauseAt = 0; // the clock stops while an answer is being checked
     const pauseClock = () => { if (!pauseAt) pauseAt = Date.now(); };
@@ -2657,7 +2696,7 @@ function createDive(root, CFG) {
         if (w && (res.tier < 0 || res.air)) w.classList.add(res.air ? "filled" : "popped");
       } else { const pip = pips.children[g.i]; if (pip) pip.className = "dd-pip " + pipCls(res); }
       // Save the answer (anonymously) so rarity can come from what people really say.
-      if (crowdOn && res.tier >= 0 && res.answer && !res.tapped) {
+      if (crowdOn && res.tier >= 0 && res.answer && !res.tapped && !res.helped) {
         if (!res.canon) res.canon = canonAnswer(p, res.answer);
         if (res.canon && !g.replay && !g.classMode && !g.archive && SUPABASE_ENABLED) logDiveAnswer({ day: puzzleDay(), mode: g.endless ? "endless" : g.daily ? "daily" : "random", pk: p.pk, ans: res.canon.ans, disp: res.canon.disp, tier: res.tier }).catch(() => {});
       }
@@ -2744,7 +2783,8 @@ function createDive(root, CFG) {
       fb.className = "dd-feedback bad"; fb.textContent = msg;
       input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); fx(sound.buzz);
       logStep(g, g.i + 1, "try");
-      if (ideas) { ideas(false); firstBits.filter((n) => n.className === "dd-firsttip").forEach((n) => n.remove()); }
+      refused = input.value; nopes++;
+      if (ideas && (noClock || nopes > 1)) { ideas(false); firstBits.filter((n) => n.className === "dd-firsttip").forEach((n) => n.remove()); }
       // A phone's keyboard can cover the words, so bring them up above it.
       setTimeout(() => { try { ((ideas && ideas.shown && wrap.querySelector(".dd-ideas")) || fb).scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch {} }, 80);
     };
@@ -2789,7 +2829,7 @@ function createDive(root, CFG) {
     };
     dive.addEventListener("click", submit);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
-    pass.addEventListener("click", () => { if (ideas && !ideas.shown) { ideas(true); return; } breakChain(); finish({ answer: null, tier: -1, gain: 0, prompt: p.text, why: "pass" }); });
+    pass.addEventListener("click", () => { if (noClock && ideas && !ideas.shown) { ideas(true); return; } breakChain(); finish({ answer: null, tier: -1, gain: 0, prompt: p.text, why: "pass" }); });
 
     // 25-second clock (none in class mode, or on a new diver's first prompt)
     if (g.classMode || noClock) return;
@@ -2799,6 +2839,7 @@ function createDive(root, CFG) {
       const left = Math.max(0, secs * 1000 - (Date.now() - start - pausedMs));
       fill.style.width = (left / (secs * 1000) * 100) + "%";
       fill.classList.toggle("low", left < 6000);
+      if (ideas && !ideas.shown && !grading && left < 8000 && (!input.value.trim() || input.value === refused)) ideas(false);
       if (left <= 0) {
         // An answer typed but not sent still counts, if it's one we know.
         const typed = input.value.trim();

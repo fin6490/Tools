@@ -7,14 +7,14 @@
 // answer and graded so it needs the right amount of thinking. Score: 1000,
 // less 50 a slip, 100 a hint and 1 per 2 seconds after the first 30 (never
 // below 50). Random practice puzzles at any level.
-import { el, escapeHtml } from "./quizkit.js?v=20261231e";
-import { getState, save } from "./storage.js?v=20261231e";
-import * as sound from "./sound.js?v=20261231e";
-import { seaMat, mood } from "./playmat.js?v=20261231e";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261231e";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261231e";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261231e";
-import { enabled as supaEnabled } from "./supa.js?v=20261231e";
+import { el, escapeHtml } from "./quizkit.js?v=20261231f";
+import { getState, save } from "./storage.js?v=20261231f";
+import * as sound from "./sound.js?v=20261231f";
+import { seaMat, mood } from "./playmat.js?v=20261231f";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261231f";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261231f";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261231f";
+import { enabled as supaEnabled } from "./supa.js?v=20261231f";
 
 const GAME = "axiom-daily";
 const COLS = 7, ROWS = 9;
@@ -384,7 +384,7 @@ export function initAxiomDaily(root) {
         <button class="btn ghost axd-back" type="button">Back</button>
       </div>
       <p class="axd-help muted">Tap a tile, then a gap.</p>
-      <div class="axd-board" role="grid" aria-label="Equation grid"></div>
+      <div class="axd-board" role="group" aria-label="Equation grid"></div>
       <p class="axd-status" aria-live="polite"></p>
       <div class="axd-tray" aria-label="Your tiles"></div>
       <div class="axd-actions"></div>
