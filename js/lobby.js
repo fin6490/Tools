@@ -2,10 +2,10 @@
 // button. Under it: what's next today, a row of small links, the top five, and a
 // single "More" that holds everything else. Nothing here explains itself at length;
 // if a start screen needs a paragraph, it belongs in "How to play".
-import { el, escapeHtml } from "./quizkit.js?v=20261231c";
-import { ico, gameIcon } from "./art.js?v=20261231c";
-import { DAILIES, BONUS, DAILY_SET, dailyDone, nextDaily, dayGoal, goalText, tagNext } from "./dailies.js?v=20261231c";
-import { howToPlay } from "./howto.js?v=20261231c";
+import { el, escapeHtml, playTop } from "./quizkit.js?v=20261231d";
+import { ico, gameIcon } from "./art.js?v=20261231d";
+import { DAILIES, BONUS, DAILY_SET, dailyDone, nextDaily, dayGoal, goalText, tagNext } from "./dailies.js?v=20261231d";
+import { howToPlay } from "./howto.js?v=20261231d";
 
 const FLAME = ico("flame", "ico-flame");
 
@@ -16,6 +16,16 @@ export function lobbyStatus({ done = "", streak = 0 } = {}) {
   p.hidden = !bits.length;
   return p;
 }
+
+// Play pressed: if a phone can't show the whole game, the site's header makes way for
+// it. (On the way down, as the card and its panel part when the game is drawn.)
+const makeRoom = (go) => go.addEventListener("click", () => {
+  const card = go.closest(".lob-play").parentElement, panel = card.parentElement;
+  requestAnimationFrame(() => {
+    const game = panel && panel.firstElementChild;
+    if (game && game !== card && game.getBoundingClientRect().bottom > window.innerHeight) playTop(game);
+  });
+}, true);
 
 // The next daily. Once this one's done it's the big button and the page's own
 // button steps back to a quiet one; `keep` leaves the page's button in charge
@@ -39,6 +49,7 @@ export function lobbyNext(go, currentId, { keep = false } = {}) {
     go.classList.remove("primary"); go.classList.add("ghost");
   }
   box.appendChild(go);
+  if (!done[currentId]) makeRoom(go);
   const n = DAILIES.filter((d) => done[d.id]).length;
   if (n) {
     const line = el("p", "lob-today");
