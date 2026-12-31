@@ -3,7 +3,7 @@
 // today's progress and your next trophy. It arrives with your first daily; until
 // then there's nothing in the corner. Optional: your pal as the mouse cursor.
 // Records each finished daily for the trophies (pals.js holds the rules).
-import { readT, writeT, award, currentPal, nextTrophy, statsOf, palSvg, cursorUrl, PAL_BY_ID, METAL_COLOR, dayNum, T_VERSION, hasEgg, eggReady, layEgg, hatchEgg } from "./pals.js?v=20261231c";
+import { readT, writeT, award, currentPal, nextTrophy, statsOf, palSvg, cursorUrl, PAL_BY_ID, METAL_COLOR, dayNum, T_VERSION, hasEgg, eggReady, layEgg, hatchEgg } from "./pals.js?v=20261231d";
 
 const DAILY_PATHS = ["/daily/", "/daily-angle/", "/maths-1-percent-quiz/", "/maths-daily-quiz/", "/maths-grid/", "/maths-hivemind/", "/maths-connections/", "/maths-pips/", "/chess-puzzle/", "/lexicon/", "/deep-dive/", "/math-krillion/", "/emoji-algebra/"];
 const onDailyPage = DAILY_PATHS.includes(location.pathname);
@@ -199,9 +199,9 @@ render();
 // Yesterday's egg opens on the pages a day starts from, but not over a game that's
 // begun, a class or a live room.
 if (["/", "/daily/", "/deep-dive/", "/math-krillion/"].includes(location.pathname) && !/[?&](class|room|go|endless|day|c)=/.test(location.search) && eggReady(readT())) {
-  import("./hatch.js?v=20261231c").then((m) => m.hatch((t) => { eggNote(t); window.dispatchEvent(new CustomEvent("spindeck:trophies")); })).catch(() => {});
+  import("./hatch.js?v=20261231d").then((m) => m.hatch((t) => { eggNote(t); window.dispatchEvent(new CustomEvent("spindeck:trophies")); })).catch(() => {});
 }
 // On the daily pages, check the closed Champion boards once a day (placings).
 if (onDailyPage && location.pathname !== "/daily/" && (readT().checked !== dayNum() || readT().v !== T_VERSION)) {
-  setTimeout(() => { import("./trophies.js?v=20261231c").then((m) => m.checkBoards()).catch(() => {}); }, 4000);
+  setTimeout(() => { import("./trophies.js?v=20261231d").then((m) => m.checkBoards()).catch(() => {}); }, 4000);
 }

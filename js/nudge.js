@@ -4,11 +4,11 @@
 // with a message ready (or copies it), because that's what reaches them. Either
 // way they see it on their Deep Dive start screen that day. The rules (your league
 // only, once a day each, not at night) are kept by the server: supabase/league_nudges.sql.
-import { el, escapeHtml } from "./quizkit.js?v=20261231c";
-import { ico } from "./art.js?v=20261231c";
-import { track } from "./track.js?v=20261231c";
-import { rivalParam } from "./rivals.js?v=20261231c";
-import { myLeagues, leagueToNudge, leagueNudge, myNudges } from "./leagues.js?v=20261231c";
+import { el, escapeHtml } from "./quizkit.js?v=20261231d";
+import { ico } from "./art.js?v=20261231d";
+import { track } from "./track.js?v=20261231d";
+import { rivalParam } from "./rivals.js?v=20261231d";
+import { myLeagues, leagueToNudge, leagueNudge, myNudges } from "./leagues.js?v=20261231d";
 
 const fmtM = (n) => (n | 0).toLocaleString("en-GB") + " m";
 const list = (a) => (a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]);
