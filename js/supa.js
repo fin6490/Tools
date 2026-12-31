@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261231d";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261231e";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -532,6 +532,19 @@ export function logDiveStep({ day, mode, step, outcome, first = false }) {
   if (row.device_id.length < 8 || row.day < 1) return;
   try {
     fetch(`${SUPABASE_URL}/rest/v1/dive_steps`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify(row), keepalive: true,
+    }).catch(() => {});
+  } catch {}
+}
+
+/* Lobster Pots: how far a visit got (js/potsteps.js, supabase/pots_steps.sql). */
+export function logPotStep({ day, visit, step, n = 0, newcomer = false }) {
+  const row = { day, visit, device_id: deviceId(), step, n: Math.max(0, Math.min(100000, n | 0)), newcomer: !!newcomer };
+  if (!SUPABASE_ENABLED || row.device_id.length < 8) return;
+  try {
+    fetch(`${SUPABASE_URL}/rest/v1/pots_steps`, {
       method: "POST",
       headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
       body: JSON.stringify(row), keepalive: true,
