@@ -247,7 +247,6 @@ ${days}
   <h2>Deep Dive in class mode</h2>
   <p>Open <a href="/deep-dive/">Deep Dive</a> and tap <b>For teachers</b>, then <b>Start in class mode</b>. There's no timer and the text is bigger, so the class can debate each prompt and agree the rarest answer they can think of. Class scores aren't posted to the leaderboard. You can also <b>print today's prompts</b> for a lesson without a screen.</p>
   <p>For maths only, at the right level, use <a href="/ks3-maths-krillion/">KS3 Deep Dive</a> (Years 7 to 9), <a href="/gcse-maths-krillion/">GCSE Deep Dive</a> or <a href="/a-level-maths-krillion/">A-level Deep Dive</a>. Each deals a fresh set of seven maths prompts every time and has the same class mode.</p>
-  <p>For the first lesson of the year, <a href="/new-year-maths-quiz/">New Year Dive 2027</a> is seven prompts about the new year's number: 2027 is prime, it's MMXXVII, and 2028 is a leap year with eighteen factors.</p>
   <h2>A class leaderboard for the dailies</h2>
   <p>Make a <a href="/class-leaderboard/">class leaderboard</a> in a minute: type a class name, give pupils the 6-character code, and they join with a first name or a nickname. Every daily they play then counts on your class's own board for today and this week, alongside each pupil's deepest KS3, GCSE and A-level practice dive. There's nothing for you or the pupils to sign up for, and you can remove names or delete the class whenever you like.</p>
   <h2>Thermostat: a number guessing starter</h2>
@@ -270,7 +269,7 @@ ${fold("How to use them in class", about)}
 ${week}
   </ul>
   <h2>By level</h2>
-${chips([["/ks3-maths-krillion/", "KS3 Deep Dive"], ["/gcse-maths-krillion/", "GCSE Deep Dive"], ["/a-level-maths-krillion/", "A-level Deep Dive"], ["/new-year-maths-quiz/", "New Year Dive 2027"]])}
+${chips([["/ks3-maths-krillion/", "KS3 Deep Dive"], ["/gcse-maths-krillion/", "GCSE Deep Dive"], ["/a-level-maths-krillion/", "A-level Deep Dive"]])}
   <h2>Print</h2>
 ${chips([["/emoji-maths-puzzles/", "Emoji maths puzzles"], ["/maths-quiz-questions/", "1% Club-style questions"]])}
   <h2>Classroom tools</h2>

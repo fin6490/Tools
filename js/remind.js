@@ -10,12 +10,12 @@
 // (Android, desktop, iPhone Home Screen app), the Calendar app on iPhone Safari,
 // Google Calendar on Android and Chromebooks. Other options sit one tap behind.
 // Nothing is sent or stored until the player chooses one.
-import { el, escapeHtml } from "./quizkit.js?v=20270101a";
-import { QUIET } from "./busy.js?v=20270101a";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20270101a";
-import { pushSubscribe, pushUnsubscribe, myDeviceId, logDiveStep } from "./supa.js?v=20270101a";
-import { ico } from "./art.js?v=20270101a";
-import { track } from "./track.js?v=20270101a";
+import { el, escapeHtml } from "./quizkit.js?v=20270101b";
+import { QUIET } from "./busy.js?v=20270101b";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20270101b";
+import { pushSubscribe, pushUnsubscribe, myDeviceId, logDiveStep } from "./supa.js?v=20270101b";
+import { ico } from "./art.js?v=20270101b";
+import { track } from "./track.js?v=20270101b";
 
 // Counted anonymously with the other steps after a dive: 14 asked for notifications,
 // 15 they're on, 16 refused or failed, 17 took the calendar instead.
@@ -108,9 +108,9 @@ async function turnOff() {
   write(null);
 }
 
-// One small button beside the egg a dive leaves: the best way for this browser, in
-// one tap. The card with the other ways is further down, under tomorrow's countdown,
-// and most people have moved on to the next puzzle before they get to it.
+// The button beside the egg a dive leaves: the best way for this browser, in one tap.
+// It's up here because most people have moved on to the next puzzle before they get as
+// far down as tomorrow's countdown.
 function renderMini(mount, source) {
   const push = canPush();
   if (read() || (push && Notification.permission === "denied")) return;
@@ -118,7 +118,7 @@ function renderMini(mount, source) {
 }
 function miniButton(mount, source, push, label = "Tell me") {
   const hour = defaultHour(), how = push ? "push" : googleFirst() ? "google" : "calendar";
-  const b = el(push ? "button" : "a", "btn ghost rm-mini", `${ico(push ? "bell" : "calendar", "rm-ico")} ${label}`);
+  const b = el(push ? "button" : "a", "btn primary rm-mini", `${ico(push ? "bell" : "calendar", "rm-ico")} ${label}`);
   b.setAttribute("aria-label", push ? "Tell me when it hatches" : "Put it in my calendar");
   const on = () => {
     track("reminder_on", { method: how, hour, source, quick: 1 });

@@ -7,11 +7,11 @@
 //   { seed, m, a: [{ d, k, pk } | null], r: { i, n, d }, at: { p, n } }
 // a = what was answered, r = the rarest answer on the day (n = divers who had
 // said it, counting you; 0 = too early to tell), at = the place when it posted.
-import { el, escapeHtml } from "./quizkit.js?v=20270101a";
-import { diveDayBoard } from "./supa.js?v=20270101a";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20270101a";
-import { ico, medal } from "./art.js?v=20270101a";
-import { QUIET, ifCrowd } from "./busy.js?v=20270101a";
+import { el, escapeHtml } from "./quizkit.js?v=20270101b";
+import { diveDayBoard, diveStats } from "./supa.js?v=20270101b";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20270101b";
+import { ico, medal } from "./art.js?v=20270101b";
+import { QUIET, ifCrowd } from "./busy.js?v=20270101b";
 
 const DAY0 = Date.UTC(2026, 0, 1), DAY = 86400000;
 const MAX_AGE = 14; // days: older than this and the result is stale news
@@ -56,6 +56,31 @@ export function rareOutcome(st, me, n0 = 0) {
   if (n <= 1) return `${q} stayed yours alone: nobody else said it in ${fmt(st.total)} answers.`;
   if (n0 === 1) return `${q} didn't stay secret: ${n - 1 === 1 ? "one other diver has" : `${fmt(n - 1)} other divers have`} said it now.`;
   return pc < 25 ? `${q} stayed rare: only ${pc < 1 ? "under 1" : pc}% of divers said it.` : "";
+}
+
+// The line a returning diver opens on: how the rarest answer from their last daily
+// turned out. HTML, or "" when there's nothing to tell. Percentages only.
+const lines = new Map();
+export function lastLine(dd) {
+  const res = pendingResult(dd);
+  if (!res) return Promise.resolve("");
+  if (!lines.has(res.day)) {
+    const own = res.a.map((me, i) => ({ me, i })).filter(({ me }) => me && me.k && me.pk);
+    const when = res.age === 1 ? "Yesterday's" : "Last time's";
+    lines.set(res.day, !own.length ? Promise.resolve("") : diveStats(own.map((x) => x.me.pk)).then((st) => {
+      const seen = own.map((x) => {
+        const s = st[x.me.pk], row = s && s.total >= 20 && (s.top || []).find((r) => r[0] === x.me.k);
+        return row ? { ...x, n: +row[2] || 1, of: s.total } : null;
+      }).filter(Boolean);
+      // The one the results called their rarest, else whichever it is now.
+      const x = (res.r && seen.find((y) => y.i === res.r.i)) || seen.sort((a, b) => a.n / a.of - b.n / b.of)[0];
+      if (!x) return "";
+      const q = `<b>“${escapeHtml(String(x.me.d))}”</b>`, pc = Math.round((100 * x.n) / x.of);
+      if (x.n <= 1) return `${when} ${q} is still yours alone!`;
+      return pc < 25 ? `${when} ${q} stayed rare: only ${Math.max(1, pc)}% said it.` : `${q} turned out popular: ${pc}% said it. Go rarer today!`;
+    }).catch(() => ""));
+  }
+  return lines.get(res.day);
 }
 
 const placeLine = (r, was) => {

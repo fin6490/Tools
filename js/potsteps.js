@@ -3,7 +3,7 @@
 // The game calls lobsterStep(what, n) as things happen (Web.step in its scripts/ui/web.gd):
 // loaded, set sail, each day, the finish, ashore. The first of each is kept as one anonymous
 // row (supabase/pots_steps.sql), so we can see where people leave and put it right.
-import { logPotStep } from "./supa.js?v=20270101a";
+import { logPotStep } from "./supa.js?v=20270101b";
 
 const MOST = 40, told = new Set();
 const visit = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join("");
