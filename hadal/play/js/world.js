@@ -3,9 +3,9 @@
 // plain shapes built here are what the game moves and taps, and each baked piece
 // hangs off the one it belongs to. The card table lives in table.js.
 /* global THREE */
-import { TEX, toTex, portholeView } from "./tex.js?v=n0u";
-import { buildPack, makeRooms, shootRoom } from "./pack.js?v=n0u";
-import { makePost } from "./post.js?v=n0u";
+import { TEX, toTex, portholeView } from "./tex.js?v=n0v";
+import { buildPack, makeRooms, shootRoom } from "./pack.js?v=n0v";
+import { makePost } from "./post.js?v=n0v";
 
 export const W = {};
 const tweens = new Set();
