@@ -20,7 +20,7 @@ export function placings(rows, field = "depth") {
 // puzzle_scores names the game; these are the ones worth telling someone about.
 export const GAMES = {
   angle: "Daily Angle", percentile: "Percentile", shoal: "Shoal", connections: "Maths Connections",
-  "axiom-daily": "Axiom Daily", "maths-grid": "Maths Grid", pips: "Maths Pips", "chess-puzzle": "Daily Chess Puzzle", "emoji-algebra": "Emoji Algebra",
+  "axiom-daily": "Axiom Daily", "maths-grid": "Maths Grid", pips: "Maths Pips", "chess-puzzle": "Daily Chess Puzzle", "emoji-algebra": "Emoji Algebra", locker: "Davy's Locker",
 };
 // Each device's best finish across the other games: { game, place, total }.
 export function bestPlacings(rows) {

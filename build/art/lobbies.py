@@ -1,5 +1,5 @@
 """The start-screen pictures of the other dailies: connections, angle, ladder (the core five),
-axiom, mathsgrid, emojialgebra, pips and chess.
+axiom, mathsgrid, emojialgebra, pips, chess and locker.
 render.py runs these (python render.py connections out.png 1320 64) and lends its seabed."""
 import __main__ as B
 from sealib import *
@@ -223,3 +223,16 @@ def chess():
 
 
 def M(n): import models; return getattr(models, n)
+
+
+def locker():
+    """Davy's safe on the dark sea floor: two numbers down, two to go, and the lights of the deep all round."""
+    import locker as K
+    K.S.FOG = (.015, .05, .2); hgt, c = scene((.015, .05, .2), 11, '#8d97b8', .8, .5, [(.1, (.015, .05, .2)), (.6, '#173a9a'), (1, '#4f8fe8')], (.16, .26, .7), 2.2, (.45, .7, 1))
+    B.branch(hgt, -6.0, .3, 1.0, c['pink']); B.anemone(hgt, -5.2, -.7, .75, c['teal'], c['vio']); B.sponge(hgt, 6.5, .7, c['org'], 5, .9); B.branch(hgt, 7.2, 1.3, 1.1, c['vio']); B.star(hgt, 1.5, -2.1, .3, c['org'])
+    e = empty('safe', loc=(-1.25, .6, .62), rot=(D(-3), 0, D(11)), scale=.93); K.body(e, lit=False); K.door(e, '4??2', loc=(0, -.1, 0))
+    pal('anglerfish', (3.75, -1.3, .15), .9, -22, 4); light('POINT', (3.1, -2.4, 2.4), 60, (1, .9, .55), .4); light('AREA', (-3, -7, 3.5), 210, (.75, .88, 1), 4, (-1, 0, .5))
+    for n, at, s, r in (('gem', (1.75, -1.75, -1.0), .38, (14, 0, 16)), ('dice', (-4.35, -1.75, -1.02), .42, (14, 0, 24))): o, _ = getattr(K, n)(); place(o, loc=at, scale=s, rot=tuple(D(a) for a in r))
+    for _ in range(150):
+        x, z, y = S.R.uniform(-8.5, 8.5), S.R.uniform(-.6, 4.6), S.R.uniform(1.5, 7); ball('pl', S.R.choice([.018, .026, .038]), mat('pl', S.R.choice(['#8ffcff', '#8ffcff', '#ffe27a']), .5, emit=S.R.choice([2, 4, 7]), fog=False), 8, loc=(x, y, z))
+    bubbles((4.9, -.8, 2.2), 7, (.3, .4, .6)); bubbles((-4.6, -.6, 1.6), 6, (.3, .4, .7))

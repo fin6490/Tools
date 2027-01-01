@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20270101b",
+  token: "20270102a",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -684,6 +684,38 @@ slug: "maths-hivemind",
       ["Is it the same grid for everyone?", "Yes. The daily grid is built from the date, so everyone gets the same rules each day and a new grid comes at midnight UK time. Grids are gentler early in the week and toughest on Sunday. Practice grids are random and don't count."],
       ["Is this like the immaculate grid, for maths?", "It's the same kind of 3×3 puzzle, where every square must satisfy its row and its column, built around number properties instead of sports or films. Maths Grid is an independent SpinDecks game."],
       ["Is it free and private?", "Completely free, with no sign-up. Your streak stays in your browser; only your nickname, score and the nine numbers you chose are shared, for the leaderboard and the rarity stats."],
+    ],
+  },
+  {
+    slug: "mystery-number",
+    view: "locker",
+    nav: "Davy's Locker (mystery number)",
+    title: "Davy's Locker: Daily Number Puzzle Like Wordle | SpinDecks",
+    description:
+      "A free daily number puzzle for anyone who likes Wordle and maths. Pick a clue, guess the four-digit mystery number and open the locker in six goes. Same number for everyone, new every day. No sign-up.",
+    h1: "Davy's Locker: the daily mystery number",
+    hubDesc: "Find the four-digit number that opens the safe. Pick a maths clue before each guess: six goes, a new number every day.",
+    intro:
+      "Davy's Locker is a free daily number puzzle, the same for everyone. A safe is locked with a <b>four-digit mystery number</b> and you have <b>six goes</b> to open it. Before each go you turn over one of two maths clue cards (is it odd, which times table is it in, what do its digits add up to?), then you guess, and the dials show which digits are right and which are in the wrong place. Behind it is a panel of 9,000 lights, one for every number it could be, and you watch them go out as you close in. Every number means something, from a year everyone knows to a perfect square, and every locker has a treasure in it. If you're looking for a <b>maths Wordle</b> or a daily <b>number guessing game</b>, this is ours: a clue as well as colours, so it's more working out and less luck.",
+    steps: [
+      "Press “Open today's locker”, then pick one of the two clue cards. You don't get to see the other one.",
+      "Guess a number from 1,000 to 9,999 that fits. Digits can repeat, and it never starts with 0.",
+      "The dials show what's right: blue with a tick for the right place, yellow with arrows for a digit that's in the number but somewhere else, and dark for not in it.",
+      "Pick another clue and guess again. You have six goes, and fewer goes score more.",
+    ],
+    whoFor: [
+      ["Anyone who likes a daily puzzle", "about two minutes, one a day, with a streak to keep and a shelf of treasures to fill."],
+      ["Teachers", "a good starter on the board: place value, factors, primes, square numbers and plenty of “how do you know?”. Practice lockers never run out."],
+      ["Families", "take turns to pick the clue. Nobody needs to be fast, and the stories behind the numbers are for everyone."],
+    ],
+    faq: [
+      ["Is this like Wordle with numbers?", "It's the same sort of idea: a hidden answer, six goes and colours that tell you how close you are. The difference is that you're finding a number, and you get a maths clue before every guess. Davy's Locker is our own game and isn't connected with Wordle or The New York Times."],
+      ["What are the clue cards?", "Small facts about the number: odd or even, above or below 5,000, which times table it's in, its biggest digit, what its digits add up to, and more. They get more useful as you go. From the fifth go one of the two is the number's story."],
+      ["What do the lights mean?", "There's one light for every number from 1,000 to 9,999. When a clue or a guess rules a number out, its light goes out, so you can see how much you've narrowed it down."],
+      ["What if my guess can't be right?", "If a guess goes against something you've been told, you'll be told which clue it breaks before it costs you a go. You can still guess it if you want to."],
+      ["How is it scored?", "1,000 points for opening it in one go, then 100 less for each extra go, down to 500 for the sixth. Ties on the leaderboard go to whoever took less time."],
+      ["Is it the same for everyone?", "Yes, and there's a new one at midnight UK time. Practice lockers use other numbers, so they never give a day's answer away."],
+      ["Is it free and private?", "Completely free, with no sign-up. Your streak and treasures stay in your browser unless you choose to save them; only your nickname, score, goes and time go on the leaderboard."],
     ],
   },
   {
