@@ -23,11 +23,11 @@ Their verdict shaped everything below.
 The guiding principles they agreed on:
 
 - **Free to use.** The site is a static app, so it costs very little to run. Every tool is
- free; an optional Pro tier adds extras (cloud sync, branding, teams).
+ free; a free sign-in keeps scores and streaks on every device, and optional Premium adds extras (wheels and quiz sets on every device, branding).
 - **More than a wheel.** Creators juggle a wheel *and* a timer *and* a tally counter.
  SpinDecks puts all three in one tab.
-- **Your data is yours.** No accounts, no servers, no analytics. Everything is in
- `localStorage`, with one-click export/import and shareable links.
+- **Your data is yours.** No account needed. Everything is in `localStorage`, with
+ one-click export/import and shareable links; signing in to save it is optional.
 
 ---
 
@@ -164,7 +164,7 @@ shows a friendly "opens soon" note instead of a broken form.
 
 | Next up (cheap, likely soon) | Pro / v2 |
 | --- | --- |
-| Save/name custom palettes | Cloud sync & accounts |
+| Save/name custom palettes | |
 | Open Graph preview image (share previews) | Team wheels / collaboration |
 | Greenscreen / overlay export for OBS | Custom branding & themes |
 | Twitch/YouTube chat auto-populate entries | Native mobile app |
@@ -173,8 +173,8 @@ shows a friendly "opens soon" note instead of a broken form.
 
 ## Privacy
 
-No accounts. No servers. No tracking or analytics. Your wheels, counters, and settings
-never leave your browser. Clear them any time from the ⋯ menu *Reset everything*.
+No account needed. Your wheels, counters, and settings stay in your browser unless you
+sign in to save them (see the privacy page). Clear them any time from the ⋯ menu *Reset everything*.
 
 ---
 

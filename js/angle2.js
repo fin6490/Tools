@@ -11,8 +11,9 @@
 // so it's the same for everyone. State is saved after every action, so a
 // refresh resumes mid-round. Helpers from angle.js are passed in (no import
 // cycle): { anglePuzzle, angleSvg, bandFor, angleType }.
-import { el, escapeHtml } from "./quizkit.js?v=20261224f";
-import * as sound from "./sound.js?v=20261224f";
+import { el, escapeHtml } from "./quizkit.js?v=20261231h";
+import * as sound from "./sound.js?v=20261231h";
+import { seaMat } from "./playmat.js?v=20261231h";
 
 export const ANGLE2_DAY = 354;
 export const ANGLE_SPOT_DAY = 356;
@@ -165,7 +166,7 @@ function factWorking(f) {
 }
 
 /* ---------- the game ---------- */
-// ctx: { panel, state, persist, fx, helpers:{anglePuzzle, angleSvg, bandFor, angleType}, title, onBack, onRound1(result, more), onFinish(state) }
+// ctx: { panel, state, persist, fx, helpers:{anglePuzzle, angleSvg, bandFor, angleType}, title, onBack, onRound(n), onFinish(body, rounds, names, fresh) }
 export function renderAngle2(ctx) {
   const { panel, state, persist, fx, helpers } = ctx;
   const { anglePuzzle, angleSvg, bandFor, angleType } = helpers;
@@ -186,30 +187,40 @@ export function renderAngle2(ctx) {
   top.appendChild(back); wrap.appendChild(top);
   const steps = el("div", "a2-steps"); wrap.appendChild(steps);
   const body = el("div", "a2-body"); wrap.appendChild(body);
+  seaMat(wrap, "angle");
   panel.appendChild(wrap);
 
-  const ROUNDS = [["📐", "Guess"], ["✏️", "Draw"], ["⚖️", "Bigger?"], SPOT ? ["🔍", "Spot it"] : ["🧮", "Find x"]];
+  const ROUNDS = ["Guess", "Draw", "Bigger?", SPOT ? "Spot it" : "Find x"];
   const r4pts = () => SPOT ? (R.spots || []).filter((x) => x.ok).length * SPOT_PTS : (R.facts || []).reduce((s, f) => s + (f.ok === 1 ? 50 : f.ok === 2 ? 25 : 0), 0);
   const pts = () => [state.p1 || 0, (R.draws || []).reduce((s, d) => s + drawPoints(d.err), 0), (R.picks || []).filter((p) => p.ok).length * 30, r4pts()];
+  // A round is ticked off as soon as its last go is made, so the bar shows what's left.
+  const over = (n) => state.over || R.round > n || (R.round === n && (n === 1 ? !!state.r1Over : n === 2 ? R.draws.length >= plan.draws.length : n === 3 && R.picks.length >= plan.pairs.length));
   function drawSteps() {
     const p = pts();
-    steps.hidden = false;
-    steps.innerHTML = ROUNDS.map(([ico, name], i) => {
-      const n = i + 1, done = R.round > n || state.over, cur = R.round === n && !state.over;
-      return `<span class="a2-step${done ? " done" : ""}${cur ? " cur" : ""}"><span class="a2-step-n">${done ? "✓" : n}</span>${ico} ${name}${done ? ` <b>${p[i]}</b>` : ""}</span>`;
+    steps.innerHTML = ROUNDS.map((name, i) => {
+      const n = i + 1, done = over(n), cur = !done && (n === 1 || over(n - 1));
+      return `<span class="a2-step${done ? " done" : ""}${cur ? " cur" : ""}"><span class="a2-step-n">${done ? "✓" : n}</span>${name}${done ? ` <b>${p[i]}</b>` : ""}</span>`;
     }).join("");
   }
   const save = () => { persist(); drawSteps(); };
-  const nextBtn = (label, go) => { const b = el("button", "btn primary a2-next", label); b.addEventListener("click", () => { fx(sound.beep); go(); }); return b; };
+  const nextBtn = (label, go) => {
+    const b = el("button", "btn primary a2-next", label); b.addEventListener("click", () => { fx(sound.beep); go(); });
+    // Never below the edge of a small phone's screen.
+    requestAnimationFrame(() => { if (b.isConnected && b.getBoundingClientRect().bottom > window.innerHeight - 8) b.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
+    return b;
+  };
   const advance = () => { R.round += 1; save(); show(); };
+  // The one way on at the end of a round.
+  const roundBtn = (n) => { const b = nextBtn(`Round ${n}: ${["Draw it", "Bigger?", SPOT ? "Spot it" : "Find x"][n - 2]} →`, advance); b.classList.add("a2-round"); return b; };
+  const logRound = (n) => { if (!state.practice && ctx.onRound) ctx.onRound(n); };
   // Each new screen starts in view (round 1's guess list can leave you scrolled down).
-  const toTop = () => { try { const at = steps.hidden ? body : steps, r = at.getBoundingClientRect(); if (r.top < 0 || r.top > window.innerHeight * 0.5) at.scrollIntoView({ behavior: "smooth", block: "start" }); } catch {} };
+  const toTop = () => { try { const r = steps.getBoundingClientRect(), hd = document.querySelector(".topbar"); if (r.top < (hd ? hd.getBoundingClientRect().bottom : 0) || r.top > window.innerHeight * 0.5) steps.scrollIntoView({ behavior: "smooth", block: "start" }); } catch {} };
 
   /* ----- round 1: guess it ----- */
   function round1() {
     body.innerHTML = "";
     body.appendChild(el("p", "a2-ttl", "Round 1 · Guess the angle"));
-    body.appendChild(el("p", "a2-sub muted", "Six tries. Each guess says how close you are and whether it's bigger or smaller."));
+    body.appendChild(el("p", "a2-sub muted", "Six tries. Each one tells you bigger or smaller."));
     const fig = el("div", "ang-fig"); body.appendChild(fig);
     const form = el("form", "ang-form");
     form.innerHTML = `<div class="ang-inrow">
@@ -231,6 +242,7 @@ export function renderAngle2(ctx) {
       list.innerHTML = "";
       for (let i = 0; i < MAX_GUESSES; i++) {
         const g = state.guesses[i];
+        if (g == null && state.r1Over) break;   // no empty rows once it's over
         const li = el("li", "ang-row" + (g == null ? " empty" : ""));
         if (g == null) li.innerHTML = `<span class="ang-n">${i + 1}</span><span class="ang-g muted">—</span>`;
         else {
@@ -248,17 +260,13 @@ export function renderAngle2(ctx) {
       // The result goes right under the drawing, where the guess box was.
       form.hidden = true; fig.after(after);
       body.querySelector(".a2-sub").hidden = true; body.querySelector(".a2-ttl").hidden = true;
-      fig.classList.add("done"); // smaller, so the result and what's next fit on a phone
-      if (!state.practice) steps.hidden = true;
+      fig.classList.add("done"); // smaller, so the result and the way on fit on a phone
       const t = angleType(puzzle.deg);
       after.innerHTML = "";
       after.appendChild(el("p", "conn-res-ttl", state.won ? `Got it in ${state.guesses.length}!` : `It was ${puzzle.deg}°`));
       after.appendChild(el("p", "conn-res-sub muted", (state.won ? `${puzzle.deg}° · ` : "") + t.note));
-      after.appendChild(el("p", "a2-pts", `+${state.p1} points${state.practice ? "" : " · done ✓"}`));
-      // The daily counts from here: the other rounds only add to the score. So the
-      // next puzzle comes first and the rest of this one sits under it.
-      if (!state.practice && ctx.onRound1) { const more = el("div", "a2-more"); list.after(more); ctx.onRound1(after, more); }
-      { const b = nextBtn(state.practice ? "Next: Draw it →" : "Go for 1000: three more rounds →", advance); if (!state.practice) b.classList.replace("primary", "ghost"); after.appendChild(b); }
+      after.appendChild(el("p", "a2-pts", `+${state.p1} points`));
+      after.appendChild(roundBtn(2));
       toTop();
     }
     form.querySelectorAll(".ang-nudge").forEach((b) => b.addEventListener("click", () => {
@@ -280,7 +288,7 @@ export function renderAngle2(ctx) {
       input.value = "";
       if (state.r1Over) { state.p1 = r1Points(state.won, state.guesses, puzzle.deg); flash(""); }
       save(); drawList();
-      if (state.r1Over) done(); else input.focus();
+      if (state.r1Over) { logRound(1); done(); } else input.focus();
     });
     drawFig(); drawList();
     if (state.r1Over) done(); else setTimeout(() => { try { input.focus({ preventScroll: true }); } catch {} }, 50);
@@ -290,7 +298,7 @@ export function renderAngle2(ctx) {
   function round2() {
     toTop();
     const k = R.draws.length;
-    if (k >= plan.draws.length) { roundDone(2, "Next: Bigger? →"); return; }
+    if (k >= plan.draws.length) { advance(); return; }
     const t = plan.draws[k];
     let theta = t.start, locked = false;
     body.innerHTML = "";
@@ -345,8 +353,10 @@ export function renderAngle2(ctx) {
       lock.remove();
       drawFig(t.deg);
       after.appendChild(el("p", "a2-res " + (err <= 5 ? "good" : err <= 15 ? "ok" : "bad"), `${drawEmo(err)} You made ${theta}° — target ${t.deg}°, ${err === 0 ? "spot on!" : `off by ${err}°`}`));
+      const last = k + 1 === plan.draws.length;
       after.appendChild(el("p", "a2-pts", `+${drawPoints(err)} points`));
-      after.appendChild(nextBtn(k + 1 < plan.draws.length ? "Next angle →" : "Finish round →", round2));
+      if (last) logRound(2);
+      after.appendChild(last ? roundBtn(3) : nextBtn("Next angle →", round2));
     });
     drawFig();
   }
@@ -355,7 +365,7 @@ export function renderAngle2(ctx) {
   function round3() {
     toTop();
     const k = R.picks.length;
-    if (k >= plan.pairs.length) { roundDone(3, SPOT ? "Next: Spot it →" : "Next: Find x →"); return; }
+    if (k >= plan.pairs.length) { advance(); return; }
     const pr = plan.pairs[k];
     body.innerHTML = "";
     body.appendChild(el("p", "a2-ttl", `Round 3 · Which is bigger? (${k + 1} of ${plan.pairs.length})`));
@@ -382,7 +392,10 @@ export function renderAngle2(ctx) {
         });
         card.classList.add(ok ? "right" : "wrong");
         after.appendChild(el("p", "a2-res " + (ok ? "good" : "bad"), ok ? `✅ Yes — ${Math.max(pr.a, pr.b)}° beats ${Math.min(pr.a, pr.b)}°. +30` : `❌ Not this one — ${Math.max(pr.a, pr.b)}° is bigger than ${Math.min(pr.a, pr.b)}°.`));
-        setTimeout(() => { if (body.isConnected && R.picks.length === k + 1) round3(); }, 1300);
+        if (k + 1 === plan.pairs.length) {
+          logRound(3);
+          after.appendChild(roundBtn(4));
+        } else setTimeout(() => { if (body.isConnected && R.picks.length === k + 1) round3(); }, 1300);
       });
       row.appendChild(card);
     });
@@ -469,19 +482,9 @@ export function renderAngle2(ctx) {
     setTimeout(() => { try { input.focus({ preventScroll: true }); } catch {} }, 50);
   }
 
-  function roundDone(n, label) {
-    toTop();
-    const p = pts()[n - 1];
-    body.innerHTML = "";
-    body.appendChild(el("p", "a2-ttl", `Round ${n} done`));
-    if (n === 2) body.appendChild(el("p", "a2-sub", R.draws.map((d) => `${drawEmo(d.err)} ${d.deg}° (you: ${d.drawn}°)`).join(" · ")));
-    if (n === 3) body.appendChild(el("p", "a2-sub", R.picks.map((x) => (x.ok ? "✅" : "❌")).join(" ")));
-    body.appendChild(el("p", "a2-pts", `+${p} points`));
-    body.appendChild(nextBtn(label, advance));
-  }
-
   function finishAll() {
-    if (!state.over) {
+    const fresh = !state.over; // false when it's today's result being looked at again
+    if (fresh) {
       state.over = true;
       state.secs = Math.round((Date.now() - (state.startedAt || Date.now())) / 1000);
       state.score = pts().reduce((a, b) => a + b, 0);
@@ -491,15 +494,7 @@ export function renderAngle2(ctx) {
     }
     drawSteps();
     body.innerHTML = "";
-    ctx.onFinish(body, shareLines());
-  }
-
-  function shareLines() {
-    const r1 = `📐 ${state.won ? state.guesses.length : "X"}/${MAX_GUESSES}`;
-    const r2 = "✏️ " + R.draws.map((d) => drawEmo(d.err)).join("");
-    const r3 = "⚖️ " + R.picks.map((x) => (x.ok ? "🟩" : "🟥")).join("");
-    const r4 = SPOT ? "🔍 " + R.spots.map((x) => (x.ok ? "🎯" : "❌")).join("") : "🧮 " + R.facts.map((f) => (f.ok === 1 ? "✅" : f.ok === 2 ? "☑️" : "❌")).join("");
-    return { line1: `${r1} · ${r2}`, line2: `${r3} · ${r4}`, rounds: pts(), names: ROUNDS.map(([ico, name]) => `${ico} ${name}`) };
+    ctx.onFinish(body, pts(), ROUNDS, fresh);
   }
 
   function show() {

@@ -3,7 +3,7 @@
 // and the tip jar just links out to Ko-fi / Buy Me a Coffee / PayPal. Fill in the
 // three values below to switch each feature on — until then the UI stays tidy
 // (unconfigured actions simply show a friendly "coming soon" instead of breaking).
-import { canPrompt, isStandalone, onInstallChange, promptInstall } from "./install.js?v=20261224f";
+import { canPrompt, isStandalone, onInstallChange, promptInstall } from "./install.js?v=20261231h";
 
 export const SUPPORT = {
   // Tip jar: paste a Ko-fi / Buy Me a Coffee / PayPal.me link to enable the button.
@@ -64,13 +64,6 @@ export function initSupport(root, { toast } = {}) {
     tipBtn.target = "_blank";
     tipBtn.rel = "noopener";
     tipBlock.hidden = false;
-  }
-
-  // Top-bar "Buy me a coffee" CTA — same link, revealed only when configured.
-  const tipTop = root.querySelector("#tipTopBtn");
-  if (tipTop && SUPPORT.tipUrl) {
-    tipTop.href = SUPPORT.tipUrl;
-    tipTop.hidden = false;
   }
 
   // Upgrading now happens in the Account modal (account.js wires the

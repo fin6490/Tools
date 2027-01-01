@@ -7,13 +7,14 @@
 // answer and graded so it needs the right amount of thinking. Score: 1000,
 // less 50 a slip, 100 a hint and 1 per 2 seconds after the first 30 (never
 // below 50). Random practice puzzles at any level.
-import { el, escapeHtml } from "./quizkit.js?v=20261224f";
-import { getState, save } from "./storage.js?v=20261224f";
-import * as sound from "./sound.js?v=20261224f";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224f";
-import { renderDailyStrip, markDailyDone, dayNumber, renderChampionMini, lobbyHero, howToPlay } from "./dailies.js?v=20261224f";
-import { enabled as supaEnabled } from "./supa.js?v=20261224f";
-import { track, shareLink } from "./track.js?v=20261224f";
+import { el, escapeHtml } from "./quizkit.js?v=20261231h";
+import { getState, save } from "./storage.js?v=20261231h";
+import * as sound from "./sound.js?v=20261231h";
+import { seaMat, mood } from "./playmat.js?v=20261231h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261231h";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261231h";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261231h";
+import { enabled as supaEnabled } from "./supa.js?v=20261231h";
 
 const GAME = "axiom-daily";
 const COLS = 7, ROWS = 9;
@@ -283,7 +284,7 @@ export function initAxiomDaily(root) {
   const panel = root.querySelector(".axiomdaily-panel");
   if (!panel) return;
   let soundOn = getState().soundOn !== false;
-  const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
+  const fx = (fn) => { mood(panel, fn); if (soundOn) try { fn(); } catch {} };
   const cfg = () => { const s = getState(); if (!s.axiomDaily) s.axiomDaily = { streak: 0, last: 0, played: 0, solved: 0 }; return s.axiomDaily; };
   const savedDaily = () => { const d = cfg().daily; return d && d.day === dayNumber() ? d : null; };
 
@@ -301,36 +302,30 @@ export function initAxiomDaily(root) {
     panel.innerHTML = "";
     g = null;
     const day = dayNumber(), lv = levelForDay(day), LV = day >= AXD_V2_DAY ? LEVELS2 : LEVELS;
+    const sd = savedDaily(), done = !!(sd && sd.over);
     const card = el("div", "axd-lobby");
     card.appendChild(lobbyHero("axiom"));
-    card.appendChild(el("p", "dojo-eyebrow", "Maths daily quiz"));
     card.appendChild(el("h2", "dojo-title", "Axiom Daily"));
-    card.appendChild(el("p", "dojo-lede", "A crossword made of sums. Make every line true."));
-    const sd = savedDaily();
-    const btns = el("div", "mg-lobby-btns");
-    const go = el("button", "btn primary dojo-begin", sd && sd.over ? "See today's result" : sd ? "Carry on with today's grid" : "▶ Play today's quiz");
+    if (!done) card.appendChild(el("p", "dojo-lede", `A crossword made of sums. Today: <b>${LV[lv].name}</b>.`));
+    card.appendChild(lobbyStatus({ done: !done ? "" : sd.solved ? `Solved in ${fmtTime(sd.secs)}` : "Done today", streak: cfg().streak }));
+    const go = el("button", "btn primary dojo-begin", done ? "See today's result" : sd ? "Carry on" : "Play today's grid");
     go.addEventListener("click", () => { fx(sound.beep); startDaily(); });
-    btns.appendChild(go);
-    card.appendChild(btns);
-    card.appendChild(el("p", "axd-level", `Today: <b>${LV[lv].name}</b> <span class="muted">(${WEEKDAYS[lv]}'s level · ${LV === LEVELS2 ? "a warm-up on Monday, fiendish by Sunday" : "gentle on Monday, fiendish by Sunday"})</span>`));
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME);
-    card.appendChild(howToPlay([
-      "Each line across or down is an <b>equation</b>, and some of its tiles are missing.",
-      "Tap a tile, then a gap. Tap a placed tile to take it back.",
-      "Use <b>only the tiles in your tray</b>. Watch out: a few are decoys.",
-      "A line that doesn't work costs 50 points and a hint costs 100. Quicker is better too.",
-    ]));
+    card.appendChild(lobbyNext(go, GAME));
     const prac = el("div", "axd-prac");
-    prac.appendChild(el("span", "muted", "Practice:"));
     [0, 3, 6].forEach((l) => {
       const b = el("button", "btn ghost axd-pracbtn", LEVELS2[l].name);
       b.addEventListener("click", () => { fx(sound.beep); startPractice(l); });
       prac.appendChild(b);
     });
-    card.appendChild(prac);
-    const cs = cfg();
-    if (sd && sd.over) card.appendChild(el("p", "dojo-hint", sd.solved ? `✓ Solved today in ${fmtTime(sd.secs)}: ${sd.score} points. A new grid comes at midnight (UK time).` : "Today's grid is done. A new one comes at midnight (UK time)."));
-    if (cs.streak > 0) card.appendChild(el("p", "dojo-hint", `Daily streak: ${cs.streak} ${cs.streak === 1 ? "day" : "days"}.`));
+    card.appendChild(lobbyLinks([
+      howLink([
+      "Each line across or down is an <b>equation</b>, and some of its tiles are missing.",
+      "Tap a tile, then a gap. Tap a placed tile to take it back.",
+      "Use <b>only the tiles in your tray</b>. Watch out: a few are decoys.",
+      "A line that doesn't work costs 50 points and a hint costs 100. Quicker is better too.",
+    ]),
+      { icon: "dice", label: "Practice", panel: prac },
+    ]));
     const lb = el("div", "axd-board-lb"); card.appendChild(lb);
     renderPuzzleBoard(lb, { game: GAME, day, preview: true });
     panel.appendChild(card);
@@ -384,16 +379,17 @@ export function initAxiomDaily(root) {
     const wrap = el("div", "axd-game");
     wrap.innerHTML = `
       <div class="dojo-toprow">
-        <span class="dojo-set">${g.mode === "daily" ? `Axiom Daily #${g.day}` : "Practice"} · ${escapeHtml(L.name)}</span>
+        <span class="dojo-set">${g.mode === "daily" ? `Axiom #${g.day}` : "Practice"} <small>${escapeHtml(L.name)}</small></span>
         <span class="axd-clock" aria-label="Time">0:00</span>
         <button class="btn ghost axd-back" type="button">Back</button>
       </div>
-      <p class="axd-help muted">Tap a tile, then a gap. Tap a placed tile to take it back.</p>
-      <div class="axd-board" role="grid" aria-label="Equation grid"></div>
+      <p class="axd-help muted">Tap a tile, then a gap.</p>
+      <div class="axd-board" role="group" aria-label="Equation grid"></div>
       <p class="axd-status" aria-live="polite"></p>
       <div class="axd-tray" aria-label="Your tiles"></div>
       <div class="axd-actions"></div>
       <div class="axd-results"></div>`;
+    seaMat(wrap, "axiom", { until: ".axd-results" });
     panel.appendChild(wrap);
     q(".axd-back").addEventListener("click", () => { fx(sound.beep); renderLobby(); });
     paint();
@@ -538,23 +534,6 @@ export function initAxiomDaily(root) {
     renderResults();
   }
 
-  function shareText() {
-    const keys = Object.keys(g.p.cells).map(Number);
-    const rs = keys.map((k) => Math.floor(k / COLS)), cs = keys.map((k) => k % COLS);
-    const rows = [];
-    for (let r = Math.min(...rs); r <= Math.max(...rs); r++) {
-      let s = "";
-      for (let c = Math.min(...cs); c <= Math.max(...cs); c++) {
-        const cell = g.p.cells[K(r, c)];
-        s += !cell ? "⬛" : !cell.blank ? "⬜" : g.locked.includes(K(r, c)) ? "🟨" : g.solved ? "🟩" : "🟥";
-      }
-      rows.push(s);
-    }
-    const title = g.mode === "daily" ? `Axiom Daily #${g.day}` : "Axiom Daily (practice)";
-    const line = g.solved ? `${fmtTime(g.secs)} · ${g.slips} slip${g.slips === 1 ? "" : "s"}${g.hints ? ` · ${g.hints} hint${g.hints === 1 ? "" : "s"}` : ""} · ${g.score} pts` : "not solved";
-    return `${title} · ${levelsFor(g.p)[g.p.level].name}\n${line}\n${rows.join("\n")}\n${shareLink("maths-daily-quiz")}`;
-  }
-
   function renderResults() {
     const box = q(".axd-results"); if (!box) return;
     box.innerHTML = "";
@@ -565,32 +544,18 @@ export function initAxiomDaily(root) {
       box.appendChild(el("p", "muted axd-res-sub", `${fmtTime(g.secs)} · ${g.slips} slip${g.slips === 1 ? "" : "s"} (−${50 * g.slips}) · ${g.hints} hint${g.hints === 1 ? "" : "s"} (−${100 * g.hints}) · time −${Math.floor(Math.max(0, g.secs - 30) / 2)}`));
     } else {
       box.appendChild(el("p", "conn-res-ttl", "Here's the answer"));
-      box.appendChild(el("p", "muted axd-res-sub", "The missing tiles are filled in above. Try a practice grid, and come back for tomorrow's."));
+      box.appendChild(el("p", "muted axd-res-sub", "The missing tiles are filled in above."));
     }
-    const btns = el("div", "conn-res-btns");
-    const share = el("button", "btn primary", "Share result");
-    share.addEventListener("click", async () => {
-      const text = shareText();
-      track("share", { game: "axiom-daily" }); try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
-    });
-    const again = el("button", "btn ghost", "Practice grid");
-    again.addEventListener("click", () => startPractice(g.p.level));
-    const back = el("button", "btn ghost", "Back");
-    back.addEventListener("click", () => renderLobby());
-    btns.append(share, again, back);
-    box.appendChild(btns);
+    if (g.mode !== "daily") {   // after the daily, Practice is on the start screen
+      const btns = el("div", "conn-res-btns"), again = el("button", "btn primary", "Practice grid");
+      again.addEventListener("click", () => startPractice(g.p.level));
+      btns.append(again); box.appendChild(btns);
+    }
     if (g.mode === "daily") {
       markDailyDone(GAME, g.score, g.solved ? `✓ ${fmtTime(g.secs)}` : "✗");
+      const strip = el("div", "dl-strip-mount"); box.appendChild(strip); renderDailyStrip(strip, GAME);
       const lb = el("div", "axd-board-lb"); box.appendChild(lb);
-      const champ = el("div", "dl-champ-mount"); champ.hidden = true;
-      const strip = el("div", "dl-strip-mount");
-      box.append(champ, strip);
-      renderDailyStrip(strip, GAME);
-      let shown = false;
-      const showChamp = () => { if (!shown && supaEnabled) { shown = true; renderChampionMini(champ, { currentId: GAME }).catch(() => {}); } };
-      renderPuzzleBoard(lb, { game: GAME, day: g.day, score: g.score, secs: g.secs, moves: g.slips, onPosted: showChamp });
-      setTimeout(showChamp, 4000);
+      renderPuzzleBoard(lb, { game: GAME, day: g.day, score: g.score, secs: g.secs, moves: g.slips });
     }
   }
 

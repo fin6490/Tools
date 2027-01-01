@@ -2,10 +2,11 @@
 // closed Daily Champion boards. A placing counts once that day's board has
 // closed (midnight UK time); the check reads the last two weeks of boards, so
 // recent results count straight away. Rules and art live in pals.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261224f";
-import { PALS, TIERS, METAL_COLOR, T_VERSION, readT, writeT, award, statsOf, currentPal, nextTrophy, palImg, palMini, dayNum } from "./pals.js?v=20261224f";
-import { DAILIES, dailyDone, computeCombo, computeWeek, weekStartDay } from "./dailies.js?v=20261224f";
-import { enabled as supaEnabled, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261224f";
+import { el, escapeHtml } from "./quizkit.js?v=20261231h";
+import { PALS, EGG_PALS, TIERS, METAL_COLOR, T_VERSION, readT, writeT, award, statsOf, currentPal, nextTrophy, palImg, palMini, dayNum } from "./pals.js?v=20261231h";
+import { DAILIES, dailyDone, computeCombo, computeWeek, weekStartDay } from "./dailies.js?v=20261231h";
+import { saveOffer } from "./account.js?v=20261231h";
+import { enabled as supaEnabled, dailyComboRowsRange, myDeviceId } from "./supa.js?v=20261231h";
 
 const fmtDay = (d) => new Date(Date.UTC(2026, 0, 1) + (d - 1) * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const OPEN_KEY = "spindeck.trophyCabOpen";
@@ -81,7 +82,7 @@ export function renderCabinet(mount) {
     det.appendChild(sum);
 
     const body = el("div", "tr-body");
-    body.appendChild(el("p", "tr-intro", "Each trophy hatches a pal, from Bronze up to Legend. The first ones come quickly; the top tiers take months. Your pal lives in the corner of every page (tap it for today's progress), and you can make it your mouse cursor too. Board placings and top scores count once a day's board closes at midnight UK time."));
+    body.appendChild(el("p", "tr-intro", "Play the dailies to hatch pals. Yours lives in the corner of every page and can be your skipper in Lobster Pots. Placings count once the day's board closes at midnight UK time."));
     TIERS.forEach((metal) => {
       const tier = PALS.filter((p) => p.metal === metal);
       const n = tier.filter((p) => t.got[p.id]).length;
@@ -96,13 +97,19 @@ export function renderCabinet(mount) {
         card.style.setProperty("--metal", METAL_COLOR[p.metal]);
         card.innerHTML = `<div class="tr-fig">${palImg(p.id)}</div>
           <p class="tr-name">${escapeHtml(p.name)}</p>
-          <p class="tr-req">${escapeHtml(p.req)}</p>
+          <p class="tr-req">${has && EGG_PALS.includes(p.id) && !p.test(s) ? "Hatched from an egg" : escapeHtml(p.req)}</p>
           ${has ? `<p class="tr-prog got">✓ Unlocked ${fmtDay(t.got[p.id])}</p>` : `<div class="tr-bar"><span style="width:${Math.round(100 * have / need)}%"></span></div>${txt ? `<p class="tr-prog">${escapeHtml(txt)}</p>` : ""}`}`;
         if (has) {
           const pick = el("button", "btn ghost tr-pick" + (p.id === mine ? " is-mine" : ""), p.id === mine ? "✓ Your pal" : "Make my pal");
           pick.type = "button";
           pick.addEventListener("click", () => { const tt = readT(); tt.pal = p.id; tt.palOn = true; writeT(tt); tell(); draw(); });
           card.appendChild(pick);
+          if (p.id === mine) {          // and off they go: Lobster Pots reads this (Mate in the game)
+            const sail = el("a", "tr-sail", `⛵ Take ${escapeHtml(p.name.split(" ")[0])} sailing`);
+            sail.href = "/lobster-pots/play/";
+            sail.addEventListener("click", () => { try { localStorage.setItem("spindeck.lobsterPal", p.id); } catch {} });
+            card.appendChild(sail);
+          }
         }
         grid.appendChild(card);
       });
@@ -114,7 +121,7 @@ export function renderCabinet(mount) {
     const opt = (key, label, disabled) => {
       const lab = el("label", "tr-opt" + (disabled ? " off" : ""));
       lab.innerHTML = `<input type="checkbox"${t[key] ? " checked" : ""}${disabled ? " disabled" : ""}/> <span>${label}</span>`;
-      lab.querySelector("input").addEventListener("change", (e) => { const tt = readT(); tt[key] = e.target.checked; if (key === "palOn" && e.target.checked) tt.eggHidden = false; writeT(tt); tell(); });
+      lab.querySelector("input").addEventListener("change", (e) => { const tt = readT(); tt[key] = e.target.checked; writeT(tt); tell(); });
       return lab;
     };
     opts.append(opt("palOn", "Show my pal in the corner of every page"), opt("cursor", "Use my pal as my mouse cursor (on a computer)", !mine));
@@ -131,6 +138,8 @@ export function renderCabinet(mount) {
     if (facts.length) body.appendChild(el("p", "tr-facts muted", "Your record: " + facts.join(" · ") + "."));
     det.appendChild(body);
     mount.appendChild(det);
+    const offer = got && s.days > 1 && saveOffer(`Keep your ${got === 1 ? "pal" : got + " pals"} and streaks on any device`);
+    if (offer) mount.appendChild(offer);
   }
   draw();
   window.addEventListener("spindeck:trophies", draw);

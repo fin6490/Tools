@@ -98,7 +98,7 @@ export const ROUTES = {
   "shoal": {
     "slug": "maths-hivemind",
     "title": "Shoal (maths Noillirk) — Daily Maths Hivemind | SpinDecks",
-    "description": "A free Noillirk-style maths game: Noillirk for maths, and a maths hivemind. Seven prompts about numbers, 25 seconds each (something there are twelve of, a song with a number in its title, a shape, a prime number and more) where the most common answer wins. Think like the crowd, chain answers for a multiplier and grow your shoal. Daily leaderboard. Deep Dive in reverse. No sign-up."
+    "description": "A free Noillirk-style maths game: Noillirk for maths, and a daily hivemind. Seven quick questions, 25 seconds each (how many, pick a number, what comes next, name a shape, name a film with a number in it) where the most common answer wins. Think like the crowd, chain answers for a multiplier and grow your shoal. Daily leaderboard. No sign-up."
   },
   "axiomdaily": {
     "slug": "maths-daily-quiz",
@@ -113,12 +113,12 @@ export const ROUTES = {
   "emojialgebra": {
     "slug": "emoji-algebra",
     "title": "Emoji Algebra — Free Daily Fruit Maths Puzzle | SpinDecks",
-    "description": "A free daily emoji maths puzzle. Each fruit stands for a number: use the picture sums to work out what every fruit is worth, then solve the last line. Three puzzles a day, from a warm-up to a brain-buster. Simultaneous equations without the letters, great as a classroom starter."
+    "description": "Free daily emoji maths puzzles. Each picture stands for a number: work out what they're all worth from picture sums, balance scales, swaps, grids and number walls. Three puzzles a day, from easy to fiendish, with a daily leaderboard. No sign-up."
   },
   "percentile": {
     "slug": "maths-1-percent-quiz",
     "title": "Percentile (maths 1% Club) — Daily Maths Quiz | SpinDecks",
-    "description": "A free 1% Club-style maths quiz every day. Eleven questions get harder, from the 90% question to the 1% question, and one wrong answer knocks you out. See what percentage of today's players got each one right. Logic, patterns and number puzzles, the same for everyone. No sign-up."
+    "description": "A free 1% Club-style maths quiz every day. Eleven questions get harder, from the 90% question to the 1% question, and two wrong answers knock you out. See what percentage of today's players got each one right. Picture puzzles, logic, patterns, words and numbers. No sign-up."
   },
   "angle": {
     "slug": "daily-angle",
@@ -128,12 +128,12 @@ export const ROUTES = {
   "connections": {
     "slug": "maths-connections",
     "title": "Maths Connections — Free Daily Maths Grouping Puzzle | SpinDecks",
-    "description": "A free daily Connections puzzle with a maths twist. Sixteen tiles hide four groups of four — square numbers, primes, multiples of 7, types of triangle and more. Find all four groups in four mistakes. New puzzle every day, spoiler-free shareable result. No sign-up."
+    "description": "A free daily Connections puzzle with a maths twist. Sixteen tiles hide four groups of four: maths words, kinds of number, sums, and the numbers in films, music and sport. New every day, the same for everyone. No sign-up."
   },
   "pips": {
     "slug": "maths-pips",
     "title": "Maths Pips — Free Daily Domino Puzzle with Maths Rules | SpinDecks",
-    "description": "A free daily domino-placement puzzle with a maths twist. Drop every domino onto an L, T, U, ring or cross-shaped board so each coloured region hits its rule — a sum, product, inequality, all-same, all-different, prime, square, multiple, mean or range. New puzzle every day, spoiler-free shareable result. No sign-up."
+    "description": "A free daily domino-placement puzzle with a maths twist. Drop every domino onto an L, T, U, ring or cross-shaped board so each coloured region hits its rule — a sum, product, inequality, all-same, all-different, prime, square, multiple, mean or range. New puzzle every day. No sign-up."
   },
   "chess": {
     "slug": "chess",
@@ -212,8 +212,8 @@ export const ROUTES = {
   },
   "lobster": {
     "slug": "lobster-pots",
-    "title": "Lobster Pots — Free Print-and-Play Classroom Maths Game | SpinDecks",
-    "description": "A print-and-play business maths game. Each fisher runs a lobster business over a run of days: split pots between the safe inshore and risky offshore, survive the weather, buy pots and bank cash. The teacher rolls the weather and draws event cards. Free, no sign-up, works offline."
+    "title": "Lobster Pots: Free Online Fishing Game | SpinDecks",
+    "description": "Run a lobster boat for ten days. Fish near the shore or risk the storms far out, beat four rival skippers, then spend your catch in a 3D village: hats, pets, a cottage. One Daily Catch a day. Free, no sign-up. A printable classroom version too."
   },
   "elf": {
     "slug": "great-elf-game",

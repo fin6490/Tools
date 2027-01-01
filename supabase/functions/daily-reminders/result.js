@@ -1,7 +1,10 @@
 // result.js — "Tell me where I finished". Places every device that played one of
 // yesterday's dailies, and words the message: the place itself, always, since
 // that's what the button promised. The dive comes first; someone who didn't dive
-// gets their best finish in the other games.
+// gets their best finish in the other games. "of 32" is only said on a busy day: a
+// small number reads as an empty site (the site's js/busy.js has the same rule).
+const CROWD = 100;
+const of = (n) => (n >= CROWD ? ` of ${n}` : "");
 export function placings(rows, field = "depth") {
   const best = new Map();
   for (const r of rows || []) {
@@ -36,13 +39,19 @@ export function message(day, dive, other) {
   const tag = "daily-" + day;
   if (dive && dive.total >= 3) {
     const beat = dive.beat || 0;
-    return { tag, url: "/deep-dive/?r=1", title: `You finished ${ord(dive.place)} of ${dive.total} in Dive #${day - 1}`,
-      body: beat && dive.place * 2 <= dive.total ? `Deeper than ${beat} other ${beat === 1 ? "diver" : "divers"}. See how rare your answers turned out, then take on Dive #${day}.`
+    return { tag, url: "/deep-dive/?r=1", title: `You finished ${ord(dive.place)}${of(dive.total)} in Dive #${day - 1}`,
+      body: beat && dive.total >= CROWD && dive.place * 2 <= dive.total ? `Deeper than ${beat} other ${beat === 1 ? "diver" : "divers"}. See how rare your answers turned out, then take on Dive #${day}.`
         : `See how rare your answers turned out, then beat it in Dive #${day}.` };
   }
   if (other) {
-    return { tag, url: "/daily/?r=1", title: `You finished ${ord(other.place)} of ${other.total} in yesterday's ${GAMES[other.game]}`,
-      body: `Today's puzzles are ready: Dive #${day}, then the Angle and Percentile.` };
+    return { tag, url: "/daily/?r=1", title: `You finished ${ord(other.place)}${of(other.total)} in yesterday's ${GAMES[other.game]}`,
+      body: `Today's puzzles are ready, starting with Dive #${day}.` };
   }
-  return { tag, url: "/deep-dive/?r=1", title: "Today's dive is ready", body: `Dive #${day}, then the Angle and Percentile: three quick puzzles, the same for everyone.` };
+  return { tag, url: "/deep-dive/?r=1", title: "Today's dive is ready", body: `Dive #${day} and two more quick puzzles, the same for everyone.` };
+}
+// A friend in your league has dived and you haven't. Opens on their depth to beat.
+export function nudgeMessage({ name, depth, day }) {
+  const who = String(name || "A friend").replace(/\s+/g, " ").trim().slice(0, 24), m = Math.max(0, depth | 0);
+  return { tag: "nudge-" + (day | 0), url: `/deep-dive/?c=${m}&n=${encodeURIComponent(who)}&d=${day | 0}`, title: `${who} is waiting for you`,
+    body: `They got to ${m.toLocaleString("en-GB")} m in today's Deep Dive. Can you go deeper?` };
 }

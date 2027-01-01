@@ -112,7 +112,7 @@ export function quizBody() {
   let k = 0;
   const key = RUNGS.flatMap(([, qs]) => qs.map(([, a]) => `<li><span>${++k}.</span> ${esc(a)}</li>`)).join("");
   const about = `  <p>Thirty-three maths questions in the style of <b>The 1% Club</b>, climbing from the 90% question (most people get it) to the 1% question (almost nobody does). Every one comes with the answer and a one-line explanation. They're about spotting the trick, not hard sums.</p>
-  <p>Want a fresh set every day? <a href="/maths-1-percent-quiz/">Percentile</a> is a free daily ladder: one wrong answer and you're out, and you see what percentage of today's players got each question right.</p>
+  <p>Want a fresh set every day? <a href="/maths-1-percent-quiz/">Percentile</a> is a free daily ladder: two misses and you're out, and you see what percentage of today's players got each question right.</p>
 ${faqHtml(QUIZ_FAQ)}`;
   return `  <p class="lede">33 questions. Most people get the first; almost nobody gets the last.</p>
   <div class="lp-cta">
@@ -155,7 +155,7 @@ const EMOJI_FAQ = [
   ["How do you solve emoji maths puzzles?", "Start with the line that has only one kind of fruit and work out what it's worth. Then use it in the next line, which brings in one new fruit, and so on. On the last line, remember that × comes before + and −, and count the fruit: a picture of three cherries is worth three times one cherry."],
   ["What age are these for?", "The warm-ups suit most children from about age 8 (Year 4) who know their times tables. The main and brain-buster puzzles are good for older children, teenagers and adults: they're simultaneous equations in disguise."],
   ["Can I print them?", "Yes. The print button gives a worksheet with the answers on a separate page. They're free to use at home and in class."],
-  ["Is there a new puzzle every day?", "Yes: <a href=\"/emoji-algebra/\">Emoji Algebra</a> has three new picture puzzles every day (a warm-up, a main and a brain-buster), the same for everyone, with a leaderboard."],
+  ["Is there a new puzzle every day?", "Yes: <a href=\"/emoji-algebra/\">Emoji Algebra</a> has three new picture puzzles every day, with balance scales, swaps, grids and number walls as well as sums. They're the same for everyone, with a leaderboard."],
 ];
 
 export const EMOJI_PAGE = {
@@ -195,8 +195,8 @@ ${sets}
 const WEEK = [
   ["Monday", "Emoji Algebra", "/emoji-algebra/", "Fruit-picture equations.", "Fruit-picture equations. Pupils work out each fruit on mini whiteboards, then the class cracks the last line together. Algebra without the letters."],
   ["Tuesday", "Daily Angle", "/daily-angle/", "Estimate it, draw it, compare it.", "Everyone estimates the angle on a whiteboard before you reveal it, then draw one and pick the bigger of two. Quick, visual, and it starts an argument every time."],
-  ["Wednesday", "Maths Connections", "/maths-connections/", "Sort sixteen tiles into four groups.", "Sixteen tiles, four hidden groups (primes, equal values, shapes…). Groups debate which tiles belong together; four mistakes and you're out."],
-  ["Thursday", "Percentile", "/maths-1-percent-quiz/", "Vote, then see how many got it right.", "A 1% Club-style ladder. The class votes on each answer, then you reveal what percentage of today's players got it right. One wrong answer ends the run."],
+  ["Wednesday", "Maths Connections", "/maths-connections/", "Sort sixteen tiles into four groups.", "Sixteen tiles, four hidden groups (maths words, hidden numbers, general knowledge…). Groups debate which tiles belong together; four mistakes and you're out."],
+  ["Thursday", "Percentile", "/maths-1-percent-quiz/", "Vote, then see how many got it right.", "A 1% Club-style ladder. The class votes on each answer, then you reveal what percentage of today's players got it right. The first miss costs points; two end the run."],
   ["Friday", "Deep Dive (class mode)", "/deep-dive/", "Agree the rarest answer. No timer.", "Seven “name one of these” prompts, mixing maths with films and general knowledge. The rarer the answer, the deeper you dive. Class mode has no timer and bigger text, so the room can agree the rarest answer."],
 ];
 
@@ -320,7 +320,7 @@ export function pointlessBody() {
     <li><a href="/maths-hivemind/">Shoal</a> turns it round: the <i>most common</i> answer wins, so you have to think like the crowd.</li>
     <li><a href="/maths-1-percent-quiz/">Percentile</a> is a daily ladder of eleven questions from the ones most people get to the ones almost nobody does.</li>
     <li><a href="/maths-connections/">Maths Connections</a> asks you to sort sixteen tiles into four hidden groups.</li>
-    <li><a href="/christmas-quiz/">The Christmas Quiz</a> is a ready-made round for the family or the classroom.</li>
+    <li><a href="/class-quiz/">Class Quiz</a> is a ready-made quiz for the family or the classroom.</li>
   </ul>
   <h2>Playing at home or in class</h2>
   <p>Deep Dive works well on a big screen. At home, take turns or shout answers and agree on the rarest one. In class, start it in class mode (no timer, bigger text) from the <b>For teachers</b> button, or put the daily on the board as a starter. More ideas on the <a href="/teachers/">teachers' page</a>.</p>
@@ -334,7 +334,7 @@ ${samples}
   </ol>
   <div class="lp-cta"><a class="btn primary" href="/deep-dive/">Play today's seven prompts</a></div>
   <h2>More like this</h2>
-${chips([["/maths-hivemind/", "Shoal"], ["/maths-1-percent-quiz/", "Percentile"], ["/maths-connections/", "Maths Connections"], ["/christmas-quiz/", "Christmas Quiz"], ["/family-fortunes-game-online/", "Family Fortunes-style game"], ["/maths-quiz-questions/", "1% Club-style questions"], ["/daily/", "All daily puzzles"]])}
+${chips([["/maths-1-percent-quiz/", "Percentile"], ["/maths-hivemind/", "Shoal"], ["/maths-connections/", "Maths Connections"], ["/class-quiz/", "Class Quiz"], ["/family-fortunes-game-online/", "Family Fortunes-style game"], ["/maths-quiz-questions/", "1% Club-style questions"], ["/daily/", "All daily puzzles"]])}
   <p class="muted lp-note">Pointless is a trademark of its owners. SpinDecks isn't affiliated with or endorsed by the show.</p>`;
 }
 
@@ -342,16 +342,16 @@ ${chips([["/maths-hivemind/", "Shoal"], ["/maths-1-percent-quiz/", "Percentile"]
 
 // Our own prompts (not from the daily bank): [prompt, likely top answers].
 const CROWD_SAMPLES = [
-  ["Name a number between 1 and 10", "7, then 3 and 5"],
-  ["Name a shape", "Circle, square, triangle"],
-  ["Name something people count", "Sheep, money, calories, steps"],
-  ["Name something with wheels", "Car, bike, bus"],
-  ["Name a fruit", "Apple, banana, orange"],
-  ["Name something you'd find in a kitchen", "Fridge, oven, kettle"],
+  ["How many minutes does it take you to get ready?", "30, then 20 and 10"],
+  ["Pick a number from 1 to 5", "3, then 4 and 2"],
+  ["Name something you'd count in a park", "Ducks, dogs, trees"],
+  ["What comes next: 5, 10…?", "15, then 20"],
+  ["Name something with a price tag on it", "Clothes, shoes, a toy"],
+  ["Name something square", "Window, box, cracker"],
 ];
 const FORTUNES_FAQ = [
   ["Is Shoal the official Family Fortunes game?", "No. Shoal is our own game. It isn't connected to, or endorsed by, Family Fortunes, Family Feud or their makers. It shares the idea that you score by guessing what most people would say."],
-  ["Where do the top answers come from?", "From the players. Each prompt starts with a list of likely answers, and once enough people have played, the most common answers really are the ones most players gave. After each game you can see how today's players answered."],
+  ["Where do the top answers come from?", "Each question starts with our own list of likely answers, sorted from the one most people would give down. Once enough people have answered it, the players' own answers take over. The top answers turn over after every question, with what each was worth."],
   ["Is it free? Do I need an account?", "It's free, with nothing to sign up for. It runs in the browser on phones, tablets, laptops and school Chromebooks."],
   ["Can we play it as a family?", "Yes. Put it on the TV or a laptop and agree each answer together, or take turns and compare scores. There's a new daily game every day, and random games whenever you want another round."],
   ["What's \"maths Noillirk\"?", "It's what some people search for to find Shoal: Deep Dive in reverse, where the most common answer wins instead of the rarest."],
@@ -359,23 +359,23 @@ const FORTUNES_FAQ = [
 export const FORTUNES_PAGE = {
   slug: "family-fortunes-game-online",
   title: "Family Fortunes-Style Game Online: Guess What Most People Say | SpinDecks",
-  description: "A free daily game like Family Fortunes: name the answer most people would give. Seven prompts, a new game every day, great on the TV with the family.",
+  description: "A free daily game like Family Fortunes: name the answer most people would give. Seven questions, a new game every day, great on the TV with the family.",
   h1: "A Family Fortunes-style game to play online",
   jsonld: [faqLd(FORTUNES_FAQ)],
 };
 export function fortunesBody() {
   const samples = CROWD_SAMPLES.map(([q, top], i) => `    <li class="lp-qi"><p class="lp-q"><span class="lp-qn">${i + 1}.</span> ${esc(q)}</p><details class="lp-ans"><summary>Show likely top answers</summary><p><b>${esc(top)}</b></p></details></li>`).join("\n");
-  const about = `  <p>In a Family Fortunes-style game you don't win by being clever: you win by guessing what everyone else would say. <b>Shoal</b> is a free daily game built on that idea. Seven prompts, and the more players who gave your answer, the bigger your shoal of fish grows.</p>
+  const about = `  <p>In a Family Fortunes-style game you don't win by being clever: you win by guessing what everyone else would say. <b>Shoal</b> is a free daily game built on that idea. Seven questions, and the more common your answer, the bigger your shoal of fish grows.</p>
   <h2>How Shoal works</h2>
   <ul>
-    <li>Each prompt asks you to name something, like a shape, a sport or something there are twelve of.</li>
+    <li>Every question is one everybody has an answer to: how many biscuits go with a cup of tea, what comes next, a film with a number in its name.</li>
     <li>The most common answer scores the most fish. Clever, unusual answers score less.</li>
-    <li>The scores come from how real players answered, and after each game you can see the split for every prompt.</li>
+    <li>After each one, the top answers turn over with what they were worth.</li>
     <li>Common answers in a row build a chain that multiplies your catch.</li>
   </ul>
   <h2>Playing as a family</h2>
   <p>Got one phone between you? <a href="/deep-dive/?party=1">Pass the phone</a> is a free party game for 2 to 6 players: everyone answers the same question in secret, and the rarest answer wins.</p>
-  <p>Shoal is made for the sofa too. Put it on the TV or a laptop, read each prompt out and agree an answer together, or play on your own phones and compare who caught the most fish. Over Christmas and New Year the dailies get festive prompts, and there's a <a href="/christmas-quiz/">Christmas Quiz</a> for a ready-made round.</p>
+  <p>Shoal is made for the sofa too. Put it on the TV or a laptop, read each question out and agree an answer together, or play on your own phones and compare who caught the most fish.</p>
   <h2>If you like the opposite</h2>
   <p><a href="/deep-dive/">Deep Dive</a> flips it: the rarest right answer wins, like the end of a Pointless-style round. Play both and see whether you think like the crowd or against it. More on that on our <a href="/games-like-pointless/">games like Pointless</a> page.</p>
 ${faqHtml(FORTUNES_FAQ)}`;
@@ -386,9 +386,9 @@ ${fold("How to play", about)}
   <ol class="lp-qs">
 ${samples}
   </ol>
-  <div class="lp-cta"><a class="btn primary" href="/maths-hivemind/">Play today's seven prompts</a></div>
+  <div class="lp-cta"><a class="btn primary" href="/maths-hivemind/">Play today's seven questions</a></div>
   <h2>More like this</h2>
-${chips([["/deep-dive/", "Deep Dive"], ["/christmas-quiz/", "Christmas Quiz"], ["/games-like-pointless/", "Games like Pointless"], ["/teachers/", "For the classroom"], ["/daily/", "All daily puzzles"]])}
+${chips([["/deep-dive/", "Deep Dive"], ["/class-quiz/", "Class Quiz"], ["/games-like-pointless/", "Games like Pointless"], ["/teachers/", "For the classroom"], ["/daily/", "All daily puzzles"]])}
   <p class="muted lp-note">Family Fortunes and Family Feud are trademarks of their owners. SpinDecks isn't affiliated with or endorsed by either show.</p>`;
 }
 

@@ -2,7 +2,7 @@
 // Just fetch() against the Auth (GoTrue), REST (PostgREST) and RPC endpoints —
 // no SDK, in keeping with the project's zero-deps rule. Only what we need:
 // email magic-link sign-in, session persistence/refresh, and a few table calls.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261224f";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261231h";
 
 const SESSION_KEY = "spindeck.supa.session";
 let session = load();
@@ -32,14 +32,21 @@ function saveTokens(t) {
   return s;
 }
 
-async function refresh() {
+// One refresh at a time: a refresh token only works once. Another tab may have
+// done it already, so look at what's stored first. Only a clear "no" signs the
+// player out; a server hiccup leaves them signed in to try again.
+let refreshing = null;
+const refresh = () => refreshing || (refreshing = doRefresh().finally(() => { refreshing = null; }));
+async function doRefresh() {
   if (!session || !session.refresh_token) return null;
+  const kept = load();
+  if (kept && kept.refresh_token !== session.refresh_token && kept.expires_at > Date.now()) { session = kept; return kept; }
   const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
     method: "POST",
     headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
     body: JSON.stringify({ refresh_token: session.refresh_token }),
   });
-  if (!res.ok) { store(null); return null; }
+  if (!res.ok) { if ([400, 401, 403].includes(res.status)) store(null); return null; }
   return saveTokens(await res.json());
 }
 
@@ -286,7 +293,7 @@ export async function submitDashScore({ name, score, topic, level, difficulty })
 
 /* ---------- Deep Dive global leaderboard (no sign-in needed) ---------- */
 
-// Deepest dives, deepest first. scope "all" = all-time; "today" = today's daily
+// Deepest dives, deepest first. scope "all" = all-time (since diveBoardSince); "today" = today's daily
 // dives only (UTC), for the daily board. Returns [] on any error so the UI shrugs.
 // Each board's dive_scores modes: Deep Dive, and the KS3, GCSE, A-level and New Year dives
 // (practice only, so their "today" boards are all of today's dives).
@@ -299,11 +306,16 @@ const DIVE_BOARDS = {
   newyear: { daily: null, random: "newyear-random", all: ["newyear-random"] },
 };
 const boardOf = (b) => DIVE_BOARDS[b] || DIVE_BOARDS.ks3;
+// The all-time boards (Deep Dive, Endless, KS3, GCSE and A-level) start again on
+// 1 January 2027: from then on they only count dives made since. (Nothing is
+// deleted.) The New Year dive's own board carries on.
+const DIVE_RESET = "2027-01-01T00:00:00.000Z";
+export const diveBoardSince = (board) => (boardOf(board) !== DIVE_BOARDS.newyear && Date.now() >= Date.parse(DIVE_RESET) ? DIVE_RESET : "");
 export async function topDiveScores({ limit = 12, scope = "all", board = "ks3" } = {}) {
   try {
     const n = Math.max(1, Math.min(50, limit | 0));
     const bm = boardOf(board), allModes = bm.all;
-    let q = `select=name,depth,mode,created_at&order=depth.desc,created_at.desc&limit=${n}`;
+    let q = `select=name,depth,mode,created_at,device_id&order=depth.desc,created_at.desc&limit=${n}`;
     if (scope === "today") {
       const d = new Date(); const midnight = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())).toISOString();
       q += `${bm.daily ? `&mode=eq.${bm.daily}` : `&mode=in.(${allModes.join(",")})`}&created_at=gte.${midnight}`;
@@ -311,7 +323,8 @@ export async function topDiveScores({ limit = 12, scope = "all", board = "ks3" }
       const since = new Date(Date.now() - 7 * 86400000).toISOString();
       q += `&mode=in.(${allModes.join(",")})&created_at=gte.${since}`;
     } else {
-      q += `&mode=in.(${allModes.join(",")})`;
+      const since = diveBoardSince(board);
+      q += `&mode=in.(${allModes.join(",")})${since ? `&created_at=gte.${since}` : ""}`;
     }
     const res = await fetch(`${SUPABASE_URL}/rest/v1/dive_scores?${q}`, { headers: { apikey: SUPABASE_ANON_KEY } });
     if (!res.ok) return [];
@@ -400,7 +413,7 @@ export async function submitDiveScore({ name, depth, mode, board = "ks3" }) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/dive_scores`, {
     method: "POST",
     headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify(row),
+    keepalive: true, body: JSON.stringify(row),
   });
   if (!res.ok) { let d = {}; try { d = await res.json(); } catch {} throw new Error(d.message || "Couldn't post your dive."); }
   return true;
@@ -486,20 +499,25 @@ export async function divePack(theme) {
 // Dive-Master couldn't be reached; and `as`, what the player meant ("issocles" is
 // "isosceles"), when that's not just what they typed. `pk`/`ans` (prompt key + normalised answer) let the server
 // reuse an earlier verdict on the same answer instead of asking again.
+// The checker has a daily limit. Once it's reached there's no use asking for a while.
+let judgeBack = 0;
 export async function gradeDiveAnswer({ theme, prompt, tiers, answer, pk, ans }) {
   const a = String(answer || "").trim();
   if (!a || !prompt) return { tier: -1, as: "" };
+  if (Date.now() < judgeBack) return { tier: -3, as: "" };
   try {
     const res = await fetch(`${SUPABASE_URL}/functions/v1/dive-grade`, {
       method: "POST",
       headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ theme: String(theme || "").slice(0, 80), prompt: String(prompt).slice(0, 160), tiers: Array.isArray(tiers) ? tiers.slice(0, 6) : [], answer: a.slice(0, 60), pk: String(pk || "").slice(0, 16), ans: String(ans || "").slice(0, 60) }),
+      body: JSON.stringify({ theme: String(theme || "").slice(0, 80), prompt: String(prompt).slice(0, 160), tiers: Array.isArray(tiers) ? tiers.slice(0, 6).map((t) => (typeof t === "string" ? t.slice(0, 700) : t)) : [], answer: a.slice(0, 60), pk: String(pk || "").slice(0, 16), ans: String(ans || "").slice(0, 60) }),
       // The player's clock is paused while this runs, so don't wait forever.
-      signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined,
+      // (Usually a second or two; a title the judge has to look up takes longer.)
+      signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(14000) : undefined,
     });
     if (!res.ok) return { tier: -3, as: "" };
     const d = await res.json();
     const t = Number(d && d.tier);
+    if (d && d.rest) judgeBack = Date.now() + 10 * 60000;
     if (d && d.error) return { tier: -3, as: "" };
     return Number.isFinite(t) && t >= 0 && t <= 5 ? { tier: Math.round(t), as: String(d.as || "").trim().slice(0, 60) } : { tier: -1, as: "" };
   } catch { return { tier: -3, as: "" }; }
@@ -507,13 +525,26 @@ export async function gradeDiveAnswer({ theme, prompt, tiers, answer, pk, ans })
 
 /* One row per prompt outcome (and start / resume / finish), anonymous (device
    id only), so we can see where divers stop and why. Insert-only. */
-const STEP_OUTCOMES = new Set(["start", "hit", "miss", "pass", "time", "resume", "finish", "next"]);
+const STEP_OUTCOMES = new Set(["start", "hit", "miss", "pass", "time", "resume", "finish", "next", "show", "try", "hint"]);
 export function logDiveStep({ day, mode, step, outcome, first = false }) {
   if (!SUPABASE_ENABLED || !STEP_OUTCOMES.has(outcome)) return;
-  const row = { day: day | 0, mode: mode === "daily" || mode === "party" || mode === "endless" || mode === "room" ? mode : "random", device_id: deviceId(), step: Math.max(0, Math.min(20, step | 0)), outcome, first_dive: !!first };
+  const row = { day: day | 0, mode: mode === "daily" || mode === "party" || mode === "endless" || mode === "room" || mode === "shoal" || mode === "angle" ? mode : "random", device_id: deviceId(), step: Math.max(0, Math.min(20, step | 0)), outcome, first_dive: !!first };
   if (row.device_id.length < 8 || row.day < 1) return;
   try {
     fetch(`${SUPABASE_URL}/rest/v1/dive_steps`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify(row), keepalive: true,
+    }).catch(() => {});
+  } catch {}
+}
+
+/* Lobster Pots: how far a visit got (js/potsteps.js, supabase/pots_steps.sql). */
+export function logPotStep({ day, visit, step, n = 0, newcomer = false }) {
+  const row = { day, visit, device_id: deviceId(), step, n: Math.max(0, Math.min(100000, n | 0)), newcomer: !!newcomer };
+  if (!SUPABASE_ENABLED || row.device_id.length < 8) return;
+  try {
+    fetch(`${SUPABASE_URL}/rest/v1/pots_steps`, {
       method: "POST",
       headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
       body: JSON.stringify(row), keepalive: true,
@@ -790,7 +821,7 @@ export async function submitPuzzleScore({ game, name, score, secs, moves, day, m
   const res = await fetch(`${SUPABASE_URL}/rest/v1/puzzle_scores`, {
     method: "POST",
     headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify(row),
+    keepalive: true, body: JSON.stringify(row),
   });
   if (!res.ok) { let d = {}; try { d = await res.json(); } catch {} throw new Error(d.message || "Couldn't post your score."); }
   return true;
@@ -835,38 +866,21 @@ export async function submitPromoFeedback({ game, message, wants, rating }) {
   return true;
 }
 
-/* ---------- Deep Dive stats (streaks + achievements), synced to any account ----------
-   Open to any signed-in user (free or premium): it's the reason to make a free
-   account, and a gateway to premium. Each user only sees their own row (RLS). */
-
-export async function getDiveStats() {
+/* ---------- free score saving (playersync.js) ----------
+   player_sync(): read the account's record, or save a new one on top of `rev`.
+   Returns { ok, rev, data }, or null when offline or signed out. */
+export async function playerSync(data, rev) {
   if (!isSignedIn()) return null;
   try {
-    const res = await apiFetch("/rest/v1/dive_stats?select=best,streak,last_daily,dives,best_chain,achievements&limit=1");
-    if (!res.ok) return null;
-    const rows = await res.json();
-    return rows[0] || null;
+    const res = await apiFetch("/rest/v1/rpc/player_sync", { method: "POST", body: data ? { p_data: data, p_rev: rev | 0 } : {} });
+    return res.ok ? await res.json() : null;
   } catch { return null; }
 }
-
-export async function putDiveStats(s) {
-  const uid = session && session.user && session.user.id;
-  if (!uid) return false;
-  try {
-    const res = await apiFetch("/rest/v1/dive_stats", {
-      method: "POST",
-      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: {
-        user_id: uid,
-        best: Math.max(0, s.best | 0), streak: Math.max(0, s.streak | 0),
-        last_daily: Math.max(0, s.lastDaily | 0), dives: Math.max(0, s.dives | 0),
-        best_chain: Math.max(0, s.bestChain | 0),
-        achievements: Array.isArray(s.achievements) ? s.achievements.slice(0, 100) : [],
-        updated_at: new Date().toISOString(),
-      },
-    });
-    return res.ok;
-  } catch { return false; }
+// The same save on the way out of a page, sent straight away.
+export function playerSyncNow(data, rev) {
+  if (!isSignedIn() || (session.expires_at && Date.now() > session.expires_at)) return Promise.resolve(null);
+  const body = JSON.stringify({ p_data: data, p_rev: rev | 0 });
+  return fetch(`${SUPABASE_URL}/rest/v1/rpc/player_sync`, { method: "POST", headers: authHeaders(session.access_token), keepalive: body.length < 60000, body }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 }
 
 /* ---------- daily reminders (Web Push) ----------

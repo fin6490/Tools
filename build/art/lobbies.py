@@ -14,7 +14,7 @@ INK = '#1b1330'
 def text(s, size, m, depth=.05, **k):
     """Chunky lettering standing up in x/z, facing the camera, centred on its spot."""
     cu = bpy.data.curves.new('t', 'FONT'); cu.body = s; cu.size = size; cu.align_x, cu.align_y = 'CENTER', 'CENTER'; cu.extrude = depth; cu.bevel_depth = size * .012; cu.bevel_resolution = 2
-    cu.font = bpy.data.fonts.load(FONT, check_existing=True); cu.materials.append(m); r = k.pop('rot', (0, 0, 0))
+    cu.font = bpy.data.fonts.load(k.pop('font', FONT), check_existing=True); cu.materials.append(m); r = k.pop('rot', (0, 0, 0))
     ob = bpy.data.objects.new('t', cu); bpy.context.collection.objects.link(ob); return place(ob, rot=(math.pi / 2 + r[0], r[1], r[2]), **k)
 def rounded(w, h, r, n=7):
     return [(sx * (w / 2 - r) + r * math.cos(a0 + math.pi / 2 * i / n), sz * (h / 2 - r) + r * math.sin(a0 + math.pi / 2 * i / n)) for sx, sz, a0 in ((1, 1, 0), (-1, 1, math.pi / 2), (-1, -1, math.pi), (1, -1, -math.pi / 2)) for i in range(n + 1)]
@@ -200,37 +200,25 @@ def pips():
 
 
 # ---------------- chess ----------------
-BASE = [(0, 0), (0, .33), (.07, .34), (.11, .3), (.15, .3), (.2, .23)]
-def turned(e, m, top): return lathe('pc', spline(BASE + top, 90), m, 'z', seg=48, parent=e)
-def pawn(e, m): turned(e, m, [(.34, .13), (.46, .11), (.5, .19), (.54, .11)]); ball('hd', .185, m, 36, parent=e, loc=(0, 0, .68))
-def rook(e, m):
-    turned(e, m, [(.4, .17), (.66, .16), (.72, .25), (.86, .25), (.86, .16), (.8, 0)])
-    for i in range(6): a = math.pi / 3 * i + .5; slab('bt', rounded(.13, .15, .02), .1, m, .015, parent=e, loc=(.2 * math.cos(a), .2 * math.sin(a), .92), rot=(0, 0, a + math.pi / 2))
-def king(e, m): turned(e, m, [(.45, .15), (.82, .12), (.88, .24), (.93, .13), (1.02, .17), (1.2, .24), (1.26, .16), (1.3, 0)]); slab('x', [(-.04, 0), (.04, 0), (.04, .12), (.13, .12), (.13, .2), (.04, .2), (.04, .31), (-.04, .31), (-.04, .2), (-.13, .2), (-.13, .12), (-.04, .12)], .08, m, .015, parent=e, loc=(0, 0, 1.27))
-def queen(e, m):
-    turned(e, m, [(.45, .15), (.78, .11), (.84, .23), (.89, .12), (1.02, .18), (1.16, .27), (1.13, .16), (1.12, 0)]); ball('t', .08, m, 24, parent=e, loc=(0, 0, 1.22))
-    for i in range(8): a = math.pi / 4 * i; ball('t', .055, m, 18, parent=e, loc=(.25 * math.cos(a), .25 * math.sin(a), 1.19))
-def bishop(e, m): turned(e, m, [(.42, .13), (.66, .1), (.7, .2), (.75, .11), (.84, .18), (.95, .16), (1.08, .05), (1.1, 0)]); ball('t', .05, m, 18, parent=e, loc=(0, 0, 1.14))
-def knight(e, m):
-    turned(e, m, [(.25, .2), (.27, 0)]); fin('hs', [(-.24, .22), (.25, .22), (.3, .5), (.26, .8), (.1, 1.02), (.02, 1.14), (-.05, .98), (-.22, .88), (-.44, .66), (-.4, .54), (-.26, .56), (-.06, .6), (-.18, .4)], .26, m, .09, parent=e)
-    for s in (-1, 1): ball('ey', .035, mat('ey', '#ffd84a', .3, emit=.6), 14, parent=e, loc=(-.13, s * .125, .82))
-
-
+GLYPHS = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
 def chess():
-    """White's knight can hop to c7 and hit the king and the rook at once."""
+    """The board as it is in the game: flat, facing you. White's knight can hop to c7 and hit the king and the rook at once."""
     hgt, c = scene((.02, .09, .26), 7, '#c9bb9b', 1.5, .7, [(.12, (.02, .09, .26)), (.6, '#1c5fc0'), (1, '#8fd0ff')], (.2, .36, .74), 2.7, (.6, .85, 1))
     B.sponge(hgt, -5.4, -.6, c['yel'], 5, .7); B.branch(hgt, -6.3, .8, 1.0, c['pink']); B.sponge(hgt, 6.6, .8, c['org'], 5, .9); B.anemone(hgt, -6.8, -.2, .8, c['vio'], c['pink'])
-    b = empty('board', loc=(-.15, .75, .62), rot=(D(35), 0, D(-7)), scale=.86); q = .8; at = lambda f, r: ((f - 3.5) * q, (r - 3.5) * q); cols = [gloss('dk', '#2a86b8', rough=.3), gloss('lt', '#ecd9b0', rough=.35)]; brass = mat('brass', '#f3c14b', .22, metal=.85, coat=.5)
-    slab('fr', rounded(8 * q + .6, 8 * q + .6, .3), .34, gloss('fr', '#123a63'), .07, parent=b, loc=(0, 0, -.2), rot=(D(90), 0, 0)); P = rounded(8 * q + .12, 8 * q + .12, .08); tube('rm', [(x, y, 0) for x, y in P + P[:2]], .05, brass, parent=b)
-    glow = mat('glow', '#ffd84a', .4, emit=.75)
-    for f in range(8):
-        for r in range(8): x, y = at(f, r); slab('sq', rounded(q - .015, q - .015, .03), .12, glow if (f, r) in ((3, 4), (2, 6)) else cols[(f + r) % 2], .015, parent=b, loc=(x, y, -.02), rot=(D(90), 0, 0))
-    W, K = gloss('W', '#f7e9cf', rough=.22, sss=.06), gloss('K', '#2b2350', rough=.14)
-    def put(kind, m, f, r, yaw=0, k=.98): e = empty('p', parent=b, loc=(*at(f, r), .05), rot=(0, 0, D(yaw)), scale=k); kind(e, m); return e
-    for kind, m, L in [(pawn, W, [(0, 1), (1, 1), (5, 1), (6, 1), (7, 1), (4, 3)]), (pawn, K, [(0, 5), (1, 6), (5, 6), (6, 6), (7, 6), (4, 4)]), (rook, W, [(0, 0), (5, 0)]), (rook, K, [(0, 7), (7, 7)]), (king, W, [(6, 0)]), (king, K, [(4, 7)]), (bishop, W, [(2, 3)]), (bishop, K, [(5, 5)]), (queen, W, [(3, 0)])]:
-        for f, r in L: put(kind, m, f, r)
-    put(knight, W, 3, 4, 8, 1.18); X, Y = at(2, 6)
-    for u, v, r in ((-.16, .5, .15), (.2, .78, .1), (-.3, .9, .08)): PL.sparkle(b, (X + u, Y, v), r)
+    nx, nz, q = 6, 5, 1.0; b = empty('board', loc=(-.15, .4, .93), rot=(D(-3), 0, D(4)), scale=.86); at = lambda f, r: ((f - (nx - 1) / 2) * q, (r - 4 + 1 - (nz - 1) / 2) * q)   # files a to f, ranks 4 to 8
+    cols = [gloss('dk', '#a97d55', rough=.5, coat=.2), gloss('lt', '#ecd9b8', rough=.5, coat=.2)]; glow = mat('glow', '#ffd84a', .45, emit=.45)
+    slab('fr', rounded(nx * q + .46, nz * q + .46, .26), .34, gloss('fr', '#123a63'), .07, parent=b, loc=(0, .24, 0))
+    for f in range(nx):
+        for r in range(nz):
+            k = r + 3; x, z = at(f, k); slab('sq', rounded(q - .01, q - .01, .02), .12, glow if (f, k) == (2, 6) else cols[(f + k) % 2], .008, parent=b, loc=(x, 0, z))
+    W, K = gloss('W', '#ffffff', rough=.4, coat=.3), gloss('K', '#1d1429', rough=.8, coat=0); edge = gloss('edge', '#241a33', rough=.5, coat=.1)
+    def put(g, white, f, r, size=1.22):
+        x, z = at(f, r)
+        if white: rim = text(g, size, edge, .012, parent=b, loc=(x, -.075, z), font=GLYPHS); rim.data.offset = .024
+        text(g, size, W if white else K, .025, parent=b, loc=(x, -.1, z), font=GLYPHS)
+    for g, white, L in [('\u265c', 0, [(0, 7)]), ('\u265a', 0, [(4, 7)]), ('\u265f', 0, [(0, 6), (1, 6), (5, 6), (4, 4)]), ('\u265f', 1, [(4, 3)]), ('\u265d', 1, [(2, 3)]), ('\u265e', 1, [(3, 4)])]:
+        for f, r in L: put(g, white, f, r)
+    X, Z = at(2, 6); ball('dot', .13, mat('dot', '#a87a12', .5), 32, parent=b, loc=(X, -.06, Z), scale=(1, .25, 1))
     pal('seahorse', (-4.75, -1.0, .75), .72, 38, -4); pal('penguin', (4.3, -1.6, -.42), .66, -24); bubbles((-3.8, -.9, 2.6), 8, (.4, .4, .5)); bubbles((4.0, -.8, 2.2), 7, (.5, .4, .6)); B.shoal_of(M('tang'), 5, (5.6, 4.4, 3.0), (.9, .8, .35), (.2, .27), -1)
 
 

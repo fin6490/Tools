@@ -7,7 +7,7 @@ let pageText = null, wasOpen = false;
 function takePageText() {
   // Only for the game this page was written for: tabs switch games without a reload.
   const copy = document.querySelector(".tool-copy"), app = document.getElementById("app");
-  if (!copy || !app || copy.dataset.for !== app.dataset.view) return null;
+  if (!copy || !app || copy.dataset.for !== app.dataset.view || copy.dataset.own) return null; // data-own: this page shows it itself
   if (!pageText) {
     const fold = copy.querySelector(".tool-more");
     if (!fold) return null;

@@ -3,7 +3,8 @@
 //   index.html (hub), <slug>/index.html per tool, privacy/terms/about pages,
 //   404.html, sitemap.xml, robots.txt. Commit the output — the Pages deploy
 //   uploads static files as-is, so there is no build step in CI.
-import { writeFileSync, mkdirSync, existsSync, readFileSync } from "node:fs";
+import { writeFileSync, mkdirSync, existsSync, readFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SITE, TOOLS, HUB, PAGES, US_DIVE } from "./content.mjs";
@@ -12,15 +13,24 @@ import { ico } from "../js/art.js";
 import { LANDING, fold } from "./landing.mjs";
 import { GK_BANK } from "./divebank.mjs";
 
+// A picture's version comes from the picture itself, so people who come back
+// only download the ones that changed.
+const picTag = (file) => createHash("sha1").update(readFileSync(file)).digest("hex").slice(0, 8);
 // Screenshot card image: small WebP, lazy-loaded so off-screen cards cost nothing.
 const shotImg = (slug, cls = "card-shot") =>
   existsSync(`assets/shots/${slug}.webp`)
-    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=20261224f" alt="" loading="lazy" decoding="async" width="720" height="381" />`
+    ? `<img class="${cls}" src="/assets/shots/${slug}.webp?v=${picTag(`assets/shots/${slug}.webp`)}" alt="" loading="lazy" decoding="async" width="720" height="381" />`
     : "";
 
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const T = SITE.token;
+// A script asking for another version's copy of a file makes everyone download
+// that file twice (and run it twice), so stop here rather than publish it.
+for (const f of [...readdirSync(resolve(ROOT, "js")).filter((x) => x.endsWith(".js")).map((x) => "js/" + x), "sw.js"]) {
+  const old = [...readFileSync(resolve(ROOT, f), "utf8").matchAll(/\.js\?v=(\d{8}[a-z])/g)].find((m) => m[1] !== T);
+  if (old) throw new Error(`${f} asks for version ${old[1]}, but the site is on ${T}`);
+}
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /* ---------- shared fragments ---------- */
@@ -36,8 +46,12 @@ const FAVICON =
 const GROW = `<script data-grow-initializer="">!(function(){window.growMe||((window.growMe=function(e){window.growMe._.push(e);}),(window.growMe._=[]));var go=function(){var e=document.createElement("script");(e.type="text/javascript"),(e.src="https://faves.grow.me/main.js"),(e.defer=!0),e.setAttribute("data-grow-faves-site-id","U2l0ZToxNTUxYWFjNi1jZWUwLTQ0YjYtOTc3OC03YTMyYjhhMzk1MDE=");document.head.appendChild(e);};var later=function(){"requestIdleCallback" in window?requestIdleCallback(go,{timeout:4000}):setTimeout(go,1500);};document.readyState==="complete"?later():window.addEventListener("load",later,{once:true});})();</script>`;
 // Google Analytics 4: js/consent.js asks once and loads it only after Allow.
 const CONSENT = `<script src="/js/consent.js?v=${SITE.token}" defer></script>`;
+// Never finished a daily puzzle: <html class="is-new">. Anything marked .not-new
+// (leagues, boards, trophies) waits until they have, so a first visit is just the
+// puzzles. Set here, before the page draws, so nothing jumps.
+const FIRST_VISIT = `try{var j=function(k){return JSON.parse(localStorage.getItem("spindeck."+k)||"null")||{}},d=j("trophies").days,f=j("dailies").done;if(!(d&&d.length)&&!(f&&Object.keys(f).length)&&!j("dailyset").last)document.documentElement.classList.add("is-new")}catch(e){}`;
 const THEME_INIT =
-  `<script>try{var s=JSON.parse(localStorage.getItem("spindeck.v1"));if(s&&s.theme)document.documentElement.dataset.theme=s.theme;}catch(e){}</script>`;
+  `<script>try{var s=JSON.parse(localStorage.getItem("spindeck.v1"));if(s&&s.theme)document.documentElement.dataset.theme=s.theme;}catch(e){}${FIRST_VISIT}</script>`;
 
 // SW registration (absolute path; works from any route).
 const SW_REG =
@@ -64,6 +78,7 @@ function appHead(path) {
 
 // The header picture each game draws first (js/deepsea-art.js), fetched early.
 const HERO_ART = { "/deep-dive/": "dive", "/math-krillion/": "dive", "/maths-hivemind/": "reef", "/maths-connections/": "connections", "/daily-angle/": "angle", "/maths-1-percent-quiz/": "ladder", "/maths-daily-quiz/": "axiom", "/maths-grid/": "mathsgrid", "/emoji-algebra/": "emojialgebra", "/maths-pips/": "pips", "/chess-puzzle/": "chess" };
+const ART_V = { chess: 2 };   // redrawn since the first set; the same list is in js/dailies.js
 
 function head({ title, description, canonicalPath, jsonld = [], noindex = false }) {
   const url = SITE.origin + canonicalPath;
@@ -71,7 +86,7 @@ function head({ title, description, canonicalPath, jsonld = [], noindex = false 
   // share the site-wide card.
   const slug = canonicalPath.replace(/^\/|\/$/g, "") || "home";
   const own = existsSync(join(ROOT, "assets", "og", slug + ".jpg"));
-  const img = own ? `${SITE.origin}/assets/og/${slug}.jpg?v=4` : SITE.origin + "/assets/og-image.png?v=5";
+  const img = own ? `${SITE.origin}/assets/og/${slug}.jpg?v=5` : SITE.origin + "/assets/og-image.png?v=5";
   const ld = jsonld.map((o) => `<script type="application/ld+json">\n${JSON.stringify(o, null, 2)}\n</script>`).join("\n");
   return `<meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -96,7 +111,7 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow" />\n' : ""}<meta na
 <meta name="twitter:image" content="${img}" />
 
 <link rel="stylesheet" href="/css/styles.css?v=${T}" />
-${HERO_ART[canonicalPath] ? `<link rel="preload" as="image" href="/assets/art/${HERO_ART[canonicalPath]}.webp?v=1" />\n` : ""}${FAVICON}
+${HERO_ART[canonicalPath] ? `<link rel="preload" as="image" fetchpriority="high" href="/assets/art/${HERO_ART[canonicalPath]}.webp?v=${ART_V[HERO_ART[canonicalPath]] || 1}" />\n` : ""}${FAVICON}
 ${appHead(canonicalPath)}
 ${THEME_INIT}
 ${GROW}
@@ -104,20 +119,72 @@ ${CONSENT}
 ${ld}`;
 }
 
-// Nav tabs (real links). `active` = the view for the current page, or null.
-// The tabs are clustered into two labelled groups: "Pick" (choose or randomise
-// something) and "Score & time" (keep score or run a clock). Order within each
-// group is the display order; the TOOLS array order still drives page/sitemap
-// generation. Slugs must match content.mjs.
+// The header's menus, and the home page's folded lists: four plain names, each a
+// short list. `also`: pages that belong to a menu without being listed in it.
+// The Christmas games are in the menus and on the home page from November to
+// Boxing Day: set SEASONAL to true, then back. Their pages, the footer and the
+// sitemap have them all year.
+const SEASONAL = false;
 const TAB_GROUPS = [
-  { label: "Daily puzzles", short: "Dailies", slugs: [{ href: "/daily/", nav: "All dailies + champion board" }, { href: "/league/", nav: "Friend leagues" }, { href: "/class-leaderboard/", nav: "Class leaderboard" }, "deep-dive", "maths-hivemind", "maths-connections", "daily-angle", "maths-1-percent-quiz", "maths-daily-quiz", "maths-grid", "maths-pips", "chess-puzzle", "emoji-algebra"] },
-  { label: "Pick", slugs: ["wheel-of-names", "slot-machine", "dice-roller", "first-player-picker", "random-number-generator", "random-team-generator", "tournament-bracket"] },
-  { label: "Score & time", short: "Score", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
-  { label: "Quiz games", short: "Quiz", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "class-quiz", "christmas-quiz", { href: "/class-live/", nav: "SpinDecks Live" }, "grid-claim"] },
-  { label: "Games", slugs: ["chess", "countdown", "hangman", "noughts-and-crosses", "lexicon", "numberwang", "maths-pirates", "christmas-treasure", "lobster-pots", "great-elf-game", "quiz-dash", "axiom", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion", "new-year-maths-quiz"] },
-  { label: "Premium", slugs: [{ href: "/the-meridian/", nav: "The Meridian", premium: true }, { href: "/hadal/", nav: "HADAL", premium: true }] },
+  { label: "Daily puzzles", short: "Daily", slugs: [{ href: "/daily/", nav: "Today's puzzles" }, "deep-dive", "maths-hivemind", "daily-angle", "maths-1-percent-quiz", "maths-connections", { href: "/lobster-pots/", nav: "Lobster Pots" }, { href: "/league/", nav: "Friend leagues" }],
+    also: ["maths-grid", "maths-daily-quiz", "maths-pips", "chess-puzzle", "emoji-algebra", "lobster-pots"] },
+  { label: "Games", hint: "Chess, hangman, Numberwang…", slugs: [...(SEASONAL ? ["christmas-treasure", "great-elf-game"] : []), "new-year-maths-quiz", "axiom", "numberwang", "maths-pirates", "quiz-dash", "chess", "countdown", "hangman", "noughts-and-crosses", "lexicon"] },
+  { label: "Quizzes", hint: "For a class or a quiz night", slugs: [...(SEASONAL ? ["christmas-quiz"] : []), { href: "/class-live/", nav: "SpinDecks Live" }, "class-quiz", "bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "grid-claim", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion"] },
+  { label: "Tools", hint: "Wheel of names, dice, timers, scores", slugs: ["wheel-of-names", "random-team-generator", "first-player-picker", "slot-machine", "dice-roller", "random-number-generator", "scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter", "tournament-bracket"] },
+  // Only there for people who have it: an empty menu helps nobody.
+  { label: "Premium", premium: true, slugs: [{ href: "/the-meridian/", nav: "The Meridian" }, { href: "/hadal/", nav: "HADAL" }] },
 ];
 const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
+// What each game and tool is called in the menus and the footer. The bit in brackets
+// (what people search for) is only for the footer.
+const LABELS = {
+  "wheel-of-names": "Wheel of names",
+  "random-team-generator": "Team generator",
+  "darts-scoreboard": "Darts scoreboard",
+  "random-number-generator": "Random numbers",
+  "countdown-timer": "Countdown timer",
+  "tally-counter": "Tally counter",
+  "slot-machine": "Slot reels",
+  "dice-roller": "Dice roller",
+  "first-player-picker": "First player",
+  "scorepad": "Score pad",
+  "chess-clock": "Chess clock",
+  "tournament-bracket": "Tournament bracket",
+  "bt-dojo": "The BT Dojo",
+  "reveal-cards": "Reveal cards",
+  "deep-dive": "Deep Dive (maths Krillion)",
+  "ks3-maths-krillion": "KS3 Deep Dive",
+  "gcse-maths-krillion": "GCSE Deep Dive",
+  "a-level-maths-krillion": "A-level Deep Dive",
+  "new-year-maths-quiz": "New Year Dive 2027",
+  "maths-connections": "Maths Connections",
+  "maths-pips": "Maths Pips",
+  "chess": "Chess",
+  "codebreaker": "Codebreaker",
+  "pairs": "Pairs",
+  "bingo": "Bingo",
+  "class-quiz": "Class quiz",
+  "grid-claim": "Grid claim",
+  "countdown": "Countdown game",
+  "hangman": "Hangman",
+  "noughts-and-crosses": "Noughts & crosses",
+  "lexicon": "Lexicon",
+  "emoji-algebra": "Emoji Algebra",
+  "maths-grid": "Maths Grid",
+  "maths-1-percent-quiz": "Percentile (maths 1% Club)",
+  "maths-daily-quiz": "Axiom Daily (maths daily quiz)",
+  "maths-hivemind": "Shoal (maths Noillirk)",
+  "numberwang": "Numberwang",
+  "maths-pirates": "Maths Pirates",
+  "christmas-treasure": "Christmas Treasure",
+  "christmas-quiz": "Christmas Quiz",
+  "lobster-pots": "Lobster Pots",
+  "great-elf-game": "The Great Elf Game",
+  "quiz-dash": "Quiz Dash",
+  "class-clash": "Reef Rivals",
+  "axiom": "Axiom",
+};
+const plainName = (slug) => (LABELS[slug] || TOOL_BY_SLUG[slug].nav).replace(/ \([^)]*\)$/, "");
 
 // Render the grouped nav as compact dropdown menus — one button per group that
 // opens a menu of tools. This keeps the header small even with many tools,
@@ -128,26 +195,23 @@ const TOOL_BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
 const CHEVRON = `<svg class="navgroup-chev" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function tabGroups(active, interactive) {
   const groups = TAB_GROUPS.map((g) => {
-    let groupActive = false;
+    const views = [...g.slugs, ...(g.also || [])].filter((s) => TOOL_BY_SLUG[s]).map((s) => TOOL_BY_SLUG[s].view);
+    const groupActive = interactive && views.includes(active);
     const items = g.slugs.map((slug) => {
-      // A standalone page (not an SPA view): plain link, optionally premium-gated.
-      if (typeof slug === "object") {
-        const cls = "tab navlink" + (slug.premium ? " navitem-premium" : "");
-        const badge = slug.premium ? ` <span class="nav-prem">Premium</span>` : "";
-        return `          <a class="${cls}" href="${slug.href}">${esc(slug.nav)}${badge}</a>`;
-      }
+      // A standalone page (not an SPA view): plain link.
+      if (typeof slug === "object") return `          <a class="tab navlink" href="${slug.href}">${esc(slug.nav)}</a>`;
       const t = TOOL_BY_SLUG[slug];
       if (!t) return "";
       const on = interactive && t.view === active;
-      if (on) groupActive = true;
       const attrs = interactive
         ? ` data-view-btn="${t.view}"${on ? ' aria-current="page"' : ""}`
         : "";
-      return `          <a class="tab${on ? " is-active" : ""}"${attrs} href="/${t.slug}/">${esc(t.nav)}</a>`;
+      return `          <a class="tab${on ? " is-active" : ""}"${attrs} href="/${t.slug}/">${esc(plainName(slug))}</a>`;
     }).join("\n");
-    return `      <details class="navgroup${groupActive ? " is-active" : ""}">
+    // The shared name means opening one shuts the one before, at once and without a script.
+    return `      <details name="menus" class="navgroup${groupActive ? " is-active" : ""}${g.premium ? " navgroup-premium" : ""}"${interactive && views.length ? ` data-views="${views.join(" ")}"` : ""}>
         <summary class="navgroup-btn">${g.short ? `<span class="ng-full">${esc(g.label)}</span><span class="ng-short">${esc(g.short)}</span>` : esc(g.label)}${CHEVRON}</summary>
-        <div class="navgroup-menu">
+        <div class="navgroup-menu${g.slugs.length > 8 ? " is-long" : ""}">
 ${items}
         </div>
       </details>`;
@@ -171,9 +235,6 @@ function topbar(active) {
     ${BRAND}
     ${tabs(active)}
     <div class="topbar-actions">
-      <a id="tipTopBtn" class="tip-top" hidden target="_blank" rel="noopener" title="Support SpinDecks with a tip">
-        <svg class="tip-top-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h12v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z"/><path d="M16 9h2.2a2 2 0 0 1 0 4H16"/><path d="M7 2.6c.5.8.2 1.4-.1 2.1M11 2.6c.5.8.2 1.4-.1 2.1"/></svg><span class="tip-top-label">Buy me a coffee</span>
-      </a>
       <button id="themeToggle" class="icon-btn" title="Toggle theme" aria-label="Toggle light/dark theme">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>
       </button>
@@ -184,12 +245,15 @@ function topbar(active) {
         <button id="menuBtn" class="icon-btn" title="More" aria-haspopup="true" aria-label="More options">⋯</button>
         <div id="menuPanel" class="menu-panel" hidden>
           <button id="installBtn" data-action="install" hidden>Install app</button>
-          <button id="greenBtn" data-action="greenscreen" title="Solid green background for OBS chroma key — best with fullscreen (G)">Green screen (chroma key)</button>
+          <button class="menu-phone" data-action="theme">Light / dark theme</button>
+          <button class="menu-phone" data-action="focus">Fullscreen</button>
+          <button id="greenBtn" class="menu-tools" data-action="greenscreen" title="Solid green background for OBS chroma key — best with fullscreen (G)">Green screen (chroma key)</button>
+          <button class="menu-tools" data-action="export">Export all (JSON)</button>
+          <button class="menu-tools" data-action="import">Import (JSON)</button>
+          <button class="menu-tools" data-action="share">Copy share link (this wheel)</button>
+          <button class="menu-tools" data-action="reset">Reset everything</button>
           <button data-action="support">SpinDecks Pro &amp; support</button>
-          <button data-action="export">Export all (JSON)</button>
-          <button data-action="import">Import (JSON)</button>
-          <button data-action="share">Copy share link (this wheel)</button>
-          <button data-action="reset">Reset everything</button>
+          <a href="https://ko-fi.com/spindecks" target="_blank" rel="noopener">Buy me a coffee</a>
           <a href="/about/">About / help</a>
         </div>
       </div>
@@ -218,75 +282,20 @@ const TRIP_MATHS = "https://www.tripmaths.com/";
 const tripMathsLine = (level) => `<p class="trip-line">Want help with the maths? <a href="${TRIP_MATHS}" target="_blank" rel="noopener">Trip Maths</a> is our AI tutor for ${level}.</p>`;
 
 function footer() {
-  const footerLabels = {
-    "wheel-of-names": "Wheel of names",
-    "random-team-generator": "Team generator",
-    "darts-scoreboard": "Darts scoreboard",
-    "random-number-generator": "Random numbers",
-    "countdown-timer": "Countdown timer",
-    "tally-counter": "Tally counter",
-    "slot-machine": "Slot reels",
-    "dice-roller": "Dice roller",
-    "first-player-picker": "First player",
-    "scorepad": "Score pad",
-    "chess-clock": "Chess clock",
-    "tournament-bracket": "Tournament bracket",
-    "bt-dojo": "The BT Dojo",
-    "reveal-cards": "Reveal cards",
-    "deep-dive": "Deep Dive (maths Krillion)",
-    "ks3-maths-krillion": "KS3 Deep Dive",
-    "gcse-maths-krillion": "GCSE Deep Dive",
-    "a-level-maths-krillion": "A-level Deep Dive",
-    "new-year-maths-quiz": "New Year Dive 2027",
-    "maths-connections": "Maths Connections",
-    "maths-pips": "Maths Pips",
-    "chess": "Chess",
-    "codebreaker": "Codebreaker",
-    "pairs": "Pairs",
-    "bingo": "Bingo",
-    "class-quiz": "Class quiz",
-    "grid-claim": "Grid claim",
-    "countdown": "Countdown game",
-    "hangman": "Hangman",
-    "noughts-and-crosses": "Noughts & crosses",
-    "lexicon": "Lexicon",
-    "emoji-algebra": "Emoji Algebra",
-    "maths-grid": "Maths Grid",
-    "maths-1-percent-quiz": "Percentile (maths 1% Club)",
-    "maths-daily-quiz": "Axiom Daily (maths daily quiz)",
-    "maths-hivemind": "Shoal (maths Noillirk)",
-    "numberwang": "Numberwang",
-    "maths-pirates": "Maths Pirates",
-    "christmas-treasure": "Christmas Treasure",
-    "christmas-quiz": "Christmas Quiz",
-    "lobster-pots": "Lobster Pots",
-    "great-elf-game": "The Great Elf Game",
-    "quiz-dash": "Quiz Dash",
-    "class-clash": "Reef Rivals",
-    "axiom": "Axiom",
-  };
-  const toolLinks = TOOLS.filter((t) => !t.hidden).map((t) => `<a href="/${t.slug}/">${footerLabels[t.slug] || t.nav}</a>`).join("\n        ");
+  const toolLinks = TOOLS.filter((t) => !t.hidden).map((t) => `<a href="/${t.slug}/">${LABELS[t.slug] || t.nav}</a>`).join("\n        ");
   return `<footer class="site-footer">
     <div class="footer-cols">
-      <div class="footer-col">
-        <p class="footer-brand">SpinDecks</p>
-        <p class="muted">Free, no accounts, works offline.</p>
-      </div>
       <nav class="footer-col footer-more" aria-label="More">
-        <p class="footer-head">More</p>
         <a href="/teachers/">For teachers</a>
-        <a href="/maths-quiz-questions/">Maths quiz questions</a>
-        <a href="/emoji-maths-puzzles/">Emoji maths puzzles</a>
-        <a href="/games-like-pointless/">Games like Pointless</a>
-        <a href="/family-fortunes-game-online/">Family Fortunes-style game</a>
         <a href="${TRIP_MATHS}" target="_blank" rel="noopener">Trip Maths: AI maths tutor</a>
         <a href="/about/">About</a>
         <a href="/privacy/">Privacy</a>
         <a href="/terms/">Terms</a>
         <a href="https://ko-fi.com/spindecks" target="_blank" rel="noopener">Support / tip</a>
       </nav>
-      <div class="footer-col footer-suggest">
-        <p class="footer-head">Ideas</p>
+    </div>
+    <details class="footer-all footer-suggest">
+      <summary>Suggest an idea</summary>
         <form id="suggestForm" class="suggest-form" action="https://formspree.io/f/xzdnlkjp" method="POST">
           <label for="suggestText" class="muted suggest-label">What else would you like to see?</label>
           <input type="hidden" name="_subject" value="SpinDecks suggestion" />
@@ -297,15 +306,18 @@ function footer() {
           </div>
         </form>
         <p id="suggestNote" class="muted suggest-note" hidden></p>
-      </div>
-    </div>
+    </details>
     <details class="footer-all">
       <summary>All games and tools</summary>
       <nav aria-label="All games and tools">
         ${toolLinks}
+        <a href="/maths-quiz-questions/">Maths quiz questions</a>
+        <a href="/emoji-maths-puzzles/">Emoji maths puzzles</a>
+        <a href="/games-like-pointless/">Games like Pointless</a>
+        <a href="/family-fortunes-game-online/">Family Fortunes-style game</a>
       </nav>
     </details>
-    <p class="footer-legal muted">© ${new Date().getFullYear()} SpinDecks · free · no accounts · your data stays in your browser</p>
+    <p class="footer-legal muted">© ${new Date().getFullYear()} SpinDecks · free · no account needed</p>
   </footer>
   <script type="module" src="/js/suggest.js?v=${T}"></script>
   <script type="module" src="/js/topbar.js?v=${T}"></script>
@@ -732,17 +744,21 @@ const PANELS = String.raw`  <!-- WHEEL -->
   <main class="view view-xquiz" data-view-panel="xquiz" hidden>
     <section class="panel xquiz-panel" aria-label="Christmas Quiz"></section>
   </main>
-  <!-- LOBSTER POTS (print-and-play business game; lobster.js builds the screens) -->
+  <!-- LOBSTER POTS (the game's own page; lobster.js builds the class version folded underneath) -->
   <main class="view view-lobster" data-view-panel="lobster" hidden>
-    <a class="lp-play" href="/lobster-pots/play/">
-      <img src="/assets/shots/lobster-pots.webp?v=20261224f" alt="" width="720" height="394" />
-      <span class="lp-play-text">
-        <span class="lp-play-title">Play Lobster Pots online</span>
-        <span class="lp-play-desc">Read the forecast, set your pots and beat four rival skippers.</span>
-      </span>
-      <span class="btn primary lp-play-btn">Play now</span>
+    <a class="hub-dive lp-hero" href="/lobster-pots/play/" data-dl-to="lobster-pots" data-dl-from="lobster-page" data-dl-where="hero">
+      <img class="hub-dive-bg" src="/assets/art/village.webp?v=1" width="1320" height="600" alt="A cartoon fishing village, with a lobster in a red boat" />
+      <span class="hub-dive-txt"><img class="lp-logo" src="/assets/art/lp-logo.webp?v=1" width="560" height="262" alt="Lobster Pots" /><span class="hub-dive-ttl">Outfish four rivals in ten days</span><span class="btn primary hub-dive-go">Play free →</span></span>
     </a>
-    <section class="panel lobster-panel" aria-label="Lobster Pots print-and-play business game"></section>
+    <div class="lp-cards">
+      <figure><img src="/assets/art/lp-fish.webp?v=1" width="800" height="600" alt="" loading="lazy" /><figcaption><b>Fish</b> Far out pays more, until a storm.</figcaption></figure>
+      <figure><img src="/assets/art/lp-spend.webp?v=1" width="800" height="600" alt="" loading="lazy" /><figcaption><b>Spend</b> Hats, pets, even a cottage.</figcaption></figure>
+      <figure><img src="/assets/art/lp-win.webp?v=1" width="800" height="600" alt="" loading="lazy" /><figcaption><b>Win</b> 17 medals, each with a prize.</figcaption></figure>
+    </div>
+    <details class="lp-class">
+      <summary>Play it with a class <span>Print the sheets and run it from the board</span></summary>
+      <section class="panel lobster-panel" aria-label="Lobster Pots for a class"></section>
+    </details>
   </main>
   <!-- THE GREAT ELF GAME (print-and-play Christmas business game; elf.js builds the screens) -->
   <main class="view view-elf" data-view-panel="elf" hidden>
@@ -852,9 +868,9 @@ const MODALS = String.raw`  <div id="winnerModal" class="modal" hidden>
         <h2 id="supportTitle">SpinDecks <span class="pro-badge">Pro</span></h2>
         <button id="supportClose" class="icon-btn" aria-label="Close">✕</button>
       </div>
-      <p class="muted support-lead">SpinDecks is free, and always will be. An optional Pro tier adds extras for teachers and creators — sign in with the <strong>Account</strong> button (top right) to turn it on with an unlock code.</p>
+      <p class="muted support-lead">SpinDecks is free, and always will be. Signing in is free too, and keeps your scores and streaks on every device. Premium adds extras for teachers and creators:</p>
       <ul class="pro-list">
-        <li><span class="pro-live">Live</span> Cloud sync — your wheels, quiz sets and leaderboards on every device</li>
+        <li><span class="pro-live">Live</span> Your wheels, quiz sets and their leaderboards on every device</li>
         <li><span class="pro-live">Live</span> Custom branding — your accent colour and name on screen</li>
         <li><span class="pro-live">Live</span> Higher limits — unlimited saved wheels and question sets</li>
         <li><span class="pro-live">Live</span> Leaderboard export — download class results as CSV</li>
@@ -874,8 +890,10 @@ const MODALS = String.raw`  <div id="winnerModal" class="modal" hidden>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>`;
 
 // Reveal the active panel by stripping its `hidden` attribute.
+// Every page holds every panel, so pictures in the hidden ones wait until they're shown.
 function activate(view) {
-  return PANELS.replace(`data-view-panel="${view}" hidden`, `data-view-panel="${view}"`);
+  const page = PANELS.replace(`data-view-panel="${view}" hidden`, `data-view-panel="${view}"`);
+  return page.replace(/<main [^>]*\shidden>[\s\S]*?<\/main>/g, (m) => m.replace(/<img (?![^>]*loading=)/g, '<img loading="lazy" '));
 }
 
 /* ---------- tool-page prose ---------- */
@@ -901,7 +919,7 @@ function toolCopy(t) {
       return `<a class="related-card${shot ? " has-shot" : ""}" href="/${s}/">${shot}<span class="related-card-name">${name}</span></a>`;
     })
     .join("\n          ");
-  return `<section class="tool-copy" data-for="${t.view}">
+  return `<section class="tool-copy" data-for="${t.view}"${t.ownHow ? ' data-own="1"' : ""}>
       <h1>${t.h1}</h1>${t.tripMaths ? "\n      " + tripMathsLine(t.tripMaths) : ""}
       <details class="tool-more">
         <summary>${how}</summary>
@@ -923,21 +941,25 @@ function toolCopy(t) {
           </div>
         </div>
       </details>
-      <nav class="tool-related" aria-label="More games and tools">
-        <h2>More tools to try</h2>
+      ${DAILY_TOOLS.has(t.slug) ? `<nav class="tool-related is-daily" aria-label="More to play">
+        ${lpBanner("game", "Fish, spend, build your village")}
+        <p class="related-all"><a href="/daily/">All ten daily puzzles →</a></p>
+      </nav>` : `<nav class="tool-related" aria-label="More games and tools">
+        <h2>${t.slug === "lobster-pots" ? "Today's puzzles" : "More tools to try"}</h2>
         <div class="related-grid">
           ${related}
         </div>
-      </nav>
+      </nav>`}
     </section>`;
 }
 
 // Internal links to related tools — same hub category first (padded with other
 // maths games). Keeps every tool page linked into the site rather than a dead end.
 function relatedFor(slug) {
+  if (slug === "lobster-pots") return ["deep-dive", "maths-hivemind", "daily-angle", "maths-1-percent-quiz"];
   const grp = HUB_CATS.find((c) => c.slugs.includes(slug));
   let sl = grp ? grp.slugs.filter((s) => s !== slug) : [];
-  // Dailies link to the rest of the daily five first, then the more dailies.
+  // Dailies link to the rest of the main five first, then the others.
   if (grp && /daily puzzles/i.test(grp.label)) sl = HUB_CATS.filter((c) => /daily puzzles/i.test(c.label)).flatMap((c) => c.slugs).filter((s) => s !== slug);
   if (sl.length < 4) sl = sl.concat(HUB_CATS[0].slugs.filter((s) => s !== slug && !sl.includes(s)));
   return sl.filter((s) => TOOL_BY_SLUG[s] && !TOOL_BY_SLUG[s].hidden).slice(0, 6);
@@ -1054,46 +1076,53 @@ ${SW_REG}
 </html>`;
 }
 
+// A New Year line on the home page. It takes itself down after 10 January 2027.
+const NY_UNTIL = Date.UTC(2027, 0, 11);
+const NEW_YEAR = Date.now() < NY_UNTIL ? `        <p class="related-all hub-ny"><a href="/new-year-maths-quiz/">Happy New Year! Dive into 2027 →</a></p><script>if(Date.now()>${NY_UNTIL})document.querySelector(".hub-ny").remove()</script>\n` : "";
 // Hub layout: tools grouped into clear categories with a short one-line blurb
 // each (kept here so the cards stay tight without touching every tool's content).
 const HUB_CATS = [
-  { label: "Daily puzzles", short: "Dailies", slugs: ["deep-dive", "daily-angle", "maths-1-percent-quiz", "maths-hivemind", "maths-connections"] },
-  { label: "More daily puzzles", slugs: ["maths-daily-quiz", "maths-grid", "emoji-algebra", "maths-pips", "chess-puzzle"] },
-  { label: "Maths games", slugs: ["new-year-maths-quiz", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion", "numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "axiom"] },
+  { label: "Daily puzzles", slugs: ["deep-dive", "maths-hivemind", "daily-angle", "maths-1-percent-quiz", "maths-connections"] },
+  { label: "More daily puzzles", slugs: ["maths-grid", "maths-daily-quiz", "maths-pips", "chess-puzzle", "emoji-algebra"] },
+  { label: "Maths games", slugs: ["new-year-maths-quiz", "axiom", "numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion"] },
   { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
   { label: "Word & puzzle games", slugs: ["chess", "lexicon", "hangman", "countdown", "noughts-and-crosses"] },
   { label: "Classroom pickers", slugs: ["wheel-of-names", "random-team-generator", "first-player-picker", "slot-machine", "dice-roller", "random-number-generator", "tournament-bracket"] },
   { label: "Scoreboards & timers", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
   { label: "Seasonal", slugs: ["christmas-quiz", "christmas-treasure", "great-elf-game"] },
 ];
-// Daily-section cards that should open somewhere other than the tool page.
-const HUB_HREF = { "lobster-pots": "/lobster-pots/play/" };
 // The daily line-up for the /daily/ page (keep in sync with DAILIES in js/dailies.js).
-// The first five are the daily five (the main games, in play order).
+// The first five are today's puzzles (the main games, in play order).
 const DAILY_PAGE = [
-  ["deep-dive", "deep-dive", "/deep-dive/", "Deep Dive (maths Krillion)", "Seven prompts where the rarest answer wins."],
-  ["angle", "daily-angle", "/daily-angle/", "Daily Angle", "Four rounds: guess, draw, compare, spot it."],
-  ["percentile", "maths-1-percent-quiz", "/maths-1-percent-quiz/", "Percentile (maths 1% Club)", "11 questions. One wrong answer and you're out."],
-  ["shoal", "maths-hivemind", "/maths-hivemind/", "Shoal (maths Noillirk)", "Seven prompts where the most common answer wins."],
-  ["connections", "maths-connections", "/maths-connections/", "Maths Connections", "Sort 16 tiles into 4 hidden maths groups."],
-  ["axiom-daily", "maths-daily-quiz", "/maths-daily-quiz/", "Axiom Daily (maths daily quiz)", "A crossword made of sums."],
-  ["maths-grid", "maths-grid", "/maths-grid/", "Maths Grid", "Every number fits its row and its column."],
-  ["pips", "maths-pips", "/maths-pips/", "Maths Pips", "Place the dominoes so every region's rule holds."],
-  ["chess-puzzle", "chess-puzzle", "/chess-puzzle/", "Daily Chess Puzzle", "A real tactic every day: easy Monday, tough Saturday."],
-  ["emoji-algebra", "emoji-algebra", "/emoji-algebra/", "Emoji Algebra", "Work out what each fruit is worth."],
+  ["deep-dive", "deep-dive"],
+  ["shoal", "maths-hivemind"],
+  ["angle", "daily-angle"],
+  ["percentile", "maths-1-percent-quiz"],
+  ["connections", "maths-connections"],
+  ["maths-grid", "maths-grid"],
+  ["axiom-daily", "maths-daily-quiz"],
+  ["pips", "maths-pips"],
+  ["chess-puzzle", "chess-puzzle"],
+  ["emoji-algebra", "emoji-algebra"],
 ];
+const DAILY_TOOLS = new Set(DAILY_PAGE.map((d) => d[1]));
+// Lobster Pots' picture and button: the home page, /daily/ and under every daily.
+const lpBanner = (from, line, attrs = "") => `<a class="hub-dive lp-banner" href="/lobster-pots/play/"${attrs} data-dl-to="lobster-pots" data-dl-from="${from}" data-dl-where="banner">
+    <img class="hub-dive-bg" src="/assets/art/village.webp?v=1" width="1320" height="600" alt="" loading="lazy" />
+    <span class="hub-dive-txt"><img class="lp-logo" src="/assets/art/lp-logo.webp?v=1" width="560" height="262" alt="Lobster Pots" loading="lazy" /><span class="hub-dive-ttl">${line}</span><span class="btn primary hub-dive-go">Go fishing →</span></span>
+  </a>`;
 const HUB_BLURB = {
-  "maths-1-percent-quiz": "11 questions. One wrong answer and you're out.",
-  "daily-angle": "Guess it, draw it, compare it, spot it.",
-  "maths-hivemind": "The most common answer wins.",
+  "maths-1-percent-quiz": "Eleven questions, each harder than the last.",
+  "daily-angle": "How good is your eye for angles?",
+  "maths-hivemind": "Say what most people would say.",
   "maths-daily-quiz": "A crossword made of sums.",
   "maths-grid": "Every number fits its row and column.",
-  "deep-dive": "The rarest answer wins.",
+  "deep-dive": "Think of an answer nobody else will.",
   "ks3-maths-krillion": "Years 7–9. Rarer answers dive deeper.",
   "gcse-maths-krillion": "GCSE prompts. Rarer answers dive deeper.",
   "a-level-maths-krillion": "A-level prompts. Rarer answers dive deeper.",
   "new-year-maths-quiz": "Seven prompts about the number 2027.",
-  "lobster-pots": "Outfish four rivals in 14 days.",
+  "lobster-pots": "Outfish four rivals in ten days.",
   "maths-connections": "Sort 16 tiles into 4 hidden groups.",
   "maths-pips": "Place the dominoes so every rule holds.",
   "chess": "Play a friend or the computer.",
@@ -1110,7 +1139,7 @@ const HUB_BLURB = {
   "bingo": "Bingo cards on any topic.",
   "grid-claim": "Answer to claim the grid.",
   "lexicon": "A five-letter word every day.",
-  "emoji-algebra": "Work out what each fruit is worth.",
+  "emoji-algebra": "Work out what each picture is worth.",
   "hangman": "Your own words or ready-made topics.",
   "countdown": "Letters, numbers and the conundrum.",
   "noughts-and-crosses": "Two players or the computer.",
@@ -1135,45 +1164,46 @@ function hubPage() {
   const hubCard = (slug) => {
     const t = bySlug[slug];
     if (!t || t.hidden) return "";
-    const title = t.h1.replace(/ —.*/, "");
+    const title = plainName(slug);
     const desc = HUB_BLURB[slug] || t.hubDesc || (t.intro.split(". ")[0] + ".");
     const shot = shotImg(slug);
     const dailyId = (DAILY_PAGE.find((d) => d[1] === slug) || [])[0];
-    const href = HUB_HREF[slug] || `/${t.slug}/`;
-    return `        <a class="hub-card${shot ? " has-shot" : ""}" href="${href}"${dailyId ? ` data-daily-id="${dailyId}"` : ""}>
+    return `        <a class="hub-card${shot ? " has-shot" : ""}" href="/${t.slug}/"${dailyId ? ` data-daily-id="${dailyId}"` : ""}>
           ${shot}<span class="hub-card-body"><span class="hub-card-title">${title}</span>
           <span class="hub-card-desc">${desc}</span></span>
         </a>`;
   };
-  // Deep Dive's group game, right under the dailies.
-  const PARTY_INVITE = `
-      <a class="pp-invite" href="/deep-dive/?room=1">${ico("phone")}<div><b>Play live with friends</b><span>A phone each, or pass one round.</span></div></a>`;
-  // The school tools sit below the puzzles and games, just above the pickers and timers.
-  const TEACH = `
-      <section class="hub-cat">
-        <h2 class="hub-cat-ttl">For the classroom</h2>
-        <div class="hub-grid">
-          <a class="hub-card hr-feature starter-feature" href="/reveal-cards/?starter=1">
+  // The big game gets its own picture; it isn't in the list of maths games as well.
+  const FISHING = lpBanner("home", "Outfish your rivals, then build up your village");
+  // The quizzes lead with the two made for a whole class.
+  const TEACH = `          <a class="hub-card hr-feature starter-feature" href="/reveal-cards/?starter=1">
             <span class="hr-badge starter-badge">Starter</span>
-            <span class="hub-card-title">Lesson starter — questions on the board</span>
+            <span class="hub-card-title">Lesson starter</span>
             <span class="hub-card-desc">Questions on one board, answers revealed together.</span>
           </a>
           <a class="hub-card hr-feature cl-feature" href="/class-live/">
-            <span class="hr-badge cl-badge">Live · classroom</span>
-            <span class="hub-card-title">SpinDecks Live — whole-class quiz</span>
+            <span class="hr-badge cl-badge">Live</span>
+            <span class="hub-card-title">SpinDecks Live</span>
             <span class="hub-card-desc">Your class joins on their own phones with a PIN.</span>
           </a>
-        </div>
-      </section>`;
-  // The picture at the top is Deep Dive, so the first section lists the other four.
-  const cats = HUB_CATS.map((c) => (c.label === "Daily puzzles" ? { ...c, name: "Today's other four", slugs: c.slugs.slice(1) } : c));
-  const cards = cats.map((c) => `      <section class="hub-cat${c.label === "Daily puzzles" ? " hub-daily" : ""}">
-        <h2 class="hub-cat-ttl">${c.name || c.label}${c.label === "Daily puzzles" ? ` <a class="hub-cat-link" href="/daily/">🏆 Champion board →</a>` : ""}</h2>${c.label === "Daily puzzles" ? `
-        <p class="hub-daily-prog" data-daily-progress></p>` : ""}
+`;
+  // The picture at the top is Deep Dive, so the cards are the other four. Then the
+  // big game, and everything else in the same three lists as the menus.
+  const cards = `      <section class="hub-cat hub-daily">
+        <h2 class="hub-cat-ttl">Then try <a class="hub-cat-link not-new" href="/daily/#dailyComboBoard">🏆 Leaderboard →</a></h2>
+        <p class="hub-daily-prog" data-daily-progress></p>
         <div class="hub-grid">
-${c.slugs.map(hubCard).filter(Boolean).join("\n")}
+${DAILY_PAGE.slice(1, 5).map((d) => hubCard(d[1])).join("\n")}
         </div>
-      </section>${c.label === "Daily puzzles" ? PARTY_INVITE : c.label === "Word & puzzle games" ? TEACH : ""}`).join("\n");
+        <p class="related-all"><a href="/daily/">All ten daily puzzles →</a></p>
+${NEW_YEAR}      </section>
+      ${FISHING}
+${TAB_GROUPS.filter((g) => g.hint).map((g) => `      <details class="hub-cat hub-fold">
+        <summary><h2 class="hub-cat-ttl">${g.label}</h2><span class="hub-fold-hint">${g.hint}</span></summary>
+        <div class="hub-grid">
+${g.label === "Quizzes" ? TEACH : ""}${g.slugs.filter((s) => typeof s === "string").map(hubCard).filter(Boolean).join("\n")}
+        </div>
+      </details>`).join("\n")}`;
   const ld = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -1191,12 +1221,12 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main">
   <h1>${HUB.h1}</h1>
+  <p class="lede">${HUB.intro}</p>
   <a class="hub-dive" href="/deep-dive/" data-hub-dive>
     <img class="hub-dive-bg" src="/assets/art/dive.webp?v=1" width="1320" height="600" alt="" fetchpriority="high" />
     <span class="hub-dive-sub" aria-hidden="true"><img src="/assets/art/sub.webp?v=1" width="520" height="400" alt="" /><span class="hub-dive-pal" data-hub-pal></span></span>
     <span class="hub-dive-txt"><span class="hub-dive-kick" data-hub-kick>Today's Deep Dive</span><span class="hub-dive-ttl" data-hub-ttl>Think of an answer nobody else will</span><span class="btn primary hub-dive-go" data-hub-go>Play free →</span></span>
   </a>
-  <p class="lede">${HUB.intro}</p>
   <div class="hub-cats">
 ${cards}
       <section class="hub-cat hub-premium" data-premium-section hidden>
@@ -1228,22 +1258,15 @@ ${SW_REG}
 // combined "Daily Champion" leaderboard (js/dailyhub.js fills both in).
 function dailyPage() {
   const title = "Daily Puzzles — Free Daily Maths & Word Games | SpinDecks";
-  const description = "Free daily puzzles, new every day and the same for everyone. The daily five: Deep Dive (maths Krillion), Shoal (maths Noillirk), Maths Connections, Daily Angle and Percentile (maths 1% Club). Plus Axiom Daily, Maths Grid, Emoji Algebra, Maths Pips, a chess puzzle and a Lobster Pots bonus, and a combined Daily Champion leaderboard.";
+  const description = "Free daily puzzles, new every day and the same for everyone. Start with Deep Dive (maths Krillion), Shoal (maths Noillirk), Daily Angle, Percentile (maths 1% Club) and Maths Connections. Plus Maths Grid, Axiom Daily, Maths Pips, a chess puzzle, Emoji Algebra and a Lobster Pots bonus, and a combined Daily Champion leaderboard.";
   const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: "SpinDecks daily puzzles", url: SITE.origin + "/daily/", description };
   const h = head({ title, description, canonicalPath: "/daily/", jsonld: [ld] });
-  const card = ([id, slug, href, name, blurb], n) => {
-    const shot = shotImg(slug);
-    return `      <a class="hub-card dl-card${shot ? " has-shot" : ""}" href="${href}" data-daily-id="${id}">
-        ${n ? `<span class="dl-card-n" aria-label="Number ${n}">${n}</span>` : ""}${shot}<span class="hub-card-body"><span class="hub-card-title">${esc(name)}</span>
-        <span class="hub-card-desc">${esc(blurb)}</span></span>
+  const card = ([id, slug]) => `      <a class="hub-card dl-card has-shot" href="/${slug}/" data-daily-id="${id}">
+        ${shotImg(slug)}<span class="hub-card-body"><span class="hub-card-title">${esc(plainName(slug))}</span>
+        <span class="hub-card-desc">${esc(HUB_BLURB[slug])}</span></span>
       </a>`;
-  };
-  const five = DAILY_PAGE.slice(0, 5).map((d, i) => card(d, i + 1)).join("\n");
-  const more = DAILY_PAGE.slice(5).map((d) => card(d, 0)).join("\n") + `
-      <a class="hub-card dl-card dl-bonus-card${shotImg("lobster-pots") ? " has-shot" : ""}" href="/lobster-pots/play/" data-daily-id="lobster-pots">
-        ${shotImg("lobster-pots")}<span class="dl-bonus-tag">Bonus</span><span class="hub-card-body"><span class="hub-card-title">🦞 Lobster Pots — Daily Catch</span>
-        <span class="hub-card-desc">One fishing trip a day, for up to 50 bonus points.</span></span>
-      </a>`;
+  const five = DAILY_PAGE.slice(0, 5).map(card).join("\n");
+  const more = DAILY_PAGE.slice(5).map(card).join("\n");
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -1253,27 +1276,24 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main daily-main">
   <h1>Daily puzzles</h1>
-  <p class="lede">New every day, the same for everyone.</p>
   <div id="dailyResult"></div>
   <div id="dailySetCard" class="dl-setcard"></div>
-  <div id="dailyReminder" class="rm-mount"></div>
-  <div id="dailyFestive" class="dl-festive-mount"></div>
-  <h2 class="dl-grid-ttl dl-section-ttl">The daily five</h2>
-  <div class="hub-grid dl-grid">
+  <h2 class="dl-grid-ttl dl-section-ttl">Today's puzzles</h2>
+  <div class="hub-grid dl-grid dl-rows dl-five">
 ${five}
   </div>
-  <div id="dailyComboBoard" class="dl-board-mount"></div>
-  <p class="dl-class-mount"><a id="dailyLeague" class="dl-class-link" href="/league/?new=1">Make a league for your group chat →</a><span class="dl-class-sep" aria-hidden="true"> · </span><a id="dailyClass" class="dl-class-link" href="/class-leaderboard/">Teachers: make a class leaderboard →</a></p>
-  <h2 class="dl-grid-ttl dl-section-ttl">More dailies</h2>
-  <div class="hub-grid dl-grid">
+  ${lpBanner("daily", "Today's Daily Catch: up to 50 bonus points", ' data-daily-id="lobster-pots"')}
+  <div id="dailyComboBoard" class="dl-board-mount not-new"></div>
+  <div id="dailyReminder" class="rm-mount not-new"></div>
+  <p class="dl-class-mount dl-groups not-new"><a id="dailyLeague" class="btn ghost" href="/league/?new=1">Make a league with friends</a><a id="dailyClass" class="btn ghost" href="/class-leaderboard/" hidden>Class leaderboard</a></p>
+  <h2 class="dl-grid-ttl dl-section-ttl">More puzzles</h2>
+  <div class="hub-grid dl-grid dl-rows">
 ${more}
   </div>
-  <section id="dailyTrophies" class="dl-trophies-mount" aria-label="Trophies and pals"></section>
-${fold("How it works", `  <p>New puzzles arrive at midnight UK time and they're the same for everyone. Play any three for the day: ${DAILY_PAGE.slice(0, 5).map(([, , href, name]) => `<a href="${href}">${name}</a>`).join(", ")}, or any of the others.</p>
+  <section id="dailyTrophies" class="dl-trophies-mount not-new" aria-label="Trophies and pals"></section>
+${fold("How it works", `  <p>New puzzles arrive at midnight UK time and they're the same for everyone. Play any three for the day: ${DAILY_PAGE.slice(0, 5).map(([, slug]) => `<a href="/${slug}/">${LABELS[slug] || TOOL_BY_SLUG[slug].nav}</a>`).join(", ")}, or any of the others.</p>
   <h2>Daily Champion points</h2>
-  <p>Every daily is worth up to 100 points: 10 for playing, plus up to 90 for how close you got to the day's best. The Lobster Pots Daily Catch adds a bonus of up to 50. The week's table adds up every day's points and starts again on Monday at midnight UK time.</p>
-  <h2>Festive days</h2>
-  <p>On Christmas Eve, Christmas Day, Boxing Day, New Year's Eve and New Year's Day, Deep Dive, Shoal, Connections and Percentile get festive prompts.</p>`)}
+  <p>Every daily is worth up to 100 points: 10 for playing, plus up to 90 for how close you got to the day's best. The Lobster Pots Daily Catch adds a bonus of up to 50. The week's table adds up every day's points and starts again on Monday at midnight UK time.</p>`)}
 </main>
 ${footer()}
 ${SITE_JS}
@@ -1289,7 +1309,7 @@ ${SW_REG}
 const CLASS_FAQ = [
   ["Do pupils need an account or an email address?", "No. Pupils type the class code and a first name or nickname, and that's it. Their scores post from their own browser, like everyone else's on the daily boards."],
   ["Do I need to sign up to make a class?", "No. Type a class name and you get a code straight away. The browser you made it on keeps the key that lets you remove names or delete the class, so make it on the computer you teach from."],
-  ["What counts on the class board?", "Every daily puzzle: Deep Dive, Shoal, Maths Connections, Daily Angle, Percentile and the five more dailies. Each is worth up to 100 Champion points a day (10 for playing, plus up to 90 for how close you got to the day's best in the world). There's also a board of each pupil's deepest KS3, GCSE and A-level practice dive this week."],
+  ["What counts on the class board?", "Every daily puzzle: Deep Dive, Shoal, Daily Angle, Percentile, Maths Connections and the five more dailies. Each is worth up to 100 Champion points a day (10 for playing, plus up to 90 for how close you got to the day's best in the world). There's also a board of each pupil's deepest KS3, GCSE and A-level practice dive this week."],
   ["Who can see the class board?", "Anyone with the class code or link. Ask pupils to use a first name and initial or a nickname, never a full name, and remove any name you don't want on the board."],
   ["Can a pupil be in two classes?", "Each browser is in one class at a time. Joining a new class leaves the old one, and scores on the main boards aren't affected."],
   ["When does the board reset?", "Today's board starts again at midnight UK time and the weekly board on Monday. Last week's final table is kept under the weekly board."],
@@ -1318,7 +1338,7 @@ ${simpleHeader()}
 ${fold("How it works", `    <ol>
       <li><b>Make the class.</b> Type a class name, like “8X3 maths”, and you get a 6-character code.</li>
       <li><b>Pupils join.</b> They go to spindecks.app/class-leaderboard on a phone, tablet or laptop and enter the code and a first name or nickname. Or show the code on the board.</li>
-      <li><b>Play the dailies.</b> <a href="/deep-dive/">Deep Dive</a>, <a href="/maths-hivemind/">Shoal</a>, <a href="/maths-connections/">Maths Connections</a>, <a href="/daily-angle/">Daily Angle</a> and <a href="/maths-1-percent-quiz/">Percentile</a> are new every day, about fifteen minutes in all. Every daily earns Champion points.</li>
+      <li><b>Play the dailies.</b> <a href="/deep-dive/">Deep Dive</a>, <a href="/maths-hivemind/">Shoal</a>, <a href="/daily-angle/">Daily Angle</a>, <a href="/maths-1-percent-quiz/">Percentile</a> and <a href="/maths-connections/">Maths Connections</a> are new every day, about fifteen minutes in all. Every daily earns Champion points.</li>
       <li><b>Check the board.</b> Today's and this week's class tables, plus each pupil's deepest <a href="/ks3-maths-krillion/">KS3</a>, <a href="/gcse-maths-krillion/">GCSE</a> and <a href="/a-level-maths-krillion/">A-level</a> practice dive this week.</li>
     </ol>
     <p>It works well as a homework habit (one daily a night) or a Monday-morning “who won the week?” starter. For a whole-class game on the board, try <a href="/deep-dive/">Deep Dive in class mode</a> or the ideas on the <a href="/teachers/">maths starters for teachers</a> page.</p>
@@ -1337,18 +1357,18 @@ ${SW_REG}
 }
 
 // /league/ — friend leagues for group chats (js/leagueboard.js runs it): make a
-// league, share the link, and friends' daily dives land on one table.
+// league, share the link, and friends' points from the dailies land on one table.
 const LEAGUE_FAQ = [
   ["Does anyone need an account?", "No. You make a league by typing a name, and friends join from the link with whatever name they like. Scores post from each person's own browser, as they do on the main daily boards."],
-  ["What counts on the league table?", "The daily Deep Dive: today's table shows everyone's depth, and the weekly table adds up each person's daily dives from Monday to Sunday. The deepest total on Sunday night wins the week. Below that, the Daily Champion points cover all five dailies."],
-  ["Can I be in more than one league?", "Yes. Join your family league, your friends' league and the office one, up to eight. Your dives count in all of them."],
+  ["What counts on the league table?", "All of the daily puzzles. Each one is worth up to 100 points a day, and a Lobster Pots Daily Catch adds up to 50 more. The weekly table adds up everyone's points from Monday to Sunday, and the most points on Sunday night wins. The Deep Dive depths are underneath if you only play that."],
+  ["Can I be in more than one league?", "Yes. Join your family league, your friends' league and the office one, up to eight. Your points count in all of them."],
   ["Who can see a league?", "Anyone with the link or code can see the names and scores, so use first names or nicknames. The browser that made the league can remove names or delete it."],
-  ["Does it work on more than one device?", "Each league place belongs to the browser you joined on. Play on the same phone or computer each day so your dives count."],
-  ["When do the tables reset?", "Today's table starts again at midnight UK time (when the new daily arrives), and the weekly table on Monday. Last week's winner stays at the top until the next week ends."],
+  ["Does it work on more than one device?", "Each league place belongs to the browser you joined on. Play on the same phone or computer each day so your points count."],
+  ["When do the tables reset?", "Today's table starts again at midnight UK time (when the new daily arrives), and the weekly table on Monday. Last week's winners stay under it until the next week ends."],
 ];
 function leaguePage() {
-  const title = "Friend League — A Daily Deep Dive League for Your Group Chat | SpinDecks";
-  const description = "Make a free league for your friends, family or office. Share the link in your group chat, everyone plays the daily Deep Dive, and the deepest diver this week wins. No sign-up, no emails.";
+  const title = "Friend League — A Daily Puzzle League for Your Group Chat | SpinDecks";
+  const description = "Make a free league for your friends, family or office. Share the link in your group chat, everyone plays the daily puzzles, and the most points this week wins. No sign-up, no emails.";
   const ld = [
     { "@context": "https://schema.org", "@type": "WebPage", name: "Friend leagues", url: SITE.origin + "/league/", description },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: LEAGUE_FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
@@ -1364,16 +1384,16 @@ ${h}
 ${simpleHeader()}
 <main class="static-main hub-main class-main league-main">
   <h1>Friend leagues</h1>
-  <p class="lede">Your group chat's own weekly <a href="/deep-dive/">Deep Dive</a> table.</p>
+  <p class="lede">Your group chat's own <a href="/daily/">daily puzzle</a> table.</p>
   <div id="leagueApp" class="cl-app lg-app"><noscript><p>Leagues need JavaScript.</p></noscript></div>
   <section class="prose cl-about">
 ${fold("How it works", `    <ol>
       <li><b>Make a league.</b> Give it a name, like “The Smiths” or “Office quiz team”, and add your own name.</li>
       <li><b>Share the link.</b> Drop it in the group chat. Friends tap it, type a name and they're in.</li>
-      <li><b>Dive every day.</b> Everyone plays the same seven <a href="/deep-dive/">Deep Dive</a> prompts each day: name a right answer, and the rarer it is, the deeper you go.</li>
-      <li><b>Win the week.</b> Today's table settles the day's arguments; the weekly table adds up everyone's dives, and the deepest total on Sunday night wins.</li>
+      <li><b>Play the dailies.</b> Everyone gets the same <a href="/daily/">puzzles</a> each day. Play one or all of them: each is worth up to 100 points.</li>
+      <li><b>Win the week.</b> Today's table settles the day's arguments; the weekly table adds up everyone's points, and the most on Sunday night wins.</li>
     </ol>
-    <p>Missed a day? The <a href="/deep-dive/?day=355">Deep Dive archive</a> has every past daily to play for fun, and the <a href="/daily/">other dailies</a> count towards the Daily Champion table.</p>
+    <p>Missed a day? The <a href="/deep-dive/?day=355">Deep Dive archive</a> has every past dive to play for fun.</p>
     <h2>Questions</h2>
     <div class="tool-faq">
 ${faq}
@@ -1501,31 +1521,35 @@ ${SW_REG}
 
 /* ---------- legal / info copy ---------- */
 
-const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you as possible. You don't need an account, and your wheels, lists, scores and settings are stored only in your own browser (in <code>localStorage</code>). They never leave your device and we cannot see them. The only things that reach anyone else are described below.</p>
+const PRIVACY_BODY = `  <p>SpinDecks is designed to collect as little about you as possible. You don't need an account. Without one, your wheels, lists, scores and settings are stored only in your own browser (in <code>localStorage</code>), and we cannot see them. The only things that reach anyone else are described below.</p>
   <h2>Counting visits (Google Analytics)</h2>
   <p>On your first visit we ask whether we can count your visit. <strong>Only if you tap Allow</strong> do we load Google Analytics 4, which tells us how many people visit and which pages and games they use: the pages you view, roughly where you are (country and city), your device and browser type, and how you arrived (for example from a search or a link someone shared). It also counts simple game events, such as starting, finishing or sharing a daily puzzle, with no answers, names or scores attached. It sets two first-party cookies (<code>_ga</code> and <code>_ga_M654FHMPRG</code>) that last up to two years. Google Analytics 4 doesn't log or store IP addresses, and we've turned off Google signals and ad personalisation, so nothing is used for advertising. If you tap No thanks, Google Analytics isn't loaded at all. We may share overall visit figures (never anything that identifies you) with partners such as Mediavine. Google's own explanation is at <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">How Google uses information from sites that use its services</a>.</p>
   <p><span id="consentStatus" class="muted"></span> <button type="button" class="btn" id="consentReset">Change my choice</button></p>
   <h2>Daily reminders</h2>
-  <p>If you turn on a daily reminder and choose <strong>notifications</strong>, your browser gives us a push address (a long web address at your browser's push service, run by Google, Mozilla, Apple or Microsoft) and two encryption keys. We store those with the hour you picked, your time zone and your device's random ID, so we can send one reminder a day at that time, and skip it on days this device has already played. If this device posted a Deep Dive score the day before, the reminder can say where it finished. The message is encrypted so only your browser can read it. Tap <em>Turn off</em> where you set it up, or block notifications for SpinDecks in your browser, and the subscription is deleted (we also delete it when the push service tells us it no longer exists). If you choose <strong>Add to my calendar</strong> instead, a calendar file is downloaded to your device and we store nothing.</p>
+  <p>If you turn on a daily reminder and choose <strong>notifications</strong>, your browser gives us a push address (a long web address at your browser's push service, run by Google, Mozilla, Apple or Microsoft) and two encryption keys. We store those with the hour you picked, your time zone and your device's random ID, so we can send one reminder a day at that time (plus any nudges from friends in your league), and skip it on days this device has already played. If this device posted a Deep Dive score the day before, the reminder can say where it finished. The message is encrypted so only your browser can read it. Tap <em>Turn off</em> where you set it up, or block notifications for SpinDecks in your browser, and the subscription is deleted (we also delete it when the push service tells us it no longer exists). If you choose <strong>Add to my calendar</strong> instead, a calendar file is downloaded to your device and we store nothing.</p>
+  <h2>If you sign in</h2>
+  <p>Signing in is optional and free. We store your <strong>email address</strong>, only to send you a sign-in code and to know the account is yours. So your scores can follow you from device to device, we also store one record with it: your daily puzzle results, best scores, streaks and badges, your most recent accepted Deep Dive and Shoal answers, the pals you've unlocked, your nickname, the friend leagues and classes you're in (with the keys that let you manage them), your Lobster Pots progress (coins, village, medals, looks and any half-played season), and the random player ID the public boards use. That means that, for signed-in players only, we could tell which board entries belong to which email address. We don't use it for that, we never show your email address to anyone, and nobody else can read your record. If you have Premium, your wheels, quiz sets, settings and branding are saved too, and payments are handled by Stripe, so we never see your card. It's all stored with Supabase (in London, UK). Signing out leaves your scores on that device. To delete your account and everything saved with it, email <a href="mailto:hello@spindecks.app">hello@spindecks.app</a> from that address.</p>
   <h2>Save and share buttons (Grow)</h2>
-  <p>The heart and share buttons in the corner of the screen come from Grow, run by Mediavine. Grow loads on every page so the buttons work. It checks roughly where you are to apply the right privacy rules, and it records basic visit and button use. If you use it to save pages, you can create a Grow account; that account and the data Grow collects are covered by <a href="https://www.mediavine.com/legal-and-privacy-center/" target="_blank" rel="noopener">Mediavine's privacy policy</a>, not this one.</p>
+  <p>The heart and share buttons in the corner of the home page and the text pages come from Grow, run by Mediavine. Grow loads on every page. It checks roughly where you are to apply the right privacy rules, and it records basic visit and button use. If you use it to save pages, you can create a Grow account; that account and the data Grow collects are covered by <a href="https://www.mediavine.com/legal-and-privacy-center/" target="_blank" rel="noopener">Mediavine's privacy policy</a>, not this one.</p>
   <h2>The one thing we do collect</h2>
   <p>If you choose to join the <strong>Pro waitlist</strong>, you give us your email address. That address is sent to a third-party form provider (Formspree) purely so we can email you when the Pro tier launches. We do not sell it, share it, or use it for anything else, and you can ask us to delete it at any time.</p>
   <h2>The Meridian (premium game)</h2>
   <p>The Meridian saves your game in your own browser. Its AI chat only works for signed-in premium accounts: when you type to a character, your message, the recent conversation and some game context (including anything you chose to enter in the game's “Your file”) are sent through our server to Anthropic, whose Claude model writes the reply. We keep a count of how many chats you've sent each day so we can apply the daily limit, but we don't store what you said. Optional “natural voices” send the characters' lines to OpenAI using a key you provide yourself.</p>
   <h2>Lobster Pots (free game)</h2>
-  <p>Lobster Pots saves your progress, streaks and achievements in your own browser. If you play the <strong>Daily Catch</strong>, your result is posted to a worldwide leaderboard so you can compare it with other players: the nickname you choose, your score, your finishing place, whether you were locked up, the date, and two random IDs kept in your browser: one made by the game, and the one your other SpinDecks daily puzzles use. The first stops the same browser posting twice in a day and lets you change your name on your own recent scores; a scrambled version of it adds up your monthly league points. The second adds your Lobster Pots bonus to your daily puzzle total. Neither is linked to your real name, email or device. The game and the rest of SpinDecks share one nickname, so changing it in one place changes it in the other. The leaderboard is stored with Supabase (in London, UK) and anyone can see the nicknames and scores on it. Don't use your real name as a nickname if you'd rather not. To have an entry removed, email us with the nickname and date.</p>
+  <p>Lobster Pots saves your progress, streaks and achievements in your own browser, and with your account if you sign in (see above). If you play the <strong>Daily Catch</strong>, your result is posted to a worldwide leaderboard so you can compare it with other players: the nickname you choose, your score, your finishing place, whether you were locked up, the date, and two random IDs kept in your browser: one made by the game, and the one your other SpinDecks daily puzzles use. The first stops the same browser posting twice in a day and lets you change your name on your own recent scores; a scrambled version of it adds up your monthly league points. The second adds your Lobster Pots bonus to your daily puzzle total. Neither is linked to your real name or email unless you sign in (see above). The game and the rest of SpinDecks share one nickname, so changing it in one place changes it in the other. The leaderboard is stored with Supabase (in London, UK) and anyone can see the nicknames and scores on it. Don't use your real name as a nickname if you'd rather not. To have an entry removed, email us with the nickname and date. Each visit to the game also notes, against that same SpinDecks ID, how far it got (whether the game loaded, which day of the trip, whether you went ashore) and how long it lasted, so we can see where people get stuck and fix it.</p>
   <h2>Daily puzzles and Deep Dive</h2>
-  <p>The daily puzzles post your result to a public leaderboard: the nickname shown (one is made up for you, and you can change it), your score, the date and a random ID created in your browser so the same browser can't post twice in a day. In <strong>Deep Dive</strong> and <strong>Shoal</strong>, each answer the game accepts is also saved without your nickname: the prompt, your answer, its score, the date and that random ID. We use these only to show everyone what other players said and to work out how rare or common each answer is, and only totals are ever shown. When you type an answer the game's own lists don't recognise, just the prompt and your answer are sent through our server to Anthropic, whose Claude model checks whether it's correct; the verdict is kept so the same answer isn't checked twice. All of this is stored with Supabase (in London, UK). Deep Dive also notes, against the same random ID, how each prompt went (answered, wrong, passed or out of time) and where a dive stopped, so we can spot prompts that are too hard or too slow and fix them.</p>
-  <p>In a Deep Dive <strong>live room</strong>, the name you type, your answers and a random key kept in your browser are stored so the people in the room can play together. Only people in that room can see them, and they're deleted within a day, so a first name or nickname is all you need.</p>
+  <p>The daily puzzles post your result to a public leaderboard: the nickname shown (one is made up for you, and you can change it), your score, the date and a random ID created in your browser so the same browser can't post twice in a day. In <strong>Deep Dive</strong> and <strong>Shoal</strong>, each answer the game accepts is also saved without your nickname: the prompt, your answer, its score, the date and that random ID. We use these only to show everyone what other players said and to work out how rare or common each answer is, and only totals are ever shown. When you type an answer the game's own lists don't recognise, just the prompt and your answer are sent through our server to Anthropic, whose Claude model checks whether it's correct (and may search the web for a title it doesn't know); the verdict is kept so the same answer isn't checked twice. All of this is stored with Supabase (in London, UK). Deep Dive and Shoal also note, against the same random ID, how each prompt went (answered, wrong, passed or out of time) and where a game stopped, so we can spot prompts that are too hard or too slow and fix them.</p>
+  <p>In a Deep Dive <strong>live room</strong>, the name you type, your answers and a random key kept in your browser are stored so the people in the room can play together. Only people in that room can see them, and they're deleted within a day, so a first name or nickname is all you need. If the room plays today's dive, your depth goes on the daily leaderboard, just as it does when you play alone.</p>
   <h2>Friend leagues</h2>
-  <p>If you make or join a <strong>friend league</strong>, we store the league name and, for each member, the name they joined with, the same random browser ID the daily boards use, and a scrambled (hashed) copy of a random key kept in their browser, so only that browser can rename itself or leave. Anyone with the league link or code can see its names and scores, so please use first names or nicknames. The browser that made the league keeps a key that lets it remove names or delete the league, which deletes its members too.</p>
+  <p>If you make or join a <strong>friend league</strong>, we store the league name and, for each member, the name they joined with, the same random browser ID the daily boards use, and a scrambled (hashed) copy of a random key kept in their browser, so only that browser can rename itself or leave. Anyone with the league link or code can see its names and scores, so please use first names or nicknames. Once you've done the day's Deep Dive you can nudge friends in your league who haven't: we store who nudged whom, the day and your depth for about a week, show it to that friend, and send them a notification if they've turned those on. The browser that made the league keeps a key that lets it remove names or delete the league, which deletes its members too.</p>
+  <h2>Rivals</h2>
+  <p>When you send a friend your Deep Dive result as a challenge, the link carries the name you play under, your depth and a random tag. If your friend dives from that link, we pair the two of you, and you each see the other's name, today's depth and how many days each of you has won. To do that we store your name, the same random browser ID the daily boards use, the tag, a scrambled (hashed) copy of a random key kept in your browser, and who your rivals are. You can remove a rival at any time under More on the Deep Dive start screen, and that ends it for both of you.</p>
   <h2>Class leaderboards</h2>
   <p>If you make or join a <strong>class leaderboard</strong>, we store the class name and, for each member, the name they joined with, the same random browser ID the daily boards use, and a scrambled (hashed) copy of a random key kept in their browser, so only that browser can rename itself or leave. Anyone with the class code can see the class's names and scores, so please use a first name and initial or a nickname. The teacher's browser keeps a key that lets it remove names or delete the class; deleting the class deletes its list of names. Scores themselves stay on the public daily boards as described above.</p>
   <h2>Third-party links</h2>
   <p>If you tip via the “Leave a tip” button, you’re taken to Ko-fi, which has its own privacy policy. We don’t receive your payment details.</p>
   <h2>Your rights</h2>
-  <p>Under UK GDPR you can ask what data we hold about you (a waitlist email if you joined, and any leaderboard entries or Deep Dive and Shoal answers posted from your browser), ask us to correct or delete it, or withdraw consent. Google Analytics only gives us anonymous totals, so we can't pick out your visits, but you can stop them being counted at any time with the button above. To do any of these, email <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>.</p>
+  <p>Under UK GDPR you can ask what data we hold about you (a waitlist email if you joined, your account if you made one, and any leaderboard entries or Deep Dive and Shoal answers posted from your browser), ask us to correct or delete it, or withdraw consent. Google Analytics only gives us anonymous totals, so we can't pick out your visits, but you can stop them being counted at any time with the button above. To do any of these, email <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>.</p>
   <h2>Who runs SpinDecks</h2>
   <p>SpinDecks is run by an individual (sole trader) in the UK, contactable at <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>. This policy may be updated; the date below reflects the latest version.</p>
   <p class="muted">Last updated: ${new Date().toISOString().slice(0, 10)}.</p>`;
@@ -1542,16 +1566,16 @@ const TERMS_BODY = `  <p>SpinDecks is a free set of browser-based tools provided
   <h2>Contact</h2>
   <p>Questions? Email <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>.</p>`;
 
-const ABOUT_BODY = `  <p class="lede">Free daily puzzles, games and classroom tools that run in your browser. No accounts.</p>
+const ABOUT_BODY = `  <p class="lede">Free daily puzzles, games and classroom tools that run in your browser. No account needed.</p>
   <p>Ideas, bugs or requests: <a href="mailto:hello@spindecks.app">hello@spindecks.app</a>. If you like it, you can <a href="https://ko-fi.com/spindecks" target="_blank" rel="noopener">leave a tip</a>.</p>
   <p>Our other site is <a href="${TRIP_MATHS}" target="_blank" rel="noopener">Trip Maths</a>, an AI maths tutor for GCSE and A level.</p>
 ${fold("More about SpinDecks", `  <p>SpinDecks is a growing set of simple, fast, free tools for teachers, streamers and board gamers — a wheel of names, a random team maker, a darts scoreboard, a number generator, a timer, tally counters and a slot-reel picker, all in one place.</p>
   <h2>The idea</h2>
-  <p>The tools people reach for every day — a name picker, a timer, a score counter — are usually cluttered or locked behind sign-ups. SpinDecks is the opposite: free, fast and no accounts. Everything runs in your browser and keeps working offline, so it’s fast, private and dependable in a classroom or on stream.</p>
+  <p>The tools people reach for every day — a name picker, a timer, a score counter — are usually cluttered or locked behind sign-ups. SpinDecks is the opposite: free, fast and no account needed. Everything runs in your browser and keeps working offline, so it’s fast, private and dependable in a classroom or on stream.</p>
   <h2>How it stays free</h2>
-  <p>SpinDecks is a static site, so it costs very little to run, and every tool is free to use. An optional Pro tier adds extras like cloud sync and custom branding, and tips are always welcome.</p>
+  <p>SpinDecks is a static site, so it costs very little to run, and every tool is free to use. Optional Premium adds extras like your wheels and quiz sets on every device and custom branding, and tips are always welcome.</p>
   <h2>Your data is yours</h2>
-  <p>Your wheels, lists and settings live only in your browser. There’s one-tap export/import if you want to move them between devices, and shareable links that encode a wheel into the URL — no server involved.</p>
+  <p>Your wheels, lists and settings live only in your browser unless you choose to sign in and save them. There’s one-tap export/import if you want to move them between devices, and shareable links that encode a wheel into the URL — no server involved.</p>
   <h2>Trip Maths</h2>
   <p>Practice that adapts to you, exam-style papers marked straight away, and a tutor that talks the method through. It's free to start, with a paid Premium plan.</p>`)}`;
 
@@ -1571,11 +1595,26 @@ function joinPage() {
 `;
 }
 
+// The names people know the games by, for anyone who types one as an address:
+// /shoal, /percentile/ and /Deep_Dive all find their page. (404.html is what GitHub
+// Pages serves for them.) Compared as lower-case letters only.
+const NICKNAMES = {
+  "maths-hivemind": ["shoal", "hivemind"], "maths-1-percent-quiz": ["percentile", "percent", "onepercent"], "maths-connections": ["connections"],
+  "daily-angle": ["angle", "angles"], "maths-daily-quiz": ["axiomdaily"], "maths-pips": ["pips"], "maths-grid": ["grid"], "emoji-algebra": ["emoji", "algebra"],
+  "chess-puzzle": ["dailychess"], "deep-dive": ["dive", "deepdive", "krillion"], "lobster-pots": ["lobster", "lobsterpot", "lobsterpots"], daily: ["dailies", "puzzles", "today", "leaderboard", "leaderboards"],
+  league: ["leagues", "friends"], "wheel-of-names": ["wheel", "spinner"],
+};
+const nickScript = () => {
+  const map = Object.fromEntries(Object.entries(NICKNAMES).flatMap(([slug, names]) => [...names, slug.replace(/[^a-z]/g, "")].map((n) => [n, slug])));
+  return `<script>(function(){var m=${JSON.stringify(map)},k=location.pathname.toLowerCase().replace(/index\.html$/,"").replace(/[^a-z]/g,"");if(Object.prototype.hasOwnProperty.call(m,k))location.replace("/"+m[k]+"/"+location.search+location.hash);})();</script>`;
+};
+
 function notFoundPage() {
   const h = head({ title: "Page not found | SpinDecks", description: "That page doesn’t exist. Head back to the SpinDecks tools.", canonicalPath: "/404" });
   return `<!doctype html>
 <html lang="en">
 <head>
+${nickScript()}
 ${h}
 </head>
 <body class="page-static">
@@ -1647,10 +1686,10 @@ for (let h = 6; h <= 22; h++) {
   const ics = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SpinDecks//Daily reminder//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     "BEGIN:VEVENT", `UID:spindecks-daily-${hh}@spindecks.app`, "DTSTAMP:20261222T000000Z", `DTSTART:20261223T${hh}0000`, "DURATION:PT15M", "RRULE:FREQ=DAILY",
-    "SUMMARY:SpinDecks: where did I finish?",
-    "DESCRIPTION:See where yesterday's dive finished\\, then play today's three.",
+    "SUMMARY:SpinDecks: today's puzzles",
+    "DESCRIPTION:See what everyone said yesterday\\, then play today's three.",
     "URL:https://spindecks.app/daily/?r=2",
-    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:SpinDecks: where did I finish?", "TRIGGER:PT0M", "END:VALARM",
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:SpinDecks: today's puzzles", "TRIGGER:PT0M", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR",
   ].join("\r\n") + "\r\n";
   const full = resolve(ROOT, `reminders/spindecks-daily-${hh}.ics`);

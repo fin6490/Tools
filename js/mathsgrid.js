@@ -4,14 +4,16 @@
 // (all nine, no wrong guesses). After a daily, the grid shows how rare each answer
 // was among today's players (from the answers posted with each score) and the
 // crowd's favourite for every square. Rules and the daily grid: mathsgrid-data.js.
-import { el, escapeHtml } from "./quizkit.js?v=20261224f";
-import { getState, save } from "./storage.js?v=20261224f";
-import * as sound from "./sound.js?v=20261224f";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224f";
-import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero, howToPlay } from "./dailies.js?v=20261224f";
-import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261224f";
-import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261224f";
-import { track, shareLink } from "./track.js?v=20261224f";
+import { el, escapeHtml } from "./quizkit.js?v=20261231h";
+import { getState, save } from "./storage.js?v=20261231h";
+import * as sound from "./sound.js?v=20261231h";
+import { seaMat, mood } from "./playmat.js?v=20261231h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261231h";
+import { renderDailyStrip, markDailyDone, dayNumber, lobbyHero } from "./dailies.js?v=20261231h";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink } from "./lobby.js?v=20261231h";
+import { enabled as supaEnabled, puzzleDayPicks, myDeviceId } from "./supa.js?v=20261231h";
+import { ifCrowd } from "./busy.js?v=20261231h";
+import { PROP, MAX_N, gridForDay, buildGrid, whyNot } from "./mathsgrid-data.js?v=20261231h";
 
 const GAME = "maths-grid";
 const GUESSES = 12;
@@ -43,13 +45,12 @@ function originality(crowd, picks) {
   picks.forEach((p, i) => { if (!p) return; const pc = pctSame(crowd, i, p); sum += pc == null ? 100 : 100 - pc; });
   return Math.round(sum / 9);
 }
-const rarityEmoji = (pc) => (pc == null ? "🟩" : pc === 0 ? "🟪" : pc < 10 ? "🟦" : pc < 35 ? "🟩" : "🟨");
 
 export function initMathsGrid(root) {
   const panel = root.querySelector(".mathsgrid-panel");
   if (!panel) return;
   let soundOn = getState().soundOn !== false;
-  const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
+  const fx = (fn) => { mood(panel, fn); if (soundOn) try { fn(); } catch {} };
   const cfg = () => { const s = getState(); if (!s.mathsgrid) s.mathsgrid = { streak: 0, last: 0 }; return s.mathsgrid; };
   const savedDaily = () => { const d = cfg().daily; return d && d.day === dayNumber() ? d : null; };
 
@@ -59,7 +60,7 @@ export function initMathsGrid(root) {
 
   function persist() {
     if (!g || g.mode !== "daily") return;
-    cfg().daily = { day: g.day, picks: g.picks.slice(), wrong: g.wrong, left: g.left, over: g.over, startedAt: g.startedAt, secs: g.secs, score: g.score };
+    cfg().daily = { day: g.day, picks: g.picks.slice(), wrong: g.wrong, left: g.left, over: g.over, fullAt: g.fullAt || 0, startedAt: g.startedAt, secs: g.secs, score: g.score };
     save();
   }
 
@@ -67,32 +68,26 @@ export function initMathsGrid(root) {
   function renderLobby(flash) {
     panel.innerHTML = "";
     g = null; crowd = null;
+    const sd = savedDaily(), done = !!(sd && sd.over);
     const card = el("div", "mg-lobby");
     card.appendChild(lobbyHero("mathsgrid"));
-    card.appendChild(el("p", "dojo-eyebrow", "Maths · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Maths Grid"));
-    card.appendChild(el("p", "dojo-lede", "Nine squares. Find a number that fits both its row and its column."));
+    if (!done) card.appendChild(el("p", "dojo-lede", "Find a number that fits both its row and its column."));
+    card.appendChild(lobbyStatus({ done: done ? `Done today: ${sd.picks.filter(Boolean).length}/9` : "", streak: cfg().streak }));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
-    const sd = savedDaily();
-    const btns = el("div", "mg-lobby-btns");
-    const go = el("button", "btn primary dojo-begin", sd && sd.over ? "See today's result" : sd ? "Carry on with today's grid" : "▶ Play today's grid");
+    const go = el("button", "btn primary dojo-begin", done ? "See today's result" : sd ? "Carry on" : "Play today's grid");
     go.addEventListener("click", () => startDaily());
-    const prac = el("button", "btn ghost", "Random practice grid");
-    prac.addEventListener("click", () => startPractice());
-    btns.append(go);
-    card.appendChild(btns);
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, GAME);
-    card.appendChild(howToPlay([
+    card.appendChild(lobbyNext(go, GAME));
+    card.appendChild(lobbyLinks([
+      howLink([
       `Every square needs a whole number from <b>1 to ${MAX_N}</b> that fits <b>both</b> its row rule and its column rule.`,
-      "You can only use each number once.",
+      "You can only use each number once. Tap a square you've filled to change its number.",
       `You have <b>${GUESSES} guesses</b> for the nine squares.`,
       "At the end you see how rare your answers were, and everyone's favourite for each square.",
       "Easier on Monday, trickier by Saturday.",
+    ]),
+      { icon: "dice", label: "Practice", cls: "conn-practice", go: () => startPractice() },
     ]));
-    prac.classList.add("conn-practice"); card.appendChild(prac);
-    if (sd && sd.over) card.appendChild(el("p", "dojo-hint", `✓ Today's grid is done: ${sd.picks.filter(Boolean).length}/9, ${sd.score} points. A new grid comes at midnight (UK time).`));
-    const cs = cfg();
-    if (cs.streak > 0) card.appendChild(el("p", "dojo-hint", `Daily streak: ${cs.streak} ${cs.streak === 1 ? "day" : "days"}.`));
     const lb = el("div", "mg-board-lb"); card.appendChild(lb);
     renderPuzzleBoard(lb, { game: GAME, day: dayNumber(), preview: true });
     panel.appendChild(card);
@@ -106,7 +101,7 @@ export function initMathsGrid(root) {
     const day = dayNumber();
     g = newGame("daily", gridForDay(day), day);
     const sd = savedDaily();
-    if (sd) Object.assign(g, { picks: sd.picks.slice(0, 9), wrong: sd.wrong || 0, left: sd.left ?? GUESSES, over: !!sd.over, startedAt: sd.startedAt || g.startedAt, secs: sd.secs || 0, score: sd.score || 0 });
+    if (sd) Object.assign(g, { picks: sd.picks.slice(0, 9), wrong: sd.wrong || 0, left: sd.left ?? GUESSES, over: !!sd.over, fullAt: sd.fullAt || 0, startedAt: sd.startedAt || g.startedAt, secs: sd.secs || 0, score: sd.score || 0 });
     else persist();
     g.sel = g.over ? null : firstEmpty();
     crowd = null;
@@ -129,16 +124,17 @@ export function initMathsGrid(root) {
         <span class="dojo-set">${g.mode === "daily" ? `Maths Grid #${g.day}` : "Practice grid"}</span>
         <span class="dojo-topbtns">
           <button class="icon-btn dojo-icobtn" data-mg="mute" title="Toggle sound" aria-label="Toggle sound"></button>
-          <button class="btn ghost" data-mg="menu">Menu</button>
+          <button class="btn ghost" data-mg="menu">Back</button>
         </span>
       </div>
       <p class="mg-left" aria-live="polite"></p>
-      <div class="mg-board" role="grid" aria-label="Maths Grid"></div>
+      <div class="mg-board" role="group" aria-label="Maths Grid"></div>
       <p class="mg-info" aria-live="polite"></p>
       <div class="mg-entry"></div>
       <p class="mg-status" aria-live="assertive"></p>
       <div class="mg-actions"></div>
       <div class="mg-results"></div>`;
+    seaMat(wrap, "mathsgrid", { until: ".mg-results" });
     panel.appendChild(wrap);
     wrap.querySelector('[data-mg="menu"]').addEventListener("click", () => renderLobby());
     const mute = wrap.querySelector('[data-mg="mute"]');
@@ -160,7 +156,7 @@ export function initMathsGrid(root) {
     if (!g) return;
     const board = q(".mg-board"); if (!board) return;
     board.innerHTML = "";
-    const corner = el("div", "mg-corner", g.over ? (g.mode === "daily" ? "🔢" : "✓") : `<b>${g.left}</b><span>left</span>`);
+    const corner = el("div", "mg-corner", g.over ? "✓" : `<b>${g.left}</b><span>left</span>`);
     board.appendChild(corner);
     g.grid.cols.forEach((id) => board.appendChild(ruleBtn(id, "mg-col")));
     g.grid.rows.forEach((rid, r) => {
@@ -188,18 +184,19 @@ export function initMathsGrid(root) {
 
   function onCell(i) {
     if (g.over) { showAnswers(i); return; }
-    if (g.picks[i]) { const info = q(".mg-info"); if (info) info.textContent = `${g.picks[i]} is locked in there. Pick an empty square.`; return; }
-    g.sel = i; g.entry = ""; setStatus("");
+    // A filled square opens again to change its number; tapped twice, it's left as it was.
+    g.sel = g.sel === i && g.picks[i] ? firstEmpty() : i; g.entry = ""; setStatus("");
     paint();
   }
 
   function paintEntry() {
     const box = q(".mg-entry"); if (!box) return;
     box.innerHTML = "";
-    if (g.over || g.sel == null) return;
-    const r = Math.floor(g.sel / 3), c = g.sel % 3;
     const info = q(".mg-info");
-    if (info && infoSel !== g.sel) infoSel = g.sel, info.innerHTML = `This square: <b>${escapeHtml(PROP[g.grid.rows[r]].label)}</b> and <b>${escapeHtml(PROP[g.grid.cols[c]].label)}</b>. Tap a rule for a reminder.`;
+    if (!g.over && g.sel == null && info) { infoSel = -1; info.textContent = "All nine are in. Tap a square to change it."; }
+    if (g.over || g.sel == null) return;
+    const r = Math.floor(g.sel / 3), c = g.sel % 3, was = g.picks[g.sel];
+    if (info && infoSel !== g.sel) infoSel = g.sel, info.innerHTML = `${was ? `Change <b>${was}</b>` : "This square"}: <b>${escapeHtml(PROP[g.grid.rows[r]].label)}</b> and <b>${escapeHtml(PROP[g.grid.cols[c]].label)}</b>. ${was ? "Free if the new number fits." : "Tap a rule for a reminder."}`;
     const show = el("div", "mg-typed", g.entry ? escapeHtml(g.entry) : `<span class="muted">1–${MAX_N}</span>`);
     box.appendChild(show);
     const pad = el("div", "mg-pad");
@@ -214,6 +211,12 @@ export function initMathsGrid(root) {
     const box = q(".mg-actions"); if (!box) return;
     box.innerHTML = "";
     if (g.over) return;
+    if (g.picks.every(Boolean)) {
+      const see = el("button", "btn primary mg-finish", "See my result");
+      see.addEventListener("click", () => finish());
+      box.appendChild(see);
+      return;
+    }
     const give = el("button", "btn ghost mg-giveup", "Finish now");
     give.title = "End the game with the squares you have";
     give.addEventListener("click", () => { if (confirm("Finish now? Empty squares score nothing.")) finish(); });
@@ -234,19 +237,25 @@ export function initMathsGrid(root) {
     const n = parseInt(g.entry, 10);
     if (!(n >= 1 && n <= MAX_N)) { setStatus(`Pick a whole number from 1 to ${MAX_N}.`, "warn"); g.entry = ""; paintEntry(); return; }
     const at = g.picks.indexOf(n);
-    if (at >= 0) { setStatus(`You've already used ${n}. Each number only once.`, "warn"); g.entry = ""; paintEntry(); return; }
+    if (at >= 0) { setStatus(at === i ? `${n} is already in this square.` : `You've already used ${n}. Tap that square if you'd like to change it.`, "warn"); g.entry = ""; paintEntry(); return; }
     const r = Math.floor(i / 3), c = i % 3;
-    g.left -= 1; g.entry = "";
+    const was = g.picks[i], fits = g.grid.answers[i].includes(n);
+    // One number that fits swapped for another costs nothing; a miss costs a guess as ever.
+    if (!was || !fits) g.left -= 1;
+    g.entry = "";
     let missed = false;
-    if (g.grid.answers[i].includes(n)) {
+    if (fits) {
+      const first = !g.picks.some(Boolean);
       g.picks[i] = n; fx(sound.beep);
-      setStatus(`✓ ${n} fits.`, "ok");
+      setStatus(was ? `✓ ${was} is now ${n}.` : `✓ ${n} fits.${first ? " Tap it to change it." : ""}`, "ok");
       g.sel = firstEmpty(i + 1);
+      if (g.sel == null) g.fullAt = Date.now(); // the clock stops here, not at the button
     } else {
       g.wrong += 1; missed = true; fx(sound.buzz);
       setStatus(`✗ ${whyNot(n, g.grid.rows[r], g.grid.cols[c])}`, "bad");
     }
-    if (g.picks.every(Boolean) || g.left <= 0) { finish(); return; }
+    // All nine in: they can still change one, unless the guesses have gone too.
+    if (g.left <= 0) { finish(); return; }
     persist();
     paint();
     if (missed) { const cell = q(`.mg-cell[data-i="${i}"]`); if (cell) cell.classList.add("shake"); }
@@ -254,7 +263,7 @@ export function initMathsGrid(root) {
 
   function finish() {
     g.over = true; g.sel = null;
-    g.secs = Math.round((Date.now() - g.startedAt) / 1000);
+    g.secs = Math.round(((g.picks.every(Boolean) && g.fullAt || Date.now()) - g.startedAt) / 1000);
     g.score = scoreOf(g.picks, g.wrong);
     if (g.mode === "daily") {
       const cs = cfg(), today = g.day;
@@ -262,6 +271,8 @@ export function initMathsGrid(root) {
       persist();
     }
     fx(g.picks.every(Boolean) ? sound.fanfare : sound.beep);
+    if (g.picks.every(Boolean)) setStatus("");
+    const info = q(".mg-info"); if (info) info.textContent = "Tap a square to see its answers.";
     paint();
     renderResults();
   }
@@ -276,14 +287,6 @@ export function initMathsGrid(root) {
       (fav ? ` <span class="mg-favline">Crowd favourite: <b>${fav.n}</b> (${fav.pct}% of players).</span>` : "");
   }
 
-  function shareText() {
-    const filled = g.picks.filter(Boolean).length;
-    const rows = [0, 1, 2].map((r) => [0, 1, 2].map((c) => { const i = r * 3 + c, n = g.picks[i]; return n ? (crowd ? rarityEmoji(pctSame(crowd, i, n)) : "🟩") : "⬛"; }).join("")).join("\n");
-    const og = originality(crowd, g.picks);
-    const title = g.mode === "daily" ? `Maths Grid #${g.day}` : "Maths Grid (practice)";
-    return `${title} · ${filled}/9 · ${g.score} pts\n${rows}${og != null && crowd.players >= 3 ? `\nOriginality ${og}/100` : ""}\n${shareLink("maths-grid")}`;
-  }
-
   function renderResults() {
     const box = q(".mg-results"); if (!box) return;
     box.innerHTML = "";
@@ -296,17 +299,11 @@ export function initMathsGrid(root) {
     if (g.mode === "daily") crowdBox.innerHTML = supaEnabled ? `<p class="muted">Checking how rare your answers were…</p>` : "";
     else crowdBox.innerHTML = `<p class="muted">Practice grids aren't shared, so there's no crowd to compare with. Tap any square to see its answers.</p>`;
 
-    const btns = el("div", "conn-res-btns");
-    const share = el("button", "btn primary", "Share result");
-    share.addEventListener("click", async () => {
-      const text = shareText();
-      track("share", { game: "maths-grid" }); try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
-    });
-    const again = el("button", "btn ghost", "Random practice grid");
-    again.addEventListener("click", () => startPractice());
-    btns.append(share, again);
-    box.appendChild(btns);
+    if (g.mode !== "daily") {   // after the daily, Practice is on the start screen
+      const btns = el("div", "conn-res-btns"), again = el("button", "btn primary", "Random practice grid");
+      again.addEventListener("click", () => startPractice());
+      btns.append(again); box.appendChild(btns);
+    }
 
     if (g.mode === "daily") {
       markDailyDone(GAME, g.score, `${filled}/9`);
@@ -323,18 +320,12 @@ export function initMathsGrid(root) {
     crowd = crowdFrom(rows, myDeviceId());
     paint();
     box.innerHTML = "";
-    if (crowd.players < 1) {
-      box.appendChild(el("p", "mg-crowd-note", "🐣 You're the first to finish today's grid, so there's nobody to compare with yet. Come back later to see how rare your answers were."));
-    } else {
-      const og = originality(crowd, g.picks);
-      box.appendChild(el("p", "mg-crowd-head", crowd.players >= 3
-        ? `Originality <b>${og}</b>/100 <span class="muted">compared with ${crowd.players} other player${crowd.players === 1 ? "" : "s"} today</span>`
-        : `Compared with ${crowd.players} other player${crowd.players === 1 ? "" : "s"} so far today`));
-      box.appendChild(el("p", "muted mg-crowd-key", "Each square shows the share of other players who picked the same number. <span class=\"mg-pct uniq\">only you</span> <span class=\"mg-pct rare\">under 10%</span> <span class=\"mg-pct mid\">10–34%</span> <span class=\"mg-pct pop\">35%+</span>. Tap a square for every answer and the crowd's favourite (★)."));
-    }
-    const refresh = el("button", "btn ghost mg-refresh", "Refresh crowd");
-    refresh.addEventListener("click", () => { refresh.disabled = true; loadCrowd(box); });
-    box.appendChild(refresh);
+    if (crowd.players < 1) return;   // nobody to compare with yet
+    const og = originality(crowd, g.picks);
+    box.appendChild(el("p", "mg-crowd-head", crowd.players >= 3
+      ? `Originality <b>${og}</b>/100 <span class="muted">compared with ${ifCrowd(crowd.players, (n) => `${n} `)}other players today</span>`
+      : "Compared with today's other players so far"));
+    box.appendChild(el("p", "muted mg-crowd-key", "Each square shows the share of other players who picked the same number. <span class=\"mg-pct uniq\">only you</span> <span class=\"mg-pct rare\">under 10%</span> <span class=\"mg-pct mid\">10–34%</span> <span class=\"mg-pct pop\">35%+</span>. Tap a square for every answer and the crowd's favourite (★)."));
   }
 
   document.addEventListener("keydown", (e) => {
@@ -344,10 +335,10 @@ export function initMathsGrid(root) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if (/^\d$/.test(e.key)) key(e.key);
     else if (e.key === "Backspace") { e.preventDefault(); key("⌫"); }
-    else if (e.key === "Enter") { e.preventDefault(); key("Enter"); }
+    else if (e.key === "Enter") { if (e.target.closest && e.target.closest(".mg-finish")) return; e.preventDefault(); key("Enter"); }
     else if (e.key.startsWith("Arrow") && g.sel != null) {
       const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[e.key];
-      let i = g.sel + d; if (i >= 0 && i < 9 && !g.picks[i]) { g.sel = i; g.entry = ""; paint(); }
+      let i = g.sel + d; if (i >= 0 && i < 9) { g.sel = i; g.entry = ""; paint(); }
     }
   });
 

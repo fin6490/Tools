@@ -11,3 +11,5 @@ create table if not exists public.dive_grades (
 );
 alter table public.dive_grades enable row level security;
 alter table public.dive_grades add column if not exists said_as text;
+-- True when the judge searched the web before deciding (counted for its daily limit).
+alter table public.dive_grades add column if not exists looked boolean not null default false;

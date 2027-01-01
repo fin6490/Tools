@@ -9,7 +9,7 @@ export const SITE = {
   name: "SpinDecks",
   contactEmail: "hello@spindecks.app",
   // Bump alongside the JS import token when shipping JS/CSS changes.
-  token: "20261224f",
+  token: "20261231h",
 };
 
 // The seven existing tools, in nav order. `view` matches app.js data-view names.
@@ -36,7 +36,7 @@ export const TOOLS = [
       ["Anyone", "settle “who goes first”, pick a restaurant, or draw a raffle winner in seconds."],
     ],
     faq: [
-      ["Is the wheel of names free?", "Yes — completely free, with no sign-up. There’s an optional Pro tier planned for extras like cloud sync, but the wheel itself will always be free."],
+      ["Is the wheel of names free?", "Yes — completely free, with no sign-up. Optional Premium adds extras like your wheels on every device, but the wheel itself will always be free."],
       ["Can I weight some names more than others?", "Yes. Add <code>*3</code> after a name (e.g. <code>Alice*3</code>) to make it three times as likely. You can also set a custom colour with a hex code, like <code>Bob #ff5a5f</code>."],
       ["Can I stop the same name being picked twice?", "Yes. Turn on “Remove winner after each spin” and each pick is taken off the wheel, so nobody repeats until you reset."],
       ["Does my list get uploaded anywhere?", "No. Your wheels are stored only in your own browser (localStorage). Your list never leaves your device, there's no account, and it works offline after the first visit."],
@@ -439,7 +439,7 @@ export const TOOLS = [
     intro:
       "A fast, addictive numbers game in the style of Krillion. You get seven prompts with 25 seconds each — “Name a film with a number in its title”, “Name something there are seven of”, “Name something shaped like a hexagon”, “Name a famous year in history”, plus two maths ones like “Name a 3D shape” or “Name a Fibonacci number” — and every one takes lots of correct answers. That's the twist: the answer everyone gives (101 Dalmatians, the days of the week, a honeycomb) barely gets you wet, while rare, less-remembered ones sink you to the trench floor. The daily starts easy and gets harder. Chain answers together for a multiplier, across six rarity tiers from Tiddler to Sunken treasure.",
     steps: [
-      "Press Begin descent. Pick Daily (the same seven prompts for everyone today) or Endless, where questions keep coming until you've missed three.",
+      "Press Begin descent for today's dive: the same seven prompts for everyone. After that, Dive again deals you seven new ones.",
       "Read each prompt and type one answer within 25 seconds (there's no clock on your very first one). Every prompt takes many answers, and a wrong one isn't punished — the clock just keeps running, so try another. If you give a real answer our list doesn't have, it's checked automatically while the clock pauses.",
       "The rarer your correct answer, the higher the tier and the deeper you sink (100 m up to 1,000 m per prompt). After each prompt you see what everyone else said. Score on consecutive prompts to build a chain multiplier for even more depth.",
       "After seven prompts, watch the lobster sink to your final depth, see the breakdown, and post to the Today or all-time leaderboard — then try to beat it.",
@@ -447,21 +447,21 @@ export const TOOLS = [
     whoFor: [
       ["Teachers", "a brilliant number-fluency starter — it pushes students past the first obvious answer to recall the whole set of factors, multiples or primes."],
       ["Students", "a quick, competitive brain-teaser where knowing more — about numbers, films, places and history — literally takes you deeper."],
-      ["Anyone", "a moreish daily maths puzzle you can share and compare."],
+      ["Anyone", "a moreish daily maths puzzle to compare with friends."],
     ],
     faq: [
       ["How does scoring work?", "Every correct answer scores, but it's placed in one of six rarity tiers — Tiddler (100 m), Keeper (150 m), Good catch (300 m), Rare catch (600 m), Prize catch (850 m) and Sunken treasure (1,000 m). The more obvious the answer, the shallower the tier; the rarer, the deeper. On top of that, scoring on consecutive prompts builds a chain multiplier (+12% per link, up to ×2.2), so stringing rare answers together can take you past the 4,500 m trench floor and into the Abyss. A typical dive reaches the wreck, around 2,000 m. Your score is your total depth in metres."],
       ["How is “rarity” decided?", "By the other divers. Every answer is saved anonymously, and once enough people have answered a prompt, your answer's tier comes from how many of them gave it: say what a fifth of players said and you're a Tiddler; say something hardly anyone thought of and it's Sunken treasure. After each prompt you see the top answers and what share of divers gave yours. Until a prompt has enough answers, hand-made rarity lists stand in — for “a film with a number in its title”, 101 Dalmatians is shallow while 12 Monkeys dives deep; for “a factor of 24”, saying 1 or 24 is shallow but the forgotten 8 dives deepest."],
       ["What kinds of prompt are there?", "Every prompt is an open “name one of these”, and numbers are the theme throughout. Five are general knowledge and pop culture: films, songs, TV shows, books and bands with a number in the title; famous trios and duos; things there are four, five, seven or twelve of; things shaped like a sphere, a cube, a pyramid or a hexagon; places with a number or a shape in their name; currencies, money slang, sporting scores, wars, famous years, kings and queens, wedding anniversaries and Roman numerals. The other two are maths: a shape, a unit, a type of number, a square, prime or Fibonacci number, a famous mathematician and so on. If you give a correct answer our list doesn't have, it's checked automatically while the clock pauses, and rated for rarity."],
       ["What's the Daily dive?", "Everyone who plays on the same day gets the same seven prompts, starting easy and finishing with a hard one, so a class (or you and a friend) can compare depths. Prompts take turns, so you won't see the same one again for over a week. Once you've done it, Endless dive keeps going."],
-      ["Can I play more than once a day? Is there an unlimited maths Krillion?", "Yes: <a href=\"/deep-dive/?endless=1\">Endless dive</a> is the unlimited version. New questions keep coming until you've missed three. You start with three tanks of air: running out of time or passing uses one up, and a Sunken treasure answer fills one back up. It starts easy, with 25 seconds a question, then gets harder and quicker, and it has its own leaderboard. If you only have a minute, there's also a random dive of seven prompts."],
+      ["Can I play more than once a day? Is there an unlimited maths Krillion?", "Yes: <a href=\"/deep-dive/?endless=1\">Endless dive</a> is the unlimited version. New questions keep coming until you've missed three. You start with three tanks of air: running out of time or passing uses one up, and a Sunken treasure answer fills one back up. It starts easy, with 25 seconds a question, then gets harder and quicker, and it has its own leaderboard. If you only have a minute, press Dive again after the daily for seven new prompts."],
       ["Can I play with friends?", "Yes, two ways. In a <a href=\"/deep-dive/?room=1\">live room</a>, 2 to 8 of you play at the same time on your own phones, in the same room or miles apart: one person makes the room and the rest join with a four-letter code, a link or a QR code. Everyone gets the same question, you have 30 seconds, and all the answers come up together. Or <a href=\"/deep-dive/?party=1\">pass one phone round</a> with 2 to 6 players, where someone reads the question out and everyone types a secret answer in turn. Either way each player sinks by how rare their answer was, and if two of you say the same thing, you share the depth. Pick 5, 7 or 10 questions, from pizza toppings to things there are seven of, with Christmas questions in December. It never uses a question from the coming dailies, so it won't spoil them."],
       ["Can I dive on any topic?", "Yes — type a theme (space, prime numbers, Greek myths, the periodic table…) into the AI theme dive and the Dive-Master writes you a one-off set of seven rarity prompts on it, with common-to-obscure answers tiered just like the built-in game. These are practice dives — scored the same way in your browser, but kept off the shared leaderboard since each theme's answers differ. The built-in dives work offline; AI theme dives need a connection."],
       ["Is there a leaderboard?", "Yes: a Today board for today's daily dive so your class can compete head-to-head, an all-time board of the deepest dives ever, and a separate board for Endless dives. Post with a name of your choice, no account needed. Our Lobster Pots mascot takes the plunge with you, sinking to your final depth."],
-      ["Are there streaks and achievements?", "Yes. Play the daily dive on consecutive days to build a streak, and collect badges for milestones — reaching each ocean zone, landing a top-tier answer, a five-long chain, a clean sweep of all seven prompts, and more. Your best depth, streak and badges are saved on your device, and you can share a dive as a Wordle-style result (your depth plus a coloured square for each prompt). Make a free account to keep your streak and badges safe across devices."],
+      ["Are there streaks and achievements?", "Yes. Play the daily dive on consecutive days to build a streak, and collect badges for milestones — reaching each ocean zone, landing a top-tier answer, a five-long chain, a clean sweep of all seven prompts, and more. Your best depth, streak and badges are saved on your device (or on all of them, with a free sign-in)."],
       ["Is this the maths (or math) version of Krillion?", "Yes. Deep Dive is an independent, free take on the quiz game Krillion, rebuilt around maths — or math, if you spell it the American way. So whether you searched for a maths Krillion, the math version of Krillion, or just “Krillion for maths”, this is it: the same idea that a rarer, cleverer answer sinks you deeper. (There's an <a href=\"/math-krillion/\">American page</a> too, with the same daily and leaderboard.)"],
-      ["Is there a version where the most common answer wins?", "Yes: <a href=\"/maths-hivemind/\">Shoal</a>, the maths version of Noillirk. It's Deep Dive in reverse, with the same kind of prompts and timer, but the answer most people would give scores most. The two dailies never share a prompt, so you can play both."],
-      ["Is it free and private?", "Completely free, and you can play with no sign-up; your progress stays in your browser. A free account is optional, just to sync your streak and badges across devices. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
+      ["Is there a version where the most common answer wins?", "Yes: <a href=\"/maths-hivemind/\">Shoal</a>, the maths version of Noillirk. It's Deep Dive in reverse, with questions of its own: the answer most people would give scores most."],
+      ["Is it free and private?", "Completely free, and you can play with no sign-up; your progress stays in your browser. A free sign-in is optional: it keeps your scores, streaks, pals and leagues on every device you play on. It works offline once loaded. (Inspired by the game Krillion; this is an independent maths version.)"],
     ],
   },
   {
@@ -593,35 +593,34 @@ export const TOOLS = [
     ],
   },
   {
-    slug: "maths-hivemind",
+slug: "maths-hivemind",
     view: "shoal",
     nav: "Shoal (maths Noillirk)",
     title: "Shoal (maths Noillirk) — Daily Maths Hivemind | SpinDecks",
     description:
-      "A free Noillirk-style maths game: Noillirk for maths, and a maths hivemind. Seven prompts about numbers, 25 seconds each (something there are twelve of, a song with a number in its title, a shape, a prime number and more) where the most common answer wins. Think like the crowd, chain answers for a multiplier and grow your shoal. Daily leaderboard. Deep Dive in reverse. No sign-up.",
+      "A free Noillirk-style maths game: Noillirk for maths, and a daily hivemind. Seven quick questions, 25 seconds each (how many, pick a number, what comes next, name a shape, name a film with a number in it) where the most common answer wins. Think like the crowd, chain answers for a multiplier and grow your shoal. Daily leaderboard. No sign-up.",
     h1: "Shoal (maths Noillirk) — the most common answer wins",
-    hubDesc: "The maths version of Noillirk: seven number-themed “name one of these” prompts (films, places, history and maths) where the most common answer scores most. Deep Dive in reverse.",
+    hubDesc: "The maths version of Noillirk: seven quick questions (numbers, shapes, riddles and pop culture with a number in it) where the answer most people would give scores most. Deep Dive in reverse.",
     intro:
-      "Shoal is the maths version of <b>Noillirk</b>: a free <b>maths hivemind</b> game, and our <a href=\"/deep-dive/\">Deep Dive</a> turned upside down. You get seven “name one of these” prompts about numbers (something there are twelve of, a song with a number in its title, a 3D shape, a prime number…) with 25 seconds each, from easy to hard. Any correct answer scores, but <b>the more common your answer, the more fish you catch</b>: the answer most people would give is a Hivemind answer worth 1,000 fish, while an obscure one is a Lone fish worth just 50. Chain scoring answers for a multiplier of up to ×2.2 and grow a shoal of up to 9,520 fish. Once enough people have played a prompt, the score comes from real answers: the favourite answer is the Hivemind one. If an answer isn't on our list, we check it with the clock paused; a right-but-unlisted answer still scores, just not as a Hivemind. Everyone gets the same seven prompts each day, so compare on the daily leaderboard, then play as many random games as you like. Deep Dive rewards the rarest answer, which makes it our maths Krillion; Shoal rewards the commonest, so if you came looking for a maths Noillirk, this is it. It's a great whole-class starter too: everyone writes the answer they think most people will give, then reveal.",
+      "Shoal is the maths version of <b>Noillirk</b>: a free daily <b>hivemind</b> game, and our <a href=\"/deep-dive/\">Deep Dive</a> turned upside down. You get seven questions that everybody has an answer to, with 25 seconds each: “how many…” questions, quick riddles and “pick a number” ones, shapes and measuring, and numbers in films, music and sport. <b>The more common your answer, the more fish you catch</b>: the answer most people would give is a Hivemind answer worth 1,000 fish, while one hardly anybody would give is a Lone fish worth just 50. After each question the top answers turn over, with what each was worth. Chain scoring answers for a multiplier of up to ×2.2 and grow a shoal of up to 9,520 fish. Everyone gets the same seven questions each day, so compare on the daily leaderboard, then play as many random games as you like. Deep Dive rewards the rarest answer, which makes it our maths Krillion; Shoal rewards the commonest, so if you came looking for a maths Noillirk, this is it.",
     steps: [
-      "Press “Join the shoal”. The daily is seven prompts about numbers, easy to hard, the same for everyone today; Random gives you fresh ones any time.",
-      "You have 25 seconds per prompt. Type an answer and press Swim. If it isn't on our list we check it (the clock pauses); if it doesn't count, try a more common one, or Pass.",
+      "Press “Join the shoal”. The daily is seven questions, the same for everyone today; Random gives you fresh ones any time.",
+      "You have 25 seconds for each. Type the answer you think most people would give and press Swim. If it isn't on our list we check it (the clock pauses); if it doesn't count, try a more common one, or Pass.",
       "Score by how common your answer is: Hivemind 1,000, Big shoal 800, Shoal 600, School 400, Stray 200, Lone fish 50. Scoring answers in a row build a chain multiplier.",
-      "See what most people say for every prompt, share your fish (🐟🐠🦐) and check today's leaderboard.",
+      "See the top answers and what they were worth after every question, then check today's leaderboard.",
     ],
     whoFor: [
-      ["Teachers", "a fun, low-stakes starter: the class predicts the most popular answer, then you reveal it. Great for talking about the mode, survey data and why everyone's first prime is 2, 3 or 7."],
-      ["Students", "a quick daily game where knowing how people think matters as much as knowing the maths."],
-      ["Anyone", "a three-minute daily puzzle with a shareable score: the friendly opposite of a rarity game."],
+      ["Teachers", "a fun, low-stakes starter: the class predicts the most popular answer, then you reveal it. Great for talking about the mode, survey data and why so many people pick 7."],
+      ["Students", "a quick daily game where knowing how people think matters as much as knowing the answer."],
+      ["Anyone", "a three-minute daily puzzle: the friendly opposite of a rarity game."],
     ],
     faq: [
-      ["Is this the maths version of Noillirk?", "Yes. Shoal is an independent maths take on the idea behind Noillirk (Krillion backwards): instead of rewarding rare answers, the most common correct answer scores most. So if you searched for a maths Noillirk, Noillirk for maths, or a maths hivemind game, this is it. (Shoal isn't affiliated with Noillirk or Krillion.)"],
-      ["How is the score worked out?", "By how many players gave the same answer as you. Once a prompt has 30 or more answers, the favourite answer is a Hivemind; one half as popular is a Big shoal, and so on down to a Lone fish for an answer nobody else gave. Until then, our own list (sorted from the answers nearly everyone says to the ones hardly anyone does) stands in. A Hivemind answer (the go-to answer) scores 1,000 fish, then Big shoal 800, Shoal 600, School 400, Stray 200 and Lone fish 50, the same scale as Deep Dive's metres. Each scoring answer in a row adds 12% to a chain multiplier, up to ×2.2; a pass or running out of time breaks the chain. Seven Hivemind answers in a row make a shoal of 9,520 fish. A typical daily lands around 6,000 to 7,000 fish, a Shoal; a Hivemind shoal needs almost every answer spot on."],
-      ["What kind of prompts are there?", "Every prompt is about numbers, but not all of it is pure maths: numbers in film, song and book titles, things there are seven or twelve of, famous addresses, shapes, units and sport, plus two maths prompts each day (a prime, a square number, a polygon…). The daily starts easy and finishes with a harder one."],
-      ["What if my answer isn't recognised?", "If it isn't on our list, we pause the clock and check it. A right answer still scores, though an unlisted answer is rarely the one most people give, so it scores School at best until enough players agree with you. If it doesn't count, the clock runs on and you can try a more common answer. Spelling slips are forgiven, and number prompts take any number that fits."],
-      ["How is it different from Deep Dive?", "They're mirror images: the same kind of prompts and the same timer, with opposite scoring. Deep Dive (our maths Krillion) rewards the rarest correct answer; Shoal (the maths Noillirk) rewards the most common. The two dailies never share a prompt on the same day, so play both."],
-      ["Can I play more than once a day?", "The daily counts once, so everyone's score is comparable. After that, Random shoal gives you seven fresh prompts as often as you like (practice games don't post to the board)."],
-      ["Can I see how everyone else answered?", "Yes. After the daily, “How today's shoal answered” shows the real split of today's answers for each prompt, with your own answer outlined. Every game's answers also feed the scoring, so the Hivemind answers keep matching what people actually say."],
+      ["Is this the maths version of Noillirk?", "Yes. Shoal is an independent maths take on the idea behind Noillirk (Krillion backwards): instead of rewarding rare answers, the most common answer scores most. So if you searched for a maths Noillirk, Noillirk for maths, or a maths hivemind game, this is it. (Shoal isn't affiliated with Noillirk or Krillion.)"],
+      ["How is the score worked out?", "By how common your answer is. Each question starts with our own list, sorted from the answer most people would give to the ones hardly anyone would. Once a question has 30 or more answers from players, their answers take over: the favourite is a Hivemind, one half as popular is a Big shoal, and so on. A Hivemind answer scores 1,000 fish, then Big shoal 800, Shoal 600, School 400, Stray 200 and Lone fish 50. Each scoring answer in a row adds 12% to a chain multiplier, up to ×2.2; a pass or running out of time breaks the chain. Seven Hivemind answers in a row make a shoal of 9,520 fish."],
+      ["What kind of questions are there?", "Ones where everybody has an answer. They're all about numbers, maths or logic. Each day has two “how many…” or “what time…” questions, two quick riddles, sequences or “pick a number” ones, two about shapes, measuring, counting or chance, and one from films, music, TV or sport with a number in it. The right answer to a riddle isn't always the one most people give, and it's the most common one that scores."],
+      ["What if my answer isn't recognised?", "If it isn't on our list, we pause the clock and check it. A sensible answer still scores, though an unlisted one is rarely what most people say, so it scores School at best until enough players agree with you. If it doesn't count, the clock runs on and you can try a more common answer. Spelling slips and different ways of saying the same thing are fine: “12”, “noon” and “midday” count as one answer."],
+      ["How is it different from Deep Dive?", "They're mirror images. Deep Dive (our maths Krillion) rewards the rarest correct answer; Shoal (the maths Noillirk) rewards the most common. Each has questions of its own, so play both."],
+      ["Can I play more than once a day?", "The daily counts once, so everyone's score is comparable. After that, Random shoal gives you seven more questions as often as you like (practice games don't post to the board)."],
       ["Is it free and private?", "Completely free, with no sign-up. Your nickname and score go on the leaderboard. Each answer the game accepts is saved without your nickname, so the crowd can set the scores; only totals are ever shown."],
     ],
   },
@@ -640,7 +639,7 @@ export const TOOLS = [
       "Press Play today's quiz. Look for the gap that's easiest to pin down: an equation with only one tile missing.",
       "Tap a tile in your tray, then tap the gap it belongs in (or tap the gap first). Tap a placed tile to send it back.",
       "A finished line turns green when it's true and red when it isn't. Watch the crossings, where one number sits in two equations.",
-      "Fill every gap so every equation is true. Score up to 1000: fewer slips, fewer hints and a quicker time score more. Share your result and check the leaderboard.",
+      "Fill every gap so every equation is true. Score up to 1000: fewer slips, fewer hints and a quicker time score more. Then check the leaderboard.",
     ],
     whoFor: [
       ["Students", "a quick daily workout in the four operations, inverse operations and number bonds, with a puzzle to crack rather than a list of sums."],
@@ -671,12 +670,12 @@ export const TOOLS = [
       "Tap a square (or use the arrow keys). Its two rules show underneath, and you can tap any rule for a reminder of what it means.",
       "Type a number from 1 to 100 on the keypad or keyboard and press Enter. If it fits both rules it locks in; if not, you lose a guess and see which rule it broke.",
       "Fill all nine squares within 12 guesses. Each number can only be used once. 100 points a square, plus 100 for a perfect grid with no wrong guesses.",
-      "When you finish, see how many players chose the same number for each square, your Originality score, and every possible answer. Share your grid and check the daily leaderboard.",
+      "When you finish, see how many players chose the same number for each square, your Originality score, and every possible answer. Then check the daily leaderboard.",
     ],
     whoFor: [
       ["Teachers", "a ready-made starter on number properties: put today's grid on the board and let the class argue about which numbers fit, then see how the rest of the country answered."],
       ["Students", "a daily puzzle that rewards knowing your primes, squares, factors and multiples, and finding the less obvious answer."],
-      ["Anyone", "a five-minute number puzzle with a daily leaderboard and a shareable result."],
+      ["Anyone", "a five-minute number puzzle with a daily leaderboard."],
     ],
     faq: [
       ["What numbers can I use?", "Whole numbers from 1 to 100, each one once per grid. Every square has at least two numbers that fit, so there's always a way through."],
@@ -693,27 +692,28 @@ export const TOOLS = [
     nav: "Emoji Algebra",
     title: "Emoji Algebra — Free Daily Fruit Maths Puzzle | SpinDecks",
     description:
-      "A free daily emoji maths puzzle. Each fruit stands for a number: use the picture sums to work out what every fruit is worth, then solve the last line. Three puzzles a day, from a warm-up to a brain-buster. Simultaneous equations without the letters, great as a classroom starter.",
+      "Free daily emoji maths puzzles. Each picture stands for a number: work out what they're all worth from picture sums, balance scales, swaps, grids and number walls. Three puzzles a day, from easy to fiendish, with a daily leaderboard. No sign-up.",
     h1: "Emoji Algebra — the daily fruit maths puzzle",
-    hubDesc: "Daily fruit-picture puzzles: work out what each fruit is worth, then crack the last line. Simultaneous equations without the letters.",
+    hubDesc: "Three picture puzzles a day: sums, balance scales, swaps, grids and number walls. Work out what each picture is worth.",
     intro:
-      "Emoji Algebra is a free daily maths puzzle, the same for everyone. Each fruit stands for a number. The picture sums tell you how they add up (<b>🍎 + 🍎 = 10</b>, so an apple is worth 5), and you use them to work out the value of every fruit and then answer the last line. There are <b>three puzzles a day</b>: a warm-up, a main puzzle where you'll need to combine two lines, and a brain-buster where you have to count the fruit in every picture and remember that × comes before +. For printable practice, see our <a href='/emoji-maths-puzzles/'>emoji maths puzzles with answers</a>.",
+      "Emoji Algebra is a free daily set of picture puzzles, the same for everyone. Each picture stands for a number (<b>🍎 + 🍎 = 10</b>, so an apple is worth 5), and you work out what they're all worth to answer the question. There are <b>three puzzles a day</b>, easy to hard, and they're not all sums: some days you balance scales, swap crabs for penguins, fill in a number wall or add up a grid of fruit. For printable practice, see our <a href='/emoji-maths-puzzles/'>emoji maths puzzles with answers</a>.",
     steps: [
-      "Press “Start today's puzzles”. Read the picture sums from the top: the first line usually has only one kind of fruit.",
-      "Work out what each fruit is worth. Jot your values in the notes boxes under the puzzle if it helps (they aren't marked).",
-      "Type your answer to the last line and press Check. You have three tries: a right answer first time scores full points, and a wrong one shows a hint.",
-      "Do all three puzzles to see your score out of 1000, share your result grid and check today's leaderboard.",
+      "Press “Play today's puzzles”. Look for the clue with only one kind of picture in it and start there.",
+      "Use the boxes under the puzzle for your working. Nothing you type there is marked.",
+      "Put your answer in the box with the question mark and press Check. You have three tries, and a wrong answer shows a hint.",
+      "Do all three to see your score out of 1000, then check today's leaderboard.",
     ],
     whoFor: [
-      ["Teachers", "a ready-made algebra starter: put today's puzzle on the board and let the class talk through how to find each fruit. It's simultaneous equations and substitution, with pictures instead of letters."],
+      ["Teachers", "a ready-made algebra starter: put today's puzzle on the board and let the class talk through how to find each picture. It's simultaneous equations and substitution, with pictures instead of letters."],
       ["Students", "practice at forming and solving equations, spotting what cancels out, and using the order of operations, without it feeling like a worksheet."],
       ["Anyone", "the kind of fruit puzzle that goes round on social media, with a fresh set every day and a daily leaderboard."],
     ],
     faq: [
-      ["How do I solve an emoji maths puzzle?", "Start with a line that has only one kind of fruit: if three watermelons make 18, one is worth 6. Put that value into the next line to find the next fruit, and keep going. In the main puzzle, look at two lines together: if one adds a fruit and the other takes it away, adding the lines cancels it out."],
-      ["Why is the brain-buster harder?", "Two reasons. Some pictures show a group of fruit (three strawberries in one picture counts as three strawberries, not one), and the groups in the last line can be a different size. And the last line uses ×, which you do before +, just like BIDMAS."],
-      ["Is this algebra?", "Yes. Each fruit is an unknown, and the picture sums are simultaneous equations. Swapping the fruit for x and y gives exactly the equations you'd solve in class, which makes it a friendly way in."],
-      ["How is it scored?", "The warm-up is worth 250, the main puzzle 350 and the brain-buster 400, for 1000 in all. Getting it right first time scores the full amount, on the second try 60% and on the third 30%."],
+      ["How do I solve an emoji maths puzzle?", "Start with a clue that has only one kind of picture: if three watermelons make 18, one is worth 6. Put that value into the next clue to find the next picture, and keep going. When every clue has two kinds in it, look at two of them together: if they only differ by one picture, the difference between them is what it's worth."],
+      ["What kinds of puzzle are there?", "Picture sums, balance scales (take the same thing off both sides and it still balances), swaps (one jellyfish is worth two penguins…), grids where the rows and columns add up, and number walls where each brick adds up the two below it. The mix changes every day."],
+      ["Why is the last one harder?", "You usually have to put two clues together to get started. Some have pictures in groups too (three strawberries in one picture count as three), and × comes before +, just like BIDMAS."],
+      ["Is this algebra?", "Yes. Each picture is an unknown, and the clues are simultaneous equations. Swapping the pictures for x and y gives exactly the equations you'd solve in class, which makes it a friendly way in."],
+      ["How is it scored?", "The three puzzles are worth 250, 350 and 400, so 1000 in all. Right first time scores the full amount, the second try 60% and the third 30%. A quick answer keeps all of its points, a slow one loses up to a fifth, and so does asking for a clue."],
       ["Is it the same for everyone?", "Yes. The daily puzzles are built from the date, so everyone gets the same three and new ones come at midnight UK time. Random practice sets are there for more."],
       ["Is it free and private?", "Completely free, with no sign-up. Your streak stays in your browser; only your nickname, score and time go on the leaderboard."],
     ],
@@ -724,16 +724,16 @@ export const TOOLS = [
     nav: "Percentile (maths 1% Club)",
     title: "Percentile (maths 1% Club) — Daily Maths Quiz | SpinDecks",
     description:
-      "A free 1% Club-style maths quiz every day. Eleven questions get harder, from the 90% question to the 1% question, and one wrong answer knocks you out. See what percentage of today's players got each one right. Logic, patterns and number puzzles, the same for everyone. No sign-up.",
+      "A free 1% Club-style maths quiz every day. Eleven questions get harder, from the 90% question to the 1% question, and two wrong answers knock you out. See what percentage of today's players got each one right. Picture puzzles, logic, patterns, words and numbers. No sign-up.",
     h1: "Percentile (maths 1% Club) — the daily maths ladder",
-    hubDesc: "A 1% Club-style daily maths quiz: 11 questions from the 90% question to the 1% question. One wrong answer and you're out.",
+    hubDesc: "A 1% Club-style daily maths quiz: 11 questions from the 90% question to the 1% question. Two misses and you're out.",
     intro:
-      "Percentile is a free daily maths quiz in the style of <b>The 1% Club</b>. You climb a ladder of eleven questions that get steadily harder: the first is one about <b>90%</b> of people get right, then 80%, 70% and on down to 10%, 5% and finally the <b>1% question</b>. Get one wrong, or run out of time, and you're out. You don't need a calculator or any specialist knowledge, just logic, patterns and number sense: the hard ones reward a clear head rather than hard sums. After every answer you see <b>what percentage of today's players got it right</b>, so you know exactly how you compare. Everyone gets the same ladder each day, so it's perfect for 1% Club-style maths questions in class, at home or with friends, and you can share your result without spoilers. Want more? Try our <a href='/maths-quiz-questions/'>33 1% Club-style maths questions with answers</a>.",
+      "Percentile is a free daily maths quiz in the style of <b>The 1% Club</b>. You climb a ladder of eleven questions that get steadily harder: the first is one about <b>90%</b> of people get right, then 80%, 70% and on down to 10%, 5% and finally the <b>1% question</b>. Your first miss costs 50 points; a second one, and you're out. You don't need a calculator or any specialist knowledge, just logic, patterns and number sense: the hard ones reward a clear head rather than hard sums. After every answer you see <b>what percentage of today's players got it right</b>, so you know exactly how you compare. Everyone gets the same ladder each day, so it's perfect for 1% Club-style maths questions in class, at home or with friends. Want more? Try our <a href='/maths-quiz-questions/'>33 1% Club-style maths questions with answers</a>.",
     steps: [
       "Press “Start today's ladder”. Question 1 is the 90% question; the badge shows which rung you're on.",
-      "Type your answer (or tap an option) and lock it in before the timer runs out: 30 seconds a question, rising to 60 for the 1% question. There are no second tries.",
-      "Clear a question to climb to the next rung. One wrong answer or running out of time ends your run, and you see the answer with a short explanation.",
-      "See which club you made (the 20% club, the 5% club… or the 1%), what share of today's players got each question right, and the whole ladder with answers. Share your result and check the daily leaderboard.",
+      "Type your answer (or tap an option) and lock it in before the timer runs out: 30 seconds a question, rising to 60 for the 1% question. You get one try at each, and you can pass on one question.",
+      "Clear a question to climb to the next rung. Your first wrong answer (or running out of time) costs 50 points and you climb on; the second ends your run. Either way you see the answer with a short explanation, and you can still play the rest of the ladder for fun.",
+      "See which club you made (the 20% club, the 5% club… or the 1%), what share of today's players got each question right, and the whole ladder with answers. Then check the daily leaderboard.",
     ],
     whoFor: [
       ["Teachers", "a ready-made 1% Club-style maths starter: put today's ladder on the board, let the class vote on each answer, then reveal what percentage of players got it right."],
@@ -741,10 +741,10 @@ export const TOOLS = [
       ["Anyone", "a five-minute brain teaser with a daily leaderboard: can you make the 1%?"],
     ],
     faq: [
-      ["Is this the 1% Club maths quiz?", "It's our own maths quiz in the style of The 1% Club: a ladder of questions from the 90% question down to the 1% question, where one wrong answer knocks you out. Percentile is independent and isn't affiliated with or endorsed by The 1% Club, its makers or ITV. Every question is an original maths, logic or pattern puzzle, and there's a new ladder every day."],
+      ["Is this the 1% Club maths quiz?", "It's our own maths quiz in the style of The 1% Club: a ladder of questions from the 90% question down to the 1% question, where two wrong answers knock you out. Percentile is independent and isn't affiliated with or endorsed by The 1% Club, its makers or ITV. Every question is an original maths, logic or pattern puzzle, and there's a new ladder every day."],
       ["How are the percentages worked out?", "Each rung is pitched at roughly the share of people we'd expect to get it right: 90%, 80% and so on down to 5% and 1%. After you answer, you also see the real figure: the share of today's players who reached that question and got it right. Over time those real figures help us keep each question on the right rung."],
-      ["What kind of questions are they?", "Mental arithmetic and percentages near the bottom; sequences, clock angles, order of operations and classic trick questions (the bat and the ball, the lily pads, the machines and widgets) in the middle; and counting puzzles at the top, such as how many squares are on a chessboard or how many zeros end 25 factorial. None needs a calculator."],
-      ["How does scoring work?", "Every question you clear is worth 100 points, plus a speed bonus of up to 99 for the time you have left, so clearing one more question always beats answering faster. The best possible score is 1,199. Your club is the last rung you cleared: clear the 10% question and you're in the 10% club."],
+      ["What kind of questions are they?", "More than 200 kinds. There are picture puzzles (tangled strings, stacks of cubes, turned shapes, mirror clocks), logic (races, truth-tellers, prize boxes), codes and word puzzles, patterns and sequences, classic trick questions (the bat and the ball, the lily pads), and number questions. The top rungs have counting puzzles, such as how many squares are on a chessboard or how to get four people over a bridge. None needs a calculator."],
+      ["How does scoring work?", "Every question you clear is worth 100 points, plus a speed bonus of up to 99 for the time you have left, so clearing one more question always beats answering faster. Your first miss takes 50 points off, and the second ends your run. You can pass on one question: it scores nothing, but you stay in. The best possible score is 1,199. Your club is the hardest question you got right: get the 10% question and you're in the 10% club."],
       ["Is it the same for everyone?", "Yes. The daily ladder is built from the date, so everyone gets the same eleven questions and a new ladder comes at midnight UK time. You get one go at the daily; after that, play as many random practice ladders as you like."],
       ["Is it free and private?", "Completely free, with no sign-up. Your nickname, your score and which questions you got right are shared, for the leaderboard and the “what percentage got it right” figures."],
     ],
@@ -759,12 +759,12 @@ export const TOOLS = [
     h1: "Daily Angle — guess, draw, compare and spot it",
     hubDesc: "Four quick angle rounds every day: guess it, draw it, pick the bigger one, then spot the right angle from four lookalikes.",
     intro:
-      "Daily Angle is a free daily maths game in <b>four quick rounds</b>, the same for everyone. <b>Round 1 — Guess it:</b> you're shown an angle between two rays, tilted so you can't line it up with the screen, and you have six guesses to name it to the exact degree; each guess tells you how close you are (Cold to Scorching) and whether it's bigger or smaller. <b>Round 2 — Draw it:</b> make three target angles by dragging a ray, with no numbers on show — points for how close you get. <b>Round 3 — Which is bigger?:</b> five pairs of angles, each pair closer than the last, from 24° apart down to just 3°. <b>Round 4 — Spot it:</b> you're given a number, say 73°, and shown four angles that all look alike, each turned a different way: tap the one that's 73°. There are three sets (one acute, one obtuse, one reflex), and each set is closer together than the last, from 16° apart down to 7°. Angles run from 1° to 359°, so acute, obtuse and reflex angles all turn up. Score up to 1000 points, see how everyone did today, share a spoiler-free result, and play unlimited practice rounds.",
+      "Daily Angle is a free daily maths game in <b>four quick rounds</b>, the same for everyone. <b>Round 1 — Guess it:</b> you're shown an angle between two rays, tilted so you can't line it up with the screen, and you have six guesses to name it to the exact degree; each guess tells you how close you are (Cold to Scorching) and whether it's bigger or smaller. <b>Round 2 — Draw it:</b> make three target angles by dragging a ray, with no numbers on show — points for how close you get. <b>Round 3 — Which is bigger?:</b> five pairs of angles, each pair closer than the last, from 24° apart down to just 3°. <b>Round 4 — Spot it:</b> you're given a number, say 73°, and shown four angles that all look alike, each turned a different way: tap the one that's 73°. There are three sets (one acute, one obtuse, one reflex), and each set is closer together than the last, from 16° apart down to 7°. Angles run from 1° to 359°, so acute, obtuse and reflex angles all turn up. Score up to 1000 points, see how everyone did today, and play unlimited practice rounds.",
     steps: [
       "Round 1: type your guess in degrees and use the clues to hit the exact angle within six tries.",
       "Round 2: drag the dot to draw each target angle by eye (no numbers to count with), then lock it in.",
       "Round 3: tap the bigger of two angles — five times, as the gap shrinks.",
-      "Round 4: spot which of four lookalike angles matches the number, three times, then share your score out of 1000.",
+      "Round 4: spot which of four lookalike angles matches the number, three times, to finish your score out of 1000.",
     ],
     whoFor: [
       ["Students", "a quick daily workout for estimating, drawing and comparing angles: the angle sense that every exam question relies on."],
@@ -786,28 +786,27 @@ export const TOOLS = [
     nav: "Maths Connections",
     title: "Maths Connections — Free Daily Maths Grouping Puzzle | SpinDecks",
     description:
-      "A free daily Connections puzzle with a maths twist. Sixteen tiles hide four groups of four — square numbers, primes, multiples of 7, types of triangle and more. Find all four groups in four mistakes. New puzzle every day, spoiler-free shareable result. No sign-up.",
+      "A free daily Connections puzzle with a maths twist. Sixteen tiles hide four groups of four: maths words, kinds of number, sums, and the numbers in films, music and sport. New every day, the same for everyone. No sign-up.",
     h1: "Maths Connections — the daily grouping puzzle",
-    hubDesc: "A daily Connections puzzle, maths-style: sort 16 tiles into 4 hidden groups — primes, equal values (½ = 50%), algebra, maths words — in 4 mistakes.",
+    hubDesc: "A daily Connections puzzle with a maths twist: sort 16 tiles into 4 hidden groups before you make 4 mistakes.",
     intro:
-      "Maths Connections is a free daily puzzle in the style of the New York Times' Connections, built for maths. You're shown sixteen tiles — numbers, shapes or maths terms — that hide four secret groups of four, such as square numbers, prime numbers, multiples of 7, triangular numbers or types of triangle. Your job is to find all four groups. Pick the four tiles you think belong together and submit; get it right and the group locks in, colour-coded from the easiest (yellow) to the trickiest (purple). The catch is the overlap: a number like 36 is a square, a triangular number and a multiple of nine at once, so lots of tiles look like they'd fit more than one group — but every tile belongs to exactly one, and spotting the traps is the whole game. You get four mistakes before it ends, and a “one away” nudge when three of your four share a group. There's a fresh puzzle every day (the same for everyone), plus unlimited random practice puzzles, and you can share your result as a spoiler-free grid of coloured squares. Every puzzle is generated by real maths rules, so each group is always exactly right and uniquely solvable.",
+      "Maths Connections is a free daily puzzle in the style of the New York Times' Connections, with a maths twist. Sixteen tiles hide four groups of four, and your job is to find them. Every link is about maths or numbers: types of average, square numbers, sums with the same answer, words hiding a number, or the numbers in films, music, money and sport. The catch is the traps: Mean, Mode, Range and Median look like a group, but each one might belong somewhere else. Pick four tiles and submit; get it right and the group locks in, coloured from the easiest (yellow) to the trickiest (purple). You get four mistakes, a “one away” nudge when three of your four are right, and one clue if you're stuck. There's a new puzzle every day, the same for everyone, plus practice puzzles whenever you like.",
     steps: [
-      "Press Play. Look over the sixteen tiles and spot possible maths connections.",
-      "Tap four tiles that share a hidden group — square numbers, primes, multiples of 7… — then press Submit.",
+      "Press Play and look over the sixteen tiles for things that go together.",
+      "Tap four tiles that share a link (types of average, square numbers, words hiding a number…), then press Submit.",
       "A correct group locks in and is colour-coded by difficulty. Three-of-four gives you a “one away” hint.",
-      "Find all four groups before you make four mistakes, then share your spoiler-free result grid.",
+      "Find all four groups before you make four mistakes.",
     ],
     whoFor: [
-      ["Students", "a quick, addictive daily brain-teaser that rewards spotting number patterns and properties."],
-      ["Teachers", "a brilliant starter on factors, primes, equivalent fractions, decimals and percentages, simplifying expressions and maths vocabulary — one shared puzzle for the whole class each day."],
-      ["Anyone", "a maths lover's Connections — pattern-spotting with a satisfying daily streak."],
+      ["Students", "a quick daily brain-teaser that rewards spotting patterns and knowing your maths words."],
+      ["Teachers", "a lively starter: one shared puzzle for the whole class each day, full of maths words with a second meaning."],
+      ["Anyone", "numbers, wordplay, and the maths in films, music and sport, with a streak to keep up."],
     ],
     faq: [
-      ["How do I play?", "You get sixteen tiles hiding four groups of four. Select four tiles you think share a maths connection and press Submit. If all four belong to the same hidden group, it locks in; if not, you lose one of your four lives. Find all four groups to win."],
-      ["How are the groups decided?", "Every group is a real maths category — square numbers, primes, multiples and factors, Fibonacci, triangular or perfect numbers, equal values (0.4 = 40% = 2/5 = 6/15, or 2⁴ = 4² = √256), expressions that simplify to the same thing (3x − x = 4x ÷ 2 = 2x), parts of a circle, units, transformations, types of triangle, words that mean “multiply”, hidden number words and more. Puzzles are generated by actual maths predicates and checked so each tile belongs to exactly one group, which means every puzzle is uniquely solvable. Groups are colour-coded by difficulty, yellow (easiest) to purple (trickiest)."],
-      ["Why do some tiles seem to fit two groups?", "That's the challenge. Many numbers have several properties — 64 is a square, a cube and a power of two — so tiles are chosen to look tempting in more than one group. But only one grouping is correct, and the puzzle never puts a genuinely ambiguous tile in play."],
-      ["Is there a new puzzle every day?", "Yes — a fresh puzzle each day, the same for everyone, so you can compare with friends or the class. Each weekday has a theme: Number day (Monday and Saturday), Equal values (Tuesday), Word day (Wednesday and Sunday), Algebra (Thursday) and Mixed (Friday), and no group repeats within a week. There are also unlimited random practice puzzles whenever you want more."],
-      ["Can I share my result?", "Yes — like the original, you get a spoiler-free grid of coloured squares showing the order you found (or missed) the groups, with no numbers or category names given away. Your streak and stats are saved on your device."],
+      ["How do I play?", "You get sixteen tiles hiding four groups of four. Select four tiles you think belong together and press Submit. If all four are in the same hidden group, it locks in; if not, you lose one of your four lives. Find three groups and the last one is yours too. After two mistakes you can ask for a clue, which costs 100 points."],
+      ["How are the groups decided?", "Every daily grid is made by hand. Every link is about maths or numbers. Some days are words, some are all numbers or sums, and some are the numbers in films, music, money and sport. There is only one way to place all sixteen tiles. Groups are colour-coded by difficulty, yellow (easiest) to purple (trickiest)."],
+      ["Why do some tiles seem to fit two groups?", "That's the challenge. 36 is a square number and a multiple of 9; Pound is money and a weight. Look for the group with only four possible tiles and work from there: only one arrangement uses all sixteen."],
+      ["Is there a new puzzle every day?", "Yes — a fresh puzzle each day, the same for everyone, so you can compare with friends or the class. There are practice puzzles too, whenever you want more."],
       ["Is it free?", "Completely free, with no sign-up, and it works offline once loaded. (Inspired by NYT Connections; this is an independent maths version.)"],
     ],
   },
@@ -817,7 +816,7 @@ export const TOOLS = [
     nav: "Maths Pips",
     title: "Maths Pips — Free Daily Domino Puzzle with Maths Rules | SpinDecks",
     description:
-      "A free daily domino-placement puzzle with a maths twist. Drop every domino onto an L, T, U, ring or cross-shaped board so each coloured region hits its rule — a sum, product, inequality, all-same, all-different, prime, square, multiple, mean or range. New puzzle every day, spoiler-free shareable result. No sign-up.",
+      "A free daily domino-placement puzzle with a maths twist. Drop every domino onto an L, T, U, ring or cross-shaped board so each coloured region hits its rule — a sum, product, inequality, all-same, all-different, prime, square, multiple, mean or range. New puzzle every day. No sign-up.",
     h1: "Maths Pips — the daily domino puzzle",
     hubDesc: "A daily domino puzzle on shaped boards: fill it so every coloured region hits its rule — sums, products, primes, means and more.",
     intro:
@@ -826,7 +825,7 @@ export const TOOLS = [
       "Press Play. Read each coloured region's rule — the legend under the board explains every symbol.",
       "Pick a domino from the tray and use Turn to rotate or flip it.",
       "Tap an empty square to drop the domino across it and the next square along.",
-      "Fill the whole board so every region's rule is satisfied, then share your result.",
+      "Fill the whole board so every region's rule is satisfied.",
     ],
     whoFor: [
       ["Students", "a calm daily logic puzzle that sharpens addition, multiplication, primes, squares, mean and range."],
@@ -840,7 +839,6 @@ export const TOOLS = [
       ["Can I play with numbers instead of dots?", "Yes — press “Show numbers” (or “Show dots”) under the board to switch how the dominoes are drawn. Your choice is remembered."],
       ["Is every puzzle solvable?", "Yes. Each puzzle is built from a real hidden solution — a valid domino layout — and the rules are read straight off it, so the dominoes you're given always have at least one correct placement. There are no impossible puzzles."],
       ["Is there a new puzzle every day?", "Yes — a fresh puzzle each day, the same for everyone, plus unlimited random practice puzzles whenever you want more. Your progress on the daily is saved, so you can come back to it."],
-      ["Can I share my result?", "Yes — you get a short spoiler-free summary (how many regions and moves) to share, with no answers given away. Your streak and stats are stored on your device."],
       ["Is it free?", "Completely free, with no sign-up, and it works offline once loaded. (Inspired by NYT Pips; this is an independent maths version.)"],
     ],
   },
@@ -888,12 +886,12 @@ export const TOOLS = [
     h1: "Daily Chess Puzzle",
     hubDesc: "A real chess tactic every day, the same for everyone — gentle on Monday, tough by Saturday. Find the best move and top the daily leaderboard.",
     intro:
-      "A fresh chess puzzle every day — the same one for everyone, so you can compare with friends. Each puzzle is a real position from the <b>Lichess open puzzle database</b> (released into the public domain), picked for quality from puzzles played thousands of times. Your opponent has just moved and their move is highlighted: find the <b>best move</b>. Some days it's a checkmate, some days a fork, a pin, a skewer or simply winning a piece, and longer puzzles carry on — your opponent replies and you find the next move. You might be White or Black (your pieces are always at the bottom). Difficulty follows the week: <b>Monday is gentle (about 900), Saturday is tough (about 1900)</b> and Sunday sits in the middle. A wrong move costs a point but you can keep trying, and the fewer tries (and the faster) you solve it, the higher you land on the day's leaderboard. After solving you see the puzzle's themes, the full solution and its rating, and you can keep going with unlimited practice puzzles. There's a spoiler-free result to share, a daily streak to keep up, and it's free with no account. Want a full game instead? Try <a href=\"/chess/\">Chess</a> — against the computer or a friend.",
+      "A fresh chess puzzle every day — the same one for everyone, so you can compare with friends. Each puzzle is a real position from the <b>Lichess open puzzle database</b> (released into the public domain), picked for quality from puzzles played thousands of times. Your opponent has just moved and their move is highlighted: find the <b>best move</b>. Some days it's a checkmate, some days a fork, a pin, a skewer or simply winning a piece, and longer puzzles carry on — your opponent replies and you find the next move. You might be White or Black (your pieces are always at the bottom). Difficulty follows the week: <b>Monday is gentle (about 900), Saturday is tough (about 1900)</b> and Sunday sits in the middle. A wrong move costs a point but you can keep trying, and the fewer tries (and the faster) you solve it, the higher you land on the day's leaderboard. After solving you see the puzzle's themes, the full solution and its rating, and you can keep going with unlimited practice puzzles. There's a daily streak to keep up, and it's free with no account. Want a full game instead? Try <a href=\"/chess/\">Chess</a> — against the computer or a friend.",
     steps: [
       "Press Play today's puzzle. Your opponent's move is played and highlighted.",
       "Tap one of your pieces to light up its legal moves, then tap a square to move.",
       "Find the best move; if the line goes on, your opponent replies and you find the next one.",
-      "Solve it in as few tries as you can, then share your result or try a practice puzzle.",
+      "Solve it in as few tries as you can, then try a practice puzzle.",
     ],
     whoFor: [
       ["Daily players", "a quick, satisfying brain-teaser every day — the same puzzle for everyone, with a leaderboard and a streak."],
@@ -1285,32 +1283,37 @@ export const TOOLS = [
     slug: "lobster-pots",
     view: "lobster",
     nav: "Lobster Pots",
-    title: "Lobster Pots — Free Print-and-Play Classroom Maths Game | SpinDecks",
+    title: "Lobster Pots: Free Online Fishing Game | SpinDecks",
     description:
-      "A print-and-play business maths game. Each fisher runs a lobster business over a run of days: split pots between the safe inshore and risky offshore, survive the weather, buy pots and bank cash. The teacher rolls the weather and draws event cards. Free, no sign-up, works offline.",
-    h1: "Lobster Pots — print-and-play business game",
-    // The full game also runs online at /lobster-pots/play/ (a Godot web export
-    // of the Lobster Pots app, sharing its Daily Catch leaderboard).
-    hubDesc: "Play the fishing game online, or print and play it with a class.",
+      "Run a lobster boat for ten days. Fish near the shore or risk the storms far out, beat four rival skippers, then spend your catch in a 3D village: hats, pets, a cottage. One Daily Catch a day. Free, no sign-up. A printable classroom version too.",
+    h1: "Lobster Pots: the fishing game",
+    ownHow: true, // the class version has its own rules, in its own fold
+    // The game itself is at /lobster-pots/play/ (a Godot web export of the
+    // Lobster Pots app, sharing its Daily Catch leaderboard). This page leads
+    // with it; the print-and-play class version is folded underneath.
+    hubDesc: "Outfish four rivals, then build up your village.",
     extraPaths: ["/lobster-pots/play/"],
     intro:
-      "Run a lobster-fishing business and end with the biggest balance. Every fisher gets a printed log sheet and, each day, splits their pots between the safe inshore (low catch) and the risky offshore (big catch — unless a storm destroys it). The teacher rolls the daily weather and draws event cards — loans from Biscoes Bank, cheap pots from Dodgy Dave, the Inspector's fines and more. A great context for money, multiplication and a bit of nerve.",
+      "Lobster Pots is a free online fishing game. You have ten days, five pots and four rival skippers to beat, and one go a day. Each morning, look at the forecast and choose where to drop your pots: inshore is safe, midwater pays more, and offshore pays the most until a storm smashes your pots. Buy more pots, borrow from a shark if you dare, and finish worth more than anyone else. Then go ashore and spend your catch in the village.",
     steps: [
-      "Set the number of days and starting pots/cash, then “Print log sheets” — one per fisher.",
-      "Each day, fishers split their pots between inshore and offshore on their sheet.",
-      "In “Teacher tools”, roll the weather for the class, then draw any event card, the lottery number or a die.",
-      "Work out each day's catch, buy pots, bank cash — biggest balance at the end wins.",
+      "Check the forecast, then share your pots between inshore, midwater and offshore.",
+      "Set sail. The weather is rolled on a dice, and you haul in whatever survived.",
+      "Spend your money on more pots, and watch out for the evening's visitor.",
+      "After ten days the richest skipper wins. Then it's ashore to the village, to spend your coins on hats, pets, boats and a house.",
+      "There's one Daily Catch a day, and your score goes on the worldwide leaderboard.",
     ],
     whoFor: [
-      ["Teachers", "a rich context for money, multiplication and risk — runs over a lesson or a series of starters."],
-      ["Tutors", "practise arithmetic and decision-making with a game that rewards planning."],
-      ["Anyone", "a light business/economics game for a group."],
+      ["Anyone", "a Daily Catch takes a few minutes, on a phone or a computer."],
+      ["Families", "it's friendly, there's nothing to buy and no sign-up."],
+      ["Teachers", "the printable version is a business maths game for a whole class: money, multiplication and risk."],
     ],
     faq: [
-      ["How does the weather work?", "Each day the teacher rolls for the class: around 75% of days are lovely (inshore £1, offshore £6 a pot) and 25% are storms (inshore £3, but every offshore pot is destroyed). It's the core risk of the game."],
-      ["What are the event cards?", "Random events the teacher draws for everyone: Biscoes Bank loans, Dodgy Dave's cheap pots, Black Market Burt's triple prices, the Inspector's fines, Skilled Sally's skill bonus, Stock Clearance and Fish Toss."],
-      ["Do I need to print anything?", "Yes — print a log sheet for each fisher. The teacher screen has the weather roller, event cards, lottery draw and dice; there's nothing to print for that."],
-      ["Is it free and private?", "Completely free, with no sign-up, and it works offline once loaded."],
+      ["Is Lobster Pots free?", "Yes, completely, with no sign-up. It runs in your browser, so there's nothing to install."],
+      ["Can I carry on playing on another device?", "Yes. Sign in free with your email and your coins, village and medals come with you."],
+      ["What is the Daily Catch?", "Ten days at sea against four rivals, and everyone gets one go a day. Your score goes on the day's worldwide leaderboard and adds up to 50 bonus points to your SpinDecks daily score."],
+      ["What can you do in the village?", "Walk round a 3D fishing village and spend what you earned: hats, pets, boats, a cottage, and things for the whole village such as a big wheel. There are 17 medals too, and each one wins something to play with."],
+      ["How do I play it with a class?", "Open “Play it with a class” on this page and print a log sheet for each fisher. Each day they split their pots between inshore and offshore, you roll the weather for everyone, and you draw the event cards: Biscoes Bank loans, Dodgy Dave's cheap pots, the Inspector's fines and more. The biggest balance wins."],
+      ["How does the weather work in the class version?", "Each day the teacher rolls for the class: around 75% of days are lovely (inshore £1, offshore £6 a pot) and 25% are storms (inshore £3, but every offshore pot is destroyed)."],
     ],
   },
   {
@@ -1452,10 +1455,10 @@ export const TOOLS = [
 export const HUB = {
   title: "SpinDecks: Free Daily Puzzles, Games & Quizzes",
   description:
-    "Five free daily puzzles, new every day and the same for everyone: Deep Dive, Shoal, Connections, Angle and Percentile. Plus games, quizzes, wheels and timers.",
-  h1: "Five free puzzles, new every day",
+    "Free daily puzzles, new every day and the same for everyone: Deep Dive, Shoal, Angle, Percentile and Connections. Plus games, quizzes, wheels and timers.",
+  h1: "Free daily puzzles",
   intro:
-    "The same for everyone. No sign-up.",
+    "New every day. Play any three. No\u00a0sign\u2011up.",
 };
 
 // Legal / info pages. Sole trader; contact via hello@spindecks.app.
@@ -1495,7 +1498,7 @@ export const US_DIVE = {
   intro:
     "A quick, addictive numbers game in the style of Krillion. You get seven questions with 25 seconds each: “Name a film with a number in its title”, “Name something there are seven of”, “Name something shaped like a hexagon”, plus two math ones like “Name a 3D shape” or “Name a prime number”. Every question has lots of right answers, and that's the twist. The one everybody gives (101 Dalmatians, the days of the week, a honeycomb) barely gets you wet, while the ones hardly anyone thinks of sink you to the ocean floor. The daily starts easy and gets harder, and rare answers in a row build a multiplier.",
   steps: [
-    "Press Begin descent. Pick Daily (the same seven questions for everyone today) or Endless, where questions keep coming until you've missed three.",
+    "Press Begin descent for today's dive: the same seven questions for everyone. After that, Dive again deals you seven new ones.",
     "Type one answer to each question within 25 seconds (there's no clock on your very first one). A wrong answer isn't punished: the clock just keeps running, so try another. If you give a real answer our list doesn't have, it's checked automatically while the clock pauses.",
     "The rarer your right answer, the deeper you sink: from 100 m up to 1,000 m a question. After each one you see what everyone else said.",
     "After seven questions, see your final depth, post it to the leaderboard and challenge a friend to beat it.",
@@ -1510,9 +1513,9 @@ export const US_DIVE = {
     ["Do I need to be good at math?", "No. Five of the seven questions are general knowledge and pop culture with a number or a shape in them: movies, songs, TV, sports, places and history. The other two are math, like a shape, a unit or a prime number, and lots of answers count."],
     ["How does scoring work?", "Every right answer lands in one of six tiers: Tiddler (100 m), Keeper (150 m), Good catch (300 m), Rare catch (600 m), Prize catch (850 m) and Sunken treasure (1,000 m). What counts as rare comes from what other players really answered. Scoring on questions in a row builds a multiplier of up to ×2.2."],
     ["When does the new daily come out?", "At midnight UTC, which is 7 pm Eastern and 4 pm Pacific in winter, and an hour later in summer. Everyone in the world gets the same seven questions."],
-    ["Can I play more than once a day?", "Yes: <a href=\"/math-krillion/?endless=1\">Endless dive</a> is the unlimited version. New questions keep coming until you've missed three. It starts easy, then gets harder and quicker, and it has its own leaderboard."],
+    ["Can I play more than once a day?", "Yes. Dive again deals you seven new questions, as often as you like, and <a href=\"/math-krillion/?endless=1\">Endless dive</a> is the unlimited version. New questions keep coming until you've missed three. It starts easy, then gets harder and quicker, and it has its own leaderboard."],
     ["Can I play with friends?", "Yes, two ways. In a <a href=\"/math-krillion/?room=1\">live room</a>, 2 to 8 of you play at the same time on your own phones: one person makes the room and the rest join with a four-letter code, a link or a QR code. Or <a href=\"/math-krillion/?party=1\">pass one phone around</a> with 2 to 6 players. Either way the answers come up together and the rarest one goes deepest."],
-    ["Is there a version where the most common answer wins?", "Yes: <a href=\"/maths-hivemind/\">Shoal</a>, the math version of Noillirk. It has the same kind of questions, but the answer most people would give scores most."],
+    ["Is there a version where the most common answer wins?", "Yes: <a href=\"/maths-hivemind/\">Shoal</a>, the math version of Noillirk. It's Deep Dive in reverse: the answer most people would give scores most."],
     ["Is it free?", "Completely free, with nothing to sign up for. It runs in the browser on phones, tablets, laptops and Chromebooks. (Inspired by the game Krillion; this is an independent math version.)"],
   ],
 };

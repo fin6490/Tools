@@ -7,23 +7,32 @@
 // so an in-progress game from those days still resumes. A wrong move costs a
 // point but you can try again. Spoiler-free share and a daily leaderboard
 // (fewest wrong tries + fastest wins). Resumes on refresh.
-import { el, escapeHtml } from "./quizkit.js?v=20261224f";
-import { getState, save } from "./storage.js?v=20261224f";
-import * as sound from "./sound.js?v=20261224f";
-import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261224f";
-import { PUZZLES } from "./chesspuzzles.js?v=20261224f";
-import { WEEK } from "./chesspuzzles2.js?v=20261224f";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224f";
-import { renderDailyStrip, markDailyDone, lobbyHero, howToPlay } from "./dailies.js?v=20261224f";
-import { track, shareLink } from "./track.js?v=20261224f";
+import { el, escapeHtml } from "./quizkit.js?v=20261231h";
+import { getState, save } from "./storage.js?v=20261231h";
+import * as sound from "./sound.js?v=20261231h";
+import { parseFEN, toFEN, legalMoves, makeMove, status, moveSAN, CHESS_TEST } from "./chesslib.js?v=20261231h";
+import { PUZZLES } from "./chesspuzzles.js?v=20261231h";
+import { WEEK } from "./chesspuzzles2.js?v=20261231h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261231h";
+import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261231h";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261231h";
 
-const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+// Flat pieces, the same on every phone: the solid chess shapes from DejaVu Sans, a free font.
+const SHAPE = {
+  k: "M46.3 38.7Q46.3 38.6 46.4 38.4Q44.6 36.2 41.9 34.7Q38 32.5 33.8 32.5Q29.7 32.5 25.8 34.6Q21.9 36.8 19.7 40.7Q17.5 44.7 17.5 48.9Q17.5 53.2 19.6 57.1Q21.8 61 25.7 63.1Q26.9 63.8 28.1 64.2H46.3ZM53.8 64.2H71.9Q73.2 63.8 74.3 63.1Q78.2 61 80.4 57.1Q82.5 53.2 82.5 48.9Q82.5 44.7 80.3 40.7Q78.1 36.8 74.2 34.6Q70.4 32.5 66.2 32.5Q62.1 32.5 58.2 34.7Q55.4 36.2 53.6 38.4Q53.7 38.6 53.8 38.7ZM30 69.7V85.8H70.1V69.7ZM25.6 90V69.7Q23.4 69 21.4 67.8Q17.7 65 14.9 59.8Q12 54.6 12 48.9Q12 43.2 14.9 38Q17.8 32.8 23.1 30Q28.3 27.1 33.8 27.1Q38.1 27.1 42.1 28.8V28.7Q42.1 26.8 43.1 25.1Q44 23.4 45.7 22.5Q46.4 22.1 47.2 21.9V19H41.5V15.3H47.2V10.7H52.8V15.3H58.5V19H52.8V21.9Q53.7 22.1 54.3 22.5Q56 23.4 57 25.1Q58 26.8 58 28.7V28.8Q62 27.1 66.2 27.1Q71.7 27.1 76.9 30Q82.2 32.8 85.1 38Q88 43.2 88 48.9Q88 54.6 85.1 59.8Q82.3 65 78.7 67.8Q76.6 69 74.4 69.7V90ZM45.1 29.1Q45.1 30.4 45.7 31.6Q46.4 32.7 47.6 33.4Q48.8 34 50 34Q51.3 34 52.5 33.4Q53.7 32.7 54.3 31.6Q54.9 30.4 54.9 29.1Q54.9 27.8 54.3 26.6Q53.7 25.4 52.5 24.8Q51.3 24.2 50 24.2Q48.8 24.2 47.6 24.8Q46.4 25.4 45.7 26.6Q45.1 27.8 45.1 29.1ZM67.3 72.5V83.1H32.7V72.5ZM43.6 61.5H28.8Q27.8 61.2 26.9 60.5Q23.7 58.8 22 55.6Q20.2 52.4 20.2 48.8Q20.2 45.3 22 42.1Q23.8 38.8 27 37Q30.1 35.3 33.5 35.3Q36.8 35.3 40 37Q42.2 38.2 43.7 40.1Q43.6 40.3 43.6 40.4ZM56.4 40.4Q56.4 40.3 56.3 40.1Q57.8 38.2 60 37Q63.2 35.3 66.5 35.3Q69.9 35.3 73.1 37Q76.2 38.8 78 42.1Q79.8 45.3 79.8 48.8Q79.8 52.4 78.1 55.6Q76.3 58.8 73.1 60.5Q72.2 61.2 71.2 61.5H56.4Z",
+  q: "M19 36Q14 35.9 13.3 30.9Q13.3 29.4 14.1 28Q14.9 26.7 16.3 25.9Q17.7 25.2 19.3 25.2Q20.7 25.2 22.2 25.9Q23.6 26.7 24.3 28Q25.1 29.4 25.1 30.9Q24.9 34.2 21.9 35.4L34.5 62.2L31.8 25Q27.4 25 26.4 20.1Q26.4 18.6 27.2 17.3Q28 16 29.4 15.2Q30.8 14.5 32.4 14.5Q33.9 14.5 35.3 15.2Q36.7 16 37.5 17.3Q38.2 18.6 38.2 20.1Q38.1 22.5 35.7 24.3L45.7 63.9L48 20.5Q44.4 18.9 44.3 16.3Q44.3 14.8 45.1 13.5Q45.9 12.1 47.3 11.4Q48.7 10.7 50.2 10.7Q51.7 10.7 53.1 11.4Q54.5 12.1 55.3 13.5Q56.1 14.8 56.1 16.3Q55.9 19.2 52.4 20.5L54.4 64L64.2 24.8Q61.8 22.3 61.8 20.1Q61.8 18.7 62.5 17.3Q63.3 16 64.7 15.2Q66.2 14.5 67.6 14.5Q69.2 14.5 70.6 15.2Q72 16 72.8 17.3Q73.6 18.7 73.6 20.1Q73 24.6 68.4 25.4L63.6 62.2L77.2 34.9Q74.9 33.1 74.9 30.9Q74.9 29.4 75.7 28Q76.4 26.7 77.9 25.9Q79.3 25.2 80.7 25.2Q82.3 25.2 83.7 25.9Q85.1 26.7 85.9 28Q86.7 29.4 86.7 30.9Q86 35.8 80.7 35.8L72.3 60.4V90H26.6V60.4ZM69.2 71.1V67H30.7V71.1ZM69.2 86.9V82.7H30.7V86.9Z",
+  r: "M67 28.6V23.6H33.1V28.6ZM70.9 80.4V74.5H29.1V80.4ZM42.5 10.7H57.2V18.9H66.2V10.7H80.6V19.3H74.5V26.9L69.6 34.9V65.9L74.5 73.8V81.4H80.6V90H19.4V81.4H25.5V73.8L30.5 65.7H30.5V34.9H30.5L25.5 26.9V19.3H19.4V10.7H33.5V18.9H42.5ZM77.6 87V84.1H22.4V87Z",
+  b: "M37.6 62.8Q37.6 59.6 39.3 56.8Q39.7 55.9 40.3 55.1Q37.1 53.1 35.2 49.8Q33 46 33 41.7V41.5Q33 37.3 35.2 33.4Q37.5 29.4 41.6 27.2Q43.1 26.5 44.7 25.9Q43.3 25 42.4 23.4Q41.3 21.4 41.3 19.2Q41.3 16.9 42.4 14.9Q43.6 12.9 45.7 11.8Q47.8 10.7 50 10.7Q52.2 10.7 54.2 11.8Q56.3 12.9 57.5 14.9Q58.7 16.9 58.7 19.2Q58.7 21.4 57.6 23.4Q56.7 25 55.4 26Q56.8 26.5 58.4 27.2Q62.5 29.4 64.8 33.4Q67 37.3 67.1 41.5V41.7Q67 46 64.8 49.8Q62.8 53.1 59.8 55.1Q60.3 55.9 60.8 56.8Q62.4 59.6 62.4 62.8Q62.4 65.8 60.7 68.7L75.4 90H24.6L38.9 68.6Q37.6 65.8 37.6 62.8ZM53.1 50.9V44.3H62.2V38.6H53.1V32H46.9V38.6H37.8V44.3H46.9V50.9Z",
+  n: "M43.2 23.5Q45.2 22.3 45.2 20.3Q45.2 18.9 44.4 17.4Q43.6 15.9 43.6 14.7Q43.6 12.3 46.7 10.7Q51.2 15 51.6 17.4Q52 19.7 52 20.4Q52 22.9 50.2 23.5H50.4Q50.4 23.6 50.3 23.6Q78.7 41.6 81.1 90H29.6Q29 87 29 84Q29 75.5 39.7 68Q50.4 60.5 50.4 54.5Q50.4 54.1 50.4 53.7Q46.9 62.5 40.7 62.5Q40.7 62.5 40.1 62.5Q35.4 70.3 29.9 70.3Q29.7 70.3 29.5 70.3L32.1 64.8L26.4 69Q20.4 67.5 18.9 63.1Q23.6 51 23.6 40.9Q23.6 39.5 23.5 38.1Q26 32.3 31.3 26.8Q31.5 26.3 31.5 25.8Q31.5 24.3 30.3 23.6Q29.1 23 29.1 21.1Q29.1 19.1 30.1 15.6Q35.6 17.1 38.6 23.5ZM29.6 37.1V37.9Q29.8 39.5 30.2 39.5H31.3Q35 39.5 35 36.9Q35 35.1 37.3 32.5H37Q31.9 32.5 29.9 35.9ZM23.8 60.9V62.2Q23.8 63.7 25.3 63.7H25.8Q29.6 62.9 29.6 60.1L29.3 58.3Q26 58.3 23.8 60.9ZM50.2 27.8 53 32.5Q72.8 46.8 73.2 87.2H77.2Q74.9 42.2 50.2 27.8Z",
+  p: "M18.1 90Q17.5 87 17.5 83.9Q17.5 75.4 21.9 67.7Q26.2 59.9 34 55.8Q36 54.6 38.1 53.9Q36.5 52.3 35.4 50.3Q33.2 46.3 33.2 42Q33.2 37.6 35.4 33.6Q37.7 29.6 41.8 27.4Q43.2 26.6 44.7 26.1Q43.3 25.1 42.6 23.5Q41.3 21.5 41.3 19.2Q41.3 17 42.5 15Q43.7 12.9 45.7 11.8Q47.8 10.7 50 10.7Q52.1 10.7 54.2 11.8Q56.2 12.9 57.4 15Q58.6 17 58.6 19.2Q58.6 21.5 57.5 23.5Q56.6 25.1 55.3 26.1Q56.7 26.6 58.3 27.4Q62.3 29.6 64.5 33.6Q66.8 37.6 66.8 42Q66.8 46.3 64.7 50.3Q63.5 52.3 61.9 53.9Q63.9 54.7 65.9 55.8Q73.7 59.9 78.1 67.7Q82.5 75.4 82.5 83.9Q82.5 87 81.9 90Z",
+};
+const NAME = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
+const pieceHtml = (p) => { const w = p === p.toUpperCase(), k = p.toLowerCase(); return `<svg class="cpz-pc ${w ? "w" : "b"}" viewBox="0 0 100 100" role="img" aria-label="${w ? "White" : "Black"} ${NAME[k]}"><path d="${SHAPE[k]}"/></svg>`; };
 const SQ = CHESS_TEST.SQNAME;
 const uci = (m) => SQ(m.from) + SQ(m.to) + (m.promo || "");
 const dayNumber = () => Math.max(1, Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 86400000) + 1);
 // Day 354 = 20 Dec 2026: the switch to the Lichess bank (one list per weekday).
 export const GEN2_DAY = 354;
-const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const weekdayOf = (d) => new Date(Date.UTC(2026, 0, d)).getUTCDay();
 const unpack = ([id, fen, mv, r, th], extra) => ({ gen: 2, id, fen, moves: mv.split(" "), rating: r, themes: th ? th.split(" ") : [], ...extra });
 function puzzle2ForDay(d) {
@@ -115,24 +124,19 @@ export function initChessPuzzle(root) {
   /* ---------- lobby ---------- */
   function renderLobby(flash) {
     panel.innerHTML = "";
-    const d = cfg();
+    const d = cfg(), gen2 = dayNumber() >= GEN2_DAY;
+    const sg = d.game && d.game.gen === 2 && d.game.day === dayNumber() ? d.game : null, done = !!(sg && sg.over);
     const card = el("div", "conn-lobby");
     card.appendChild(lobbyHero("chess"));
-    card.appendChild(el("p", "dojo-eyebrow", "Chess · daily puzzle"));
     card.appendChild(el("h2", "dojo-title", "Daily Chess Puzzle"));
-    const gen2 = dayNumber() >= GEN2_DAY;
-    card.appendChild(el("p", "dojo-lede", gen2 ? "Your opponent has just moved. Find the best move, then finish the job." : "White to move: find the forced checkmate."));
+    if (!done) card.appendChild(el("p", "dojo-lede", gen2 ? `Find the best move. You're <b>${puzzle2ForDay(dayNumber()).fen.split(" ")[1] === "w" ? "Black" : "White"}</b> today.` : "White to move: find the forced checkmate."));
+    card.appendChild(lobbyStatus({ done: done ? "Done today" : "", streak: d.streak }));
     if (flash) card.appendChild(el("p", "dojo-flash", flash));
-    const sg = d.game && d.game.gen === 2 && d.game.day === dayNumber() ? d.game : null;
-    const go = el("button", "btn primary dojo-begin", sg && sg.over ? "✓ See today's result" : sg ? "▶ Resume today's puzzle" : "▶ Play today's puzzle");
+    const go = el("button", "btn primary dojo-begin", done ? "See today's result" : sg ? "Carry on" : "Play today's puzzle");
     go.addEventListener("click", () => { fx(sound.beep); startGame(); });
-    card.appendChild(go);
-    if (gen2) {
-      const tp = puzzle2ForDay(dayNumber());
-      card.appendChild(el("p", "cpz-today", `Today: rated <b>${tp.rating}</b> · you play <b>${tp.fen.split(" ")[1] === "w" ? "Black" : "White"}</b>`));
-    }
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "chess-puzzle");
-    card.appendChild(howToPlay(gen2 ? [
+    card.appendChild(lobbyNext(go, "chess-puzzle"));
+    card.appendChild(lobbyLinks([
+      howLink(gen2 ? [
       "Your opponent's last move is highlighted. Your pieces are at the bottom.",
       "Tap one of your pieces and its legal moves light up. Tap a square to move.",
       "Find the best move. If there's more to the line, your opponent replies and you find the next one.",
@@ -144,19 +148,13 @@ export function initChessPuzzle(root) {
       "Tap one of your pieces and its legal moves light up. Tap a square to move.",
       "On a mate in two, play the key move, let Black reply, then finish the mate.",
       "A wrong move costs a point but you can try again. Solve it in as few as possible.",
+    ]),
+      gen2 ? { icon: "dice", label: "Practice", cls: "cpz-practice", go: () => { fx(sound.beep); startGame2(practicePuzzle()); } } : null,
     ]));
-    if (gen2) {
-      const pr = el("button", "btn ghost cpz-practice", "Practice puzzle (not scored)");
-      pr.addEventListener("click", () => { fx(sound.beep); startGame2(practicePuzzle()); });
-      card.appendChild(pr);
-    }
-    const sr = el("div", "conn-stats");
-    const tile = (v, l) => `<div class="conn-stat"><span class="conn-stat-v">${v}</span><span class="conn-stat-l">${l}</span></div>`;
-    sr.innerHTML = tile(d.played, "Played") + tile(d.solved, "Solved") + tile((d.streak || 0) + (d.streak ? "" : ""), "Streak");
-    card.appendChild(sr);
     const lbMount = el("div", "cpz-board-lb");
     card.appendChild(lbMount);
     renderPuzzleBoard(lbMount, { game: "chess-puzzle", day: dayNumber(), preview: true });
+    card.appendChild(lobbyStats(d.played ? `${d.played} played` : "", d.played ? `${d.solved} solved` : ""));
     panel.appendChild(card);
   }
 
@@ -165,10 +163,10 @@ export function initChessPuzzle(root) {
     panel.innerHTML = "";
     const wrap = el("div", "chess-game cpz-game");
     const top = el("div", "chess-top");
-    const statusEl = el("span", "chess-status");
+    const statusEl = el("p", "chess-status");
+    top.innerHTML = `<span class="pips-ttl">Daily Chess #${dayNumber()} <small class="cpz-sub">You're White</small></span>`;
     const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
-    top.append(statusEl, back); wrap.appendChild(top);
-    wrap.appendChild(el("p", "cpz-sub muted", `Daily Chess Puzzle #${dayNumber()} · White to move · Mate in ${puz.mate}`));
+    top.append(back); wrap.append(top, statusEl);
     const boardEl = el("div", "chess-board"); wrap.appendChild(boardEl);
     const msg = el("p", "cpz-msg"); wrap.appendChild(msg);
     const bar = el("div", "chess-bar");
@@ -198,7 +196,7 @@ export function initChessPuzzle(root) {
         const cell = el("button", "chess-sq " + (dark ? "dark" : "light") + (selected === i ? " sel" : "") + (targets.has(i) ? (st.board[i] ? " cap" : " mv") : ""));
         const p = st.board[i];
         cell.dataset.sq = i;
-        if (p) { const g = el("span", "chess-pc " + (p === p.toUpperCase() ? "w" : "b"), GLYPH[p.toLowerCase()]); cell.appendChild(g); }
+        if (p) cell.insertAdjacentHTML("beforeend", pieceHtml(p));
         cell.addEventListener("click", () => onSquare(i));
         boardEl.appendChild(cell);
       }
@@ -207,7 +205,7 @@ export function initChessPuzzle(root) {
     function askPromotion(cb) {
       const ov = el("div", "chess-promo");
       const row = el("div", "chess-promo-row");
-      ["q", "r", "b", "n"].forEach((pr) => { const b = el("button", "chess-promo-pc w", GLYPH[pr]); b.addEventListener("click", () => { ov.remove(); cb(pr); }); row.appendChild(b); });
+      ["q", "r", "b", "n"].forEach((pr) => { const b = el("button", "chess-promo-pc w", pieceHtml(pr.toUpperCase())); b.addEventListener("click", () => { ov.remove(); cb(pr); }); row.appendChild(b); });
       ov.append(el("p", "chess-promo-ttl", "Promote to:"), row);
       panel.appendChild(ov);
     }
@@ -289,25 +287,17 @@ export function initChessPuzzle(root) {
 
     function renderResults(secs, score) {
       resWrap.innerHTML = "";
-      resetBtn.disabled = true; revealBtn.disabled = true;
+      resetBtn.disabled = true; revealBtn.disabled = true; bar.hidden = statusEl.hidden = msg.hidden = true;
       const res = el("div", "cpz-res");
       res.appendChild(el("p", "conn-res-ttl", won ? "Solved it!" : "Solution shown"));
       res.appendChild(el("p", "conn-res-sub muted", won
         ? (wrong === 0 ? `First try — mate in ${puz.mate}!` : `Solved with ${wrong} wrong move${wrong === 1 ? "" : "s"}.`)
-        : "Here's the mating line. Come back tomorrow for a new puzzle!"));
+        : "Come back tomorrow for a new one."));
       if (won) res.appendChild(el("p", "conn-res-score", `${score} points`));
 
-      const emo = won ? (wrong === 0 ? "✅ clean" : "✅") : "❌";
-      const title = "Daily Chess Puzzle #" + dayNumber();
-      const shareText = `${title}\n♟ Mate in ${puz.mate} ${emo}${won ? ` · ${wrong} wrong` : ""}\n${shareLink("chess-puzzle")}`;
       const btns = el("div", "conn-res-btns");
-      const share = el("button", "btn primary", "Share result");
-      share.addEventListener("click", async () => {
-        track("share", { game: "chess-puzzle" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
-        try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
-      });
       const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
-      btns.append(share, back); res.appendChild(btns);
+      btns.append(back); res.appendChild(btns);
       markDailyDone("chess-puzzle", score || 0, won && score > 0 ? `${score.toLocaleString("en-GB")} pts` : won ? "✅" : "❌");
       const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "chess-puzzle");
 
@@ -347,11 +337,10 @@ export function initChessPuzzle(root) {
 
     const wrap = el("div", "chess-game cpz-game");
     const top = el("div", "chess-top");
-    const statusEl = el("span", "chess-status");
+    const statusEl = el("p", "chess-status");
+    top.innerHTML = `<span class="pips-ttl">${g2.practice ? "Practice puzzle" : `Daily Chess #${g2.day}`} <small class="cpz-sub">You're ${me === "w" ? "White" : "Black"} · Rated ${p2.rating}</small></span>`;
     const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
-    top.append(statusEl, back); wrap.appendChild(top);
-    const label = g2.practice ? "Practice puzzle" : `Daily Chess Puzzle #${g2.day}`;
-    wrap.appendChild(el("p", "cpz-sub muted", `${label} · You're ${me === "w" ? "White" : "Black"} · Rated ${p2.rating}${mate ? ` · Mate in ${mate}` : ""}`));
+    top.append(back); wrap.append(top, statusEl);
     const boardEl = el("div", "chess-board"); wrap.appendChild(boardEl);
     const msg = el("p", "cpz-msg"); wrap.appendChild(msg);
     const bar = el("div", "chess-bar");
@@ -384,7 +373,7 @@ export function initChessPuzzle(root) {
         cell.type = "button";
         cell.setAttribute("aria-label", SQ(i));
         const pc = st.board[i];
-        if (pc) cell.appendChild(el("span", "chess-pc " + (pc === pc.toUpperCase() ? "w" : "b"), GLYPH[pc.toLowerCase()]));
+        if (pc) cell.insertAdjacentHTML("beforeend", pieceHtml(pc));
         if ((v & 7) === 0) cell.appendChild(el("span", "chess-coord rank", String(8 - r)));
         if (v >= 56) cell.appendChild(el("span", "chess-coord file", "abcdefgh"[c]));
         cell.addEventListener("click", () => onSquare(i));
@@ -396,7 +385,7 @@ export function initChessPuzzle(root) {
     function askPromotion(cb) {
       const ov = el("div", "chess-promo");
       const row = el("div", "chess-promo-row");
-      ["q", "r", "b", "n"].forEach((pr) => { const b = el("button", "chess-promo-pc " + me, GLYPH[pr]); b.addEventListener("click", () => { ov.remove(); cb(pr); }); row.appendChild(b); });
+      ["q", "r", "b", "n"].forEach((pr) => { const b = el("button", "chess-promo-pc " + me, pieceHtml(me === "w" ? pr.toUpperCase() : pr)); b.addEventListener("click", () => { ov.remove(); cb(pr); }); row.appendChild(b); });
       ov.append(el("p", "chess-promo-ttl", "Promote to:"), row);
       panel.appendChild(ov);
     }
@@ -470,33 +459,22 @@ export function initChessPuzzle(root) {
       return out.join("  ");
     }
     function renderResults2() {
-      resWrap.innerHTML = ""; revealBtn.disabled = true;
+      resWrap.innerHTML = ""; revealBtn.disabled = true; bar.hidden = statusEl.hidden = msg.hidden = true;   // the result underneath says it
       const res = el("div", "cpz-res");
       const won = g2.won, wrong = g2.wrong;
       res.appendChild(el("p", "conn-res-ttl", won ? "Solved it!" : "Solution shown"));
-      res.appendChild(el("p", "conn-res-sub muted", won ? (wrong === 0 ? "First try — clean solve!" : `Solved with ${wrong} wrong move${wrong === 1 ? "" : "s"}.`) : "Here's the winning line. Come back tomorrow for a new puzzle!"));
+      res.appendChild(el("p", "conn-res-sub muted", won ? (wrong === 0 ? "First try — clean solve!" : `Solved with ${wrong} wrong move${wrong === 1 ? "" : "s"}.`) : "Come back tomorrow for a new one."));
       if (won && !g2.practice) res.appendChild(el("p", "conn-res-score", `${g2.score} points`));
       const th = themeList(p2);
       const info = el("p", "cpz-themes");
       info.innerHTML = `${th.length ? `<b>${escapeHtml(th.join(" · "))}</b><br>` : ""}Solution: <span class="cpz-line">${escapeHtml(solutionSAN())}</span><br><span class="muted">Rated ${p2.rating} · <a href="https://lichess.org/training/${encodeURIComponent(p2.id)}" target="_blank" rel="noopener">puzzle ${escapeHtml(p2.id)} from the Lichess open database ↗</a></span>`;
       res.appendChild(info);
-      const btns = el("div", "conn-res-btns");
-      const emo = won ? (wrong === 0 ? "✅ clean" : "✅") : "❌";
-      if (!g2.practice) {
-        const shareText = `Daily Chess Puzzle #${g2.day}\n♟ ${DAY_NAMES[weekdayOf(g2.day)]} · rated ${p2.rating} ${emo}${won ? ` · ${wrong} wrong` : ""}\n${shareLink("chess-puzzle")}`;
-        const share = el("button", "btn primary", "Share result");
-        share.addEventListener("click", async () => {
-          track("share", { game: "chess-puzzle" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
-          try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
-        });
-        btns.appendChild(share);
-      }
-      const more = el("button", g2.practice ? "btn primary" : "btn ghost", "Practice puzzle");
-      more.addEventListener("click", () => { fx(sound.beep); startGame2(practicePuzzle()); });
-      const bk = el("button", "btn ghost", "Back"); bk.addEventListener("click", () => renderLobby());
-      btns.append(more, bk); res.appendChild(btns);
-      if (!g2.practice) {
-        markDailyDone("chess-puzzle", g2.score || 0, g2.score > 0 ? `${g2.score.toLocaleString("en-GB")} pts` : emo);
+      if (g2.practice) {   // after the daily, Practice is on the start screen
+        const btns = el("div", "conn-res-btns"), more = el("button", "btn primary", "Practice puzzle");
+        more.addEventListener("click", () => { fx(sound.beep); startGame2(practicePuzzle()); });
+        btns.append(more); res.appendChild(btns);
+      } else {
+        markDailyDone("chess-puzzle", g2.score || 0, g2.score > 0 ? `${g2.score.toLocaleString("en-GB")} pts` : won ? "✅" : "❌");
         const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "chess-puzzle");
       }
       const lb = el("div", "cpz-lb"); res.appendChild(lb);
@@ -509,7 +487,7 @@ export function initChessPuzzle(root) {
     if (g2.ply === 0) {
       // Show the position for a beat, then the opponent's move.
       flash(fresh ? "Your opponent is moving…" : "", "");
-      opponent(() => flash(mate ? `Your move: find mate in ${mate}.` : "Your move: find the best move.", ""));
+      opponent(() => flash("Your move.", ""));
     } else if (st.turn !== me && g2.ply < p2.moves.length) {
       opponent();   // reloaded mid-reply
     }

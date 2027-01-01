@@ -8,28 +8,27 @@
 // Loaded by js/deepdive.js when someone opens it (or by /deep-dive/?party=1).
 // The live rooms (js/diveroom.js), where everyone has their own phone, share its
 // questions, scoring and screens.
-import { US } from "./locale.js?v=20261224f";
-import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261224f";
-import { DIVE_CORE } from "./deepdive.js?v=20261224f";
-import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261224f";
-import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261224f";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261224f";
-import { dayNumber } from "./dailies.js?v=20261224f";
-import { PALS, palUrl } from "./pals.js?v=20261224f";
-import { ico, medal } from "./art.js?v=20261224f";
-import { track } from "./track.js?v=20261224f";
+import { el, escapeHtml, shuffle } from "./quizkit.js?v=20261231h";
+import { DIVE_CORE } from "./deepdive.js?v=20261231h";
+import { PARTY_BANK, PARTY_XMAS } from "./partybank.js?v=20261231h";
+import { gradeDiveAnswer, logDiveStep, diveStats } from "./supa.js?v=20261231h";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20261231h";
+import { dayNumber } from "./dailies.js?v=20261231h";
+import { PALS, palUrl } from "./pals.js?v=20261231h";
+import { ico, medal } from "./art.js?v=20261231h";
+import { track } from "./track.js?v=20261231h";
 
-const { whenLists, TIERS, GK, gkFactory, crowdTier, canonAnswer, judgedScore, pkOf, diveDayPlan } = DIVE_CORE;
+const { cantBe, whenLists, TIERS, GK, POP, gkFactory, crowdTier, canonAnswer, judgedScore, pkOf, diveDayPlan } = DIVE_CORE;
 const MIN = 2, MAX = 6, KEY = "spindeck.party", KEEP_MS = 6 * 3600e3;
 const FIRST_PALS = ["penguin", "octopus", "turtle", "lobster", "seal", "whale"];
 const PAL_IDS = PALS.map((p) => p.id);
 const LENGTHS = [5, 7, 10];
-const SHARE_URL = `spindecks.app/${US ? "math-krillion" : "deep-dive"}/?party=1&s=1`;
 const fmtM = (n) => (n | 0).toLocaleString("en-GB") + " m";
 const reduced = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
 
 /* ---------- the questions ---------- */
-// F = everyday (partybank), X = Christmas, N = Deep Dive's own easy number prompts.
+// F = numbers in films, music, sport and history (Deep Dive's), X = Christmas,
+// N = Deep Dive's easy number prompts.
 const MIX = {
   plain: { 5: "FNFNF", 7: "FNFNFNF", 10: "FNFFNFNFNF" },
   xmas: { 5: "XFNXF", 7: "FXNXFNX", 10: "XFNXFNXFNX" },
@@ -46,18 +45,17 @@ const bankQ = (e, kind) => ({ kind, text: e.text, fam: e.fam || "", make: () => 
   return p;
 } });
 const POOLS = {
-  F: PARTY_BANK.map((e) => bankQ(e, "F")),
+  F: GK.filter((f) => f.lvl === 2 && POP.has(f.fam) && !f.until && !f.gen).map((f) => ({ kind: "N", text: f.text, fam: f.fam, f, make: f.make })),
   X: PARTY_XMAS.map((e) => bankQ(e, "X")),
-  N: GK.filter((f) => f.lvl === 1 && !f.until).map((f) => ({ kind: "N", text: f.text, fam: f.fam, f, make: f.make })),
+  N: GK.filter((f) => f.lvl === 1 && !f.until && !f.gen).map((f) => ({ kind: "N", text: f.text, fam: f.fam, f, make: f.make })),
 };
-const ALL_Q = new Map([...POOLS.F, ...POOLS.X, ...POOLS.N].map((q) => [q.text, q]));
-// The general-knowledge prompts in yesterday's to next week's Deep Dives and
-// Shoals, so a family game never gives away a daily.
+// (partybank.js was the everyday ones: only a game saved before they went still needs them.)
+const ALL_Q = new Map([...PARTY_BANK.map((e) => bankQ(e, "F")), ...POOLS.F, ...POOLS.X, ...POOLS.N].map((q) => [q.text, q]));
+// The general-knowledge prompts in yesterday's to next week's Deep Dives, so a
+// family game never gives away a daily. (Shoal has questions of its own.)
 async function comingUp() {
   const out = new Set(), day = dayNumber();
-  let shoal = null;
-  try { shoal = (await import("./shoal.js?v=20261224f")).shoalPlanFor; } catch {}
-  for (let d = day - 1; d <= day + 6; d++) for (const f of [...diveDayPlan(d), ...(shoal ? shoal(d) : [])]) out.add(f);
+  for (let d = day - 1; d <= day + 6; d++) for (const f of diveDayPlan(d)) out.add(f);
   return out;
 }
 // Least recently played first, at random among the ones this phone hasn't had.
@@ -120,7 +118,7 @@ function makeSea(players, nq, cls = "") {
     return d;
   });
   const set = (i, m, gain) => {
-    lanes[i].style.setProperty("--y", (5 + 60 * Math.sqrt(Math.min(1, m / (nq * 1000)))).toFixed(1));
+    lanes[i].style.setProperty("--y", (5 + 56 * Math.sqrt(Math.min(1, m / (nq * 1000)))).toFixed(1));
     lanes[i].querySelector("i").textContent = !nq ? "" : players.length > 6 || (players.length > 4 && m >= 1000) ? m.toLocaleString("en-GB") : fmtM(m);
     if (gain) { const pop = el("span", "pp-pop", "+" + fmtM(gain)); lanes[i].appendChild(pop); setTimeout(() => pop.remove(), 1500); }
   };
@@ -133,13 +131,14 @@ function judgeAnswer(p, raw, stats) {
   const a = { raw: raw.slice(0, 60), tier: -1, key: keyOf(p, raw), st: "no" };
   let t = -1; try { t = p.score(raw); } catch {}
   if (t >= 0) { const cn = canonAnswer(p, raw), ct = p.kind === "N" && cn ? crowdTier(stats[p.pk], cn.ans) : null; a.tier = ct != null ? ct : t; a.st = "ok"; return a; }
+  if (!p.tiers || !p.tiers.length || cantBe(p, raw)) return a; // a sum with its own rule, or not an answer at all: nothing to look up
   a.st = "wait";
   a.wait = (SUPABASE_ENABLED ? gradeDiveAnswer({ theme: "", prompt: p.text, tiers: p.tiers, answer: a.raw, pk: p.pk, ans: a.key }) : Promise.resolve({ tier: -3 }))
     .then((v) => {
       if (v.tier < 0) { a.st = v.tier === -3 ? "unsure" : "no"; return; }
       const j = judgedScore(p, raw, v, p.kind === "N" ? stats[p.pk] : null);
       // Two spellings of one answer count as the same answer.
-      a.tier = j.tier; a.st = "ok"; if (v.as) a.key = keyOf(p, v.as);
+      a.tier = j.tier; a.st = "ok"; if (v.as) { a.as = v.as; a.key = keyOf(p, v.as); }
     }).catch(() => { a.st = "unsure"; })
     .then(() => { delete a.wait; });
   return a;
@@ -150,7 +149,7 @@ function answerRow(player, a, g, best, own = false) {
   const t = g.t >= 0 ? TIERS[g.t] : null;
   const note = t ? (a.ov ? (own ? "Allowed by the host" : "Allowed by the table") : t.name) : a.st === "pass" ? "No answer" : a.st === "wait" ? "Checking…"
     : a.st === "unsure" ? (own ? "Couldn't check this one" : "Couldn't check this one. Does the table allow it?") : "Doesn't count";
-  return `${palImg(player)}<span class="pp-li-body"><span class="pp-li-n">${nameOf(player)}${best ? ` <em>Deepest</em>` : ""}</span><b class="pp-li-a">${a.raw ? `“${escapeHtml(a.raw)}”` : "…"}</b><span class="pp-li-ts"><span class="pp-li-t ${t ? "dd-" + t.cls : ""}">${note}</span>${g.k > 1 ? `<span class="pp-snap">Snap! Shared ${g.k === 2 ? "by two" : `${g.k} ways`}</span>` : ""}</span></span><span class="pp-li-m">${g.m ? "+" + fmtM(g.m) : "0 m"}</span>`;
+  return `${palImg(player)}<span class="pp-li-body"><span class="pp-li-n">${nameOf(player)}${best ? ` <em>Deepest</em>` : ""}</span><b class="pp-li-a">${a.raw ? `“${escapeHtml(a.raw)}”` : "…"}</b><span class="pp-li-ts"><span class="pp-li-t ${t ? "dd-" + t.cls : ""}">${note}</span>${g.k > 1 ? `<span class="pp-snap">Snap! Shared ${g.k === 2 ? "by two" : `${g.k} ways`}</span>` : g.mult > 1 ? `<span class="pp-snap">Chain ×${g.mult.toFixed(1)}</span>` : ""}</span></span><span class="pp-li-m">${g.m ? "+" + fmtM(g.m) : "0 m"}</span>`;
 }
 function rarerOnes(p, round) {
   const said = round.map((a) => a.key);
@@ -158,12 +157,13 @@ function rarerOnes(p, round) {
   return more.length ? `<p class="qf-hint pp-hint">${ico("bulb", "ico-bulb")} Rarer ones: ${more.map((x) => `<b>${escapeHtml(x)}</b>`).join(" · ")}</p>` : "";
 }
 // Who won, and the answer of the game: the biggest single drop nobody else shared.
-function winnersOf(players, hist, qs) {
-  const tot = totalsOf(hist, players.length), rank = tot.map((_, i) => i).sort((a, b) => tot[b] - tot[a]), topM = tot[rank[0]], wins = rank.filter((i) => tot[i] === topM);
+// `won` is each question's metres (js/diveroom.js scores today's dive its own way).
+function winnersOf(players, hist, qs, won = hist.map(gainsOf)) {
+  const tot = players.map((_, i) => won.reduce((t, r) => t + r[i].m, 0)), rank = tot.map((_, i) => i).sort((a, b) => tot[b] - tot[a]), topM = tot[rank[0]], wins = rank.filter((i) => tot[i] === topM);
   const names = wins.map((i) => players[i].n), placeOf = (i) => tot.filter((m) => m > tot[i]).length + 1;
   const ttl = wins.length === players.length ? "It's a tie!" : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} tie!` : `${names[0]} wins!`;
   let best = null;
-  hist.forEach((r, qi) => gainsOf(r).forEach((g, i) => { if (g.k === 1 && !r[i].ov && (!best || g.m > best.m)) best = { m: g.m, i, raw: r[i].raw, q: qs[qi] }; }));
+  hist.forEach((r, qi) => won[qi].forEach((g, i) => { if (g.k === 1 && !g.same && !r[i].ov && (!best || g.m > best.m)) best = { m: g.m, i, raw: r[i].raw, q: qs[qi] }; }));
   if (best && best.m < 300) best = null;
   const lines = `${rank.slice(0, 8).map((i) => `${["🥇", "🥈", "🥉"][placeOf(i) - 1] || "▫️"} ${players[i].n}: ${fmtM(tot[i])}`).join("\n")}\n${best ? `Best answer: “${best.raw}” (${best.q.replace(/^Name /, "")})\n` : ""}`;
   return { tot, rank, topM, wins, ttl, best, placeOf, lines };
@@ -177,6 +177,7 @@ function podium(w, players, W, nq, kicker, later) {
   W.rank.forEach((i) => { const place = W.placeOf(i); ol.appendChild(el("li", place === 1 ? "is-first" : "", `<span class="pp-place">${place <= 3 ? medal(place) : place}</span>${palImg(players[i])}<b>${nameOf(players[i])}</b><span class="pp-li-m">${fmtM(W.tot[i])}</span>`)); });
   w.appendChild(ol);
   if (W.best) w.appendChild(el("p", "pp-best", `${ico("gem")} Answer of the game: <b>“${escapeHtml(W.best.raw)}”</b> from ${nameOf(players[W.best.i])}, ${fmtM(W.best.m)} for “${escapeHtml(W.best.q)}”.`));
+  return s.box;
 }
 // The two ways to play, at the top of either setup screen.
 function modeTabs(on, go) {
@@ -184,7 +185,7 @@ function modeTabs(on, go) {
   [["room", "A phone each"], ["one", "One phone"]].forEach(([id, label]) => { const b = el("button", "seg" + (id === on ? " is-active" : ""), label); b.type = "button"; b.setAttribute("aria-pressed", String(id === on)); if (id !== on) b.addEventListener("click", go); seg.appendChild(b); });
   return seg;
 }
-export const PARTY = { load: () => load(), store: (s) => store(s), LENGTHS, FIRST_PALS, PAL_IDS, ALL_Q, fmtM, reduced, xmasSeason, comingUp, pickQuestions, gainsOf, totalsOf, makeBtn, palImg, makeScreen, makeSea, judgeAnswer, answerRow, rarerOnes, winnersOf, podium, modeTabs };
+export const PARTY = { load: () => load(), store: (s) => store(s), LENGTHS, FIRST_PALS, PAL_IDS, ALL_Q, fmtM, reduced, xmasSeason, comingUp, pickQuestions, gainsOf, totalsOf, makeBtn, palImg, makeScreen, makeSea, keyOf, judgeAnswer, answerRow, rarerOnes, winnersOf, podium, modeTabs };
 
 /* ---------- kept on this phone ---------- */
 function load() {
@@ -201,7 +202,7 @@ function load() {
 }
 const store = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
 
-export function startParty(panel, { fx, sound, from = "", onExit, daily = null }) {
+export function startParty(panel, { fx, sound, from = "", onExit, daily = null, together = null }) {
   const S = load();
   let G = null, prompts = [], stats = {}, skip = new Set(), timers = [];
   const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
@@ -213,7 +214,7 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null }
 
   async function toRoom() {
     clear(); fx(sound.tick); S.tab = "room"; store(S);
-    try { (await import("./diveroom.js?v=20261224f")).startRoom(panel, { fx, sound, from, onExit, daily }); } catch { setup(); }
+    try { (await import("./diveroom.js?v=20261231h")).startRoom(panel, { fx, sound, from, onExit, daily, together }); } catch { setup(); }
   }
 
   /* ---------- who's playing ---------- */
@@ -427,20 +428,14 @@ export function startParty(panel, { fx, sound, from = "", onExit, daily = null }
     podium(w, G.players, W, nq, "Pass the phone", later);
     const acts = el("div", "dojo-editbtns pp-acts");
     acts.appendChild(btn("primary", "Play again ▸", async () => { fx(sound.beep); skip = await comingUp(); begin(G.players, S.len, G.xmas); }));
-    const share = btn("ghost", "Share", async () => {
-      const text = `Pass the phone on Deep Dive 🤿\n${W.lines}One phone, 2 to 6 players: ${SHARE_URL}`;
-      track("share", { game: "deep-dive", kind: "party" });
-      try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(text); share.textContent = "Copied ✓"; setTimeout(() => { share.textContent = "Share"; }, 1600); } catch { share.textContent = "Copy failed"; }
-    });
-    acts.append(share, btn("ghost", "Change players", () => setup())); w.appendChild(acts);
+    acts.append(btn("ghost", "Change players", () => setup())); w.appendChild(acts);
     // Everyone round the table can take today's daily on their own phone.
     const own = el("section", "pp-own", `<img src="/assets/art/qr-dive.svg?v=1" width="116" height="116" alt="QR code for spindecks.app/deep-dive"><div><p class="pp-own-ttl">Now on your own phones</p><p>Scan this to take today's daily dive: seven new questions, the same for everyone. Who goes deepest?</p></div>`);
     if (daily) own.querySelector("div").appendChild(btn("ghost pp-daily", "Play it here ▸", () => { clear(); daily(); }));
     w.appendChild(own);
     w.appendChild(btn("ghost pp-out", "Back to Deep Dive", () => { clear(); onExit(); }));
     fx(sound.fanfare);
-    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261224f").then((m) => m.burst(150)).catch(() => {});
+    if (W.topM && !reduced() && document.getElementById("confetti")) import("./confetti.js?v=20261231h").then((m) => m.burst(150)).catch(() => {});
   }
 
   setup();

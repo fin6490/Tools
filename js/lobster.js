@@ -8,10 +8,12 @@
 //    fire the timetabled event cards, and run the class Bank so anyone who
 //    goes bust can borrow — all tracked centrally on the board.
 // Zero deps. All original code.
-import { el } from "./quizkit.js?v=20261224f";
-import { howToPlay } from "./howto.js?v=20261224f";
-import { getState, save } from "./storage.js?v=20261224f";
-import * as sound from "./sound.js?v=20261224f";
+import { el } from "./quizkit.js?v=20261231h";
+import { howToPlay } from "./howto.js?v=20261231h";
+import { getState, save } from "./storage.js?v=20261231h";
+import { saveOffer } from "./account.js?v=20261231h";
+import { catchRun, dailyDone, dayGoal, nextDaily, tagNext } from "./dailies.js?v=20261231h";
+import * as sound from "./sound.js?v=20261231h";
 
 const rint = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
 const YT_LOVELY = "https://www.youtube.com/results?search_query=bill+withers+lovely+day";
@@ -57,6 +59,19 @@ const SCHED_VER = 3;
 export function initLobster(root) {
   const panel = root.querySelector(".lobster-panel");
   if (!panel) return;
+  // Played before in this browser: a way to keep the village on every device.
+  let played = false; try { played = !!JSON.parse(localStorage.getItem("spindeck.lobster") || "{}").save; } catch {}
+  const offer = played && saveOffer("Keep your village on any device"), hero = root.querySelector(".lp-hero");
+  if (offer && hero) hero.after(offer);
+  const run = catchRun(), line = hero && hero.querySelector(".hub-dive-ttl");
+  if (run && line) line.textContent = run;
+  // Here after today's three puzzles: the way on, for anyone who'd rather have another.
+  const more = dayGoal().met && nextDaily("", dailyDone());
+  if (more && hero) {
+    const a = el("a", "lp-onward", `or one more puzzle: ${more.short} →`);
+    a.href = more.href; tagNext(a, more.id, "lobster-pots", "onward");
+    hero.after(a);
+  }
   let soundOn = getState().soundOn !== false;
   const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
   const cfg = () => {

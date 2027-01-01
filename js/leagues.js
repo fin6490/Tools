@@ -1,16 +1,18 @@
 // leagues.js — friend leagues: a league for a group chat. Someone makes a league
 // (a 6-character code) and shares the link; friends join with a name. Like the
-// class boards, no scores are copied: a league board is the daily Deep Dive
-// (and the Daily Champion board) filtered down to the league's devices. Unlike
-// classes, a browser can be in several leagues (family, friends, work).
+// class boards, no scores are copied: a league board is the Daily Champion
+// board (points from all the dailies), with the daily Deep Dive's depths under
+// it, filtered down to the league's devices. Unlike classes, a browser can be in
+// several leagues (family, friends, work).
 //
 // What's stored: the league name, and for each member their league name, the
 // browser's random device id and a hash of a random per-browser secret (so only
 // that browser can rename itself or leave). The maker's browser keeps the key
 // that manages the league; the server only has its hash.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261224f";
-import { myDeviceId } from "./supa.js?v=20261224f";
-import { CODE_RE, normCode, classDives, weekStartIso } from "./classes.js?v=20261224f";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ENABLED } from "./supa-config.js?v=20261231h";
+import { myDeviceId } from "./supa.js?v=20261231h";
+import { CODE_RE, normCode, classDives, weekStartIso } from "./classes.js?v=20261231h";
+import { ico } from "./art.js?v=20261231h";
 
 export { CODE_RE, normCode };
 export const enabled = SUPABASE_ENABLED;
@@ -25,13 +27,13 @@ const SECRET_KEY = "spindeck.leagueSecret";
 const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch { return d; } };
 const write = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 const randHex = (n) => { const b = new Uint8Array(n); crypto.getRandomValues(b); return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join(""); };
-function secret() {
+export function secret() {
   let s = "";
   try { s = localStorage.getItem(SECRET_KEY) || ""; if (!/^[0-9a-f]{32,}$/.test(s)) { s = randHex(16); localStorage.setItem(SECRET_KEY, s); } } catch { s = s || randHex(16); }
   return s;
 }
 
-async function rpc(fn, body) {
+export async function rpc(fn, body) {
   if (!SUPABASE_ENABLED) throw new Error("Leagues need an internet connection.");
   let res;
   try {
@@ -101,6 +103,32 @@ export function leagueRoster(code, { fresh = false } = {}) {
   return rosters.get(code);
 }
 
+// On the public boards, people in your leagues show by the name you know them by
+// (most play under a made-up one). Only on this screen: the board itself keeps
+// the name they play under. Name spans carry the player's device: friendTag().
+export const friendTag = (id) => `data-dev="${String(id || "").replace(/^d:/, "").replace(/[^\w-]/g, "")}"`;
+export async function nameFriends(root) {
+  const mine = myLeagues();
+  if (!root || !mine.length) return;
+  const me = myDeviceId(), names = new Map();
+  (await Promise.all(mine.map((l) => leagueRoster(l.code)))).forEach((ros) => (ros || []).forEach((m) => { if (m.device_id !== me && !names.has(m.device_id)) names.set(m.device_id, m.name); }));
+  root.querySelectorAll("[data-dev]").forEach((s) => {
+    const n = names.get(s.dataset.dev);
+    if (!n || s.classList.contains("is-friend")) return;
+    s.title = `Plays as ${s.textContent}`;
+    s.classList.add("is-friend"); s.innerHTML = ico("crowd"); s.append(" " + n);
+  });
+}
+
+/* ---------- nudges (js/nudge.js) ---------- */
+// Friends in your leagues who haven't dived today: [{ code, device_id, name, push, nudged, depth }]
+// (depth is yours). Empty until you've dived yourself, and when it can't be read.
+export const leagueToNudge = () => rpc("league_to_nudge", { p_device: myDeviceId(), p_secret: secret() }).then((d) => (Array.isArray(d) ? d : [])).catch(() => []);
+// "push", "note", "already" or "dived".
+export const leagueNudge = (to) => rpc("league_nudge", { p_device: myDeviceId(), p_secret: secret(), p_to: to });
+// Today's nudges to you, deepest first: [{ name, depth }].
+export const myNudges = () => rpc("league_my_nudges", { p_device: myDeviceId(), p_secret: secret() }).then((d) => (Array.isArray(d) ? d : [])).catch(() => []);
+
 export async function removeLeagueMember(code, device) {
   const own = ownedLeagues()[code];
   if (!own) throw new Error("Only the browser that made this league can remove names.");
@@ -155,30 +183,3 @@ export function standings(rows, roster) {
 
 // The league's daily dives from last Monday on (enough for all three tables).
 export const leagueDives = (roster) => classDives(roster, lastWeekIso());
-
-/* ---------- a line on the Deep Dive results ---------- */
-const escHtml = (s) => String(s).replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
-// "In The Smiths you're #2 of 5 today. League →", one line per league (up to
-// three), under the daily dive's results. Replaces its own earlier lines.
-export async function renderLeagueLines(parent) {
-  const mine = myLeagues().slice(0, 3);
-  if (!mine.length || !parent) return;
-  const me = myDeviceId();
-  const lines = await Promise.all(mine.map(async (l) => {
-    const roster = await leagueRoster(l.code, { fresh: true });
-    if (!roster) return null;
-    if (!roster.some((m) => m.device_id === me)) { forgetLeague(l.code); return null; }
-    const st = standings(await leagueDives(roster), roster);
-    const idx = st.today.findIndex((r) => r.device_id === me);
-    const waiting = roster.length - st.today.length;
-    const link = `<a href="${leagueUrl(l.code)}">League →</a>`;
-    const p = document.createElement("p");
-    p.className = "dd-leagueline";
-    p.innerHTML = idx >= 0
-      ? `In <b>${escHtml(l.name)}</b> you're <b>#${idx + 1}</b> of ${st.today.length} today${waiting > 0 ? ` (${waiting} still to dive)` : ""}. ${link}`
-      : `${st.today.length} in <b>${escHtml(l.name)}</b> ${st.today.length === 1 ? "has" : "have"} dived today. ${link}`;
-    return p;
-  }));
-  parent.querySelectorAll(":scope > .dd-leagueline").forEach((x) => x.remove());
-  lines.filter(Boolean).forEach((p) => parent.appendChild(p));
-}

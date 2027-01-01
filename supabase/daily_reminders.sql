@@ -42,7 +42,8 @@ begin
   if p_hour is null or p_hour < 0 or p_hour > 23 then return false; end if;
   if tzv is null or length(tzv) > 64 or not exists (select 1 from pg_timezone_names where name = tzv) then tzv := 'Europe/London'; end if;
   if (select count(*) from push_subs) >= 50000 and not exists (select 1 from push_subs where endpoint = p_endpoint) then return false; end if;
-  if dev is not null then delete from push_subs where device_id = dev and endpoint <> p_endpoint; end if;
+  -- a signed-in player's phone and laptop share one player id: keep the newest few
+  if dev is not null then delete from push_subs where id in (select id from push_subs where device_id = dev and endpoint <> p_endpoint order by id desc offset 3); end if;
   insert into push_subs (endpoint, p256dh, auth, local_hour, tz, device_id)
   values (p_endpoint, p_p256dh, p_auth, p_hour, tzv, dev)
   on conflict (endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth, local_hour = excluded.local_hour,

@@ -4,8 +4,10 @@
 // public puzzle_scores table via supa.js. Renders into a mount element: a name
 // row, the player's rank, and today's top list. Daily runs only are ranked;
 // practice runs show the board read-only. Safe no-op when Supabase is off.
-import { el, escapeHtml } from "./quizkit.js?v=20261224f";
-import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct, puzzlePlayPlace } from "./supa.js?v=20261224f";
+import { el, escapeHtml, shortList } from "./quizkit.js?v=20261231h";
+import { friendTag, nameFriends } from "./leagues.js?v=20261231h";
+import { QUIET, ifCrowd } from "./busy.js?v=20261231h";
+import { enabled as supaEnabled, topPuzzleScores, submitPuzzleScore, puzzleRankPct, puzzlePlayPlace } from "./supa.js?v=20261231h";
 
 const NAME_KEY = "spindeck.name";
 const ADJ = ["Swift", "Clever", "Prime", "Golden", "Cosmic", "Brave", "Sharp", "Lucky", "Mega", "Quantum", "Nimble", "Bright", "Bold", "Rapid", "Sly", "Zen"];
@@ -50,14 +52,17 @@ export async function renderPuzzleBoard(mount, opts) {
   async function drawList() {
     const rows = await topPuzzleScores({ game, day, scope: "today", limit: 50 });
     list.innerHTML = "";
-    if (!rows.length) { list.appendChild(el("p", "muted lb-empty", "No scores yet today — be the first!")); return; }
+    if (preview) mount.hidden = !rows.length;   // no empty box on a start page
+    if (!rows.length) { list.appendChild(el("p", "muted lb-empty", "Today's board is open.")); return; }
     const myName = displayName();
     rows.forEach((r, i) => {
       const mine = r.name === myName;
       const row = el("div", "lb-row" + (mine ? " me" : ""));
-      row.innerHTML = `<span class="lb-rank">${medal(i)}</span><span class="lb-name">${escapeHtml(r.name)}</span><span class="lb-score">${(+r.score || 0)} pts</span><span class="lb-secs">${fmtTime(r.secs)}</span>`;
+      row.innerHTML = `<span class="lb-rank">${medal(i)}</span><span class="lb-name" ${friendTag(r.device_id)}>${escapeHtml(r.name)}</span><span class="lb-score">${(+r.score || 0)} pts</span><span class="lb-secs">${fmtTime(r.secs)}</span>`;
       list.appendChild(row);
     });
+    nameFriends(list).catch(() => {});
+    if (preview) shortList(body, list, rows.length, 5);
   }
 
   async function drawRank() {
@@ -68,12 +73,12 @@ export async function renderPuzzleBoard(mount, opts) {
     nudge.hidden = false;
     if (rp && rp.total >= 3) {
       nudge.innerHTML = rp.pct >= 50
-        ? `🎉 You beat <b>${rp.pct}%</b> of today's ${rp.total} players!`
-        : `You're ahead of <b>${rp.pct}%</b> of today's ${rp.total} players — keep climbing!`;
+        ? `🎉 You beat <b>${rp.pct}%</b> of today's ${ifCrowd(rp.total, (n) => `${n} `)}players!`
+        : `You're ahead of <b>${rp.pct}%</b> of today's ${ifCrowd(rp.total, (n) => `${n} `)}players — keep climbing!`;
     } else {
       nudge.textContent = `You scored ${score} pts.`;
     }
-    if (pl && pl.place >= 1 && pl.place <= 3) {
+    if (!QUIET && pl && pl.place >= 1 && pl.place <= 3) {
       early.hidden = false;
       early.textContent = pl.place === 1 ? "🥇 You were the 1st to play today!"
         : pl.place === 2 ? "🥈 You were the 2nd to play today!"

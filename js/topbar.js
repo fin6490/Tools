@@ -16,11 +16,20 @@ if (bar) {
     lastY = y;
   };
   window.addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+  // A game has a question up (playTop in quizkit.js): bring it to the top, header away.
+  window.addEventListener("sd:play", (e) => {
+    const y = Math.round(window.scrollY + e.detail.getBoundingClientRect().top - 6);
+    if (!mq.matches || menuOpen() || y < bar.offsetHeight + 8) return;
+    e.preventDefault();
+    window.scrollTo({ top: y, behavior: "instant" });
+    lastY = Math.max(0, window.scrollY);
+    set(lastY >= bar.offsetHeight + 8);
+  });
   if (mq.addEventListener) mq.addEventListener("change", () => set(false));
   bar.addEventListener("focusin", () => set(false));
 }
 
-// The header's dropdown menus (Pick, Score, Quiz, Games…): one open at a time,
+// The header's dropdown menus (Daily, Games, Quizzes, Tools): one open at a time,
 // a tap or click anywhere else closes them, and Escape closes the open one.
 // This runs on every page; app.js (game pages) only adds closing on soft
 // navigation. Without it, content pages left every menu open, stacked on top

@@ -74,6 +74,16 @@
     document.body.classList.remove("consent-open");
   }
 
+  // Out of the way once someone starts playing: on a phone it covered a quarter of the
+  // game, "Next" button and all. Nothing is counted meanwhile, and it asks again on the
+  // next page. (The body class stays, so nothing else floats up in its place.)
+  function stepAside(e) {
+    var t = e.target;
+    if (!t || !t.closest || !t.closest("#app") || t.closest(".topbar") || !t.closest("button,input,select,textarea,canvas,[role=button]")) return;
+    var b = document.getElementById("consentBanner");
+    if (b) b.remove();
+  }
+
   function choose(v) {
     write(v);
     closeBanner();
@@ -83,14 +93,15 @@
   // Self-contained styles, so the banner looks right on pages that don't
   // load the site stylesheet (falls back to the dark theme's colours).
   var CSS =
-    ".consent-banner{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(640px,calc(100vw - 24px));box-sizing:border-box;z-index:80;background:var(--panel,#221c2c);color:var(--ink,#f4ecde);border:2px solid var(--line,#3a3149);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.45);padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;font:14px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
-    ".consent-banner .consent-text{margin:0;flex:1 1 280px}" +
+    ".consent-banner{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(640px,calc(100vw - 24px));box-sizing:border-box;z-index:80;background:var(--panel,#221c2c);color:var(--ink,#f4ecde);border:2px solid var(--line,#3a3149);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.45);padding:10px 12px;display:flex;align-items:center;gap:8px 14px;font:14px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
+    ".consent-banner .consent-text{margin:0;flex:1 1 0;min-width:0}" +
     ".consent-banner .consent-text a{color:var(--accent-2,#33d6c0)}" +
-    ".consent-banner .consent-btns{display:flex;gap:10px;flex:0 0 auto;margin-left:auto}" +
-    ".consent-banner button{min-width:110px;padding:10px 16px;border-radius:10px;border:2px solid var(--line,#3a3149);background:var(--panel-2,#2c2438);color:var(--ink,#f4ecde);font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;cursor:pointer}" +
+    ".consent-banner .consent-btns{display:flex;gap:8px;flex:0 0 auto}" +
+    ".consent-banner button{min-width:64px;min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid var(--line,#3a3149);background:var(--panel-2,#2c2438);color:var(--ink,#f4ecde);font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;cursor:pointer}" +
     ".consent-banner button:focus-visible{outline:3px solid var(--accent-2,#33d6c0);outline-offset:2px}" +
     "body.consent-open #grow-me-root,body.consent-open .pal-dock{display:none!important}" +
     "body:has(#app[data-present=\"true\"]) .consent-banner{display:none}" +
+    "@media(max-width:480px){.consent-banner{font-size:13px}}" +
     "@media print{.consent-banner{display:none}}";
 
   function showBanner() {
@@ -107,15 +118,17 @@
     b.setAttribute("role", "dialog");
     b.setAttribute("aria-label", "Cookies");
     b.innerHTML =
-      '<p class="consent-text">Can we count your visit? SpinDecks uses Google Analytics cookies to see how many people visit and which games get played. Nothing is used for ads. <a href="/privacy/">Privacy</a></p>' +
+      '<p class="consent-text">Can we count your visit? It uses Google Analytics cookies, never for ads. <a href="/privacy/">Privacy</a></p>' +
       '<div class="consent-btns">' +
-      '<button type="button" class="consent-no">No thanks</button>' +
+      '<button type="button" class="consent-no">No</button>' +
       '<button type="button" class="consent-yes">Allow</button>' +
       "</div>";
     b.querySelector(".consent-yes").addEventListener("click", function () { choose("yes"); });
     b.querySelector(".consent-no").addEventListener("click", function () { choose("no"); });
     document.body.appendChild(b);
     document.body.classList.add("consent-open");
+    document.addEventListener("click", stepAside, true);
+    document.addEventListener("focusin", stepAside, true);
   }
 
   function wireReset() {

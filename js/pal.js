@@ -1,9 +1,9 @@
 // pal.js — your pal, in the bottom corner of every page. It bobs and blinks,
 // cheers when you finish a daily, and announces each new trophy. Tap it for
-// today's progress and your next trophy. Before your first daily, the daily
-// pages show an egg to hatch instead. Optional: your pal as the mouse cursor.
+// today's progress and your next trophy. It arrives with your first daily; until
+// then there's nothing in the corner. Optional: your pal as the mouse cursor.
 // Records each finished daily for the trophies (pals.js holds the rules).
-import { readT, writeT, award, currentPal, nextTrophy, statsOf, palSvg, cursorUrl, PAL_BY_ID, METAL_COLOR, dayNum, T_VERSION } from "./pals.js?v=20261224f";
+import { readT, writeT, award, currentPal, nextTrophy, statsOf, palSvg, cursorUrl, PAL_BY_ID, METAL_COLOR, dayNum, T_VERSION, hasEgg, eggReady, layEgg, hatchEgg } from "./pals.js?v=20261231h";
 
 const DAILY_PATHS = ["/daily/", "/daily-angle/", "/maths-1-percent-quiz/", "/maths-daily-quiz/", "/maths-grid/", "/maths-hivemind/", "/maths-connections/", "/maths-pips/", "/chess-puzzle/", "/lexicon/", "/deep-dive/", "/math-krillion/", "/emoji-algebra/"];
 const onDailyPage = DAILY_PATHS.includes(location.pathname);
@@ -44,10 +44,11 @@ function applyCursor(t, id) {
 function render() {
   const t = readT(), id = currentPal(t);
   applyCursor(t, id);
-  const show = t.palOn && (id || (onDailyPage && !t.eggHidden));
-  if (!show) { if (dock) { dock.remove(); dock = null; } return; }
-  const kind = id || "egg";
-  if (dock && dock.dataset.pal === kind) return;
+  // First daily done (here, on another device, or in Lobster Pots): the boards, leagues
+  // and trophies that a first visit leaves out come back.
+  if (t.days.length || todayCount()) document.documentElement.classList.remove("is-new");
+  if (!t.palOn || !id) { if (dock) { dock.remove(); dock = null; } return; }
+  if (dock && dock.dataset.pal === id) return;
   if (!dock) {
     dock = document.createElement("div");
     dock.className = "pal-dock";
@@ -60,26 +61,22 @@ function render() {
     dock.addEventListener("focusout", () => untuck(2500));
     untuck(5000);
   }
-  dock.dataset.pal = kind;
+  dock.dataset.pal = id;
   const btn = dock.querySelector(".pal-btn");
-  btn.innerHTML = `<span class="pal-bob">${palSvg(kind)}</span>`;
-  btn.setAttribute("aria-label", id ? `Your pal, ${PAL_BY_ID[id].name}. Tap for today's progress.` : "A pal's egg. Play a daily to hatch it.");
+  btn.innerHTML = `<span class="pal-bob">${palSvg(id)}</span>`;
+  btn.setAttribute("aria-label", `Your pal, ${PAL_BY_ID[id].name}. Tap for today's progress.`);
 }
 
 function bubbleHtml(msg, fresh) {
   const t = readT(), id = currentPal(t), s = statsOf(t), next = nextTrophy(t);
   const n = todayCount(), total = t.total || 10;
   const close = `<button type="button" class="pal-x" aria-label="Close">×</button>`;
-  if (!id) {
-    return `${close}<p class="pal-b-ttl">🥚 A pal's egg</p><p>${msg || "Play any daily puzzle to hatch your first pal. Each trophy you earn unlocks another."}</p>
-      <p class="pal-b-links"><a href="/daily/">Today's dailies →</a></p><p class="pal-b-hide"><button type="button" class="pal-hide">Hide the egg</button></p>`;
-  }
   if (fresh && fresh.length) {
     const np = PAL_BY_ID[fresh[0]], more = fresh.length - 1;
     return `${close}<div class="pal-b-new"><span class="pal-b-fig">${palSvg(np.id)}</span><div>
       <p class="pal-b-ttl">🎉 New pal unlocked!</p>
       <p><span class="pal-metal" style="--metal:${METAL_COLOR[np.metal]}">${np.metal}</span> <b>${esc(np.name)}</b></p></div></div>
-      <p>${esc(np.metal)} trophy: ${esc(np.req.charAt(0).toLowerCase() + np.req.slice(1))}.${more ? ` <span class="pal-b-more">+${more} more ${more === 1 ? "pal" : "pals"} in your trophies.</span>` : ""}</p>
+      <p>${np.test(s) ? `${esc(np.metal)} trophy: ${esc(np.req.charAt(0).toLowerCase() + np.req.slice(1))}.` : "Hatched from your egg."}${more ? ` <span class="pal-b-more">+${more} more ${more === 1 ? "pal" : "pals"} in your trophies.</span>` : ""}</p>
       <p class="pal-b-links"><a href="/daily/#dailyTrophies">See your trophies →</a></p>`;
   }
   const p = PAL_BY_ID[id];
@@ -87,7 +84,7 @@ function bubbleHtml(msg, fresh) {
   if (next) { const [, , txt] = next.prog(s); nextLine = `<p class="pal-b-next">Next trophy: <b>${esc(next.name)}</b>. ${esc(next.req)}.${txt ? ` <span>${esc(txt)}</span>` : ""}</p>`; }
   else nextLine = `<p class="pal-b-next">You've unlocked every pal. Legend! 🦈</p>`;
   return `${close}<p class="pal-b-ttl"><span class="pal-metal" style="--metal:${METAL_COLOR[p.metal]}">${p.metal}</span> ${esc(p.name)}</p>
-    <p>${msg || (n ? `${n} of ${total} dailies done today${n >= total ? ". All done! 🎉" : "."}` : "Ready for today's dailies?")}</p>${nextLine}
+    <p>${msg || (n ? (n >= total ? "Every daily done today! 🎉" : n >= 3 ? `${n} done today.` : `${n} of 3 done today.`) : "Ready for today's dailies?")}</p>${nextLine}
     <p class="pal-b-links"><a href="/daily/">Dailies →</a> <a href="/daily/#dailyTrophies">Trophies →</a></p>
     <p class="pal-b-hide"><button type="button" class="pal-hide">Hide my pal</button></p>`;
 }
@@ -114,7 +111,7 @@ function toggleBubble(msg, autoHide, fresh) {
   const hide = b.querySelector(".pal-hide");
   if (hide) hide.addEventListener("click", () => {
     const t = readT();
-    if (currentPal(t)) t.palOn = false; else t.eggHidden = true;
+    t.palOn = false;
     writeT(t); render();
   });
   if (autoHide) bubbleTimer = setTimeout(closeBubble, autoHide);
@@ -147,9 +144,22 @@ function announce(fresh) {
   if (!ids.length) return;
   render(); cheer();
   // The "your three" card (js/dailies.js) introduces Puff itself; a bubble would sit on top of it.
-  const say = () => notice(`🎉 New pal: <b>${esc(PAL_BY_ID[ids[0]].name)}</b>${ids.length > 1 ? ` +${ids.length - 1}` : ""}`, 9000, "", ids);
-  if (ids.length === 1 && ids[0] === "puffer") setTimeout(() => { if (!document.querySelector(".nx-done")) say(); }, 80);
-  else say();
+  // On a phone the results have a line for it, so nothing covers the next question.
+  const say = () => {
+    const line = narrow.matches && document.querySelector(".dd-palnews");
+    if (line && line.parentElement.getClientRects().length) {
+      line.innerHTML = `${palSvg(ids[0])}<span>New pal: <b>${esc(PAL_BY_ID[ids[0]].name)}</b>${ids.length > 1 ? ` +${ids.length - 1}` : ""}</span>`;
+      untuck(2500); return;
+    }
+    notice(`🎉 New pal: <b>${esc(PAL_BY_ID[ids[0]].name)}</b>${ids.length > 1 ? ` +${ids.length - 1}` : ""}`, 9000, "", ids);
+  };
+  setTimeout(() => { if (ids.length > 1 || ids[0] !== "puffer" || !document.querySelector(".nx-done")) say(); }, 80);   // once the results are up
+}
+
+// A note for the service worker (it can't read this page's records), so that the daily
+// reminder can say there's an egg waiting: the day it was found.
+function eggNote(t) {
+  try { caches.open("keep-egg").then((c) => (hasEgg(t) ? c.put("/egg", new Response(String(t.egg))) : c.delete("/egg"))).catch(() => {}); } catch { /* no caches here */ }
 }
 
 // A daily just finished: log it, award anything new, and cheer.
@@ -161,6 +171,11 @@ document.addEventListener("spindeck:daily-done", (e) => {
   t.days.push(d);
   t.counts[d] = Math.max(before, count);
   const fresh = award(t);
+  // Deep Dive leaves an egg for tomorrow. (One still waiting from before opens first.)
+  if (e.detail && e.detail.id === "deep-dive") {
+    if (eggReady(t)) { const id = hatchEgg(t); if (id) fresh.push(id); }
+    layEgg(t); eggNote(t);
+  }
   writeT(t);
   render();
   if (fresh.length) { announce(fresh); return; }
@@ -181,7 +196,12 @@ render();
   if (unseen.length) { const order = Object.keys(PAL_BY_ID); announce(unseen.sort((a, b) => order.indexOf(b) - order.indexOf(a))); }
   else if (fresh.length) announce(fresh);
 }
+// Yesterday's egg opens on the pages a day starts from, but not over a game that's
+// begun, a class or a live room.
+if (["/", "/daily/", "/deep-dive/", "/math-krillion/"].includes(location.pathname) && !/[?&](class|room|go|endless|day|c)=/.test(location.search) && eggReady(readT())) {
+  import("./hatch.js?v=20261231h").then((m) => m.hatch((t) => { eggNote(t); window.dispatchEvent(new CustomEvent("spindeck:trophies")); })).catch(() => {});
+}
 // On the daily pages, check the closed Champion boards once a day (placings).
 if (onDailyPage && location.pathname !== "/daily/" && (readT().checked !== dayNum() || readT().v !== T_VERSION)) {
-  setTimeout(() => { import("./trophies.js?v=20261224f").then((m) => m.checkBoards()).catch(() => {}); }, 4000);
+  setTimeout(() => { import("./trophies.js?v=20261231h").then((m) => m.checkBoards()).catch(() => {}); }, 4000);
 }

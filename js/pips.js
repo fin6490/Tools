@@ -6,12 +6,13 @@
 // every region's rule is read off that solution — so the dominoes you're given
 // always have at least one valid placement. Seeded by the date (same for all),
 // resumes on refresh, spoiler-free shareable result. Zero deps, local only.
-import { el, escapeHtml } from "./quizkit.js?v=20261224f";
-import { getState, save } from "./storage.js?v=20261224f";
-import * as sound from "./sound.js?v=20261224f";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261224f";
-import { renderDailyStrip, markDailyDone, lobbyHero, howToPlay } from "./dailies.js?v=20261224f";
-import { track, shareLink } from "./track.js?v=20261224f";
+import { el, escapeHtml } from "./quizkit.js?v=20261231h";
+import { getState, save } from "./storage.js?v=20261231h";
+import * as sound from "./sound.js?v=20261231h";
+import { seaMat, mood } from "./playmat.js?v=20261231h";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20261231h";
+import { renderDailyStrip, markDailyDone, lobbyHero } from "./dailies.js?v=20261231h";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261231h";
 
 // Points for a solved board: 1000 base, −40 per move spent beyond the minimum
 // (one placement per domino), and a small time penalty (−1 per 2s, capped).
@@ -341,7 +342,7 @@ export function initPips(root) {
   const panel = root.querySelector(".pips-panel");
   if (!panel) return;
   let soundOn = getState().soundOn !== false;
-  const fx = (fn) => { if (soundOn) try { fn(); } catch {} };
+  const fx = (fn) => { mood(panel, fn); if (soundOn) try { fn(); } catch {} };
 
   const cfg = () => {
     const s = getState(); if (!s.pips) s.pips = {};
@@ -392,42 +393,36 @@ export function initPips(root) {
   function renderLobby(flash) {
     panel.innerHTML = "";
     const card = el("div", "pips-lobby");
-    card.appendChild(lobbyHero("pips"));
-    card.appendChild(el("p", "dojo-eyebrow", "Maths · daily puzzle"));
-    card.appendChild(el("h2", "dojo-title", "Maths Pips"));
-    card.appendChild(el("p", "dojo-lede", "Place every domino so each coloured region's rule comes true."));
-    if (flash) card.appendChild(el("p", "dojo-flash", flash));
     // Never restart today's puzzle: carry on with the board as it was (or show the result).
-    const sg = cfg().game, mine = !!(sg && sg.seed === dateSeed() && !sg.practice);
-    const go = el("button", "btn primary dojo-begin", mine && sg.won ? "See today's result" : mine ? "Carry on with today's puzzle" : "▶ Play today's puzzle");
+    const c = cfg(), sg = c.game, mine = !!(sg && sg.seed === dateSeed() && !sg.practice), done = mine && !!sg.won;
+    card.appendChild(lobbyHero("pips"));
+    card.appendChild(el("h2", "dojo-title", "Maths Pips"));
+    if (!done) card.appendChild(el("p", "dojo-lede", "Place every domino so each region's rule comes true."));
+    card.appendChild(lobbyStatus({ done: done ? "Done today" : "", streak: c.streak }));
+    if (flash) card.appendChild(el("p", "dojo-flash", flash));
+    const go = el("button", "btn primary dojo-begin", done ? "See today's result" : mine ? "Carry on" : "Play today's puzzle");
     go.addEventListener("click", () => { fx(sound.beep); if (mine) resumeOrLobby(); else startGame(false); });
-    card.appendChild(go);
-    const today = puzzleForSeed(dateSeed());
-    if (today.gen === 2) card.appendChild(el("p", "pips-theme", `Today: <b>${today.levelName}</b> · ${escapeHtml(today.board)} · ${today.cells.length} squares`));
-    const strip = el("div", "dl-strip-mount"); card.appendChild(strip); renderDailyStrip(strip, "pips");
-    card.appendChild(howToPlay([
-      "<b>Drag</b> a domino onto the board, or tap it and then tap a square. Tap it again to pick it back up.",
-      "<b>Turn</b> rotates and flips it. The domino you've picked shows how it'll land.",
-      "Fill every square and make every region's rule true. Regions glow green when they're right.",
-      "A rule can be a <b>sum</b> (=12), a <b>product</b> (×18), <b>less than</b> (&lt;10), <b>all the same</b>, <b>all different</b>, an <b>even, odd, prime or square</b> total, a <b>multiple</b> (÷3), a <b>mean</b> (avg 4) or a <b>range</b>.",
-      "Boards come in all shapes: small on Monday, big on Sunday.",
-    ]));
-    const stats = cfg();
-    const sr = el("div", "pips-stats");
-    const tile = (v, l) => `<div class="pips-stat"><span class="pips-stat-v">${v}</span><span class="pips-stat-l">${l}</span></div>`;
-    sr.innerHTML = tile(stats.played, "Played") + tile(stats.solved, "Solved") + tile((stats.streak || 0) + (stats.streak ? "" : ""), "Streak");
-    card.appendChild(sr);
+    card.appendChild(lobbyNext(go, "pips"));
     const prow = el("div", "pips-practice-row");
-    prow.appendChild(el("span", "muted", "Practice:"));
     [["Small", 1], ["Medium", 3], ["Big", 6]].forEach(([lbl, lv]) => {
       const b = el("button", "btn ghost pips-practice", lbl);
       b.addEventListener("click", () => { fx(sound.beep); startGame(true, lv); });
       prow.appendChild(b);
     });
-    card.appendChild(prow);
+    card.appendChild(lobbyLinks([
+      howLink([
+      "<b>Drag</b> a domino onto the board, or tap it and then tap a square. Tap it again to pick it back up.",
+      "<b>Turn</b> rotates and flips it. The domino you've picked shows how it'll land.",
+      "Fill every square and make every region's rule true. Regions glow green when they're right.",
+      "A rule can be a <b>sum</b> (=12), a <b>product</b> (×18), <b>less than</b> (&lt;10), <b>all the same</b>, <b>all different</b>, an <b>even, odd, prime or square</b> total, a <b>multiple</b> (÷3), a <b>mean</b> (avg 4) or a <b>range</b>.",
+      "Boards come in all shapes: small on Monday, big on Sunday.",
+    ]),
+      { icon: "dice", label: "Practice", panel: prow },
+    ]));
     const lbMount = el("div", "pips-board-lb");
     card.appendChild(lbMount);
     renderPuzzleBoard(lbMount, { game: "pips", day: dayNumber(), preview: true });
+    card.appendChild(lobbyStats(c.played ? `${c.played} played` : "", c.played ? `${c.solved} solved` : ""));
     panel.appendChild(card);
   }
 
@@ -461,6 +456,7 @@ export function initPips(root) {
     syncFace();
     const msg = el("span", "pips-msg");
     controls.append(turn, faceBtn, msg); wrap.appendChild(controls);
+    seaMat(wrap, "pips");
     panel.appendChild(wrap);
 
     const cellRegion = {}; puzzle.regions.forEach((rg, ri) => rg.cells.forEach((ck) => (cellRegion[ck] = ri)));
@@ -622,26 +618,17 @@ export function initPips(root) {
   function renderResults() {
     const wrap = panel.querySelector(".pips-game");
     const old = panel.querySelector(".pips-results"); if (old) old.remove();
+    wrap.querySelectorAll(".pips-legend, .pips-tray, .pips-controls").forEach((x) => { x.hidden = true; });   // finished with
     const res = el("div", "pips-results");
     res.appendChild(el("p", "pips-res-ttl", "Solved it!"));
     res.appendChild(el("p", "pips-res-sub muted", `Every region satisfied in ${moves} placement${moves === 1 ? "" : "s"}.`));
     if (typeof state.score === "number") res.appendChild(el("p", "pips-res-score", `${state.score} points`));
 
-    // Spoiler-free share: a green square per solved region + the move count.
-    const squares = puzzle.regions.map(() => "🟩").join("");
-    const title = state.practice ? "Maths Pips (practice)" : "Maths Pips #" + dayNumber();
-    const shareText = `${title}${puzzle.gen === 2 ? " · " + puzzle.board : ""}\n✅ ${puzzle.regions.length} regions · ${moves} moves\n${squares}\n${shareLink("maths-pips")}`;
-    const btns = el("div", "pips-res-btns");
-    const share = el("button", "btn primary", "Share result");
-    share.addEventListener("click", async () => {
-      track("share", { game: "pips" }); try { if (navigator.share) { await navigator.share({ text: shareText }); return; } } catch { return; }
-      try { await navigator.clipboard.writeText(shareText); share.textContent = "Copied ✓"; setTimeout(() => (share.textContent = "Share result"), 1600); } catch { share.textContent = "Copy failed"; }
-    });
-    const practice = el("button", "btn ghost", "Practice puzzle");
-    practice.addEventListener("click", () => startGame(true, puzzle.level != null ? puzzle.level : 3));
-    const back = el("button", "btn ghost", "Back"); back.addEventListener("click", () => renderLobby());
-    btns.append(share, practice, back); res.appendChild(btns);
-    if (!state.practice) markDailyDone("pips", state.score || 0, state.score > 0 ? `${state.score.toLocaleString("en-GB")} pts` : "✅");
+    if (state.practice) {   // after the daily, Practice is on the start screen
+      const btns = el("div", "pips-res-btns"), again = el("button", "btn primary", "Practice puzzle");
+      again.addEventListener("click", () => startGame(true, puzzle.level != null ? puzzle.level : 3));
+      btns.append(again); res.appendChild(btns);
+    } else markDailyDone("pips", state.score || 0, state.score > 0 ? `${state.score.toLocaleString("en-GB")} pts` : "✅");
     const strip = el("div", "dl-strip-mount"); res.appendChild(strip); renderDailyStrip(strip, "pips");
 
     const lbMount = el("div", "pips-board-lb");

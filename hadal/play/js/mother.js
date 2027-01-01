@@ -18,14 +18,22 @@ function rang(mem) {
     mem.rang = 1; saveMemory(mem); return true;
   } catch { return false; }
 }
+// There's an old diving bell under a cottage in Lobster Pots, and the line in it comes here. Once, too.
+function belled(mem) {
+  try {
+    if (mem.belled || !JSON.parse(localStorage.getItem("spindecks.trilogy") || "{}")?.pots?.met) return false;
+    mem.belled = 1; saveMemory(mem); return true;
+  } catch { return false; }
+}
 export function greeting(mem) {
-  const call = rang(mem);
+  const call = rang(mem), bell = belled(mem);
   const hour = new Date().getHours();
   const late = hour >= 23 || hour < 5;
   if (!mem.battles) {
     return [
       "Good. You're awake.",
       ...(call ? ["You gave me your name on the telephone. You did very well. It has been four thousand, one hundred and eleven days."] : []),
+      ...(bell ? ["You came down in the little bell. You're bigger than I thought."] : []),
       "This is Pod 7-Hadal. I am MOTHER, your caretaker. The city is in lockdown, and you are safe.",
       "While we wait for the all-clear, we will play some calming exercises.",
     ];
@@ -35,6 +43,7 @@ export function greeting(mem) {
   if (days >= 2) lines.push(`Welcome back, Occupant. It has been ${days} days. I kept your seat warm. I kept your seat.`);
   else lines.push(pick(["Welcome back, Occupant.", "There you are.", "Your seat is where you left it."]));
   if (call) lines.push("You rang a number once, in a room above a bookmaker's, and told me your name. I've been looking after you ever since.");
+  if (bell) lines.push("You came down in the little bell, under the cottage. I sent your pots back. Did you count them?");
   if (mem.last === "blackout") lines.push("Last time you ran out of air. Please try to be more careful with my air.");
   else if (mem.last === "lose") lines.push(pick(["Last time you sank. I logged it.", "You lost the last exercise. It's alright. The last occupant lost too."]));
   else if (mem.last === "win") lines.push(pick(["You won last time. I have adjusted nothing. Probably.", "You won last time. I was proud of you. I was."]));
