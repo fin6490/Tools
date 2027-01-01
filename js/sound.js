@@ -152,3 +152,18 @@ export function swoosh() {
     o.stop(c.currentTime + 0.33);
   } catch {}
 }
+
+// A few notes of your own: [how high, when, how long, how loud, what kind of tone].
+export function notes(list) {
+  try {
+    const c = ac();
+    list.forEach(([f, at = 0, dur = 0.16, vol = 0.12, type = "triangle"]) => {
+      const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at;
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+    });
+  } catch {}
+}

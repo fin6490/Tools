@@ -3,6 +3,7 @@
     python pack.py <folder of pals.py's PNGs> pals   writes assets/art/pals: each pal, the
         thumbnail sheet (mini.webp) and the mouse cursors (cur/*.png)
     python pack.py <folder of pieces.py's PNGs> pieces   writes fruit.webp
+    python pack.py <folder of locker.py's PNGs> locker   writes assets/art/locker
     python pack.py - friends                    writes friends.webp, from the finished pals"""
 import os, re, sys
 from PIL import Image, ImageDraw
@@ -42,10 +43,22 @@ def friends():
     p = os.path.join(root, 'friends.webp'); sheet.save(p, quality=86, method=6); print(names, f'{os.path.getsize(p) / 1024:.0f} KB'); sys.exit()
 
 
+def locker():
+    """Davy's Locker: the safe and its door, each treasure, and all of them small on one sheet,
+    in the order of TREASURES in js/lockerbank.js."""
+    names = re.findall(r'^\s*\{ id: "(\w+)"', open(os.path.join(root, '..', '..', 'js', 'lockerbank.js')).read(), re.M); out = os.path.join(root, 'locker'); os.makedirs(out, exist_ok=True)
+    sheet = Image.new('RGBA', (120 * len(names), 120)); total = 0
+    for i, n in enumerate(names + ['body', 'door']):
+        im = Image.open(os.path.join(src, n + '.png')).convert('RGBA'); p = os.path.join(out, n + '.webp'); im.save(p, quality=84, method=6); total += os.path.getsize(p)
+        if i < len(names): sheet.paste(im.resize((116, 116), Image.LANCZOS), (120 * i + 2, 2))
+    p = os.path.join(out, 'mini.webp'); sheet.save(p, quality=86, method=6); print(len(names), f'treasures; {(total + os.path.getsize(p)) / 1024:.0f} KB in all, sheet {os.path.getsize(p) / 1024:.0f} KB'); sys.exit()
+
+
+if len(sys.argv) > 2 and sys.argv[2] == 'locker': locker()
 if len(sys.argv) > 2 and sys.argv[2] == 'friends': friends()
 if len(sys.argv) > 2 and sys.argv[2] == 'pals': pals()
 if len(sys.argv) > 2 and sys.argv[2] == 'pieces': pieces()
-QUALITY = {'dive': 80, 'reef': 80, 'connections': 80, 'angle': 80, 'ladder': 80, 'axiom': 80, 'mathsgrid': 80, 'emojialgebra': 80, 'pips': 80, 'chess': 80, 'divetall': 78, 'reeftall': 78, 'reefstrip': 82}
+QUALITY = {'dive': 80, 'reef': 80, 'connections': 80, 'angle': 80, 'ladder': 80, 'axiom': 80, 'mathsgrid': 80, 'emojialgebra': 80, 'pips': 80, 'chess': 80, 'locker': 80, 'divetall': 78, 'reeftall': 78, 'reefstrip': 82}
 os.makedirs(root, exist_ok=True); total = 0
 for f in sorted(os.listdir(src)):
     n, ext = os.path.splitext(f)

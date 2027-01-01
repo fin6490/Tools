@@ -110,6 +110,11 @@ export const ROUTES = {
     "title": "Maths Grid — Free Daily 3×3 Number Puzzle | SpinDecks",
     "description": "A free daily maths grid puzzle. Fill a 3×3 grid with numbers from 1 to 100 so every square fits its row rule and its column rule — prime, square, multiple of 7, factor of 60, digits add to 10 and more. 12 guesses, each number once, then see how rare your answers were. Like an immaculate grid for maths. No sign-up."
   },
+  "locker": {
+    "slug": "mystery-number",
+    "title": "Davy's Locker: Daily Number Puzzle Like Wordle | SpinDecks",
+    "description": "A free daily number puzzle for anyone who likes Wordle and maths. Pick a clue, guess the four-digit mystery number and open the locker in six goes. Same number for everyone, new every day. No sign-up."
+  },
   "emojialgebra": {
     "slug": "emoji-algebra",
     "title": "Emoji Algebra — Free Daily Fruit Maths Puzzle | SpinDecks",

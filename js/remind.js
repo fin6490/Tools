@@ -10,12 +10,12 @@
 // (Android, desktop, iPhone Home Screen app), the Calendar app on iPhone Safari,
 // Google Calendar on Android and Chromebooks. Other options sit one tap behind.
 // Nothing is sent or stored until the player chooses one.
-import { el, escapeHtml } from "./quizkit.js?v=20270101b";
-import { QUIET } from "./busy.js?v=20270101b";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20270101b";
-import { pushSubscribe, pushUnsubscribe, myDeviceId, logDiveStep } from "./supa.js?v=20270101b";
-import { ico } from "./art.js?v=20270101b";
-import { track } from "./track.js?v=20270101b";
+import { el, escapeHtml } from "./quizkit.js?v=20270102a";
+import { QUIET } from "./busy.js?v=20270102a";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20270102a";
+import { pushSubscribe, pushUnsubscribe, myDeviceId, logDiveStep } from "./supa.js?v=20270102a";
+import { ico } from "./art.js?v=20270102a";
+import { track } from "./track.js?v=20270102a";
 
 // Counted anonymously with the other steps after a dive: 14 asked for notifications,
 // 15 they're on, 16 refused or failed, 17 took the calendar instead.

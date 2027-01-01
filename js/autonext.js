@@ -5,9 +5,9 @@
 // starts it again. ✕ and Escape stop it, and so does starting something it would
 // cut short: typing in a box, signing in, sharing or setting a reminder. It lands on
 // the next puzzle's start screen, not in the puzzle: they're all against the clock.
-import { el, escapeHtml } from "./quizkit.js?v=20270101b";
-import { gameIcon } from "./art.js?v=20270101b";
-import { track } from "./track.js?v=20270101b";
+import { el, escapeHtml } from "./quizkit.js?v=20270102a";
+import { gameIcon } from "./art.js?v=20270102a";
+import { track } from "./track.js?v=20270102a";
 
 const SECONDS = 10;
 let bar = null, stop = () => {}, stayed = false;

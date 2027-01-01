@@ -39,6 +39,7 @@ export const VIEW_FILES = {
   noughts: "noughts.js",
   lexicon: "lexicon.js",
   emojialgebra: "emojialgebra.js",
+  locker: "locker.js",
   numberwang: "numberwang.js",
   pirates: "pirates.js",
   xmas: "pirates.js",

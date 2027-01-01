@@ -7,7 +7,7 @@
 //
 // Things that can be undone (a name, a chosen pal, being in a league) need the
 // copy both sides last agreed on, `base`: whichever side moved away from it wins.
-import { isAutoName } from "./myname.js?v=20270101b";
+import { isAutoName } from "./myname.js?v=20270102a";
 
 const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -65,6 +65,7 @@ export const GAMES = {
   shoalgame: { max: ["best", "games", "bestChain", "dailyDone"], sets: ["achievements"], streak: ["streak", "lastDaily"], day: { lastResult: "day", ydAns: "day" } },
   angle: { ...GRID, sums: ["dist"] }, connections: { ...GRID, sets: ["had"] }, pips: GRID, chesspuzzle: { ...GRID, day: { game: "day" } },
   axiomDaily: QUIZ, emojialgebra: QUIZ, mathsgrid: QUIZ, percentile: QUIZ,
+  locker: { ...QUIZ, sums: ["dist"], sets: ["got"] },
 };
 
 export function mergeGame(id, a, b) {

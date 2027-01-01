@@ -1,16 +1,16 @@
 // app.js — wires the UI to storage, wheel, timer and counters.
-import * as store from "./storage.js?v=20270101b";
-import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20270101b";
-import * as sound from "./sound.js?v=20270101b";
-import { burst } from "./confetti.js?v=20270101b";
-import { initCounters } from "./counter.js?v=20270101b";
-import { initImages } from "./images.js?v=20270101b";
-import { initSupport } from "./support.js?v=20270101b";
-import { initAccount, isPremium, upsell } from "./account.js?v=20270101b";
-import { ROUTES } from "./routes.js?v=20270101b";
-import { localise } from "./locale.js?v=20270101b";
-import { VIEW_FILES } from "./views.js?v=20270101b";
-import { track } from "./track.js?v=20270101b";
+import * as store from "./storage.js?v=20270102a";
+import { Wheel, parseEntries, parseLine } from "./wheel.js?v=20270102a";
+import * as sound from "./sound.js?v=20270102a";
+import { burst } from "./confetti.js?v=20270102a";
+import { initCounters } from "./counter.js?v=20270102a";
+import { initImages } from "./images.js?v=20270102a";
+import { initSupport } from "./support.js?v=20270102a";
+import { initAccount, isPremium, upsell } from "./account.js?v=20270102a";
+import { ROUTES } from "./routes.js?v=20270102a";
+import { localise } from "./locale.js?v=20270102a";
+import { VIEW_FILES } from "./views.js?v=20270102a";
+import { track } from "./track.js?v=20270102a";
 
 const $ = (sel) => document.querySelector(sel);
 const app = $("#app");
@@ -55,7 +55,7 @@ function applyHead(view) {
    A tool's code is fetched the first time its view is shown, so a page only
    downloads the game being played (plus any tool you soft-navigate to). The
    generator preloads the page's own module so there's no extra round trip. */
-const MOD_TOKEN = "?v=20270101b";
+const MOD_TOKEN = "?v=20270102a";
 const groupsOpts = () => ({
   getWheelText: () => store.activeWheel().text,
   onSendTeams: (teams) => {
@@ -108,6 +108,7 @@ const INITS = {
   noughts: (m) => m.initNoughts(document),
   lexicon: (m) => m.initLexicon(document),
   emojialgebra: (m) => m.initEmojiAlgebra(document),
+  locker: (m) => m.initLocker(document),
   numberwang: (m) => m.initNumberwang(document),
   pirates: (m) => m.initPirates(document),
   xmas: (m) => m.initXmas(document),

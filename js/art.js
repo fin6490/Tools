@@ -56,6 +56,7 @@ const G = {
   grid: `<path d="M3 3h5v5H3zm6.5 0h5v5h-5zM16 3h5v5h-5zM3 9.5h5v5H3zm6.5 0h5v5h-5zm6.5 0h5v5h-5zM3 16h5v5H3zm6.5 0h5v5h-5zm6.5 0h5v5h-5z"/>`,
   tiles: `<rect x="2.5" y="2.5" width="8.5" height="8.5" rx="2"/><rect x="13" y="2.5" width="8.5" height="8.5" rx="2" opacity=".7"/><rect x="2.5" y="13" width="8.5" height="8.5" rx="2" opacity=".45"/><rect x="13" y="13" width="8.5" height="8.5" rx="2" opacity=".85"/>`,
   domino: `<path fill-rule="evenodd" d="M8 1.5h8a2.5 2.5 0 0 1 2.5 2.5v16a2.5 2.5 0 0 1-2.5 2.5H8A2.5 2.5 0 0 1 5.5 20V4A2.5 2.5 0 0 1 8 1.5zm-.5 9.6v1.8h9v-1.8zM12 4.6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-2.4 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm4.8 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/>`,
+  lock: `<path fill-rule="evenodd" d="M12 1.5a5.2 5.2 0 0 0-5.2 5.2v3H5.6A1.6 1.6 0 0 0 4 11.3v9.1A1.6 1.6 0 0 0 5.6 22h12.8a1.6 1.6 0 0 0 1.6-1.6v-9.1a1.6 1.6 0 0 0-1.6-1.6h-1.2v-3A5.2 5.2 0 0 0 12 1.5zm-2.6 8.2v-3a2.6 2.6 0 0 1 5.2 0v3zM12 12.9a1.9 1.9 0 0 0-1 3.5v2.1h2v-2.1a1.9 1.9 0 0 0-1-3.5z"/>`,
   knight: `<path d="M6.5 22h11.5v-2.6H6.5z"/><path fill-rule="evenodd" d="M8 18.4h9.4c0-3.2-1.2-5.6-1.2-8.6 0-3.6-2.4-6.6-6-7.2L9.4 1.5 8.8 4 5.3 8.3 6.6 11l2.3-1.1 2.4.2-3.3 5c-.6 1-1 2.1-1 3.3zM11 5.6a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"/>`,
   letter: `<path fill-rule="evenodd" d="M5.5 2.5h13a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3h-13a3 3 0 0 1-3-3v-13a3 3 0 0 1 3-3zM12 5.5 7 18.5h2.5l1.1-3h2.8l1.1 3H17zm0 4.6.9 3.4h-1.8z"/>`,
   pot: `<path d="M3 19h18M4.5 19a7.5 7.5 0 0 1 15 0M8.5 19v-7M12 19v-7.5M15.5 19v-7M5.5 15.2h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 4v3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
@@ -94,6 +95,7 @@ const GAME = {
   angle: ["angle", "#f08a3c"], percentile: ["ladder", "#2fb5a3"], "axiom-daily": ["divide", "#7a6cf0"], "maths-grid": ["grid", "#3f9be6"],
   shoal: ["fish", "#2aa7d8"], connections: ["tiles", "#a35ee0"], pips: ["domino", "#e0a52a"], "chess-puzzle": ["knight", "#8a8f99"],
   lexicon: ["letter", "#45b36b"], "emoji-algebra": ["apple", "#e5484d"], "deep-dive": ["mask", "#3d7fe0"], "lobster-pots": ["lobster", "#e2574c"],
+  locker: ["lock", "#2a9fb0"],
 };
 export function gameIcon(id, cls = "") {
   const [name, colour] = GAME[id] || ["star", "#888"];

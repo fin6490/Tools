@@ -1,9 +1,9 @@
 // hangman.js — Hangman for the whiteboard. Pick a category (or type your own
 // secret word) and the class guesses letters. Classic six-miss figure, drawn
 // piece by piece. Zero deps.
-import { el } from "./quizkit.js?v=20270101b";
-import { getState, save } from "./storage.js?v=20270101b";
-import * as sound from "./sound.js?v=20270101b";
+import { el } from "./quizkit.js?v=20270102a";
+import { getState, save } from "./storage.js?v=20270102a";
+import * as sound from "./sound.js?v=20270102a";
 
 const CATEGORIES = {
   animals:   { name: "Animals", words: ["ELEPHANT", "GIRAFFE", "DOLPHIN", "PENGUIN", "KANGAROO", "OCTOPUS", "CHEETAH", "HEDGEHOG", "TORTOISE", "SQUIRREL", "BUTTERFLY", "CROCODILE", "FLAMINGO", "RHINOCEROS", "CHIMPANZEE"] },

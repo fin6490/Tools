@@ -24,6 +24,7 @@ const CARDS = {
   "maths-grid": { ...pic("mathsgrid", "90%", "wide"), kick: "Daily puzzle", ttl: "Maths Grid", say: "Fit nine numbers to six rules" },
   "emoji-algebra": { ...pic("emojialgebra", "20%"), kick: "Daily puzzle", ttl: "Emoji Algebra", say: "What is each fruit worth?" },
   "maths-pips": { ...pic("pips", "90%", "wide"), kick: "Daily puzzle", ttl: "Maths Pips", say: "Dominoes with rules to keep" },
+  "mystery-number": { ...pic("locker", "30%"), kick: "Daily puzzle", ttl: "Davy's Locker", say: "Find the mystery number in six goes" },
   "chess-puzzle": { ...pic("chess", "50%"), kick: "Daily puzzle", ttl: "Daily Chess Puzzle", say: "Find the best move" },
   "daily": { ...sub, kick: "New every day", ttl: "Five daily puzzles", say: "Deep Dive, Shoal, Connections, Angle and Percentile" },
   "gcse-maths-krillion": { ...subOf("turtle"), kick: "GCSE maths", ttl: "GCSE Deep Dive", say: "The rarest right answer wins", alt: "a GCSE maths Krillion" },
@@ -55,7 +56,7 @@ h1{font-size:${c.pic ? (c.ttl.length > 14 ? 64 : 76) : c.ttl.length > 20 ? 66 : 
     await p.setContent(page({ ...c, kick: "", ttl: "", say: "" }).replace("</style>", `.t,.b,.sh{display:none}.sub,.shoal{${x}!important}</style>`), { waitUntil: "load" });
     await p.screenshot({ path: path.join(out, n + ".png") });
   }
-  if (out) for (const [n, name, at] of [["maths-connections", "connections", "75%"], ["daily-angle", "angle", "50%"], ["maths-1-percent-quiz", "ladder", "80%"], ["maths-daily-quiz", "axiom", "60%"], ["maths-grid", "mathsgrid", "60%"], ["emoji-algebra", "emojialgebra", "20%"], ["maths-pips", "pips", "60%"], ["chess-puzzle", "chess", "50%"]]) {
+  if (out) for (const [n, name, at] of [["maths-connections", "connections", "75%"], ["daily-angle", "angle", "50%"], ["maths-1-percent-quiz", "ladder", "80%"], ["maths-daily-quiz", "axiom", "60%"], ["maths-grid", "mathsgrid", "60%"], ["emoji-algebra", "emojialgebra", "20%"], ["maths-pips", "pips", "60%"], ["chess-puzzle", "chess", "50%"], ["mystery-number", "locker", "30%"]]) {
     await p.setContent(`<style>*{margin:0}img{display:block;width:1200px;height:630px;object-fit:cover;object-position:${at} 50%}</style><img src="${art(name)}">`, { waitUntil: "load" });
     await p.screenshot({ path: path.join(out, n + ".png") });
   }

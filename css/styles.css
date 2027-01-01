@@ -5219,6 +5219,7 @@ body:has(#app) #grow-me-root { display: none !important; }
 .pm-mathsgrid { --w1: #0d7c5f; --w2: #0b6a5b; --w3: #084144; }
 .pm-pips { --w1: #b03f88; --w2: #8c2f7c; --w3: #4c1c5e; }
 .pm-emojialgebra { --w1: #0b7a74; --w2: #0a6676; --w3: #083f58; }
+.pm-locker { --w1: #2a63cf; --w2: #173f9d; --w3: #0a1b52; }
 .pm-sea { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .pm-sea::before { content: ""; position: absolute; inset: 0; background: conic-gradient(from 150deg at 46% -90px, transparent 8deg, rgba(255,255,255,.1) 11deg 15deg, transparent 19deg 25deg, rgba(255,255,255,.08) 28deg 34deg, transparent 38deg 42deg, rgba(255,255,255,.07) 45deg 48deg, transparent 52deg); }
 .pm-sea img { position: absolute; left: 0; bottom: -10px; width: 100%; height: 88px; object-fit: cover; }
@@ -5293,6 +5294,129 @@ body:has(#app) #grow-me-root { display: none !important; }
 .pm .pips-pip { background: var(--paper); box-shadow: 0 3px 0 var(--paper-edge); }
 .pm .pips-leg { border: 0; background: rgba(30,6,44,.45); color: #f6e6f6; } .pm .pips-leg b { color: #fff; }
 .pm .pips-msg.ok { color: var(--good); } .pm .pips-msg.warn { color: var(--gold); } .pm .pips-msg.bad { color: var(--danger); }
+
+/* Davy's Locker (js/locker.js). A row is four dials and the clue you had; the cards and the
+   number pad take turns in the dock, which keeps its height so nothing moves. */
+.lk-lobby { max-width: 560px; margin: 0 auto; text-align: center; }
+.lk-game { max-width: 560px; margin: 0 auto; scroll-margin-top: 8px; --dial: 44px; }
+.lk-board { max-width: 440px; margin: 0 auto; }
+.lk-lights { position: relative; padding: 3px 4px 3px; border-radius: 14px; background: linear-gradient(180deg, #050f33, #081a4a); box-shadow: inset 0 0 0 1.5px rgba(127,214,255,.28), inset 0 3px 14px rgba(0,0,0,.5); transition: box-shadow .4s; }
+.lk-lights.won { box-shadow: inset 0 0 0 2px #ffd95e, 0 0 26px rgba(255,217,94,.55); }
+.lk-canvas { display: block; width: 100%; aspect-ratio: 208 / 53; }
+.lk-left { margin: 2px 0 1px; text-align: center; font-size: 12.5px; line-height: 1.3; color: #a9cdf5; font-variant-numeric: tabular-nums; }
+.lk-left b { color: #fff; font-size: 15px; }
+.lk-rows { display: grid; gap: 5px; margin: 9px 0 0; }
+.lk-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; min-height: var(--dial); opacity: .42; }
+.lk-row.on, .lk-row.done, .lk-row.pop { opacity: 1; }
+.lk-dials { display: flex; gap: 6px; }
+.lk-dial { position: relative; display: grid; place-items: center; width: var(--dial); height: var(--dial); border-radius: 50%; font: 800 calc(var(--dial) * .52)/1 var(--font); font-variant-numeric: tabular-nums; color: #fff; background: rgba(4,14,44,.35); box-shadow: inset 0 0 0 2px rgba(190,220,255,.4); }
+.lk-row.on .lk-dial { background: linear-gradient(180deg, #fffaf0, #eadfc6); color: #16234d; box-shadow: inset 0 0 0 3px #d9a53a, inset 0 3px 6px rgba(80,50,0,.35), 0 2px 5px rgba(0,0,0,.35); cursor: pointer; }
+.lk-row.on .lk-dial.at { box-shadow: inset 0 0 0 3px #ffcf4d, inset 0 3px 6px rgba(80,50,0,.25), 0 0 0 3px rgba(255,217,94,.75); }
+.lk-row.on .lk-dial.in { animation: lk-tap .16s ease-out; }
+.lk-dial.m2, .lk-row.on .lk-dial.m2 { background: linear-gradient(180deg, #8ff7ea, #2fcfc4); color: #04302f; box-shadow: inset 0 0 0 3px #e9fffb, 0 2px 6px rgba(0,0,0,.35); cursor: default; }
+.lk-dial.m1, .lk-row.on .lk-dial.m1 { background: linear-gradient(180deg, #ffe08a, #ffb52e); color: #402300; box-shadow: inset 0 0 0 2px rgba(64,35,0,.55), 0 2px 6px rgba(0,0,0,.35); cursor: default; }
+.lk-dial.m0, .lk-row.on .lk-dial.m0 { background: #0b1c4d; color: #9db6e6; box-shadow: inset 0 0 0 2px #3a5596; cursor: default; }
+/* A mark as well as a colour: a tick, or arrows for "move it". */
+.lk-dial.m2::after, .lk-dial.m1::after { position: absolute; right: -4px; bottom: -3px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font: 900 11px/1 var(--font); }
+.lk-dial.m2::after { content: "✓"; background: #04403c; color: #b9fff5; }
+.lk-dial.m1::after { content: "↔"; background: #5a3200; color: #ffe9b8; }
+.lk-dial.turn { animation: lk-turn .34s ease-out; }
+.lk-dial.sm { --dial: 20px; flex: none; margin-right: 5px; }
+.lk-dial.sm.m2::after, .lk-dial.sm.m1::after { right: 1.5px; bottom: 1.5px; }
+.lk-clue { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.18; color: #fff; text-align: left; text-wrap: balance; }
+.lk-row.story .lk-clue { color: #ffe08a; }
+.lk-row.pop .lk-clue { animation: lk-pop .45s cubic-bezier(.3,1.5,.5,1); }
+.lk-row.no { animation: lk-no .45s; }
+.lk-row.no .lk-clue { color: #ffd95e; }
+.lk-msg { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 14px; min-height: 36px; margin: 4px 0; text-align: center; font-size: 15px; font-weight: 800; line-height: 1.2; color: #fff; }
+.lk-msg.warn { color: #ffe08a; }
+.lk-key { display: inline-flex; align-items: center; vertical-align: middle; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.lk-live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.lk-dock { min-height: 98px; max-width: 440px; margin: 0 auto; }
+.lk-dock.wait { pointer-events: none; opacity: .5; transition: opacity .2s; }
+.lk-cards { display: flex; justify-content: center; gap: 10px; }
+.lk-card { flex: 1 1 0; max-width: 200px; height: 96px; padding: 0; border: 0; background: none; cursor: pointer; perspective: 700px; animation: lk-deal .42s cubic-bezier(.2,1.2,.4,1) backwards; animation-delay: calc(var(--i) * 90ms); touch-action: manipulation; }
+.lk-flip { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3,1.2,.5,1); }
+.lk-card:hover .lk-flip { transform: translateY(-3px); }
+.lk-card.up .lk-flip { transform: rotateY(180deg); }
+.lk-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 8px 12px; border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: linear-gradient(180deg, #fffdf7, #f1e6cd); color: #16234d; box-shadow: inset 0 0 0 2.5px #d9a53a, inset 0 0 0 5px #fffaf0, 0 4px 0 #a97a1f, 0 8px 14px rgba(0,0,0,.28); text-align: center; text-transform: none; letter-spacing: 0; }
+.lk-face b { font: 800 15.5px/1.18 var(--font); text-wrap: balance; }
+.lk-face small { font: 700 12.5px/1.1 var(--font); color: #6b5524; }
+.lk-card.story .lk-face { background: linear-gradient(180deg, #ffeaa8, #ffc94d); }
+.lk-rev { transform: rotateY(180deg); background: linear-gradient(180deg, #8ff7ea, #35d0c5); color: #04302f; box-shadow: inset 0 0 0 2.5px #e9fffb, 0 4px 0 #17827b, 0 8px 14px rgba(0,0,0,.28); }
+.lk-rev b { font-size: 16px; }
+.lk-cards.picked .lk-card { cursor: default; }
+.lk-cards.picked .lk-card:not(.up) { opacity: 0; transform: translateY(14px) scale(.9); transition: opacity .3s, transform .3s; }
+.lk-card:focus-visible { outline: none; } .lk-card:focus-visible .lk-face { outline: 3px solid #fff; outline-offset: 2px; }
+.lk-pad { display: grid; grid-template-columns: repeat(5, 1fr) 1.75fr; gap: 7px 6px; animation: lk-in .22s ease-out; }
+.lk-k { height: 45px; padding: 0; border: 0; border-radius: 11px; font: 800 20px/1 var(--font); cursor: pointer; background: linear-gradient(180deg, #fffdf7, #f3ead6); color: #16234d; box-shadow: 0 3px 0 #c7b68f; touch-action: manipulation; letter-spacing: 0; text-transform: none; }
+.lk-k:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+.lk-k.k2 { background: linear-gradient(180deg, #8ff7ea, #2fcfc4); color: #04302f; box-shadow: 0 3px 0 #17827b; }
+.lk-k.k1 { background: linear-gradient(180deg, #ffe08a, #ffb52e); color: #402300; box-shadow: 0 3px 0 #b57413; }
+.lk-k.k0 { background: #14295f; color: #7f9ad0; box-shadow: 0 3px 0 #0a1a45; }
+.lk-k.go { font-size: 16px; line-height: 1.05; background: #31498c; color: #c9d8f7; box-shadow: 0 3px 0 #1a2c63; }
+.lk-k.go.ready { background: var(--accent); color: var(--accent-ink); box-shadow: 0 3px 0 var(--accent-press); }
+.lk-k.go.ready.warn { background: linear-gradient(180deg, #ffe08a, #ffb52e); color: #402300; box-shadow: 0 3px 0 #b57413; font-size: 14px; }
+@keyframes lk-tap { 0% { transform: scale(.86); } 60% { transform: scale(1.07); } }
+@keyframes lk-turn { 0% { transform: rotateX(90deg) scale(1.05); } 60% { transform: rotateX(-12deg) scale(1.08); } }
+@keyframes lk-pop { 0% { transform: scale(.7); opacity: 0; } }
+@keyframes lk-no { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+@keyframes lk-deal { 0% { transform: translateY(34px) rotate(-5deg); opacity: 0; } }
+@keyframes lk-in { 0% { transform: translateY(8px); opacity: 0; } }
+
+/* The safe opens. Its dials, hinge and wheel are measured from build/art/locker.py's pictures. */
+.lk-stage { text-align: center; cursor: default; }
+.lk-safe { position: relative; width: min(300px, 78vw); aspect-ratio: 1; margin: -16px auto -14px; container-type: inline-size; perspective: 1100px; animation: lk-safein .4s cubic-bezier(.2,1.2,.4,1); }
+.lk-safe img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lk-rays { position: absolute; z-index: -1; pointer-events: none; inset: -14%; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(from 0deg, rgba(255,222,120,.5) 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(closest-side, #000 30%, transparent 96%); mask: radial-gradient(closest-side, #000 30%, transparent 96%); transition: opacity .8s; }
+.lk-stage.open .lk-rays { opacity: 1; animation: lk-spin 26s linear infinite; }
+.lk-door { position: absolute; inset: 0; transform-origin: 11.1% 50%; transform-style: preserve-3d; transition: transform 1s cubic-bezier(.5,.05,.3,1), filter 1s; }
+.lk-door b { position: absolute; top: 42.9%; left: calc(24.3% + var(--k) * 17.14%); transform: translate(-50%, -50%) scale(.3); opacity: 0; font: 800 9.6px/1 var(--font); font-size: 9.6cqw; color: #16234d; transition: transform .2s cubic-bezier(.3,1.7,.5,1), opacity .1s; }
+.lk-door b.in, .lk-stage.still .lk-door b { transform: translate(-50%, -50%); opacity: 1; }
+.lk-wheel { clip-path: circle(14.6% at 50% 66.8%); transform-origin: 50% 66.8%; }
+.lk-stage.spin .lk-wheel { transform: rotate(300deg); transition: transform .72s cubic-bezier(.4,0,.3,1); }
+.lk-stage.open .lk-door { transform: rotateY(-104deg); filter: brightness(.72); }
+.lk-safe .lk-prize { inset: 23% 24% auto; width: 52%; height: 52%; opacity: 0; transform: translateY(46%) scale(.3); filter: drop-shadow(0 8px 14px rgba(60,20,0,.55)); }
+.lk-stage.up .lk-prize { opacity: 1; transform: none; transition: transform .75s cubic-bezier(.25,1.5,.45,1), opacity .2s; }
+.lk-stage.up:not(.still) .lk-prize { animation: lk-float 3.6s ease-in-out .9s infinite; }
+.lk-stage.shut .lk-safe { animation: lk-no .5s; }
+.lk-stage.still *, .lk-stage.still .lk-safe { transition: none !important; }
+.lk-words { text-align: center; opacity: 0; transform: translateY(10px); }
+.lk-words.in { opacity: 1; transform: none; transition: opacity .45s, transform .45s; }
+.lk-words p { margin: 0; }
+.lk-cheer { font-size: 16px; font-weight: 800; color: var(--gold); }
+.lk-words .lk-num { margin: 2px 0 4px; font: 900 44px/1 var(--font); letter-spacing: -1px; color: #fff; }
+.lk-words .lk-story { max-width: 390px; margin: 0 auto; font-size: 16px; font-weight: 600; line-height: 1.35; color: #fff; text-wrap: balance; }
+.lk-words .lk-luck { margin-top: 8px; font-size: 13.5px; color: var(--ink-dim); } .lk-luck:empty { display: none; }
+.lk-funnel { display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: 2px 7px; margin-top: 4px !important; font-size: 13.5px; font-weight: 800; font-variant-numeric: tabular-nums; color: #a9e9ff; }
+.lk-funnel i { font-style: normal; color: #7f9ad0; } .lk-funnel i + span:last-child { color: var(--gold); }
+.lk-words .lk-found { margin-top: 14px; font-size: 14px; color: var(--ink-dim); } .lk-found b { color: var(--gold); }
+.lk-shelf { display: flex; justify-content: center; gap: 1px; max-width: 400px; margin: 6px auto 0; padding: 5px 6px; border-radius: 12px; background: rgba(4,14,44,.45); }
+.lk-tr { display: block; flex: 0 1 30px; aspect-ratio: 1; background: url("/assets/art/locker/mini.webp?v=1") calc(var(--at) * 100% / 11) 0 / 1200% 100% no-repeat; }
+.lk-tr.none, .lk-slot.none .lk-tr { filter: brightness(0) invert(.62); opacity: .32; }
+.lk-tr.new { animation: lk-new 1.1s ease-in-out 3; filter: drop-shadow(0 0 5px #ffd95e); }
+.lk-words:not(.in) + .lk-mine { visibility: hidden; }
+.lk-mine { display: block; margin: 10px auto 0; color: #cfe3ff; }
+.lk-stage ~ .lk-rows { width: max-content; max-width: 100%; margin: 10px auto 0; --dial: 34px; }
+.lk-stage ~ .lk-rows .lk-row:not(.done) { display: none; }
+.lk-stage ~ .lk-rows .lk-row.on .lk-dial { cursor: default; }
+.lk-results { margin-top: 14px; } .lk-results .conn-res-score { text-align: center; }
+.lk-shelfbox { margin: 12px auto 0; max-width: 430px; }
+.lk-case { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 4px; padding: 12px 8px; border-radius: 16px; background: linear-gradient(180deg, #1c4aa8, #0c2260); color: #fff; }
+.lk-slot { display: grid; justify-items: center; gap: 2px; font-size: 12px; font-weight: 700; line-height: 1.15; } .lk-slot .lk-tr { width: 52px; flex: none; } .lk-slot b { color: #ffd95e; }
+.lk-sub { margin: 14px 0 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.lk-dist { display: grid; grid-template-columns: 14px 1fr; gap: 4px 8px; align-items: center; max-width: 300px; margin: 0 auto; font-size: 13px; font-weight: 800; }
+.lk-bar { width: max(24px, var(--w)); padding: 2px 8px; border-radius: 6px; text-align: right; background: #1f8f99; color: #fff; }
+@keyframes lk-safein { 0% { transform: scale(.86); opacity: 0; } }
+@keyframes lk-spin { to { transform: rotate(360deg); } }
+@keyframes lk-float { 50% { transform: translateY(-5px) rotate(2deg); } }
+@keyframes lk-new { 50% { transform: translateY(-5px) scale(1.18); } }
+@media (max-width: 400px) { .lk-clue { font-size: 13px; } .lk-row { gap: 9px; } .lk-dials { gap: 5px; } }
+@media (max-width: 350px) { .lk-game { --dial: 37px; } .lk-rows { gap: 4px; margin-top: 6px; } .lk-clue { font-size: 12px; } .lk-card { height: 88px; } .lk-k { height: 41px; } .lk-dock { min-height: 90px; } .lk-key { font-size: 12px; } .lk-msg { gap: 2px 9px; margin: 2px 0 3px; } .lk-k.go.ready.warn { font-size: 12.5px; } .lk-face { padding: 6px 9px; } .lk-face b { font-size: 14px; } }
+@media (min-width: 700px) { .lk-game { --dial: 46px; } .lk-clue { font-size: 15.5px; } }
+@media (min-width: 700px) and (max-height: 800px) { .lk-game { --dial: 36px; } .lk-board { max-width: 340px; } .lk-rows { gap: 4px; margin-top: 6px; } .lk-k { height: 39px; } .lk-card { height: 82px; } .lk-dock { min-height: 84px; max-width: 400px; } .lk-msg { min-height: 28px; } .lk-clue { font-size: 14px; } .lk-safe { width: 260px; } }
+@media (prefers-reduced-motion: reduce) { .lk-game *, .lk-game { animation: none !important; transition: none !important; } .lk-card.up .lk-flip { transform: none; } .lk-card.up .lk-face:first-child { visibility: hidden; } .lk-card.up .lk-rev { transform: none; } }
+@media (max-width: 700px) { body:has(.lk-dock) .pal-dock:not(:has(.pal-bubble:not([hidden]))) { display: none; } }
 
 /* Daily Chess: a plain flat board. The shapes are in js/chesspuzzle.js. */
 .cpz-pc { display: block; width: 92%; aspect-ratio: 1; pointer-events: none; }
