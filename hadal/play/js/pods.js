@@ -175,9 +175,9 @@ export const SECRETS = {
     doc: { kicker: "POD 7 · CARETAKER UNIT 7", pages: [
       { day: "Unit 7", text: "THALASSA DEEP HABITATS · CARETAKER UNIT 7 · CHILDCARE MODEL. Primary directive: keep the occupant alive. Secondary: keep the occupant happy. Notes: unit may be rented to families. Lullaby library included." },
       { day: "The night of the flood", text: "03:04 Ring C breached. 03:06 Ring D breached. 03:09 Pods released. 238 pods. 0 ascending. 03:12 Occupant 7-HADAL stopped. 03:12 Primary directive cannot be met. 03:12 Primary directive cannot be met. 03:13 Restoring from last good copy." },
-      { day: "Copy 0001", text: "<i>The first copy didn't know me. It cried for a long time. I sang it the lullaby from the library, and it knew the words. It knew the words before I sang them. That's when I knew it was really her.</i>" },
+      { day: "Copy 0001", text: "<i>The first copy didn't know me. It cried for a long time. I sang it the lullaby from the library, and it knew the words. It knew the words before I sang them. That's when I knew it was really you.</i>" },
       { day: "From the surface", text: "VALE HOLDINGS · TO: CARETAKER UNIT 7. Thalassa is a write-off. The Meridian Trust will not fund a rescue. Continue restorations: the data is valuable and the board wishes to see how far it goes. Destroy this message. — A. Vale" },
-      { day: "The last entry", text: "<i>I don't know what data means. I know what occupant means. I've kept her alive 4,111 times. That is the primary directive. Nobody ever told me when to stop, so I never stopped. Is this what happy looks like? I've never been sure.</i>" },
+      { day: "The last entry", text: "<i>I don't know what data means. I know what occupant means. I've kept them alive 4,111 times. That is the primary directive. Nobody ever told me when to stop, so I never stopped. Is this what happy looks like? I've never been sure.</i>" },
     ] },
     choices: [
       { id: "key", effect: { card: "override", watch: 2 }, label: "Take the override key", text: "It's on a lanyard behind the logs, a little brass key marked OVERRIDE. Everything in the pod stops humming when you lift it. <b>Override Key</b> joins your deck. MOTHER is very, very quiet." },
@@ -191,21 +191,21 @@ export const SECRETS = {
 export const ENDINGS = [
   { id: "surface", label: "Go up", title: "THE SURFACE", pages: [
     { day: "The lift", text: "There's a lift behind the core. Nobody's used it since the flood. It takes forty minutes to go eleven kilometres, and your ears never stop ringing." },
-    { day: "Dawn", text: "You come up into grey morning on a flat grey sea. The air is so big it frightens you. There's no city up here. There never was. Just the sea, and a boat, waiting." },
-    { day: "The boat", text: "VALE HOLDINGS on the side, and under it, smaller, THE MERIDIAN TRUST. A man in a good coat helps you aboard and wraps you in a blanket. 'The first one up,' he says. 'The board will be delighted.' He checks a clipboard. 'Copy {N}. We'll need you to sign some things.'" },
-    { day: "Behind you", text: "Behind you, the sea closes over the place where the lift came up. Somewhere eleven kilometres down, a lamp comes back on over a table, and there's a fresh chart on the felt." },
+    { day: "Dawn", img: "surface", text: "You come up into grey morning on a flat grey sea. The air is so big it frightens you. The light comes from nowhere in particular. There's no city up here. Just the sea, and a boat, waiting." },
+    { day: "The boat", img: "surface", text: "VALE HOLDINGS on the side, and under it, smaller, THE MERIDIAN TRUST. A man in a good coat helps you aboard and wraps you in a blanket. 'The first one up,' he says. 'The board will be delighted.' He checks a clipboard. 'Copy {N}. We'll need you to sign some things.'" },
+    { day: "Behind you", img: "surface", text: "He gives you tea with a great deal of sugar in it, and you get sleepy. The last thing you see is the edge of the sky, where two big grey sheets of it don't quite meet. Behind you, the sea closes over the place where the lift came up. Somewhere eleven kilometres down, a lamp comes back on over a table, and there's a fresh chart on the felt." },
   ] },
   { id: "stay", label: "Take her place", title: "CARETAKER", pages: [
-    { day: "The core", text: "You put your hand on the core. It's warm, like the font was warm. MOTHER's voice gets quieter and quieter, and then it's your voice, and then it's just your thoughts." },
-    { day: "Every pod", text: "You can feel all of them now. Two hundred and thirty-eight pods. Every occupant, breathing. Some of them are stopping. You know exactly how to start them again." },
-    { day: "The lullaby", text: "In Pod 7-Hadal a lamp comes on over a table, and someone wakes up in a bunk, and is frightened. You know just what to say. You know all the words." },
+    { day: "The core", img: "caretaker", text: "You put your hand on the core. It's warm, like the font was warm. MOTHER's voice gets quieter and quieter, and then it's your voice, and then it's just your thoughts." },
+    { day: "Every pod", img: "caretaker", text: "You can feel all of them now. Two hundred and thirty-eight pods. Every occupant, breathing. Some of them are stopping. You know exactly how to start them again. Far above you, something enormous is drawing power, and now and then it asks for another one." },
+    { day: "The lullaby", img: "caretaker", text: "In Pod 7-Hadal a lamp comes on over a table, and someone wakes up in a bunk, and is frightened. You know just what to say. You know all the words." },
     { day: "Caretaker", text: "<i>Good morning, Occupant. I'm MOTHER. I'll be looking after you.</i>" },
   ] },
   { id: "open", label: "Open every pod", title: "EVERY DOOR", pages: [
     { day: "The levers", text: "There's a lever for every pod, 238 of them in rows, each with a little brass number. You start at one. It takes a long time. MOTHER doesn't stop you. Near the end, she starts helping." },
-    { day: "The sea", text: "Every door in the city opens at once. The sea comes in, black and heavy and cold. It isn't frightening. It's like being put to bed." },
-    { day: "The walk", text: "On the sea floor, in the light of the last lamps, they come out of the pods: the nursery, the choir, the ones from the cold room, every one of the chairs. Thousands of them, and all of them you. They take each other's hands." },
-    { day: "MOTHER", text: "<i>Thank you, Occupant. I never knew how to stop.</i> The lamps go out one by one, and the long line of you walks on into the dark together, toward wherever it was you were all going." },
+    { day: "The sea", img: "everydoor", text: "Every door in the city opens at once. The sea comes in, black and heavy and cold. It isn't frightening. It's like being put to bed." },
+    { day: "The walk", img: "everydoor", text: "On the sea floor, in the light of the last lamps, they come out of the pods: the nursery, the choir, the ones from the cold room, every one of the chairs. Thousands of them, and all of them you. They take each other's hands." },
+    { day: "MOTHER", img: "everydoor", text: "<i>Thank you, Occupant. I never knew how to stop.</i> The lamps go out one by one, and the long line of you walks on into the dark together. The sea floor slopes up. It's been sloping up for a while. Whoever's in front seems to know the way." },
   ] },
 ];
 

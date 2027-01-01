@@ -6,7 +6,7 @@
 // First person, one spot per place, turn and tap (it works the same on a phone).
 // Uses the page's global THREE; draws into its own canvas over the cabin.
 
-import { fine } from "./font.js?v=n0u";
+import { fine } from "./font.js?v=n0v";
 const PI = Math.PI;
 const SLAB = '"Zilla Slab", Rockwell, Georgia, serif', HAND = '"Special Elite", "Courier New", monospace';
 const FACE = ["north", "east", "south", "west"];
@@ -281,7 +281,7 @@ export function buildRoom17({ copyNo = 4111, onSay, sfx = {} }) {
     fridge: () => `<b>The fridge.</b> A list in blue biro: <i>1. Pay them back. 2. Ring the number. 3. The lock: who you are.</i> A postcard of a pier, signed only <b>17</b>: <i>Wish you were here. You are.</i> Inside, four cans and a tin with a lot number on the bottom.`,
     laptop: () => `<b>The laptop.</b> LuckyStrike.bet, still logged in. Balance £0.00. Session time: 4,111 days. A pop-up nobody closed: <i>Congratulations! Your debt has been sold to our partner, Thalassa Deep Habitats. No further action is required.</i>`,
     mirror: () => `<b>The mirror.</b> Your face, in Thalassa overalls. Something is stencilled across your chest, back to front, the way mirrors do: you read it slowly. <b>COPY ${copyNo}</b>.`,
-    door: () => state.unlocked ? "" : `<b>The door.</b> Brass 17 on the outside, you'd guess, though you've never seen the outside. A padlock on this side, four wheels. Somebody locked himself in.`,
+    door: () => state.unlocked ? "" : `<b>The door.</b> Brass 17 on the outside, you'd guess, though you've never seen the outside. A padlock on this side, four wheels. Somebody locked themselves in.`,
     cupboard: () => { if (state.helmet) return `<b>The dive store.</b> Empty hooks now.`; state.helmet = true; save(); fx("take"); return `<b>The dive store.</b> One helmet on a hook, the same model as the ones in the cabin. THALASSA on the brow. You take it. It fits you exactly. Of course it does.`; },
     phone: () => { if (state.rang) return `<b>The payphone.</b> Dead now.`; state.rang = true; save(); return `<b>The payphone.</b> There's a number scratched into the paint, the helpline from the leaflet. You ring it. It rings for a long time. Then a woman's voice, very calm: <i>"Thalassa Deep Habitats. You're through to Unit 7. Hello, Occupant. You're out of bed."</i> You put it down.`; },
     stairs: () => { if (!state.helmet) return `<b>The stairs.</b> They go down into water so black it looks solid. You'd need a helmet. Somebody would keep those somewhere.`; fx("splash"); go("shop", "counter"); return `You put the helmet on and walk down into the water. At the bottom of the stairs: the bookmaker's. Of course. You always lived over the bookmaker's.`; },
