@@ -52,7 +52,7 @@ Shapes with straight sides | Square, Triangle, Hexagon, Pentagon
 On a graph | Axis, Origin, Scale, Curve
 Change a number | Double, Halve, Treble, Round up`,
 `British coins, in pence | 2, 5, 20, 50
-Square numbers | 1, 16, 100, 121
+Square numbers | 16, 36, 81, 100
 Multiples of 11 | 11, 22, 55, 99
 Prime numbers | 17, 47, 97, 101`,
 `Mean two | Pair, Couple, Duo, Brace
@@ -99,10 +99,10 @@ Next comes 25 | 4 9 16 …, 10 15 20 …, 100 75 50 …, 19 21 23 …`,
 Double ___ | Decker, Dutch, Glazing, Act
 Square ___ | Root, Dance, Mile, Meal
 Quarter ___ | Final, Back, Pounder, Master`,
-`Multiples of 12 | 24, 36, 84, 144
+`Multiples of 12 | 24, 36, 60, 84
 Square numbers | 1, 49, 64, 81
 Prime numbers | 61, 89, 97, 139
-Digits add up to 10 | 19, 37, 73, 91`,
+Digits add up to 10 | 19, 37, 82, 91`,
 `Famous mathematicians | Newton, Euclid, Pythagoras, Fibonacci
 Famous scientists | Einstein, Fleming, Hawking, Darwin
 Computer pioneers | Turing, Lovelace, Babbage, Hopper
@@ -112,9 +112,9 @@ Food with a hole in it | Doughnut, Bagel, Onion ring, Polo
 Spherical food | Malteser, Meatball, Pea, Scotch egg
 Square food | Ravioli, Waffle, After Eight, Cream cracker`,
 `Multiples of 8 | 16, 48, 56, 64
-Factors of 36 | 1, 2, 3, 18
-Triangular numbers | 10, 21, 55, 120
-Fibonacci numbers | 5, 8, 13, 144`,
+Factors of 36 | 4, 9, 12, 18
+Triangular numbers | 10, 21, 55, 78
+Fibonacci numbers | 5, 8, 13, 34`,
 `Rhyme with two | Shoe, Blue, Zoo, Glue
 Rhyme with four | Door, Score, Floor, Store
 Rhyme with nine | Wine, Pine, Sign, Shrine
@@ -132,7 +132,7 @@ The Big Bang Theory | Sheldon, Leonard, Howard, Raj
 TV shows with a number | The 1% Club, Fifteen to One, 24, Blake's 7
 Films about maths | Hidden Figures, A Beautiful Mind, Good Will Hunting, Moneyball`,
 `Adele albums | 19, 21, 25, 30
-Square numbers | 9, 16, 36, 144
+Square numbers | 9, 16, 36, 81
 Multiples of 6 | 60, 72, 84, 96
 Prime numbers | 43, 67, 71, 79`,
 `Tell the time | Sundial, Stopwatch, Hourglass, Clock
@@ -159,10 +159,10 @@ Make 63 | 7 × 9, 3 × 21, 126 ÷ 2, 8² − 1`,
 American coins | Dime, Nickel, Quarter, Cent
 Currencies | Yen, Euro, Dollar, Rand
 Old British coins | Shilling, Farthing, Florin, Guinea`,
-`Multiples of 3 | 24, 36, 48, 123
-Multiples of 4 | 8, 88, 92, 128
-Multiples of 5 | 10, 15, 80, 95
-Multiples of 7 | 14, 35, 42, 70`,
+`Multiples of 3 | 9, 27, 36, 123
+Multiples of 4 | 8, 44, 92, 128
+Multiples of 5 | 10, 25, 80, 95
+Multiples of 7 | 14, 35, 42, 77`,
 `Named after two | *Bi*cycle, *Bi*noculars, *Bi*plane, *Bi*lingual
 Named after three | *Tri*dent, *Tri*pod, *Tri*athlon, *Tri*ceratops
 Named after eight | *Oct*opus, *Oct*agon, *Oct*ave, *Oct*ober
@@ -172,7 +172,7 @@ Chemical formulas | H2O, CO2, O2, CH4
 Vitamins | B12, B6, D3, K2
 Squares on a chessboard | E4, D5, G7, H8`,
 `Factors of 100 | 5, 20, 50, 100
-Factors of 12 | 1, 2, 3, 4
+Factors of 12 | 3, 4, 6, 12
 Prime numbers | 23, 59, 83, 89
 Multiples of 9 | 27, 63, 90, 99`,
 `Famous years | 1066, 1666, 1912, 1969
@@ -199,7 +199,7 @@ Prime numbers | 7, 23, 29, 79`,
 Games of chance | Roulette, Lottery, Bingo, Raffle
 On a Monopoly board | Jail, Go, Mayfair, Free Parking
 For making things random | Coin, Dice, Spinner, Pack of cards`,
-`Square numbers | 4, 16, 25, 81
+`Square numbers | 4, 16, 49, 81
 Prime numbers | 37, 53, 67, 83
 Digits add up to 7 | 52, 61, 124, 133
 Digits multiply to 12 | 26, 34, 43, 62`,
@@ -219,8 +219,8 @@ Worth 81 | 9², 3⁴, 27 × 3, 162 ÷ 2`,
 On a map | Grid, Coordinates, Contour, Compass
 Parts of a circle | Radius, Arc, Sector, Diameter
 Kinds of chart | Pie, Line, Tally, Scatter`,
-`Factors of 60 | 2, 5, 12, 20
-Square numbers | 1, 4, 36, 64
+`Factors of 60 | 5, 12, 20, 30
+Square numbers | 9, 36, 49, 64
 Prime numbers | 11, 31, 37, 71
 Triangular numbers | 6, 10, 28, 78`,
 `Groups of musicians | Duet, Trio, Quartet, Quintet
@@ -231,8 +231,8 @@ Words for a number | Dozen, Score, Gross, Couple`,
 ___ chart | Pie, Bar, Flow, Tally
 ___ triangle | Bermuda, Love, Isosceles, Equilateral
 ___ square | Magic, Times, Set, Trafalgar`,
-`Multiples of 25 | 25, 50, 100, 150
-The same backwards | 11, 77, 101, 131
+`Multiples of 25 | 25, 50, 75, 150
+The same backwards | 11, 77, 101, 252
 Square numbers | 9, 36, 49, 121
 Prime numbers | 2, 5, 47, 83`,
 `Three sides | Give way sign, Samosa, Set square, Bermuda Triangle
@@ -254,15 +254,15 @@ Triple ___ | Jump, Crown, Threat, Word score`,
 `Trebles on a dartboard | 27, 33, 42, 60
 Multiples of 5 | 50, 55, 65, 95
 Prime numbers | 3, 5, 59, 97
-Square numbers | 9, 36, 49, 100`,
+Square numbers | 16, 49, 64, 100`,
 `Have a face | Clock, Cube, Cliff, Watch
 Have a scale | Map, Fish, Ruler, Thermometer
 Have a base | Triangle, Army, Lamp, Logarithm
 Have a root | Tree, Tooth, Hair, Equation`,
 `Multiples of 10 | 10, 30, 80, 110
-Angles in regular shapes | 60, 90, 120, 140
+Angles in regular shapes | 60, 90, 108, 135
 Square numbers | 16, 25, 49, 100
-Fibonacci numbers | 1, 21, 34, 144`,
+Fibonacci numbers | 13, 21, 34, 144`,
 `Bands missing their number | Blink, Maroon, Sum, Level
 Answers in maths | Product, Difference, Quotient, Total
 Fictional groups missing their number | Famous, Secret, Fantastic, Magnificent
@@ -279,9 +279,9 @@ Worth two thirds | 4/6, 6/9, 8/12, 10/15`,
 Science units | Volt, Watt, Decibel, Amp
 Computer storage | Byte, Megabyte, Gigabyte, Terabyte
 Old lengths | Furlong, Fathom, League, Cubit`,
-`Multiples of 7 | 7, 14, 21, 105
+`Multiples of 7 | 14, 35, 63, 77
 Double a prime | 22, 38, 46, 142
-Square numbers | 4, 36, 49, 100
+Square numbers | 9, 25, 49, 100
 Triangular numbers | 6, 10, 15, 66`,
 `Less than 20 | IV, IX, XI, XIV
 From 20 to 99 | XL, XC, LX, XXV
@@ -292,8 +292,8 @@ Three of them | Traffic lights, Cricket stumps, Blind mice, Primary colours
 Five of them | Olympic rings, Vowels, Spice Girls, Pentagon sides
 Six of them | Snooker pockets, Guitar strings, Insect legs, Henry's wives`,
 `Multiples of 13 | 52, 65, 104, 143
-Factors of 48 | 2, 3, 8, 12
-Square numbers | 1, 4, 16, 144
+Factors of 48 | 3, 6, 12, 24
+Square numbers | 9, 16, 49, 144
 Fibonacci numbers | 5, 13, 21, 34`,
 `Measured in degrees | Angles, Temperature, Latitude, Longitude
 Measured in litres | Petrol, Milk, Paint, Bath water
@@ -312,8 +312,8 @@ Ways to move a shape | Rotation, Reflection, Translation, Enlargement
 Averages and spread | Mean, Median, Mode, Range
 On a calculator | Sin, Cos, Tan, Log`,
 `Multiples of 9 | 18, 63, 90, 99
-Multiples of 11 | 11, 44, 55, 77
-Digits add up to 10 | 19, 28, 109, 127
+Multiples of 11 | 22, 44, 55, 77
+Digits add up to 10 | 19, 28, 109, 118
 Prime numbers | 7, 31, 61, 89`,
 `Emergency numbers | 999, 911, 112, 000
 Boeing planes | 737, 747, 767, 787
@@ -350,7 +350,7 @@ Kinds of graph or chart | Bar, Pie, Line, Scatter`,
 Flag has a circle | Japan, Bangladesh, Palau, Laos
 Flag has a cross | Finland, Norway, Greece, Switzerland
 Flag is just stripes | Italy, France, Germany, Ireland`,
-`Multiples of 6 | 24, 36, 96, 144
+`Multiples of 6 | 24, 36, 96, 102
 Digits multiply to 24 | 38, 64, 83, 138
 Square numbers | 9, 25, 49, 81
 Prime numbers | 3, 43, 59, 71`,

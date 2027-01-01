@@ -10,12 +10,16 @@
 // (Android, desktop, iPhone Home Screen app), the Calendar app on iPhone Safari,
 // Google Calendar on Android and Chromebooks. Other options sit one tap behind.
 // Nothing is sent or stored until the player chooses one.
-import { el, escapeHtml } from "./quizkit.js?v=20261231h";
-import { QUIET } from "./busy.js?v=20261231h";
-import { SUPABASE_ENABLED } from "./supa-config.js?v=20261231h";
-import { pushSubscribe, pushUnsubscribe, myDeviceId } from "./supa.js?v=20261231h";
-import { ico } from "./art.js?v=20261231h";
-import { track } from "./track.js?v=20261231h";
+import { el, escapeHtml } from "./quizkit.js?v=20270101a";
+import { QUIET } from "./busy.js?v=20270101a";
+import { SUPABASE_ENABLED } from "./supa-config.js?v=20270101a";
+import { pushSubscribe, pushUnsubscribe, myDeviceId, logDiveStep } from "./supa.js?v=20270101a";
+import { ico } from "./art.js?v=20270101a";
+import { track } from "./track.js?v=20270101a";
+
+// Counted anonymously with the other steps after a dive: 14 asked for notifications,
+// 15 they're on, 16 refused or failed, 17 took the calendar instead.
+const mark = (step) => logDiveStep({ day: Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 86400000) + 1, mode: "daily", step, outcome: "next" });
 
 export const VAPID_PUBLIC = "BFPov7zfGERfUY9JyaRXsFZuaRigfgguSEiQ3SnW02Je2YHOmagr-9Ot6xaQ3HctMNQWmQzeio5v6SMbKLbJ4RA";
 const KEY = "spindeck.reminder";
@@ -72,6 +76,12 @@ export async function movePush() {
 
 // Ask, subscribe and register. Resolves { ok } or { ok: false, why }.
 async function turnOnPush(hour) {
+  mark(14);
+  const r = await askPush(hour);
+  mark(r.ok ? 15 : 16);
+  return r;
+}
+async function askPush(hour) {
   if (Notification.permission === "denied") return { ok: false, why: "blocked" };
   const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
   if (perm !== "granted") return { ok: false, why: perm === "denied" ? "blocked" : "dismissed" };
@@ -104,8 +114,11 @@ async function turnOff() {
 function renderMini(mount, source) {
   const push = canPush();
   if (read() || (push && Notification.permission === "denied")) return;
+  miniButton(mount, source, push);
+}
+function miniButton(mount, source, push, label = "Tell me") {
   const hour = defaultHour(), how = push ? "push" : googleFirst() ? "google" : "calendar";
-  const b = el(push ? "button" : "a", "btn ghost rm-mini", `${ico(push ? "bell" : "calendar", "rm-ico")} Tell me`);
+  const b = el(push ? "button" : "a", "btn ghost rm-mini", `${ico(push ? "bell" : "calendar", "rm-ico")} ${label}`);
   b.setAttribute("aria-label", push ? "Tell me when it hatches" : "Put it in my calendar");
   const on = () => {
     track("reminder_on", { method: how, hour, source, quick: 1 });
@@ -117,12 +130,13 @@ function renderMini(mount, source) {
     b.addEventListener("click", async () => {
       b.disabled = true; track("reminder_open", { source, quick: 1 });
       const r = await turnOnPush(hour);
-      if (r.ok) on(); else mount.remove();
+      // Notifications turned down: the calendar can do it instead.
+      if (r.ok) on(); else { b.remove(); miniButton(mount, source, false, "Calendar"); }
     });
   } else {
     if (how === "google") { b.href = gcalHref(hour); b.target = "_blank"; b.rel = "noopener"; } else calLink(b, hour);
     // The link has to be there still when the browser follows it.
-    b.addEventListener("click", () => { write({ on: "calendar", hour, t: Date.now() }); setTimeout(on, 400); });
+    b.addEventListener("click", () => { mark(17); write({ on: "calendar", hour, t: Date.now() }); setTimeout(on, 400); });
   }
   mount.appendChild(b);
 }
@@ -174,7 +188,7 @@ export function renderReminder(mount, { source = "", result = true, friends = fa
       const how = canPush() ? "push" : isIOS() ? "ios" : googleFirst() ? "google" : "ics";
       const sel = hourSelect((st && st.hour) ?? defaultHour());
       const note = el("p", "rm-msg muted", escapeHtml(msg));
-      const picked = (method) => () => { write({ on: "calendar", hour: +sel.value, t: Date.now() }); track("reminder_on", { method, hour: +sel.value, source, quick: 1 }); setTimeout(draw, 400); };
+      const picked = (method) => () => { mark(17); write({ on: "calendar", hour: +sel.value, t: Date.now() }); track("reminder_on", { method, hour: +sel.value, source, quick: 1 }); setTimeout(draw, 400); };
       const calA = (cls, label) => { const a = el("a", cls + " rm-cal", label); calLink(a, +sel.value); a.addEventListener("click", picked("calendar")); return a; };
       const gcalA = (cls, label) => { const a = el("a", cls + " rm-gcal", label); a.href = gcalHref(+sel.value); a.target = "_blank"; a.rel = "noopener"; a.addEventListener("click", picked("google")); return a; };
       const BIG = `btn ${source === "daily-page" || mount.closest(".nx") ? "ghost" : "primary"} rm-push`, cal = ico("calendar", "rm-ico");
@@ -223,7 +237,7 @@ export function renderReminder(mount, { source = "", result = true, friends = fa
     const gcal = el("a", "btn " + (gFirst && !canPush() ? "primary" : "ghost") + " rm-gcal", `${ico("calendar", "rm-ico")} Google Calendar`);
     gcal.href = gcalHref(cur); gcal.target = "_blank"; gcal.rel = "noopener";
     sel.addEventListener("change", () => { calLink(cal, +sel.value); gcal.href = gcalHref(+sel.value); });
-    const picked = (method) => () => { write({ on: "calendar", hour: +sel.value, t: Date.now() }); track("reminder_on", { method, hour: +sel.value, source }); open = false; setTimeout(draw, 300); };
+    const picked = (method) => () => { mark(17); write({ on: "calendar", hour: +sel.value, t: Date.now() }); track("reminder_on", { method, hour: +sel.value, source }); open = false; setTimeout(draw, 300); };
     cal.addEventListener("click", picked("calendar"));
     gcal.addEventListener("click", picked("google"));
     const note = el("p", "rm-msg muted");

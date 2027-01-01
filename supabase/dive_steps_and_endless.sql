@@ -23,6 +23,8 @@ alter policy "post a dive score" on public.dive_scores with check (
 -- dive and on challenge links. step: 1 = went on to Shoal, 2 = went on to the
 -- Angle, 3 = opened a challenge link, 4 = took the challenge, 5 = sent one.
 -- 6 = went on to Percentile, 7 = Connections, 8 = one of the more dailies.
+-- From 1 Jan 2027, the reminder (js/remind.js): 14 = asked for notifications, 15 = they're
+-- on, 16 = refused or failed, 17 = took the calendar reminder instead.
 -- For part of 24 Dec 2026 the Angle/Shoal card was a half-and-half test
 -- (ascii(right(device_id, 1)) % 2 = 1 saw the Angle). Since then everyone gets the
 -- first unplayed of Deep Dive, Angle, Percentile, Shoal, Connections.
