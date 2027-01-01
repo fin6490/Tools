@@ -1,10 +1,10 @@
 // main.js — HADAL: the 3D pod, the card table, and MOTHER.
 // You sit at the table to play. Stand up to look around the cabin.
-import * as E from "./engine.js?v=n0u";
-import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0u";
-import { fontReady, drawIcon } from "./font.js?v=n0u";
-import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0u";
-import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0u";
+import * as E from "./engine.js?v=n0v";
+import { CARDS, SIGILS, COMBOS, combosOf, ITEMS, MAX_ITEMS, TERRAIN, STARTER_DECK } from "./cards.js?v=n0v";
+import { fontReady, drawIcon } from "./font.js?v=n0v";
+import { LINES as MOTHER_LINES, ADA, SPOT_TEXT, PORT_TEXT, RUN_LINES as MOTHER_RUN, PUZZLE_LINES, ADA_PUZZLE, greeting, loadMemory, saveMemory, pick } from "./mother.js?v=n0v";
+import { keeperOf, setFoe, foeify } from "./keepers.js?v=n0v";
 // Inside a pod its own caretaker does the talking; any line it hasn't got is MOTHER's.
 let keeper = null;
 const LINES = new Proxy(MOTHER_LINES, { get: (t, k) => keeper?.lines?.[k] ?? t[k] });
@@ -20,19 +20,19 @@ function setKeeper(podKey) {
   TB.setLensColour(k && k.name !== "MOTHER" ? k.col : null);
   A.setVoice(k?.voice || null);
 }
-import * as PZ from "./puzzles.js?v=n0u";
-import * as R from "./run.js?v=n0u";
-import * as CH from "./chart.js?v=n0u";
-import * as A from "./audio.js?v=n0u";
-import { checkAccess } from "./access.js?v=n0u";
-import { initWorld, loadPod, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0u";
-import * as TB from "./table.js?v=n0u";
-import { setMood } from "./mood.js?v=n0u";
-import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0u";
-import { buildRoom17 } from "./room17.js?v=n0u";
-import * as CO from "./corridor.js?v=n0u";
-import * as PR from "./podrooms.js?v=n0u";
-import * as PP from "./podpuzzles.js?v=n0u";
+import * as PZ from "./puzzles.js?v=n0v";
+import * as R from "./run.js?v=n0v";
+import * as CH from "./chart.js?v=n0v";
+import * as A from "./audio.js?v=n0v";
+import { checkAccess } from "./access.js?v=n0v";
+import { initWorld, loadPod, W, ROOM, buildProps, SPOTS, FACINGS, moveCamera, snapCamera, seatedPose, spotPose, tween, headingNow } from "./world.js?v=n0v";
+import * as TB from "./table.js?v=n0v";
+import { setMood } from "./mood.js?v=n0v";
+import { PODS, SECRETS, ENDINGS, PACK, BRING_BACK, podByKey, POD_BOSSES } from "./pods.js?v=n0v";
+import { buildRoom17 } from "./room17.js?v=n0v";
+import * as CO from "./corridor.js?v=n0v";
+import * as PR from "./podrooms.js?v=n0v";
+import * as PP from "./podpuzzles.js?v=n0v";
 
 const $ = (s) => document.querySelector(s);
 const body = document.body;
@@ -578,6 +578,7 @@ function showLogPage() {
   const pg = docPages()[logAt];
   $("#logKicker").textContent = logDoc ? docOf().kicker : "LOGBOOK · POD 7-HADAL";
   $("#logDay").textContent = pg.day;
+  const pic = $("#logPic"); pic.hidden = !pg.img; if (pg.img && pic.dataset.id !== pg.img) { pic.dataset.id = pg.img; pic.style.backgroundImage = `url(/hadal/play/assets/end_${pg.img}.webp?v=n0v)`; }
   const grille = !logDoc && PZ.has("grille");
   $("#logGrille").hidden = !grille;
   $("#logGrille").textContent = grilleOn ? "Lift the grille" : "Lay the grille over";
@@ -1636,6 +1637,7 @@ async function chooseEnding(again = false) {
   if (!again) { run.done = "won"; R.clearRun(true); }
   saveMemory(mem);
   markTrilogy();
+  for (const im of new Set(end.pages.map((p) => p.img).filter(Boolean))) new Image().src = `/hadal/play/assets/end_${im}.webp?v=n0v`;
   openLog(false, { kicker: "AN ENDING · " + end.title, pages: [...end.pages, ...endingEchoes(end.id)].map((p) => ({ ...p, text: p.text.replace("{N}", copyNumber()) })) });
   await new Promise((r) => { const t = setInterval(() => { if ($("#logbook").hidden) { clearInterval(t); r(); } }, 200); });
   const n = Object.keys(mem.endings).length;
@@ -1701,7 +1703,7 @@ function endingEchoes(id) {
   const deck = corridor().deck.map((sp) => sp.id);
   if (id === "surface") {
     if (deck.includes("child")) out.push({ day: "The Child", text: "The Child from cot twelve is in the boat beside you, wrapped in the same blanket. The man with the clipboard counts you both, twice, and writes something down very carefully." });
-    if (deck.includes("thawed")) out.push({ day: "4110", text: "Copy 4110 came up in the lift with you. It stands at the rail and looks at the sun for a long time. It still doesn't speak. Its eyebrows thaw." });
+    if (deck.includes("thawed")) out.push({ day: "4110", text: "Copy 4110 came up in the lift with you. It stands at the rail and looks for the sun for a long time, and can't find one. It still doesn't speak. Its eyebrows thaw." });
     if (d.lots === "eat") out.push({ day: "Breakfast", text: "They offer you breakfast on the boat. A tin, with a lot number on the bottom. You're so hungry." });
   }
   if (id === "stay") {

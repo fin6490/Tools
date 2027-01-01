@@ -107,6 +107,7 @@ body[data-scene="corridor"] .run-only { display: none; }
 .book-kicker { margin: 0 0 6px; font: 700 11px/1 "Zilla Slab", Georgia, serif; letter-spacing: .14em; color: #7a5a3a; }
 .book h3 { margin: 0 0 10px; font: 700 22px/1.2 Georgia, "Times New Roman", serif; color: #3a2218; }
 .book #logText { margin: 0 0 16px; min-height: 9em; font: 17px/1.6 Georgia, "Times New Roman", serif; color: #2a2218; }
+.book #logPic { aspect-ratio: 8 / 5; margin: 4px 0 14px; background: #1a1612 center / cover no-repeat; border-radius: 2px; box-shadow: inset 0 0 26px rgba(20,12,4,.55), 0 0 0 1px rgba(90,42,34,.5); filter: sepia(.18); } .book #logPic[hidden] { display: none; } .book:has(#logPic:not([hidden])) { max-height: 94vh; overflow: auto; } .book:has(#logPic:not([hidden])) #logText { min-height: 8em; }
 .book-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font: 13px "Zilla Slab", Georgia, serif; color: #6a5a48; }
 .book .btn { color: #2a2218; border-color: #8a7a5a; background: rgba(255,255,255,.25); }
 .book .btn.primary { width: 100%; background: #5a2a22; color: #f0e6cc; border-color: #5a2a22; }
@@ -287,3 +288,4 @@ html, body { font-size: 15px; }
   body[data-mode="seated"][data-scene="battle"] .mother-text { max-width: 54vw; margin-left: auto; margin-right: auto; font-size: 13px; line-height: 1.35; }
   .ada-text { max-width: 45vw; margin-left: auto; margin-right: auto; }
 }
+@media (max-height: 760px) { .book #logPic { aspect-ratio: 12 / 5; } .book:has(#logPic:not([hidden])) { padding: 16px 20px 14px; } .book:has(#logPic:not([hidden])) #logText { font-size: 16px; line-height: 1.5; margin-bottom: 12px; } }
