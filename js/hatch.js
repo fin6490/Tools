@@ -1,12 +1,14 @@
 // hatch.js — the egg from yesterday's Deep Dive opens (pal.js loads this on the day).
 // It wobbles, cracks, and there's your new pal. One window, once a day, and one
 // button: today's dive, with them at the porthole.
-import { readT, writeT, eggReady, hatchEgg, palUrl, PAL_BY_ID, dayNum } from "./pals.js?v=20270101a";
-import { logDiveStep } from "./supa.js?v=20270101a";
-import { track } from "./track.js?v=20270101a";
+import { readT, writeT, eggReady, hatchEgg, palUrl, PAL_BY_ID, dayNum } from "./pals.js?v=20270101b";
+import { logDiveStep } from "./supa.js?v=20270101b";
+import { lastLine } from "./diveresult.js?v=20270101b";
+import { track } from "./track.js?v=20270101b";
 
 const WOBBLE = 1500;
 const log = (step) => logDiveStep({ day: dayNum(), mode: "daily", step, outcome: "next" });   // 12: it hatched, 13: they dived with it
+const saved = () => { try { return JSON.parse(localStorage.getItem("spindeck.v1")).deepdive; } catch { return null; } };
 const dived = () => { try { const r = JSON.parse(localStorage.getItem("spindeck.dailies")); return r.day === dayNum() && !!r.done["deep-dive"]; } catch { return false; } };
 
 export function hatch(changed) {
@@ -20,6 +22,9 @@ export function hatch(changed) {
   writeT(t);
   if (!id) { changed(t); return; }
   const p = PAL_BY_ID[id], first = p.name.split(" ")[0], done = dived();
+  // How yesterday's rarest answer turned out, if that's here by the time the egg opens.
+  let last = "";
+  if (!done) lastLine(saved()).then((l) => { last = l; });
   d.className = "hatch"; d.setAttribute("aria-labelledby", "hatchName");
   d.innerHTML = `<p class="hatch-kick">Your egg is hatching…</p>`
     + `<div class="hatch-pic" aria-hidden="true"><img class="hatch-pal" src="${palUrl(id)}" alt="" width="180" height="180"><img class="hatch-top" src="${palUrl("egg")}" alt="" width="180" height="180"><img class="hatch-btm" src="${palUrl("egg")}" alt="" width="180" height="180"></div>`
@@ -28,7 +33,7 @@ export function hatch(changed) {
     if (d.classList.contains("is-open")) return;
     d.classList.add("is-open"); changed(readT());   // not before: the pal in the corner would give it away
     d.querySelector(".hatch-kick").textContent = "It's a pal!";
-    d.querySelector(".hatch-end").innerHTML = `<h2 id="hatchName">${p.name}</h2><button type="button" class="btn primary hatch-go">${done ? `Hello, ${first}!` : `Dive with ${first}`}</button><button type="button" class="dd-textbtn hatch-no">Not now</button>`;
+    d.querySelector(".hatch-end").innerHTML = `<h2 id="hatchName">${p.name}</h2>${last ? `<p class="hatch-last">${last}</p>` : ""}<button type="button" class="btn primary hatch-go">${done ? `Hello, ${first}!` : `Dive with ${first}`}</button><button type="button" class="dd-textbtn hatch-no">Not now</button>`;
     d.querySelector(".hatch-no").hidden = done;
     d.querySelector(".hatch-go").focus({ preventScroll: true });
   };

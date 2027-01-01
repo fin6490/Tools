@@ -128,7 +128,7 @@ const SEASONAL = false;
 const TAB_GROUPS = [
   { label: "Daily puzzles", short: "Daily", slugs: [{ href: "/daily/", nav: "Today's puzzles" }, "deep-dive", "maths-hivemind", "daily-angle", "maths-1-percent-quiz", "maths-connections", { href: "/lobster-pots/", nav: "Lobster Pots" }, { href: "/league/", nav: "Friend leagues" }],
     also: ["maths-grid", "maths-daily-quiz", "maths-pips", "chess-puzzle", "emoji-algebra", "lobster-pots"] },
-  { label: "Games", hint: "Chess, hangman, Numberwang…", slugs: [...(SEASONAL ? ["christmas-treasure", "great-elf-game"] : []), "new-year-maths-quiz", "axiom", "numberwang", "maths-pirates", "quiz-dash", "chess", "countdown", "hangman", "noughts-and-crosses", "lexicon"] },
+  { label: "Games", hint: "Chess, hangman, Numberwang…", slugs: [...(SEASONAL ? ["christmas-treasure", "great-elf-game"] : []), "axiom", "numberwang", "maths-pirates", "quiz-dash", "chess", "countdown", "hangman", "noughts-and-crosses", "lexicon"], also: ["new-year-maths-quiz"] },
   { label: "Quizzes", hint: "For a class or a quiz night", slugs: [...(SEASONAL ? ["christmas-quiz"] : []), { href: "/class-live/", nav: "SpinDecks Live" }, "class-quiz", "bt-dojo", "reveal-cards", "codebreaker", "pairs", "bingo", "grid-claim", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion"] },
   { label: "Tools", hint: "Wheel of names, dice, timers, scores", slugs: ["wheel-of-names", "random-team-generator", "first-player-picker", "slot-machine", "dice-roller", "random-number-generator", "scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter", "tournament-bracket"] },
   // Only there for people who have it: an empty menu helps nobody.
@@ -1076,20 +1076,17 @@ ${SW_REG}
 </html>`;
 }
 
-// A New Year line on the home page. It takes itself down after 10 January 2027.
-const NY_UNTIL = Date.UTC(2027, 0, 11);
-const NEW_YEAR = Date.now() < NY_UNTIL ? `        <p class="related-all hub-ny"><a href="/new-year-maths-quiz/">Happy New Year! Dive into 2027 →</a></p><script>if(Date.now()>${NY_UNTIL})document.querySelector(".hub-ny").remove()</script>\n` : "";
 // Hub layout: tools grouped into clear categories with a short one-line blurb
 // each (kept here so the cards stay tight without touching every tool's content).
 const HUB_CATS = [
   { label: "Daily puzzles", slugs: ["deep-dive", "maths-hivemind", "daily-angle", "maths-1-percent-quiz", "maths-connections"] },
   { label: "More daily puzzles", slugs: ["maths-grid", "maths-daily-quiz", "maths-pips", "chess-puzzle", "emoji-algebra"] },
-  { label: "Maths games", slugs: ["new-year-maths-quiz", "axiom", "numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion"] },
+  { label: "Maths games", slugs: ["axiom", "numberwang", "maths-pirates", "quiz-dash", "lobster-pots", "ks3-maths-krillion", "gcse-maths-krillion", "a-level-maths-krillion"] },
   { label: "Quiz & revision", slugs: ["bt-dojo", "reveal-cards", "codebreaker", "class-quiz", "pairs", "bingo", "grid-claim"] },
   { label: "Word & puzzle games", slugs: ["chess", "lexicon", "hangman", "countdown", "noughts-and-crosses"] },
   { label: "Classroom pickers", slugs: ["wheel-of-names", "random-team-generator", "first-player-picker", "slot-machine", "dice-roller", "random-number-generator", "tournament-bracket"] },
   { label: "Scoreboards & timers", slugs: ["scorepad", "darts-scoreboard", "chess-clock", "countdown-timer", "tally-counter"] },
-  { label: "Seasonal", slugs: ["christmas-quiz", "christmas-treasure", "great-elf-game"] },
+  { label: "Seasonal", slugs: ["christmas-quiz", "christmas-treasure", "great-elf-game", "new-year-maths-quiz"] },
 ];
 // The daily line-up for the /daily/ page (keep in sync with DAILIES in js/dailies.js).
 // The first five are today's puzzles (the main games, in play order).
@@ -1196,7 +1193,7 @@ function hubPage() {
 ${DAILY_PAGE.slice(1, 5).map((d) => hubCard(d[1])).join("\n")}
         </div>
         <p class="related-all"><a href="/daily/">All ten daily puzzles →</a></p>
-${NEW_YEAR}      </section>
+      </section>
       ${FISHING}
 ${TAB_GROUPS.filter((g) => g.hint).map((g) => `      <details class="hub-cat hub-fold">
         <summary><h2 class="hub-cat-ttl">${g.label}</h2><span class="hub-fold-hint">${g.hint}</span></summary>
