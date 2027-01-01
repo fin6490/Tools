@@ -19,7 +19,7 @@ const RULES = [
   [/^Multiples of (\d+)$/, (k) => (n) => n > 0 && n % k === 0], [/^Factors of (\d+)$/, (k) => (n) => k % n === 0],
   [/^Digits add up to (\d+)$/, (k) => (n) => n > 9 && digits(n).reduce((a, b) => a + b, 0) === k], [/^Digits multiply to (\d+)$/, (k) => (n) => n > 9 && digits(n).reduce((a, b) => a * b, 1) === k],
   [/^The same backwards$/, () => (n) => n > 9 && String(n) === digits(n).reverse().join("")], [/^One more than a square$/, () => (n) => n > 1 && sq(n - 1)], [/^One less than a square$/, () => (n) => n > 2 && sq(n + 1)],
-  [/^Double a square$/, () => (n) => sq(n / 2)], [/^Double a prime$/, () => (n) => prime(n / 2)], [/^Trebles on a dartboard$/, () => (n) => n % 3 === 0 && n <= 60],
+  [/^Double a square$/, () => (n) => sq(n / 2)], [/^Double a prime$/, () => (n) => n % 2 === 0 && prime(n / 2)], [/^Trebles on a dartboard$/, () => (n) => n % 3 === 0 && n <= 60],
   [/^Spelt with three letters$/, () => has(1, 2, 6, 10)], [/^Spelt with four letters$/, () => has(0, 4, 5, 9)], [/^Spelt with five letters$/, () => has(3, 7, 8, 40, 50, 60)],
   [/^British coins, in pence$/, () => has(1, 2, 5, 10, 20, 50, 100, 200)], [/^Days in a month$/, () => has(28, 29, 30, 31)], [/^Adele albums$/, () => has(19, 21, 25, 30)],
   [/^Players in a sports team$/, () => has(4, 5, 6, 7, 9, 11, 13, 15)], [/^Angles in regular shapes$/, () => has(60, 90, 108, 120, 135, 140, 144)],
@@ -44,6 +44,9 @@ for (const [w, g] of all) {
     const fit = tiles.map((t) => rules.map((f, i) => (f(+t) ? i : -1)).filter((i) => i >= 0)), left = [4, 4, 4, 4]; let n = 0;
     const go = (k) => { if (k === 16) { n++; return; } for (const g of fit[k]) if (left[g]) { left[g]--; go(k + 1); left[g]++; } };
     go(0); solved++; if (n !== 1) fail(w, `${n} ways to finish it`);
+    // A few traps are the fun of it; half the board is guesswork. (Up to day 366 they had more.)
+    const both = tiles.filter((t, k) => fit[k].length > 1);
+    if (both.length > 4 && !(+w.split(" ")[1] <= 366 && w[0] === "d")) fail(w, `${both.length} tiles fit two groups: ${both.join(" ")}`);
   }
   for (const x of gs) {
     const f = ruleOf(x.label); if (f) x.raw.filter((t) => /^\d+$/.test(t) && !f(+t)).forEach((t) => fail(w, `${t} isn't in "${x.label}"`));
