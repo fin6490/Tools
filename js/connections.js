@@ -5,16 +5,16 @@
 // (and practice, once the hand-made ones run out) come from the generators below,
 // correct by construction: every tile fits exactly ONE of the four categories.
 // Zero deps; spoiler-free shareable result grid. Resumes mid-puzzle.
-import { el, escapeHtml } from "./quizkit.js?v=20261231h";
-import { getState, save } from "./storage.js?v=20261231h";
-import * as sound from "./sound.js?v=20261231h";
-import { seaMat, mood } from "./playmat.js?v=20261231h";
-import { renderPuzzleBoard } from "./puzzleboard.js?v=20261231h";
-import { renderNextUp, markDailyDone, lobbyHero } from "./dailies.js?v=20261231h";
-import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20261231h";
-import { track } from "./track.js?v=20261231h";
-import { ico } from "./art.js?v=20261231h";
-import { GRIDS, SPARES, SPECIAL } from "./connbank.js?v=20261231h";
+import { el, escapeHtml } from "./quizkit.js?v=20270101a";
+import { getState, save } from "./storage.js?v=20270101a";
+import * as sound from "./sound.js?v=20270101a";
+import { seaMat, mood } from "./playmat.js?v=20270101a";
+import { renderPuzzleBoard } from "./puzzleboard.js?v=20270101a";
+import { renderNextUp, markDailyDone, lobbyHero } from "./dailies.js?v=20270101a";
+import { lobbyStatus, lobbyNext, lobbyLinks, howLink, lobbyStats } from "./lobby.js?v=20270101a";
+import { track } from "./track.js?v=20270101a";
+import { ico } from "./art.js?v=20270101a";
+import { GRIDS, SPARES, SPECIAL } from "./connbank.js?v=20270101a";
 
 // Points for a finished puzzle: 1000 for solving, +200 for a flawless run,
 // −120 per mistake, −100 for the clue, and a small time penalty (−1 per 2s,

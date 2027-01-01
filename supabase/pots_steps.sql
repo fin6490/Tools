@@ -3,7 +3,7 @@
 -- the public key: nobody can read it back through the site.
 --
 --   open    the page opened             menu    the game has loaded (n = seconds it took)
---   nogame  it couldn't load            skipper a newcomer is choosing their skipper
+--   nogame  it didn't start (n: 1000 + seconds if the browser can't run it, 2000 + if it wouldn't load)            skipper a newcomer is choosing their skipper
 --   start   set sail (n = 0), or carried on (n = day)
 --   day     a day began (n = 2 to 10)   finish  the end (n = place, 1 to 5)
 --   village went ashore (n = 1 straight from a Daily Catch, 0 from the menu)
